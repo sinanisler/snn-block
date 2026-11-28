@@ -1997,3 +1997,25 @@
 .snn-class-btn { padding: 5px 12px; border: 1px solid #ccc; border-radius: 4px; background: #fff; font-size: 12px; cursor: pointer; }
 .snn-class-btn.is-primary { background: #2271b1; border-color: #2271b1; color: #fff; }
 .snn-state-chip.is-class { font-family: Menlo, Consolas, monospace; }
+
+/*
+ * The canvas: a block that starts hidden (snn-is-hidden, which an interaction removes) is drawn dimmed with a dashed
+ * outline, so it can be edited without looking like part of the page. Selected, or with a selected block inside, it is
+ * drawn in full. The front end hides it (front/interactions.js); here no rule hides it.
+ */
+.block-editor-block-list__layout .snn-is-hidden {
+	outline: 1px dashed rgba(210, 106, 10, 0.9);
+	outline-offset: -1px;
+	opacity: 0.5;
+	transition: opacity 0.15s;
+}
+.block-editor-block-list__layout .snn-is-hidden.is-selected,
+.block-editor-block-list__layout .snn-is-hidden:has(.is-selected),
+.block-editor-block-list__layout .snn-is-hidden:hover {
+	opacity: 1;
+}
+/* A sticky block, drawn in its place in the canvas (register.js): a thin line at its top edge marks it. */
+.block-editor-block-list__layout .snn-canvas-sticky {
+	box-shadow: inset 0 2px 0 rgba(34, 113, 177, 0.6);
+}
+.snn-lv-badge.is-hidden { color: #d26a0a; }

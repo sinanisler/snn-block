@@ -226,6 +226,14 @@
 				// has its own values is drawn with its view rule, as the front end does (the display is written then too).
 				const shown = effectiveValues( a, device );
 				const ownStyle = snn.styleProps.styleObject( shown, { view: hasViewRule( a, device ) } );
+				// A sticky block stays in its place in the canvas: stuck to the top of the editor it would cover the blocks being
+				// edited under it. The front end keeps it sticky; the block gets a class so the canvas can mark it.
+				const sticky = ownStyle.position === 'sticky';
+				if ( sticky ) {
+					ownStyle.position = 'relative';
+					delete ownStyle.top;
+					delete ownStyle.bottom;
+				}
 				// The custom CSS as the front end prints it, scoped to this block: the class goes on the element, the
 				// rules in a style element (inside the element for a block with children, before it for the others).
 				const cssText = cleanCss( a.customCss );
@@ -258,7 +266,7 @@
 				const hoverRule = hoverAll ? h( 'style', null, normalText + hoverAll ) : null;
 				const blockProps = useBlockProps( {
 					id: cleanId( a.htmlId ) || undefined,
-					className: [ 'wp-block-' + def.name.replace( '/', '-' ), cleanClasses( a.cssClasses ), cssScoped, overlayClass, hoverClass ].filter( Boolean ).join( ' ' ),
+					className: [ 'wp-block-' + def.name.replace( '/', '-' ), cleanClasses( a.cssClasses ), cssScoped, overlayClass, hoverClass, sticky ? 'snn-canvas-sticky' : '' ].filter( Boolean ).join( ' ' ),
 					style: Object.keys( ownStyle ).length && ! hoverAll ? ownStyle : undefined,
 					'data-animate': canvasDataAnimate( a ),
 				} );
