@@ -69,6 +69,10 @@ class SNN_Button_Block extends SNN_Block {
 		if ( 'button' === $tag ) {
 			$attrs['type'] = 'button';
 		}
+		// The Link group's accessible label names a button without a link too (an icon-only arrow or dot).
+		if ( ! $link && '' !== trim( (string) ( $a['linkAriaLabel'] ?? '' ) ) ) {
+			$attrs['aria-label'] = $a['linkAriaLabel'];
+		}
 		$css = array();
 		if ( $a['icon'] ) {
 			if ( $a['iconSpace'] ) {
