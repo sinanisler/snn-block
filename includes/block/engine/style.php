@@ -399,7 +399,9 @@ class SNN_Style {
 		$lower_tablet  = array_merge( $normal_tablet, $base );
 		$lower_mobile  = array_merge( $normal_mobile, $base, $tab );
 		$levels        = array(
-			array( null, $a, array_merge( $a, $base ), false ),
+			// The base level compares in full (view mode): display block is skipped on a normal rule, but a state that turns a
+			// hidden block back to block must write it.
+			array( null, $a, array_merge( $a, $base ), true ),
 			array( 'tablet', $lower_tablet, array_merge( $lower_tablet, $tab ), true ),
 			array( 'mobile', $lower_mobile, array_merge( $lower_mobile, $mob ), true ),
 		);

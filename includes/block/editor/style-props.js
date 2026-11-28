@@ -560,7 +560,8 @@
 			tablet: Object.assign( {}, lower.tablet, tab ),
 			mobile: Object.assign( {}, lower.mobile, mob ),
 		};
-		const [ decls, before ] = hoverParts( lower[ level ], hovered[ level ], level !== 'base' );
+		// Compared in full on every level (view mode), as state_rules() does: a state may turn a hidden block back to block.
+		const [ decls, before ] = hoverParts( lower[ level ], hovered[ level ], true );
 		const pick = ( pseudo ) => ( forced ? sel + pseudo + ',.' + cls + '.' + forceClass( state ) + pseudo : sel + pseudo );
 		let out = '';
 		if ( decls ) {

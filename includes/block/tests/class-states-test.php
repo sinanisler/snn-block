@@ -40,4 +40,9 @@ check( 'hover before class states', strpos( $css, ':hover' ) < strpos( $css, '.i
 check( 'empty class state prints nothing', false === strpos( $css, 'is-active' ), $css );
 check( 'state CSS uses the state selector', false !== strpos( SNN_Style::all_state_rules( array( 'states' => SNN_Style::clean_states( array( 'class:x' => array( 'on' => 'ancestor', 'css' => '%root%{top:0}' ) ) ) ), array() ), '.x .%CLASS%{top:0}' ) );
 
+$shown = SNN_Style::all_state_rules( array( 'display' => 'none', 'states' => SNN_Style::clean_states( array( 'class:is-open' => array( 'on' => 'ancestor', 'base' => array( 'display' => 'block' ) ) ) ) ), array() );
+check( 'a state turns a hidden block back to block', false !== strpos( $shown, '.is-open .%CLASS%{display:block}' ), $shown );
+$hov = SNN_Style::all_state_rules( array( 'display' => 'flex', 'states' => SNN_Style::clean_states( array( 'hover' => array( 'base' => array( 'display' => 'block' ) ) ) ) ), array() );
+check( 'hover turns a flex block to block', false !== strpos( $hov, ':hover{display:block}' ), $hov );
+
 echo "\n$pass passed, $fail failed\n";
