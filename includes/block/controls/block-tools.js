@@ -23,6 +23,8 @@
 	const CATALOG = data.conditions || [];
 	const GROUPS = data.groups || {};
 	const CLASS_ACTIONS = data.classActions || [];
+	const GROUP_ACTIONS = data.groupActions || [];
+	const INTERVAL = data.intervalMs || { default: 5000, min: 500, max: 60000 };
 
 	/* ------------------------------------------------------------------
 	 * Helpers
@@ -475,7 +477,10 @@
 				: null,
 			list.map( ( it, i ) => {
 				const isClass = CLASS_ACTIONS.indexOf( it.action ) !== -1;
-				const custom = it.target !== 'self';
+				const isGroup = GROUP_ACTIONS.indexOf( it.action ) !== -1;
+				const byClass = typeof it.target === 'string' && it.target.charAt( 0 ) === '.';
+				const custom = it.target !== 'self' && ! byClass;
+				const group = String( it.value || '' ).split( /\s+/ ).filter( Boolean );
 				return h(
 					'div',
 					{ key: i, className: 'snn-bt-card' },
@@ -485,19 +490,27 @@
 						h( 'span', null, __( 'Interaction', 'snn' ) + ' ' + ( i + 1 ) ),
 						h( RemoveButton, { label: __( 'Remove interaction', 'snn' ), tip: 'interactionRemove', onClick: () => removeAt( i ) } )
 					),
-					h( Row, { label: __( 'When', 'snn' ), tip: 'interactionTrigger' }, h( Select, { value: it.trigger, options: triggers, tip: 'interactionTrigger', label: __( 'Trigger', 'snn' ), onChange: ( v ) => setAt( i, { trigger: v } ) } ) ),
+					h( Row, { label: __( 'When', 'snn' ), tip: 'interactionTrigger' }, h( Select, { value: it.trigger, options: triggers, tip: 'interactionTrigger', label: __( 'Trigger', 'snn' ), onChange: ( v ) => setAt( i, v === 'interval' ? { trigger: v, every: it.every || INTERVAL.default } : { trigger: v } ) } ) ),
+					it.trigger === 'interval'
+						? h(
+								Row,
+								{ label: __( 'Every', 'snn' ), tip: 'interactionEvery' },
+								h( MsField, { value: it.every, placeholder: String( INTERVAL.default ), label: __( 'Every', 'snn' ), tip: 'interactionEvery', onChange: ( v ) => setAt( i, { every: v } ) } )
+						  )
+						: null,
 					h( Row, { label: __( 'Do', 'snn' ), tip: 'interactionAction' }, h( Select, { value: it.action, options: actions, tip: 'interactionAction', label: __( 'Action', 'snn' ), onChange: ( v ) => changeAction( i, v ) } ) ),
 					h(
 						Row,
 						{ label: __( 'On', 'snn' ), tip: 'interactionTarget' },
 						h( Select, {
-							value: custom ? 'custom' : 'self',
+							value: byClass ? 'class' : custom ? 'custom' : 'self',
 							options: [
 								{ value: 'self', label: __( 'This element', 'snn' ) },
 								{ value: 'custom', label: __( 'Element with ID', 'snn' ) },
+								{ value: 'class', label: __( 'Elements with class', 'snn' ) },
 							],
 							label: __( 'Target', 'snn' ), tip: 'interactionTarget',
-							onChange: ( v ) => setAt( i, { target: v === 'self' ? 'self' : '' } ),
+							onChange: ( v ) => setAt( i, { target: v === 'self' ? 'self' : v === 'class' ? '.' : '' } ),
 						} )
 					),
 					custom
@@ -517,6 +530,27 @@
 										'aria-label': __( 'Target ID', 'snn' ),
 											...tipAttr( 'interactionTargetId' ),
 										onChange: ( e ) => setAt( i, { target: sanitizeId( e.target.value ) } ),
+									} )
+								)
+						  )
+						: null,
+					byClass
+						? h(
+								Row,
+								{ label: __( 'Class', 'snn' ), tip: 'interactionTargetClass' },
+								h(
+									'div',
+									{ className: 'snn-bt-idwrap' },
+									h( 'span', { className: 'snn-bt-hash', 'aria-hidden': 'true' }, '.' ),
+									h( 'input', {
+										type: 'text',
+										className: 'snn-input',
+										value: it.target.slice( 1 ),
+										placeholder: __( 'tab-btn', 'snn' ),
+										spellCheck: false,
+										'aria-label': __( 'Target class', 'snn' ),
+										...tipAttr( 'interactionTargetClass' ),
+										onChange: ( e ) => setAt( i, { target: '.' + sanitizeClassList( e.target.value ).split( ' ' )[ 0 ] } ),
 									} )
 								)
 						  )
@@ -562,16 +596,29 @@
 					isClass
 						? h(
 								Row,
-								{ label: __( 'Class', 'snn' ), tip: 'interactionClass' },
+								{ label: isGroup ? __( 'Group', 'snn' ) : __( 'Class', 'snn' ), tip: isGroup ? 'interactionGroup' : 'interactionClass' },
 								h( 'input', {
 									type: 'text',
 									className: 'snn-input',
 									value: it.value || '',
-									placeholder: __( 'class-name', 'snn' ),
+									placeholder: isGroup ? __( 'at-1 at-2 at-3', 'snn' ) : __( 'class-name', 'snn' ),
 									spellCheck: false,
 									'aria-label': __( 'Class', 'snn' ),
 										...tipAttr( 'interactionClass' ),
 									onChange: ( e ) => setAt( i, { value: sanitizeClassList( e.target.value ) } ),
+								} )
+						  )
+						: null,
+					it.action === 'setClass'
+						? h(
+								Row,
+								{ label: __( 'Set', 'snn' ), tip: 'interactionPick' },
+								h( Select, {
+									value: it.pick || '',
+									options: [ { value: '', label: group.length ? __( 'Choose', 'snn' ) : __( 'Write the group first', 'snn' ) } ].concat( group.map( ( g ) => ( { value: g, label: g } ) ) ),
+									label: __( 'Set', 'snn' ),
+									tip: 'interactionPick',
+									onChange: ( v ) => setAt( i, { pick: v } ),
 								} )
 						  )
 						: null

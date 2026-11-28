@@ -28,9 +28,15 @@ class SNN_Block_Tools {
 	const ANIMATION_MS     = 1000;
 	const ANIMATION_MAX_MS = 10000;
 
-	const TRIGGERS      = array( 'click', 'mouseenter', 'mouseleave', 'enterView', 'pageLoad' );
-	const ACTIONS       = array( 'show', 'hide', 'toggleClass', 'addClass', 'removeClass', 'scrollTo', 'startAnimation' );
-	const CLASS_ACTIONS = array( 'toggleClass', 'addClass', 'removeClass' );
+	const TRIGGERS      = array( 'click', 'mouseenter', 'mouseleave', 'enterView', 'pageLoad', 'interval' );
+	const ACTIONS       = array( 'show', 'hide', 'toggleClass', 'addClass', 'removeClass', 'setClass', 'nextClass', 'prevClass', 'scrollTo', 'startAnimation' );
+	const CLASS_ACTIONS = array( 'toggleClass', 'addClass', 'removeClass', 'setClass', 'nextClass', 'prevClass' );
+	/** The class actions whose value is a group of classes, of which the target keeps one. */
+	const GROUP_ACTIONS = array( 'setClass', 'nextClass', 'prevClass' );
+	/** Repeats: every so many milliseconds, from half a second to a minute (5 seconds when not set). */
+	const INTERVAL_MS     = 5000;
+	const INTERVAL_MIN_MS = 500;
+	const INTERVAL_MAX_MS = 60000;
 
 	const STATUSES = array( 'publish', 'draft', 'pending', 'private' );
 
@@ -105,6 +111,7 @@ class SNN_Block_Tools {
 			'mouseleave' => __( 'Mouse leaves', 'snn' ),
 			'enterView'  => __( 'Enters the viewport', 'snn' ),
 			'pageLoad'   => __( 'Page loads', 'snn' ),
+			'interval'   => __( 'Repeats every…', 'snn' ),
 		);
 	}
 
@@ -115,6 +122,9 @@ class SNN_Block_Tools {
 			'toggleClass'    => __( 'Toggle class', 'snn' ),
 			'addClass'       => __( 'Add class', 'snn' ),
 			'removeClass'    => __( 'Remove class', 'snn' ),
+			'setClass'       => __( 'Set one class from a group', 'snn' ),
+			'nextClass'      => __( 'Next class in group', 'snn' ),
+			'prevClass'      => __( 'Previous class in group', 'snn' ),
 			'scrollTo'       => __( 'Scroll to element', 'snn' ),
 			'startAnimation' => __( 'Start animation', 'snn' ),
 		);
@@ -234,6 +244,8 @@ class SNN_Block_Tools {
 			'triggers'       => self::pairs( self::trigger_labels() ),
 			'actions'        => self::pairs( self::action_labels() ),
 			'classActions'   => self::CLASS_ACTIONS,
+			'groupActions'   => self::GROUP_ACTIONS,
+			'intervalMs'     => array( 'default' => self::INTERVAL_MS, 'min' => self::INTERVAL_MIN_MS, 'max' => self::INTERVAL_MAX_MS ),
 			'animationTypes' => self::pairs( self::animation_types() ),
 			'animationMs'    => array( 'default' => self::ANIMATION_MS, 'max' => self::ANIMATION_MAX_MS ),
 			// The GSAP Animations icon shows only while the GSAP setting is on.
@@ -317,7 +329,11 @@ class SNN_Block_Tools {
 		return mb_substr( sanitize_text_field( $raw ), 0, 300 );
 	}
 
-	/** Interactions: trigger, action, target (self or a CSS ID) and, for class actions, the class names. */
+	/**
+	 * Interactions: trigger, action, target and, for class actions, the class names. The target is self, a CSS ID, or a
+	 * class written with its dot (.tab-btn: every element with that class). A group action (set one, next, previous) keeps
+	 * one class of its group on the target; Set one names it in pick. Repeats has its time in every (ms).
+	 */
 	public static function sanitize_interactions( $value ) {
 		$out = array();
 		if ( ! is_array( $value ) ) {
@@ -333,7 +349,12 @@ class SNN_Block_Tools {
 				continue;
 			}
 
-			$target = isset( $item['target'] ) && is_scalar( $item['target'] ) ? preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $item['target'] ) : 'self';
+			$raw_target = isset( $item['target'] ) && is_scalar( $item['target'] ) ? trim( (string) $item['target'] ) : 'self';
+			// A class target keeps its dot; an ID or self keeps only the ID characters.
+			$target = '.' === substr( $raw_target, 0, 1 ) ? '.' . sanitize_html_class( substr( $raw_target, 1 ) ) : preg_replace( '/[^A-Za-z0-9_-]/', '', $raw_target );
+			if ( '.' === $target ) {
+				continue;
+			}
 			if ( 'self' !== $target && '' === $target ) {
 				continue; // An element picked by ID but no ID given: nothing to act on.
 			}
@@ -361,6 +382,20 @@ class SNN_Block_Tools {
 				'target'  => '' === $target ? 'self' : $target,
 				'value'   => $names,
 			);
+			if ( in_array( $action, self::GROUP_ACTIONS, true ) ) {
+				$group = explode( ' ', $names );
+				$pick  = sanitize_html_class( isset( $item['pick'] ) && is_scalar( $item['pick'] ) ? (string) $item['pick'] : '' );
+				if ( 'setClass' === $action ) {
+					if ( '' === $pick || ! in_array( $pick, $group, true ) ) {
+						continue; // Set one needs a class of its group.
+					}
+					$row['pick'] = $pick;
+				}
+			}
+			if ( 'interval' === $trigger ) {
+				$every        = isset( $item['every'] ) && is_numeric( $item['every'] ) ? (int) round( (float) $item['every'] ) : self::INTERVAL_MS;
+				$row['every'] = min( self::INTERVAL_MAX_MS, max( self::INTERVAL_MIN_MS, $every ) );
+			}
 			if ( 'startAnimation' === $action ) {
 				$row['duration'] = self::milliseconds( $item['duration'] ?? null, self::ANIMATION_MS );
 				$row['delay']    = self::milliseconds( $item['delay'] ?? null, 0 );

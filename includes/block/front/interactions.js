@@ -116,12 +116,49 @@
 		document.head.appendChild( style );
 	}
 
-	/** The element an action acts on: the block itself, or the element with the given ID. */
-	function targetOf( el, spec ) {
+	/** The elements an action acts on: the block itself, the element with the given ID, or every element with a class (.name). */
+	function targetsOf( el, spec ) {
 		if ( ! spec.target || spec.target === 'self' ) {
-			return el;
+			return [ el ];
 		}
-		return document.getElementById( spec.target );
+		if ( spec.target.charAt( 0 ) === '.' ) {
+			return Array.prototype.slice.call( document.getElementsByClassName( spec.target.slice( 1 ) ) );
+		}
+		var t = document.getElementById( spec.target );
+		return t ? [ t ] : [];
+	}
+
+	/**
+	 * A group action: the target keeps one class of its group. Set one adds the picked class; Next and Previous move from
+	 * the class it has to the one after or before it, round the group (from none: the first, or the last).
+	 */
+	function setInGroup( t, spec ) {
+		var group = names( spec.value );
+		if ( ! group.length ) {
+			return;
+		}
+		var now = -1;
+		group.forEach( function ( n, i ) {
+			if ( now === -1 && t.classList.contains( n ) ) {
+				now = i;
+			}
+		} );
+		var next;
+		if ( spec.action === 'setClass' ) {
+			next = spec.pick;
+		} else if ( spec.action === 'nextClass' ) {
+			next = group[ now === -1 ? 0 : ( now + 1 ) % group.length ];
+		} else {
+			next = group[ now === -1 ? group.length - 1 : ( now - 1 + group.length ) % group.length ];
+		}
+		group.forEach( function ( n ) {
+			if ( n !== next ) {
+				t.classList.remove( n );
+			}
+		} );
+		if ( next ) {
+			t.classList.add( next );
+		}
 	}
 
 	function names( value ) {
@@ -144,10 +181,12 @@
 	}
 
 	function run( el, spec ) {
-		var t = targetOf( el, spec );
-		if ( ! t ) {
-			return;
-		}
+		targetsOf( el, spec ).forEach( function ( t ) {
+			runOn( t, spec );
+		} );
+	}
+
+	function runOn( t, spec ) {
 		var list = names( spec.value );
 		switch ( spec.action ) {
 			case 'show':
@@ -168,6 +207,11 @@
 				break;
 			case 'startAnimation':
 				play( t, spec );
+				break;
+			case 'setClass':
+			case 'nextClass':
+			case 'prevClass':
+				setInGroup( t, spec );
 				break;
 			case 'removeClass':
 				list.forEach( function ( n ) {
@@ -203,6 +247,23 @@
 				break;
 			case 'pageLoad':
 				go();
+				break;
+			case 'interval':
+				// Repeats every so many ms. It waits while the pointer is over the block or focus is inside it, and while
+				// the page is in a background tab.
+				var held = false;
+				el.addEventListener( 'mouseenter', function () {
+					held = true;
+				} );
+				el.addEventListener( 'mouseleave', function () {
+					held = false;
+				} );
+				window.setInterval( function () {
+					if ( held || document.hidden || el.contains( document.activeElement ) ) {
+						return;
+					}
+					go();
+				}, Math.max( 500, typeof spec.every === 'number' ? spec.every : 5000 ) );
 				break;
 			case 'enterView':
 				if ( 'IntersectionObserver' in window ) {
