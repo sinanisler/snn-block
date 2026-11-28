@@ -264,7 +264,59 @@ class SNN_Style {
 		'active'       => ':active',
 	);
 
-	/** The states attribute, cleaned: each known state, cleaned by clean_state(); a state that sets nothing is left out. */
+	/**
+	 * Class states: a state that applies while a class is present, on the block itself or on a block around it. Kept in the
+	 * states attribute after the element states, under 'class:<name>', in the order the author added them:
+	 * states = array( 'class:is-open' => array( 'on' => 'ancestor', 'label' => 'Open', 'base' => ..., 'css' => ... ) ).
+	 *   on  self      the block has the class           .is-open.%CLASS%
+	 *       parent    the block's parent has it          .is-open > .%CLASS%
+	 *       ancestor  any block around it has it         .is-open .%CLASS%
+	 * They are printed after the element states, so a class state wins over hover where both apply.
+	 */
+	const CLASS_STATE_PREFIX = 'class:';
+	const CLASS_STATE_ON     = array( 'self', 'parent', 'ancestor' );
+	const MAX_CLASS_STATES   = 12;
+
+	/** A class name a class state may use: a CSS identifier, at most 64 characters. '' for anything else. */
+	public static function class_state_name( $value ) {
+		$value = is_string( $value ) ? trim( $value ) : '';
+		return preg_match( '/^-?[_a-zA-Z][_a-zA-Z0-9-]{0,63}$/', $value ) ? $value : '';
+	}
+
+	/** True when a state id is a class state ('class:is-open'). */
+	public static function is_class_state( $id ) {
+		return is_string( $id ) && 0 === strpos( $id, self::CLASS_STATE_PREFIX );
+	}
+
+	/**
+	 * The selector of a state, with %CLASS% for the block's class: the element state's pseudo-class after the block, or
+	 * the class of a class state where it sits. '' for an unknown state.
+	 */
+	public static function state_selector( $id, array $state = array() ) {
+		if ( isset( self::STATES[ $id ] ) ) {
+			return '.%CLASS%' . self::STATES[ $id ];
+		}
+		if ( ! self::is_class_state( $id ) ) {
+			return '';
+		}
+		$name = self::class_state_name( substr( $id, strlen( self::CLASS_STATE_PREFIX ) ) );
+		if ( '' === $name ) {
+			return '';
+		}
+		switch ( $state['on'] ?? 'self' ) {
+			case 'parent':
+				return '.' . $name . '>.%CLASS%';
+			case 'ancestor':
+				return '.' . $name . ' .%CLASS%';
+		}
+		return '.%CLASS%.' . $name;
+	}
+
+	/**
+	 * The states attribute, cleaned: each known element state, cleaned by clean_state() (one that sets nothing is left
+	 * out), then the class states in their order. A class state is kept even while it sets nothing, so the state the
+	 * author added stays in the menu; its place (on) and its label are kept with it.
+	 */
 	public static function clean_states( $value ) {
 		$out = array();
 		if ( ! is_array( $value ) ) {
@@ -277,6 +329,20 @@ class SNN_Style {
 					$out[ $id ] = $state;
 				}
 			}
+		}
+		$count = 0;
+		foreach ( $value as $id => $raw ) {
+			if ( ! self::is_class_state( $id ) || ! is_array( $raw ) || $count >= self::MAX_CLASS_STATES ) {
+				continue;
+			}
+			$name = self::class_state_name( substr( $id, strlen( self::CLASS_STATE_PREFIX ) ) );
+			if ( '' === $name ) {
+				continue;
+			}
+			$on    = in_array( $raw['on'] ?? '', self::CLASS_STATE_ON, true ) ? $raw['on'] : 'self';
+			$label = is_scalar( $raw['label'] ?? null ) ? mb_substr( sanitize_text_field( (string) $raw['label'] ), 0, 60 ) : '';
+			$out[ self::CLASS_STATE_PREFIX . $name ] = array_merge( array( 'on' => $on, 'label' => $label ), self::clean_state( $raw ) );
+			++$count;
 		}
 		return $out;
 	}
@@ -297,6 +363,12 @@ class SNN_Style {
 		foreach ( array_keys( self::STATES ) as $id ) {
 			$css .= self::state_rules( $a, $dyn, $id );
 		}
+		// The class states, after the element states and in their own order.
+		foreach ( array_keys( is_array( $a['states'] ?? null ) ? $a['states'] : array() ) as $id ) {
+			if ( self::is_class_state( $id ) ) {
+				$css .= self::state_rules( $a, $dyn, $id );
+			}
+		}
 		return $css;
 	}
 
@@ -307,8 +379,9 @@ class SNN_Style {
 	 * the placeholder %CLASS% for the block's class, as view_rules() is. Returns '' when the state sets nothing.
 	 */
 	public static function state_rules( array $a, array $dyn, $id ) {
-		$pseudo = self::STATES[ $id ] ?? '';
-		$hover  = '' === $pseudo ? array() : self::clean_state( self::state_values( $a, $id ) );
+		$raw    = self::state_values( $a, $id );
+		$sel    = self::state_selector( $id, $raw );
+		$hover  = '' === $sel ? array() : self::clean_state( $raw );
 		if ( ! $hover ) {
 			return '';
 		}
@@ -335,10 +408,10 @@ class SNN_Style {
 			list( $decls, $before ) = self::hover_parts( $normal, $hovered, $dyn, $is_view );
 			$body = '';
 			if ( '' !== $decls ) {
-				$body .= '.%CLASS%' . $pseudo . '{' . $decls . '}';
+				$body .= $sel . '{' . $decls . '}';
 			}
 			if ( '' !== $before ) {
-				$body .= '.%CLASS%' . $pseudo . '::before{' . $before . '}';
+				$body .= $sel . '::before{' . $before . '}';
 			}
 			if ( '' === $body ) {
 				continue;
@@ -347,7 +420,7 @@ class SNN_Style {
 		}
 		// The state's own CSS: its rules, with the block in that state for %root%.
 		if ( ! empty( $hover['css'] ) ) {
-			$css .= self::scope_css( $hover['css'], '.%CLASS%' . $pseudo );
+			$css .= self::scope_css( $hover['css'], $sel );
 		}
 		return $css;
 	}

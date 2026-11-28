@@ -243,13 +243,13 @@
 				// The key holds the normal style too: that style moves into the same rule, so two blocks with the same hover
 				// but a different normal style (padding, gap) must not share a class, or the last one drawn wins for both.
 				const hoverKey = cssScope( 'hover' + hoverLevel + JSON.stringify( a.states || {} ) + JSON.stringify( ownStyle ) );
-				const stateSelectors = ( snn.data && snn.data.states ) || { hover: ':hover' };
-				const hoverAll = Object.keys( stateSelectors )
+				// The element states, then the block's class states (a class on the block, its parent or an ancestor).
+				const hoverAll = snn.styleProps.stateIds( a )
 					.map( ( id ) => {
 						const own = snn.styleProps.stateValues( a, id );
-						const k = '.' + hoverKey + '.' + hoverKey;
+						const k = hoverKey + '.' + hoverKey;
 						// The state's own CSS: %root% is the block in that state (or the forced one, while the panel holds it).
-						const ownCss = own.css ? scopeCss( own.css, ':is(' + k + stateSelectors[ id ] + ',' + k + '.snn-force-' + id + ')' ) : '';
+						const ownCss = own.css ? scopeCss( own.css, ':is(' + snn.styleProps.stateSelector( a, id, k ) + ',.' + k + '.' + snn.styleProps.forceClass( id ) + ')' ) : '';
 						return snn.styleProps.hoverRules( a, hoverKey + '.' + hoverKey, hoverLevel, true, id ) + ownCss;
 					} )
 					.join( '' );

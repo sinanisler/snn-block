@@ -60,6 +60,12 @@
 		return ( patch ) => {
 			const hs = snn.styleProps.stateValues( a, id );
 			const next = { base: { ...( hs.base || {} ) }, tablet: { ...( hs.tablet || {} ) }, mobile: { ...( hs.mobile || {} ) }, css: hs.css || '' };
+			// A class state keeps its place and label, and stays while it sets nothing (it was added on purpose).
+			const isClass = snn.styleProps.isClassState( id );
+			if ( isClass ) {
+				next.on = hs.on || 'self';
+				next.label = hs.label || '';
+			}
 			Object.keys( patch ).forEach( ( k ) => {
 				if ( k === 'customCss' ) {
 					next.css = patch[ k ] || '';
@@ -74,7 +80,7 @@
 				}
 			} );
 			const states = { ...( a.states || {} ) };
-			if ( stateUsed( next ) ) {
+			if ( isClass || stateUsed( next ) ) {
 				states[ id ] = next;
 			} else {
 				delete states[ id ];
@@ -93,9 +99,136 @@
 		return ( snn.data && snn.data.states ) || { hover: ':hover' };
 	}
 
-	/** The states the block sets something in (their menu items show a dot). */
+	/** The states the block sets something in (their menu items show a dot), class states included. */
 	function usedStates( a ) {
-		return Object.keys( stateSelectors() ).filter( ( id ) => stateUsed( snn.styleProps.stateValues( a, id ) ) );
+		return snn.styleProps.stateIds( a ).filter( ( id ) => stateUsed( snn.styleProps.stateValues( a, id ) ) );
+	}
+
+	/** The class states of a block, in their order: id, class name, place and label. */
+	function classStates( a ) {
+		return snn.styleProps.stateIds( a )
+			.filter( ( id ) => snn.styleProps.isClassState( id ) )
+			.map( ( id ) => {
+				const hs = snn.styleProps.stateValues( a, id );
+				return { id, name: snn.styleProps.className( id ), on: hs.on || 'self', label: hs.label || '' };
+			} );
+	}
+
+	/** Where a class state's class sits, as the menu and the form name it. */
+	const CLASS_ON = [
+		{ value: 'self', label: __( 'This block', 'snn' ) },
+		{ value: 'parent', label: __( 'Parent', 'snn' ) },
+		{ value: 'ancestor', label: __( 'Ancestor', 'snn' ) },
+	];
+
+	/** The selector a class state writes, with "this-block" for the block (shown in the form and the menu). */
+	function classSelector( name, on ) {
+		const n = '.' + ( name || 'class' );
+		return on === 'parent' ? n + ' > this-block' : on === 'ancestor' ? n + ' this-block' : 'this-block' + n;
+	}
+
+	/**
+	 * The classes the page already uses, for the class state form: every class an interaction adds, removes or toggles,
+	 * and every class written in a block's Classes field. The editor's own (snn-) are left out.
+	 */
+	function pageClasses() {
+		const store = wp.data.select( 'core/block-editor' );
+		const seen = {};
+		const add = ( text ) =>
+			String( text || '' )
+				.split( /\s+/ )
+				.filter( ( c ) => c && c.indexOf( 'snn-' ) !== 0 && snn.styleProps.CLASS_NAME_OK.test( c ) )
+				.forEach( ( c ) => {
+					seen[ c ] = ( seen[ c ] || 0 ) + 1;
+				} );
+		( store.getClientIdsWithDescendants ? store.getClientIdsWithDescendants() : [] ).forEach( ( cid ) => {
+			const at = store.getBlockAttributes( cid ) || {};
+			( Array.isArray( at.interactions ) ? at.interactions : [] ).forEach( ( ix ) => {
+				if ( /Class$/.test( ix.action || '' ) ) {
+					add( ix.value );
+				}
+			} );
+			add( at.cssClasses );
+		} );
+		return Object.keys( seen ).sort( ( x, y ) => seen[ y ] - seen[ x ] ).slice( 0, 12 );
+	}
+
+	/**
+	 * The form that adds or changes a class state: the class, where it sits (this block, parent, ancestor), and a label for
+	 * the menu. The selector it writes is shown as it is typed. taken: the class names the block already has a state for.
+	 */
+	function ClassStateForm( { initial, taken, onSave, onCancel } ) {
+		const [ name, setName ] = useState( initial ? initial.name : '' );
+		const [ on, setOn ] = useState( initial ? initial.on : 'ancestor' );
+		const [ label, setLabel ] = useState( initial ? initial.label : '' );
+		const [ error, setError ] = useState( '' );
+		const suggestions = wp.element.useMemo( pageClasses, [] );
+		const clean = name.trim().replace( /^\./, '' );
+		const save = () => {
+			if ( ! snn.styleProps.CLASS_NAME_OK.test( clean ) ) {
+				setError( __( 'Use a class name: letters, numbers, - and _, not starting with a number.', 'snn' ) );
+				return;
+			}
+			if ( taken.indexOf( clean ) !== -1 && ( ! initial || initial.name !== clean ) ) {
+				setError( __( 'This block already has a state for that class.', 'snn' ) );
+				return;
+			}
+			onSave( { name: clean, on, label: label.trim() } );
+		};
+		return h(
+			'div',
+			{ className: 'snn-class-form' },
+			h( 'label', { className: 'snn-class-form__label' }, __( 'Class', 'snn' ) ),
+			h( 'input', {
+				type: 'text',
+				className: 'snn-class-form__input is-code',
+				value: name,
+				placeholder: 'is-open',
+				autoFocus: true,
+				spellCheck: false,
+				onChange: ( e ) => {
+					setName( e.target.value );
+					setError( '' );
+				},
+				onKeyDown: ( e ) => {
+					if ( e.key === 'Enter' ) {
+						e.preventDefault();
+						save();
+					}
+				},
+			} ),
+			suggestions.length
+				? h(
+						'div',
+						{ className: 'snn-class-form__chips' },
+						h( 'span', { className: 'snn-class-form__hint' }, __( 'Used on this page', 'snn' ) ),
+						suggestions.map( ( c ) =>
+							h( 'button', { key: c, type: 'button', className: 'snn-class-chip' + ( c === clean ? ' is-on' : '' ), onClick: () => {
+								setName( c );
+								setError( '' );
+							} }, c )
+						)
+				  )
+				: null,
+			h( 'label', { className: 'snn-class-form__label' }, __( 'Class is on', 'snn' ) ),
+			h(
+				'div',
+				{ className: 'snn-class-seg', role: 'radiogroup' },
+				CLASS_ON.map( ( o ) =>
+					h( 'button', { key: o.value, type: 'button', role: 'radio', 'aria-checked': on === o.value ? 'true' : 'false', className: on === o.value ? 'is-on' : '', onClick: () => setOn( o.value ) }, o.label )
+				)
+			),
+			h( 'code', { className: 'snn-class-form__sel' }, classSelector( clean, on ) ),
+			h( 'label', { className: 'snn-class-form__label' }, __( 'Label (optional)', 'snn' ) ),
+			h( 'input', { type: 'text', className: 'snn-class-form__input', value: label, placeholder: __( 'Open', 'snn' ), onChange: ( e ) => setLabel( e.target.value ) } ),
+			error ? h( 'p', { className: 'snn-class-form__error', role: 'alert' }, error ) : null,
+			h(
+				'div',
+				{ className: 'snn-class-form__actions' },
+				h( 'button', { type: 'button', className: 'snn-class-btn', onClick: onCancel }, __( 'Cancel', 'snn' ) ),
+				h( 'button', { type: 'button', className: 'snn-class-btn is-primary', onClick: save }, initial ? __( 'Save', 'snn' ) : __( 'Add state', 'snn' ) )
+			)
+		);
 	}
 
 	/** The groups and names of the state menu. A state the server adds without a name here shows its selector. */
@@ -128,9 +261,11 @@
 	 * with its selector and an x back to Normal, and the states button that opens the state menu. disabled: the block
 	 * has no states (supports.hover false); the bar then shows the ID only.
 	 */
-	function StateBar( { id, state, used, disabled, onPick } ) {
+	function StateBar( { id, state, used, disabled, onPick, classList, onSaveClass, onRemoveClass } ) {
 		const { usePopoverClose, usePopPlacement, inBody } = C;
 		const [ open, setOpen ] = useState( false );
+		// The class state form: null, 'new', or the id of the class state being changed.
+		const [ form, setForm ] = useState( null );
 		const wrap = wp.element.useRef( null );
 		const pop = wp.element.useRef( null );
 		usePopoverClose( open, [ wrap, pop ], () => setOpen( false ), pop );
@@ -138,8 +273,25 @@
 		const selectors = stateSelectors();
 		const pick = ( v ) => {
 			setOpen( false );
+			setForm( null );
 			onPick( v );
 		};
+		const classes = classList || [];
+		const current = classes.find( ( c ) => c.id === state );
+		const classItem = ( c ) =>
+			h(
+				'div',
+				{ key: c.id, className: 'snn-pop-item snn-state-item snn-class-item' + ( state === c.id ? ' is-on' : '' ) },
+				h(
+					'button',
+					{ type: 'button', className: 'snn-class-item__pick', 'aria-pressed': state === c.id ? 'true' : 'false', onClick: () => pick( state === c.id ? '' : c.id ) },
+					h( 'span', { className: 'snn-state-name' }, c.label || '.' + c.name ),
+					h( 'code', { className: 'snn-state-sel' }, classSelector( c.name, c.on ).replace( 'this-block', '' ).trim() || '.' + c.name ),
+					used.indexOf( c.id ) !== -1 ? h( 'span', { className: 'snn-state-used', 'aria-label': __( 'Has values', 'snn' ) } ) : null
+				),
+				h( 'button', { type: 'button', className: 'snn-class-item__act', 'aria-label': __( 'Change class state', 'snn' ), title: __( 'Change', 'snn' ), onClick: () => setForm( c.id ) }, '✎' ),
+				h( 'button', { type: 'button', className: 'snn-class-item__act', 'aria-label': __( 'Delete class state', 'snn' ), title: __( 'Delete', 'snn' ), onClick: () => onRemoveClass( c.id ) }, '×' )
+			);
 		const item = ( sid ) =>
 			h(
 				'button',
@@ -164,7 +316,13 @@
 				'div',
 				{ className: 'snn-state-id' },
 				h( 'span', { className: 'snn-state-hash' }, '#' + ( id || '' ) ),
-				state ? h( 'span', { className: 'snn-state-chip', title: STATE_NAMES[ state ] || '' }, selectors[ state ] || state ) : null,
+				state
+					? h(
+							'span',
+							{ className: 'snn-state-chip' + ( current ? ' is-class' : '' ), title: current ? classSelector( current.name, current.on ) : STATE_NAMES[ state ] || '' },
+							current ? ( current.on === 'self' ? '.' : current.on === 'parent' ? '> .' : '↑ .' ) + current.name : selectors[ state ] || state
+					  )
+					: null,
 				state
 					? h( 'button', { type: 'button', className: 'snn-state-clear', 'aria-label': __( 'Back to Normal', 'snn' ), onClick: () => onPick( '' ) }, '×' )
 					: null
@@ -199,7 +357,26 @@
 									h( 'div', { className: 'snn-state-group' }, g.title ),
 									g.ids.filter( ( sid ) => selectors[ sid ] ).map( item )
 								)
-							)
+							),
+							h( 'div', { className: 'snn-state-group' }, __( 'Class states', 'snn' ) ),
+							form
+								? h( ClassStateForm, {
+										key: form,
+										initial: form === 'new' ? null : classes.find( ( c ) => c.id === form ),
+										taken: classes.map( ( c ) => c.name ),
+										onCancel: () => setForm( null ),
+										onSave: ( v ) => {
+											const next = onSaveClass( form === 'new' ? '' : form, v );
+											setForm( null );
+											pick( next );
+										},
+								  } )
+								: h(
+										Fragment,
+										null,
+										classes.map( classItem ),
+										h( 'button', { type: 'button', className: 'snn-pop-item snn-state-item snn-class-add', onClick: () => setForm( 'new' ) }, '+ ' + __( 'Add class state', 'snn' ) )
+								  )
 						)
 				  )
 				: null
@@ -331,13 +508,15 @@
 		const [ stateOn, setStateOn ] = usePlace( 'state' );
 		// The states are for the Style values. A block with supports.hover false has none (its states button is not shown).
 		const noHover = def.supports && def.supports.hover === false;
-		const stateNow = ! noHover && stateOn && stateSelectors()[ stateOn ] ? stateOn : '';
+		const stateKnown = stateOn && ( stateSelectors()[ stateOn ] || ( snn.styleProps.isClassState( stateOn ) && a.states && a.states[ stateOn ] ) );
+		const stateNow = ! noHover && stateKnown ? stateOn : '';
 		// True while any state is edited (the name is kept: the block panes read it as "a state is on").
 		const hovering = !! stateNow;
 		// What the Style values are read and written as: the state's layer while a state is on, else the block itself.
 		const sa = hovering ? stateLayer( a, stateNow ) : a;
 		const sset = hovering ? stateWriter( a, set, stateNow ) : set;
-		const stateLabel = hovering ? STATE_NAMES[ stateNow ] || stateSelectors()[ stateNow ] : '';
+		const classNow = snn.styleProps.isClassState( stateNow ) ? classStates( a ).find( ( c ) => c.id === stateNow ) : null;
+		const stateLabel = hovering ? ( classNow ? classNow.label || '.' + classNow.name : STATE_NAMES[ stateNow ] || stateSelectors()[ stateNow ] ) : '';
 		const tabNow = tab;
 		// The canvas draws the hover state of this block while it is on: a class the canvas's hover rule also matches
 		// (register.js). Set again when the block's hover values change, since a re-render of the block can reset its class.
@@ -351,7 +530,7 @@
 			if ( ! stateNow ) {
 				return undefined;
 			}
-			const cls = 'snn-force-' + stateNow;
+			const cls = snn.styleProps.forceClass( stateNow );
 			el.classList.add( cls );
 			return () => el.classList.remove( cls );
 		}, [ stateNow, clientId, a.states ] );
@@ -402,6 +581,37 @@
 				state: stateNow,
 				used: noHover ? [] : usedStates( a ),
 				disabled: noHover,
+				classList: classStates( a ),
+				// Adds a class state, or changes one (its class, place or label); the values move with it and the order is kept.
+				onSaveClass: ( oldId, v ) => {
+					const newId = 'class:' + v.name;
+					const states = {};
+					const src = a.states || {};
+					let placed = false;
+					Object.keys( src ).forEach( ( k ) => {
+						if ( k === oldId ) {
+							states[ newId ] = { ...src[ k ], on: v.on, label: v.label };
+							placed = true;
+						} else if ( k !== newId ) {
+							states[ k ] = src[ k ];
+						}
+					} );
+					if ( ! placed ) {
+						states[ newId ] = { on: v.on, label: v.label, base: {}, tablet: {}, mobile: {}, css: '' };
+					}
+					closeStep();
+					set( { states } );
+					return newId;
+				},
+				onRemoveClass: ( id ) => {
+					const states = { ...( a.states || {} ) };
+					delete states[ id ];
+					closeStep();
+					set( { states } );
+					if ( stateOn === id ) {
+						setStateOn( '' );
+					}
+				},
 				onPick: ( v ) => {
 					if ( v ) {
 						setSub( null );

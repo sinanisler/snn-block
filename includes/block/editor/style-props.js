@@ -493,6 +493,40 @@
 	}
 
 	/** The values of one state, from the states attribute (SNN_Style::state_values()). */
+	/** Class states (SNN_Style::state_selector() in style.php): 'class:<name>', with the class on the block, its parent or an ancestor. */
+	const CLASS_PREFIX = 'class:';
+	const CLASS_NAME_OK = /^-?[_a-zA-Z][_a-zA-Z0-9-]{0,63}$/;
+	const isClassState = ( id ) => typeof id === 'string' && id.indexOf( CLASS_PREFIX ) === 0;
+	const className = ( id ) => ( isClassState( id ) && CLASS_NAME_OK.test( id.slice( CLASS_PREFIX.length ) ) ? id.slice( CLASS_PREFIX.length ) : '' );
+
+	/** The editor's class that holds a state on in the canvas: snn-force-hover, snn-force-class-is-open. */
+	function forceClass( id ) {
+		return 'snn-force-' + String( id ).replace( ':', '-' );
+	}
+
+	/**
+	 * The selector of a state for a block class (written as it is given, e.g. 'x.x'): the element state's pseudo-class, or
+	 * the class of a class state where it sits. '' for an unknown state. The same rule as state_selector() in PHP.
+	 */
+	function stateSelector( a, id, cls ) {
+		const pseudoOf = ( snn.data && snn.data.states ) || { hover: ':hover' };
+		if ( pseudoOf[ id ] ) {
+			return '.' + cls + pseudoOf[ id ];
+		}
+		const name = className( id );
+		if ( ! name ) {
+			return '';
+		}
+		const on = ( stateValues( a, id ).on ) || 'self';
+		return on === 'parent' ? '.' + name + '>.' + cls : on === 'ancestor' ? '.' + name + ' .' + cls : '.' + cls + '.' + name;
+	}
+
+	/** Every state id of a block, in the order the rules are printed: the element states, then its class states. */
+	function stateIds( a ) {
+		const pseudoOf = ( snn.data && snn.data.states ) || { hover: ':hover' };
+		return Object.keys( pseudoOf ).concat( Object.keys( ( a && a.states ) || {} ).filter( ( id ) => className( id ) ) );
+	}
+
 	function stateValues( a, id ) {
 		return ( a.states && a.states[ id ] ) || {};
 	}
@@ -505,8 +539,7 @@
 	 */
 	function hoverRules( a, cls, level, forced, id ) {
 		const state = id || 'hover';
-		const pseudoOf = ( snn.data && snn.data.states ) || { hover: ':hover' };
-		const sel = pseudoOf[ state ];
+		const sel = stateSelector( a, state, cls );
 		if ( ! sel ) {
 			return '';
 		}
@@ -528,7 +561,7 @@
 			mobile: Object.assign( {}, lower.mobile, mob ),
 		};
 		const [ decls, before ] = hoverParts( lower[ level ], hovered[ level ], level !== 'base' );
-		const pick = ( pseudo ) => ( forced ? '.' + cls + sel + pseudo + ',.' + cls + '.snn-force-' + state + pseudo : '.' + cls + sel + pseudo );
+		const pick = ( pseudo ) => ( forced ? sel + pseudo + ',.' + cls + '.' + forceClass( state ) + pseudo : sel + pseudo );
 		let out = '';
 		if ( decls ) {
 			out += pick( '' ) + '{' + decls + '}';
@@ -539,5 +572,5 @@
 		return out;
 	}
 
-	snn.styleProps = { check, declarations, camel, overlay, styleObject, gridWord, displayOf, step, hoverRules, stateValues, cleanLevel };
+	snn.styleProps = { check, declarations, camel, overlay, styleObject, gridWord, displayOf, step, hoverRules, stateValues, cleanLevel, stateSelector, stateIds, isClassState, className, forceClass, CLASS_NAME_OK };
 } )( typeof window !== 'undefined' ? window : globalThis );
