@@ -21,7 +21,23 @@ class SNN_Block_Editor_Assets {
 
 	public static function init() {
 		add_action( 'enqueue_block_editor_assets', array( __CLASS__, 'enqueue' ) );
+		// The animations' keyframes in the editor canvas (an iframe): enqueue_block_assets reaches it. Front pages load
+		// them only when a block plays one (render.php).
+		add_action(
+			'enqueue_block_assets',
+			function () {
+				if ( is_admin() ) {
+					self::enqueue_keyframes();
+				}
+			}
+		);
 		add_filter( 'pre_load_script_translations', array( __CLASS__, 'bundle_translations' ), 10, 4 );
+	}
+
+	/** The keyframes of the Animation group's presets (front/keyframes.css). */
+	public static function enqueue_keyframes() {
+		$file = 'includes/block/front/keyframes.css';
+		wp_enqueue_style( 'snn-keyframes', SNN_URL . $file, array(), SNN_Block_Tools::version( $file ) );
 	}
 
 	/**

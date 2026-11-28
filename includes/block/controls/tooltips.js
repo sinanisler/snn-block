@@ -129,6 +129,7 @@
 		'sec.shadow': [ 'Box shadow', 'Offsets, blur, spread and colour.' ],
 		'sec.transform': [ 'Transform', 'Origin, move, turn, scale and slant.' ],
 		'sec.filter': [ 'Filter', 'Blur and colour effects.' ],
+		'sec.animation': [ 'Animation', 'Plays a ready-made animation: fade, zoom, float, spin, marquee and more. Works in states too, such as play on .is-active or pause on hover.' ],
 		'sec.backdrop': [ 'Backdrop filter', 'Blur and tint what shows through the block (frosted glass).' ],
 		'sec.transition': [ 'Transition', 'Which properties animate, and how.' ],
 
@@ -167,6 +168,10 @@
 		'scrollSnapAlign': [ 'Scroll snap', 'Where the block snaps when the page scrolls.' ],
 		'opacity': [ 'Opacity', 'How see-through the block is, in percent.' ],
 		'overflow': [ 'Overflow', 'What happens to contents that do not fit: visible, hidden, clipped, or a scroll bar (auto when needed, scroll always).' ],
+		'animationName': [ 'Animation', 'The animation to play. Marquee moves a row by half its width, for a looping strip with the items written twice.' ],
+		'animationIterations': [ 'Repeat', 'How many times it plays. Infinite loops.' ],
+		'animationFill': [ 'Fill', 'Both keeps the first frame before it starts and the last after it ends.' ],
+		'animationPlayState': [ 'Play state', 'Paused stops it where it is. Set it in the Hover state to pause on hover.' ],
 		'backdropBlur': [ 'Backdrop blur', 'Blurs what shows through the block, such as a frosted header. Needs a see-through background.' ],
 		'backdropSaturate': [ 'Backdrop saturate', 'Colour strength of what shows through, in percent (100 is unchanged).' ],
 		'backdropBrightness': [ 'Backdrop brightness', 'Brightness of what shows through, in percent (100 is unchanged).' ],

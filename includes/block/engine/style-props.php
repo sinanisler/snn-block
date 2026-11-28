@@ -32,6 +32,9 @@ class SNN_Style_Props {
 	/** Keywords a width or height takes besides a length. */
 	const SIZE_WORDS = array( 'auto', 'max-content', 'min-content', 'fit-content' );
 
+	/** The animations of the Animation group: each is the keyframes rule snn-<name> in front/keyframes.css. */
+	const ANIMATIONS = array( 'fade-in', 'fade-in-up', 'fade-in-down', 'fade-in-left', 'fade-in-right', 'zoom-in', 'zoom-out', 'slide-in-up', 'float', 'pulse', 'spin', 'bounce', 'shake', 'wiggle', 'blink', 'marquee', 'marquee-reverse' );
+
 	/** The most colour stops a gradient takes (the repeater's list). */
 	const MAX_STOPS = 12;
 
@@ -212,6 +215,16 @@ class SNN_Style_Props {
 		'transitionDuration' => array( 'transition-duration', 'time', array(), array() ),
 		'transitionTiming'   => array( 'transition-timing-function', 'keyword', array( 'ease', 'ease-in', 'ease-out', 'ease-in-out', 'linear' ), array() ),
 		'transitionDelay'    => array( 'transition-delay', 'time', array(), array() ),
+		// Animation (composed into the animation longhands, see animation()): a preset of front/keyframes.css and how it plays.
+		// Play state is its own row, so a hover or class state can pause it.
+		'animationName'       => array( null, 'keyword', self::ANIMATIONS, array() ),
+		'animationDuration'   => array( null, 'time', array(), array() ),
+		'animationDelay'      => array( null, 'time', array(), array() ),
+		'animationTiming'     => array( null, 'keyword', array( 'ease', 'ease-in', 'ease-out', 'ease-in-out', 'linear' ), array() ),
+		'animationIterations' => array( null, 'keyword', array( '1', '2', '3', 'infinite' ), array() ),
+		'animationDirection'  => array( null, 'keyword', array( 'normal', 'reverse', 'alternate', 'alternate-reverse' ), array() ),
+		'animationFill'       => array( null, 'keyword', array( 'both', 'none', 'forwards', 'backwards' ), array() ),
+		'animationPlayState'  => array( 'animation-play-state', 'keyword', array( 'running', 'paused' ), array() ),
 	);
 
 	/** The attributes, as the blocks register them: text, empty by default. */
@@ -441,6 +454,9 @@ class SNN_Style_Props {
 		foreach ( self::backdrop( $a ) as $declaration ) {
 			$out[] = $declaration;
 		}
+		foreach ( self::animation( $a ) as $declaration ) {
+			$out[] = $declaration;
+		}
 		// The gradient: the background (Background, or Text, which clips it to the text) or nothing (Overlay, its own rule
 		// in overlay()). An overlay needs its box positioned and isolated, so its ::before sits above the background and under the content.
 		foreach ( self::gradient( $a ) as $declaration ) {
@@ -632,6 +648,39 @@ class SNN_Style_Props {
 			$parts[] = 'hue-rotate(' . $hue . 'deg)';
 		}
 		return $parts ? 'filter:' . implode( ' ', $parts ) : '';
+	}
+
+	/**
+	 * The animation longhands, when a preset is chosen: the name (snn-<preset>), then the duration (1s), timing (ease),
+	 * repeat (1) and fill (both) with their defaults, and the delay and direction when set. Longhands, so the play state
+	 * row is never reset. Empty without a preset.
+	 */
+	private static function animation( array $a ) {
+		$name = self::check( 'keyword', $a['animationName'] ?? '', self::ANIMATIONS );
+		if ( '' === $name ) {
+			return array();
+		}
+		$one = function ( $key, $type, $allowed, $default ) use ( $a ) {
+			$v = self::check( $type, $a[ $key ] ?? '', $allowed );
+			return '' === $v ? $default : $v;
+		};
+		$table = self::TABLE;
+		$out   = array(
+			'animation-name:snn-' . $name,
+			'animation-duration:' . $one( 'animationDuration', 'time', array(), '1s' ),
+			'animation-timing-function:' . $one( 'animationTiming', 'keyword', $table['animationTiming'][2], 'ease' ),
+			'animation-iteration-count:' . $one( 'animationIterations', 'keyword', $table['animationIterations'][2], '1' ),
+			'animation-fill-mode:' . $one( 'animationFill', 'keyword', $table['animationFill'][2], 'both' ),
+		);
+		$delay = self::check( 'time', $a['animationDelay'] ?? '' );
+		if ( '' !== $delay ) {
+			$out[] = 'animation-delay:' . $delay;
+		}
+		$dir = self::check( 'keyword', $a['animationDirection'] ?? '', $table['animationDirection'][2] );
+		if ( '' !== $dir ) {
+			$out[] = 'animation-direction:' . $dir;
+		}
+		return $out;
 	}
 
 	/** backdrop-filter (and its -webkit- twin for Safari): blur, saturate and brightness. Empty when no part is set. */

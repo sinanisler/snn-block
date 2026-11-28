@@ -1,0 +1,31 @@
+/*
+ * The animations a block can play from its Style panel (Filters page, Animation): one keyframes rule per preset, named
+ * snn-<preset>. The list of presets is SNN_Style_Props::ANIMATIONS; keep the two in step. The block's rule sets
+ * animation-name and the other longhands (style-props.php animation()), so the duration, delay, repeat, direction and
+ * play state are the block's own.
+ *
+ * Loaded on a page only when one of its blocks plays an animation (render.php), and always in the editor canvas.
+ * Users who ask for less motion see the end state at once.
+ */
+@keyframes snn-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes snn-fade-in-up { from { opacity: 0; transform: translate3d(0, 24px, 0); } to { opacity: 1; transform: none; } }
+@keyframes snn-fade-in-down { from { opacity: 0; transform: translate3d(0, -24px, 0); } to { opacity: 1; transform: none; } }
+@keyframes snn-fade-in-left { from { opacity: 0; transform: translate3d(-24px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes snn-fade-in-right { from { opacity: 0; transform: translate3d(24px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes snn-zoom-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes snn-zoom-out { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+@keyframes snn-slide-in-up { from { transform: translate3d(0, 100%, 0); } to { transform: none; } }
+@keyframes snn-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -10px, 0); } }
+@keyframes snn-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes snn-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes snn-bounce { 0%, 20%, 53%, 100% { transform: translate3d(0, 0, 0); } 40%, 43% { transform: translate3d(0, -18px, 0); } 70% { transform: translate3d(0, -9px, 0); } 90% { transform: translate3d(0, -3px, 0); } }
+@keyframes snn-shake { 0%, 100% { transform: translate3d(0, 0, 0); } 20%, 60% { transform: translate3d(-6px, 0, 0); } 40%, 80% { transform: translate3d(6px, 0, 0); } }
+@keyframes snn-wiggle { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes snn-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+/* A row twice as wide as its content, written twice: moving it by half loops without a seam (a logo strip). */
+@keyframes snn-marquee { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+@keyframes snn-marquee-reverse { from { transform: translate3d(-50%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+	[class*="snn-s-"] { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}

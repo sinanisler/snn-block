@@ -63,6 +63,7 @@ $samples = array(
 	'overflowY'          => array( 'scroll', 'overflow-y' ),
 	'scrollSnapType'     => array( 'x mandatory', 'scroll-snap-type' ),
 	'scrollbarWidth'     => array( 'none', 'scrollbar-width' ),
+	'animationPlayState' => array( 'paused', 'animation-play-state' ),
 	'backdropBlur'       => array( '8px', 'backdrop-filter' ),
 	'backdropSaturate'   => array( '150', 'backdrop-filter' ),
 	'backdropBrightness' => array( '90', 'backdrop-filter' ),
@@ -88,6 +89,7 @@ $samples = array(
 $groups = array(
 	'gradient'   => array( array( 'gradientType' => 'linear', 'gradientStops' => '[{"color":"#000000"},{"color":"#ffffff"}]', 'gradientApply' => 'background' ), 'background-image:' ),
 	'gradientPosition' => array( array( 'gradientType' => 'radial', 'gradientPosition' => 'circle at top', 'gradientStops' => '[{"color":"#000000"},{"color":"#ffffff"}]' ), 'background-image:radial-gradient(circle at top' ),
+	'animation' => array( array( 'animationName' => 'fade-in-up', 'animationDuration' => '0.4s', 'animationDelay' => '0.1s', 'animationTiming' => 'linear', 'animationIterations' => '2', 'animationDirection' => 'alternate', 'animationFill' => 'forwards' ), 'animation-name:snn-fade-in-up' ),
 	'gradientMask' => array( array( 'gradientApply' => 'mask', 'gradientStops' => '[{"color":"#000000"},{"color":"transparent"}]' ), 'mask-image:' ),
 	'box shadow' => array( array( 'boxShadowX' => '2px', 'boxShadowY' => '4px', 'boxShadowColor' => '#000000' ), 'box-shadow:' ),
 	'transform'  => array( array( 'translateX' => '10px', 'rotate' => '45' ), 'transform:' ),

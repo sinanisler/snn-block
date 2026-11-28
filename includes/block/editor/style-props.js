@@ -281,6 +281,35 @@
 		return parts.length ? [ 'filter', parts.join( ' ' ) ] : null;
 	}
 
+	/** The animation longhands of a preset (the same as animation() in PHP): name, duration, timing, repeat, fill, then delay and direction when set. */
+	function animation( a, table ) {
+		const opts = ( key ) => {
+			const row = ( table || [] ).find( ( r ) => r[ 0 ] === key );
+			return row ? row[ 3 ] : [];
+		};
+		const name = check( 'keyword', a.animationName, opts( 'animationName' ) );
+		if ( ! name ) {
+			return [];
+		}
+		const one = ( key, type, dflt ) => check( type, a[ key ], opts( key ) ) || dflt;
+		const out = [
+			[ 'animation-name', 'snn-' + name ],
+			[ 'animation-duration', one( 'animationDuration', 'time', '1s' ) ],
+			[ 'animation-timing-function', one( 'animationTiming', 'keyword', 'ease' ) ],
+			[ 'animation-iteration-count', one( 'animationIterations', 'keyword', '1' ) ],
+			[ 'animation-fill-mode', one( 'animationFill', 'keyword', 'both' ) ],
+		];
+		const delay = check( 'time', a.animationDelay );
+		if ( delay ) {
+			out.push( [ 'animation-delay', delay ] );
+		}
+		const dir = check( 'keyword', a.animationDirection, opts( 'animationDirection' ) );
+		if ( dir ) {
+			out.push( [ 'animation-direction', dir ] );
+		}
+		return out;
+	}
+
 	/** backdrop-filter and its -webkit- twin: blur, saturate, brightness. The same as backdrop() in PHP. */
 	function backdrop( a ) {
 		const parts = [];
@@ -420,6 +449,7 @@
 			}
 		} );
 		backdrop( a ).forEach( ( d ) => out.push( d ) );
+		animation( a, table ).forEach( ( d ) => out.push( d ) );
 		gradient( a ).forEach( ( d ) => out.push( d ) );
 		if ( overlay( a ).length ) {
 			if ( ! out.some( ( d ) => d[ 0 ] === 'position' ) ) {

@@ -259,6 +259,10 @@ class SNN_Block_Render {
 				. str_replace( '%CLASS%', $rule . '.' . $rule, $views )
 				. str_replace( '%CLASS%', $rule . '.' . $rule, $hover );
 			$prefix    = self::loop_once( $rule, SNN_Style_Sheet::add( $rule, $css ) );
+			// A preset animation needs its keyframes (front/keyframes.css), loaded once for the page.
+			if ( false !== strpos( $css, 'animation-name:snn-' ) ) {
+				SNN_Block_Editor_Assets::enqueue_keyframes();
+			}
 		}
 
 		$extra = array(
