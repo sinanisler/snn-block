@@ -122,6 +122,9 @@ class SNN_Style_Props {
 		'left'              => array( 'left', 'margin', array(), array() ),
 		'zIndex'            => array( 'z-index', 'integer', array(), array() ),
 		'scrollSnapAlign'   => array( 'scroll-snap-align', 'keyword', array( 'none', 'start', 'center', 'end' ), array() ),
+		// The scrolling box: how its items snap (with Snap align on the items), and its scroll bar (none hides it).
+		'scrollSnapType'    => array( 'scroll-snap-type', 'keyword', array( 'none', 'x mandatory', 'x proximity', 'y mandatory', 'y proximity', 'both mandatory' ), array() ),
+		'scrollbarWidth'    => array( 'scrollbar-width', 'keyword', array( 'auto', 'thin', 'none' ), array() ),
 		// Misc
 		'visibility'        => array( 'visibility', 'keyword', array( 'visible', 'hidden', 'collapse' ), array() ),
 		'cursor'            => array(
@@ -161,8 +164,10 @@ class SNN_Style_Props {
 		'backgroundRepeat'  => array( 'background-repeat', 'keyword', array( 'no-repeat', 'repeat', 'repeat-x', 'repeat-y', 'space', 'round' ), array() ),
 		// Gradient (composed into background-image): where it applies, the type, the colour stops (a JSON list, the repeater)
 		// and the angle. The two colour fields from before the repeater are migrated into the stops (engine/migrations.php).
-		'gradientApply'     => array( null, 'keyword', array( 'background', 'overlay', 'text' ), array() ),
+		'gradientApply'     => array( null, 'keyword', array( 'background', 'overlay', 'text', 'mask' ), array() ),
 		'gradientType'      => array( null, 'keyword', array( 'linear', 'radial' ), array() ),
+		// Radial only: the shape and where it sits, as CSS writes it (circle at 20% 20%, ellipse at top).
+		'gradientPosition'  => array( null, 'text', array(), array() ),
 		'gradientStops'     => array( null, 'stops', array(), array() ),
 		'gradientAngle'     => array( null, 'number', array(), array() ),
 		// Border
@@ -198,6 +203,10 @@ class SNN_Style_Props {
 		'filterInvert'      => array( null, 'percentnumber', array(), array() ),
 		'filterSaturate'    => array( null, 'percentnumber', array(), array() ),
 		'filterSepia'       => array( null, 'percentnumber', array(), array() ),
+		// Backdrop filter (composed): what shows through the block is blurred and tinted (a frosted header).
+		'backdropBlur'       => array( null, 'size', array(), array() ),
+		'backdropSaturate'   => array( null, 'percentnumber', array(), array() ),
+		'backdropBrightness' => array( null, 'percentnumber', array(), array() ),
 		// Transition: four longhands
 		'transitionProperty' => array( 'transition-property', 'keyword', array( 'all', 'opacity', 'transform', 'color', 'background-color', 'box-shadow', 'filter', 'border-color' ), array() ),
 		'transitionDuration' => array( 'transition-duration', 'time', array(), array() ),
@@ -429,6 +438,9 @@ class SNN_Style_Props {
 				$out[] = $composed;
 			}
 		}
+		foreach ( self::backdrop( $a ) as $declaration ) {
+			$out[] = $declaration;
+		}
 		// The gradient: the background (Background, or Text, which clips it to the text) or nothing (Overlay, its own rule
 		// in overlay()). An overlay needs its box positioned and isolated, so its ::before sits above the background and under the content.
 		foreach ( self::gradient( $a ) as $declaration ) {
@@ -622,6 +634,26 @@ class SNN_Style_Props {
 		return $parts ? 'filter:' . implode( ' ', $parts ) : '';
 	}
 
+	/** backdrop-filter (and its -webkit- twin for Safari): blur, saturate and brightness. Empty when no part is set. */
+	private static function backdrop( array $a ) {
+		$parts = array();
+		$blur  = self::check( 'size', $a['backdropBlur'] ?? '' );
+		if ( '' !== $blur ) {
+			$parts[] = 'blur(' . $blur . ')';
+		}
+		foreach ( array( 'backdropSaturate' => 'saturate', 'backdropBrightness' => 'brightness' ) as $key => $fn ) {
+			$v = self::check( 'percentnumber', $a[ $key ] ?? '' );
+			if ( '' !== $v ) {
+				$parts[] = $fn . '(' . $v . ( self::is_var( $v ) ? '' : '%' ) . ')';
+			}
+		}
+		if ( ! $parts ) {
+			return array();
+		}
+		$value = implode( ' ', $parts );
+		return array( '-webkit-backdrop-filter:' . $value, 'backdrop-filter:' . $value );
+	}
+
 	/**
 	 * background-image: a gradient. Its colour stops are the repeater's list (gradientStops) when it has two or more valid
 	 * stops; otherwise the two colour fields from before the repeater, which need both colours (stops default to 0% and 100%).
@@ -632,7 +664,13 @@ class SNN_Style_Props {
 		if ( '' === $value || 'overlay' === $apply ) {
 			return array();
 		}
-		$out = array( 'background-image:' . $value );
+		if ( 'mask' === $apply ) {
+			// The gradient is the block's mask: black shows, transparent hides (faded edges).
+			return array( '-webkit-mask-image:' . $value, 'mask-image:' . $value );
+		}
+		// On the background, the gradient is drawn over the background image when the block has one.
+		$image = 'text' === $apply ? '' : self::check( 'url', $a['backgroundImage'] ?? '' );
+		$out   = array( 'background-image:' . $value . ( '' !== $image ? ', ' . $image : '' ) );
 		if ( 'text' === $apply ) {
 			// The gradient is clipped to the text, and the text itself is transparent so the gradient shows through it.
 			array_push( $out, 'background-clip:text', '-webkit-background-clip:text', 'color:transparent' );
@@ -661,7 +699,8 @@ class SNN_Style_Props {
 		}
 		$list = implode( ', ', $stops );
 		if ( 'radial' === ( $a['gradientType'] ?? '' ) ) {
-			return 'radial-gradient(' . $list . ')';
+			$at = self::check( 'text', $a['gradientPosition'] ?? '' );
+			return 'radial-gradient(' . ( '' !== $at ? $at . ', ' : '' ) . $list . ')';
 		}
 		$angle = self::plain_number( $a['gradientAngle'] ?? '' );
 		return 'linear-gradient(' . ( '' === $angle ? '180' : $angle ) . 'deg, ' . $list . ')';

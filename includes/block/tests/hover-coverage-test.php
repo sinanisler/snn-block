@@ -61,6 +61,11 @@ $samples = array(
 	'borderLeftWidth'    => array( '2px', 'border-left-width' ),
 	'overflowX'          => array( 'auto', 'overflow-x' ),
 	'overflowY'          => array( 'scroll', 'overflow-y' ),
+	'scrollSnapType'     => array( 'x mandatory', 'scroll-snap-type' ),
+	'scrollbarWidth'     => array( 'none', 'scrollbar-width' ),
+	'backdropBlur'       => array( '8px', 'backdrop-filter' ),
+	'backdropSaturate'   => array( '150', 'backdrop-filter' ),
+	'backdropBrightness' => array( '90', 'backdrop-filter' ),
 	'borderStyle'        => array( 'solid', 'border-style' ),
 	'borderColor'        => array( '#000000', 'border-color' ),
 	'transformOrigin'    => array( 'center', 'transform-origin' ),
@@ -82,6 +87,8 @@ $samples = array(
 // The composed groups: each prints its property when one of its keys is a hover value.
 $groups = array(
 	'gradient'   => array( array( 'gradientType' => 'linear', 'gradientStops' => '[{"color":"#000000"},{"color":"#ffffff"}]', 'gradientApply' => 'background' ), 'background-image:' ),
+	'gradientPosition' => array( array( 'gradientType' => 'radial', 'gradientPosition' => 'circle at top', 'gradientStops' => '[{"color":"#000000"},{"color":"#ffffff"}]' ), 'background-image:radial-gradient(circle at top' ),
+	'gradientMask' => array( array( 'gradientApply' => 'mask', 'gradientStops' => '[{"color":"#000000"},{"color":"transparent"}]' ), 'mask-image:' ),
 	'box shadow' => array( array( 'boxShadowX' => '2px', 'boxShadowY' => '4px', 'boxShadowColor' => '#000000' ), 'box-shadow:' ),
 	'transform'  => array( array( 'translateX' => '10px', 'rotate' => '45' ), 'transform:' ),
 	'filter'     => array( array( 'filterBlur' => '4px', 'filterGrayscale' => '50' ), 'filter:' ),

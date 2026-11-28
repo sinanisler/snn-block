@@ -281,6 +281,26 @@
 		return parts.length ? [ 'filter', parts.join( ' ' ) ] : null;
 	}
 
+	/** backdrop-filter and its -webkit- twin: blur, saturate, brightness. The same as backdrop() in PHP. */
+	function backdrop( a ) {
+		const parts = [];
+		const blur = check( 'size', a.backdropBlur );
+		if ( blur ) {
+			parts.push( 'blur(' + blur + ')' );
+		}
+		[ [ 'backdropSaturate', 'saturate' ], [ 'backdropBrightness', 'brightness' ] ].forEach( ( pair ) => {
+			const v = check( 'percentnumber', a[ pair[ 0 ] ] );
+			if ( v ) {
+				parts.push( pair[ 1 ] + '(' + v + ( isVar( v ) ? '' : '%' ) + ')' );
+			}
+		} );
+		if ( ! parts.length ) {
+			return [];
+		}
+		const value = parts.join( ' ' );
+		return [ [ '-webkit-backdrop-filter', value ], [ 'backdrop-filter', value ] ];
+	}
+
 	/** The repeater's stops (JSON), each a colour with an optional position. The same rule as gradient_stops() in PHP. */
 	function gradientStops( a ) {
 		let list;
@@ -310,7 +330,8 @@
 		}
 		const list = stops.join( ', ' );
 		if ( a.gradientType === 'radial' ) {
-			return 'radial-gradient(' + list + ')';
+			const at = check( 'text', a.gradientPosition );
+			return 'radial-gradient(' + ( at ? at + ', ' : '' ) + list + ')';
 		}
 		const angle = plainNumber( a.gradientAngle );
 		return 'linear-gradient(' + ( angle || '180' ) + 'deg, ' + list + ')';
@@ -322,7 +343,11 @@
 		if ( ! value || a.gradientApply === 'overlay' ) {
 			return [];
 		}
-		const out = [ [ 'background-image', value ] ];
+		if ( a.gradientApply === 'mask' ) {
+			return [ [ '-webkit-mask-image', value ], [ 'mask-image', value ] ];
+		}
+		const image = a.gradientApply === 'text' ? '' : check( 'url', a.backgroundImage );
+		const out = [ [ 'background-image', value + ( image ? ', ' + image : '' ) ] ];
 		if ( a.gradientApply === 'text' ) {
 			out.push( [ 'background-clip', 'text' ], [ '-webkit-background-clip', 'text' ], [ 'color', 'transparent' ] );
 		}
@@ -394,6 +419,7 @@
 				out.push( d );
 			}
 		} );
+		backdrop( a ).forEach( ( d ) => out.push( d ) );
 		gradient( a ).forEach( ( d ) => out.push( d ) );
 		if ( overlay( a ).length ) {
 			if ( ! out.some( ( d ) => d[ 0 ] === 'position' ) ) {
