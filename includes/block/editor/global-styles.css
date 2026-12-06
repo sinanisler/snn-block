@@ -914,3 +914,36 @@
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
+
+.snn-gs-font-search {
+	position: relative;
+}
+.snn-gs-font-results {
+	position: absolute;
+	z-index: 10;
+	top: calc(100% + 4px);
+	left: 0;
+	right: 0;
+	max-height: 320px;
+	overflow-y: auto;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+.snn-gs-font-result {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 6px 10px;
+	font-size: 13px;
+	cursor: pointer;
+}
+.snn-gs-font-result:hover,
+.snn-gs-font-result.is-active {
+	background: #e6f0f8;
+}
+.snn-gs-chip:disabled {
+	opacity: 0.35;
+	cursor: not-allowed;
+}

@@ -959,6 +959,25 @@
 		] );
 	}
 
+	/** The Google Fonts catalogue from the server (cached there; never fetched from Google by the browser). */
+	function loadCatalog( done ) {
+		if ( state.catalog ) {
+			done();
+			return;
+		}
+		if ( state.catalogLoading ) {
+			return;
+		}
+		state.catalogLoading = true;
+		api( { url: cfg.restUrl + '/fonts/catalog', method: 'GET' } ).then( function ( data ) {
+			state.catalog = data;
+			state.catalogLoading = false;
+			done();
+		} ).catch( function () {
+			state.catalogLoading = false;
+		} );
+	}
+
 	/** A font family's CSS stack for previews. */
 	function fontStack( font ) {
 		return '"' + font.name + '", system-ui, sans-serif';
@@ -1011,9 +1030,105 @@
 			] );
 		} );
 
-		var nameInput = el( 'input', { type: 'text', class: 'snn-gs-font-input', placeholder: t.fontFamily + ' — Inter, Playfair Display…', spellcheck: 'false', 'aria-label': t.fontFamily } );
+		var nameInput = el( 'input', { type: 'text', class: 'snn-gs-font-input', placeholder: t.fontSearch, spellcheck: 'false', autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', 'aria-label': t.fontFamily } );
 		var weightChips = chips( weightChoices, [ '400', '700' ] );
 		var subsetChips = chips( subsetChoices, [ subsetChoices[ 0 ] ], labelise );
+		var results = el( 'div', { class: 'snn-gs-font-results', role: 'listbox', hidden: true } );
+		var active = -1;
+
+		/** Chips follow the picked family: only its weights and character sets can be chosen. */
+		function pick( row ) {
+			nameInput.value = row[ 0 ];
+			var weights = row[ 2 ].split( ',' );
+			var subsets = row[ 4 ].split( ',' );
+			weightChips.forEach( function ( b ) {
+				var w = b.getAttribute( 'data-value' );
+				var ok = weights.indexOf( w ) !== -1;
+				b.disabled = ! ok;
+				b.classList.toggle( 'is-on', ok && ( w === '400' || w === '700' || weights.length === 1 ) );
+			} );
+			subsetChips.forEach( function ( b ) {
+				var v = b.getAttribute( 'data-value' );
+				var ok = subsets.indexOf( v ) !== -1;
+				b.disabled = ! ok;
+				b.classList.toggle( 'is-on', ok && ( v === 'latin' || ( v === 'latin-ext' && b.classList.contains( 'is-on' ) ) ) );
+			} );
+			close();
+		}
+
+		function close() {
+			results.hidden = true;
+			nameInput.setAttribute( 'aria-expanded', 'false' );
+			active = -1;
+		}
+
+		/** The 40 best matches, most popular first: names that start with the text, then names that contain it. */
+		function search() {
+			var q = nameInput.value.trim().toLowerCase();
+			var list = ( state.catalog && state.catalog.fonts ) || [];
+			var installed = ( state.draft.fonts || [] ).map( function ( f ) {
+				return f.name;
+			} );
+			var starts = [];
+			var contains = [];
+			list.forEach( function ( row ) {
+				var name = row[ 0 ].toLowerCase();
+				if ( ! q || name.indexOf( q ) === 0 ) {
+					starts.push( row );
+				} else if ( name.indexOf( q ) !== -1 ) {
+					contains.push( row );
+				}
+			} );
+			var shown = starts.concat( contains ).slice( 0, 40 );
+			results.innerHTML = '';
+			shown.forEach( function ( row, i ) {
+				var item = el( 'div', {
+					class: 'snn-gs-font-result' + ( i === active ? ' is-active' : '' ),
+					role: 'option',
+				}, [
+					el( 'span', { class: 'snn-gs-font-result-name', text: row[ 0 ] } ),
+					el( 'span', { class: 'snn-gs-row-meta', text: row[ 1 ] + ' · ' + row[ 2 ].split( ',' ).length + ' ' + t.weightsShort + ( row[ 3 ] ? ' · ' + t.italic : '' ) + ( installed.indexOf( row[ 0 ] ) !== -1 ? ' · ' + t.installed : '' ) } ),
+				] );
+				item.addEventListener( 'mousedown', function ( event ) {
+					event.preventDefault();
+					pick( row );
+				} );
+				results.appendChild( item );
+			} );
+			results.hidden = ! shown.length;
+			nameInput.setAttribute( 'aria-expanded', shown.length ? 'true' : 'false' );
+			return shown;
+		}
+
+		var shownRows = [];
+		nameInput.addEventListener( 'focus', function () {
+			loadCatalog( function () {
+				shownRows = search();
+			} );
+		} );
+		nameInput.addEventListener( 'input', function () {
+			active = -1;
+			shownRows = search();
+		} );
+		nameInput.addEventListener( 'blur', close );
+		nameInput.addEventListener( 'keydown', function ( event ) {
+			if ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) {
+				event.preventDefault();
+				active = Math.max( 0, Math.min( shownRows.length - 1, active + ( event.key === 'ArrowDown' ? 1 : -1 ) ) );
+				search();
+				var node = results.children[ active ];
+				if ( node ) {
+					node.scrollIntoView( { block: 'nearest' } );
+				}
+			} else if ( event.key === 'Enter' && active >= 0 && shownRows[ active ] ) {
+				event.preventDefault();
+				event.stopImmediatePropagation();
+				pick( shownRows[ active ] );
+			} else if ( event.key === 'Escape' && ! results.hidden ) {
+				event.stopPropagation();
+				close();
+			}
+		} );
 		var download = el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-primary snn-gs-small', text: t.fontDownload } );
 		download.addEventListener( 'click', function () {
 			var family = nameInput.value.trim();
@@ -1052,7 +1167,7 @@
 			el( 'h3', { class: 'snn-gs-group-title', text: group.title, title: t.fontsHint } ),
 			el( 'div', { class: 'snn-gs-rows' }, rows.length ? rows : [ el( 'p', { class: 'snn-gs-hint snn-gs-empty', text: t.noFonts } ) ] ),
 			el( 'div', { class: 'snn-gs-font-add' }, [
-				nameInput,
+				el( 'div', { class: 'snn-gs-font-search' }, [ nameInput, results ] ),
 				el( 'div', { class: 'snn-gs-chips', title: t.fontWeights }, weightChips ),
 				el( 'div', { class: 'snn-gs-chips', title: t.subsets }, subsetChips ),
 				download,
