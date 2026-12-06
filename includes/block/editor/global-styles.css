@@ -947,3 +947,172 @@
 	opacity: 0.35;
 	cursor: not-allowed;
 }
+
+/* Compact forms (Global, Page and Block styles): one line per field, label left, two columns. */
+.snn-gs-group {
+	margin: 0 0 14px;
+}
+.snn-gs-group-title {
+	margin: 0 0 6px;
+	font-size: 11px;
+}
+.snn-gs-grid {
+	grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+	gap: 0 24px;
+}
+.snn-gs-grid > .snn-gs-field {
+	display: grid;
+	grid-template-columns: 150px 1fr;
+	gap: 8px;
+	align-items: center;
+	min-height: 32px;
+	border-bottom: 1px solid #f0f0f1;
+}
+.snn-gs-grid > .snn-gs-field label {
+	margin: 0;
+	color: #3c434a;
+	font-size: 12px;
+	font-weight: 500;
+}
+.snn-gs-grid > .snn-gs-field input[type="text"],
+.snn-gs-grid > .snn-gs-field select {
+	height: 26px;
+	min-height: 26px;
+	padding: 0 6px;
+	border-color: #e0e0e0;
+	border-radius: 3px;
+	font-size: 12px;
+	line-height: 24px;
+}
+.snn-gs-grid > .snn-gs-field-switch {
+	display: block;
+	grid-column: auto;
+	padding: 6px 0;
+}
+.snn-gs-grid > .snn-gs-field-switch .snn-gs-switch {
+	gap: 8px;
+	font-size: 12px;
+}
+.snn-gs-switch input {
+	width: 15px;
+	height: 15px;
+}
+.snn-gs-select-swatch {
+	display: grid;
+	grid-template-columns: 20px 1fr;
+	gap: 6px;
+	align-items: center;
+}
+.snn-gs-field-swatch {
+	width: 20px;
+	height: 20px;
+	border: 1px solid #dcdcde;
+	border-radius: 3px;
+}
+.snn-gs-field-swatch.is-empty {
+	background: repeating-linear-gradient(45deg, #fff 0 4px, #f0f0f1 4px 8px) !important;
+}
+/* Cards: always open, a slim title bar. */
+.snn-gs-card {
+	margin: 0 0 8px;
+	border: 1px solid #e0e0e0;
+	border-radius: 4px;
+}
+.snn-gs-card-title {
+	margin: 0;
+	padding: 6px 12px;
+	border-bottom: 1px solid #f0f0f1;
+	background: #fafafa;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: default;
+}
+.snn-gs-card > .snn-gs-grid {
+	margin: 0 12px;
+	padding: 2px 0 4px;
+}
+.snn-gs-card .snn-gs-card {
+	margin: 0 12px 8px;
+}
+.snn-gs-grid > .snn-gs-field:last-child,
+.snn-gs-grid > .snn-gs-field:nth-last-child(2):nth-child(odd) {
+	border-bottom: 0;
+}
+
+/* Scale generator: a collapsed section above the variables. */
+.snn-gs-scale {
+	margin: 0 0 8px;
+	border: 1px solid #e0e0e0;
+	border-radius: 3px;
+	background: #fafafa;
+}
+.snn-gs-scale > summary {
+	padding: 5px 10px;
+	color: #2271b1;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.snn-gs-scale-form {
+	padding: 4px 10px 10px;
+}
+.snn-gs-scale-line {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+	margin-bottom: 6px;
+}
+.snn-gs-scale-label {
+	color: #50575e;
+	font-size: 11px;
+}
+.snn-gs-scale-line .snn-gs-num {
+	width: 58px;
+}
+.snn-gs-vars input.snn-gs-scale-prefix {
+	width: 110px;
+}
+.snn-gs-vars input.snn-gs-scale-cat {
+	width: 130px;
+}
+.snn-gs-vars select.snn-gs-ratio {
+	width: 150px;
+}
+.snn-gs-scale-preview {
+	max-height: 230px;
+	overflow-y: auto;
+	border: 1px solid #e0e0e0;
+	border-radius: 3px;
+	background: #fff;
+}
+.snn-gs-scale-row {
+	display: grid;
+	grid-template-columns: 130px 120px 1fr;
+	gap: 10px;
+	align-items: center;
+	height: 24px;
+	padding: 0 8px;
+	font-size: 12px;
+}
+.snn-gs-scale-row + .snn-gs-scale-row {
+	border-top: 1px solid #f6f7f7;
+}
+.snn-gs-scale-bars {
+	display: grid;
+	gap: 2px;
+}
+.snn-gs-bar {
+	display: block;
+	height: 4px;
+	border-radius: 2px;
+	background: #a7c4e0;
+}
+.snn-gs-bar.is-max {
+	background: #2271b1;
+}
+.snn-gs-scale-actions {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 8px;
+}

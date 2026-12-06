@@ -574,6 +574,175 @@
 		] );
 	}
 
+	/** Musical type-scale ratios, as offered by most scale tools. */
+	var RATIOS = [
+		[ '1.067', 'Minor second' ], [ '1.125', 'Major second' ], [ '1.2', 'Minor third' ], [ '1.25', 'Major third' ],
+		[ '1.333', 'Perfect fourth' ], [ '1.414', 'Augmented fourth' ], [ '1.5', 'Perfect fifth' ], [ '1.618', 'Golden ratio' ],
+	];
+
+	/** The generator's settings, kept while the modal is open. Names are prefix + number; the prefix is free. */
+	function scaleSettings() {
+		if ( ! state.scale ) {
+			state.scale = { prefix: 'size-', from: 1, steps: 9, base: 4, minBase: 16, minRatio: 1.2, maxBase: 20, maxRatio: 1.333, minVp: 380, maxVp: 1400, category: 'Spacing', open: false };
+		}
+		return state.scale;
+	}
+
+	/** The steps of a scale: name, min px and max px. Null when a setting is out of range. */
+	function scaleSteps( c ) {
+		var nums = [ c.from, c.steps, c.base, c.minBase, c.minRatio, c.maxBase, c.maxRatio, c.minVp, c.maxVp ];
+		if ( nums.some( function ( n ) {
+			return typeof n !== 'number' || ! isFinite( n );
+		} ) || c.steps < 1 || c.steps > 30 || c.minBase <= 0 || c.maxBase <= 0 || c.minRatio < 1 || c.minRatio > 3 ||
+			c.maxRatio < 1 || c.maxRatio > 3 || c.minVp === c.maxVp || c.minVp < 1 || c.maxVp > 4000 ) {
+			return null;
+		}
+		var out = [];
+		for ( var i = 0; i < c.steps; i++ ) {
+			var n = c.from + i;
+			var power = n - c.base;
+			out.push( {
+				name: c.prefix + n,
+				min: round2( c.minBase * Math.pow( c.minRatio, power ) ),
+				max: round2( c.maxBase * Math.pow( c.maxRatio, power ) ),
+			} );
+		}
+		return out;
+	}
+
+	/**
+	 * The scale generator: a collapsed section above the list. Names, base step, mobile and desktop base
+	 * size and ratio, viewports and category on two lines; a preview of every step; Generate writes fluid
+	 * variables (a variable with the same name is replaced, so a scale can be generated again).
+	 */
+	function scaleGenerator( redraw ) {
+		var c = scaleSettings();
+		var preview = el( 'div', { class: 'snn-gs-scale-preview' } );
+		var go = el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-primary snn-gs-small' } );
+
+		function num( key, attrs ) {
+			return cellInput( Object.assign( { class: 'snn-gs-num', inputmode: 'decimal', value: String( c[ key ] ) }, attrs || {} ), function ( event ) {
+				c[ key ] = toNumber( event.target.value );
+				refresh();
+			} );
+		}
+		function ratio( key ) {
+			var known = RATIOS.some( function ( r ) {
+				return parseFloat( r[ 0 ] ) === c[ key ];
+			} );
+			return el( 'select', { class: 'snn-gs-ratio', on: { change: function ( event ) {
+				c[ key ] = parseFloat( event.target.value );
+				refresh();
+			} } }, RATIOS.map( function ( r ) {
+				return el( 'option', { value: r[ 0 ], text: r[ 0 ] + ' ' + r[ 1 ], selected: parseFloat( r[ 0 ] ) === c[ key ] ? true : null } );
+			} ).concat( known ? [] : [ el( 'option', { value: String( c[ key ] ), text: String( c[ key ] ), selected: true } ) ] ) );
+		}
+		function label( text ) {
+			return el( 'span', { class: 'snn-gs-scale-label', text: text } );
+		}
+
+		function refresh() {
+			var steps = scaleSteps( c );
+			preview.innerHTML = '';
+			if ( ! steps ) {
+				preview.appendChild( el( 'p', { class: 'snn-gs-hint', text: t.scaleError } ) );
+				go.disabled = true;
+				go.textContent = t.scaleGenerate.replace( '%d', '0' );
+				return;
+			}
+			var top = Math.max.apply( null, steps.map( function ( x ) {
+				return Math.max( x.min, x.max );
+			} ) );
+			steps.forEach( function ( x ) {
+				preview.appendChild( el( 'div', { class: 'snn-gs-scale-row' }, [
+					el( 'code', { text: '--' + x.name } ),
+					el( 'span', { class: 'snn-gs-row-meta', text: x.min + ' → ' + x.max + ' px' } ),
+					el( 'span', { class: 'snn-gs-scale-bars' }, [
+						el( 'span', { class: 'snn-gs-bar is-min', style: 'width:' + ( 100 * x.min / top ) + '%' } ),
+						el( 'span', { class: 'snn-gs-bar is-max', style: 'width:' + ( 100 * x.max / top ) + '%' } ),
+					] ),
+				] ) );
+			} );
+			go.disabled = false;
+			go.textContent = t.scaleGenerate.replace( '%d', String( steps.length ) );
+		}
+
+		go.addEventListener( 'click', function () {
+			var steps = scaleSteps( c );
+			var draft = state.draft;
+			var category = String( c.category || '' ).trim().slice( 0, 40 );
+			if ( ! steps || ! VAR_NAME_RE.test( cleanVarName( steps[ 0 ].name ) ) || ! VAR_NAME_RE.test( cleanVarName( steps[ steps.length - 1 ].name ) ) ) {
+				setStatus( steps ? t.varNameError : t.scaleError, 'error' );
+				return;
+			}
+			if ( steps.some( function ( x ) {
+				return draft.colors.some( function ( col ) {
+					return col.slug === cleanVarName( x.name );
+				} );
+			} ) ) {
+				setStatus( t.varNameTaken, 'error' );
+				return;
+			}
+			if ( category && draft.categories.indexOf( category ) === -1 ) {
+				draft.categories.push( category );
+			}
+			steps.forEach( function ( x ) {
+				var name = cleanVarName( x.name );
+				var f = { min: x.min, max: x.max, minVp: c.minVp, maxVp: c.maxVp };
+				var v = { name: name, value: fluidCss( f ), category: category, fluid: f };
+				var at = -1;
+				draft.variables.forEach( function ( old, i ) {
+					if ( old.name === name ) {
+						at = i;
+					}
+				} );
+				if ( at === -1 ) {
+					draft.variables.push( v );
+				} else {
+					draft.variables[ at ] = v;
+				}
+			} );
+			varView().category = category || '';
+			setStatus( t.scaleDone.replace( '%d', String( steps.length ) ), 'ok' );
+			redraw( true );
+		} );
+
+		var prefix = cellInput( { class: 'snn-gs-var-name snn-gs-scale-prefix', value: c.prefix, placeholder: 'size-', 'aria-label': t.scaleNames }, function ( event ) {
+			c.prefix = event.target.value.trim().replace( /^--/, '' );
+			refresh();
+		} );
+		var category = el( 'input', { type: 'text', class: 'snn-gs-scale-cat', value: c.category, list: 'snn-gs-cat-list', placeholder: t.scaleCategory, 'aria-label': t.scaleCategory, on: { input: function ( event ) {
+			c.category = event.target.value;
+		} } } );
+		var catList = el( 'datalist', { id: 'snn-gs-cat-list' }, state.draft.categories.map( function ( name ) {
+			return el( 'option', { value: name } );
+		} ) );
+
+		refresh();
+		var details = el( 'details', { class: 'snn-gs-scale', open: c.open ? true : null, on: { toggle: function () {
+			c.open = details.open;
+		} } }, [
+			el( 'summary', { text: t.scaleTitle } ),
+			el( 'div', { class: 'snn-gs-scale-form' }, [
+				el( 'div', { class: 'snn-gs-scale-line' }, [
+					label( t.scaleNames ), el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ), prefix,
+					label( t.scaleFrom ), num( 'from', { 'aria-label': t.scaleFrom } ),
+					label( t.scaleSteps ), num( 'steps', { 'aria-label': t.scaleSteps } ),
+					label( t.scaleBase ), num( 'base', { 'aria-label': t.scaleBase, title: t.scaleBase } ),
+					label( t.scaleCategory ), category, catList,
+				] ),
+				el( 'div', { class: 'snn-gs-scale-line' }, [
+					label( t.scaleMobile ), num( 'minBase', { 'aria-label': t.scaleMobile + ' px' } ), label( 'px' ), ratio( 'minRatio' ),
+					label( t.scaleDesktop ), num( 'maxBase', { 'aria-label': t.scaleDesktop + ' px' } ), label( 'px' ), ratio( 'maxRatio' ),
+					label( t.scaleViewports ), num( 'minVp', { 'aria-label': t.minVpShort } ), label( '→' ), num( 'maxVp', { 'aria-label': t.maxVpShort } ),
+				] ),
+				preview,
+				el( 'div', { class: 'snn-gs-scale-actions' }, [ go ] ),
+			] ),
+		] );
+		return details;
+	}
+
 	/** The Variables page: categories on the left, the list on the right, search, and an add row. */
 	function variablesEditor() {
 		var view = varView();
@@ -750,6 +919,7 @@
 			el( 'div', { class: 'snn-gs-vars-cols' }, [
 				el( 'aside', { class: 'snn-gs-cats-col' }, [ el( 'h3', { class: 'snn-gs-vars-title', text: t.categories } ), cats ] ),
 				el( 'div', { class: 'snn-gs-vars-main' }, [
+					scaleGenerator( redraw ),
 					el( 'div', { class: 'snn-gs-vars-bar' }, [ title, search( 'include', t.searchInclude ), search( 'exclude', t.searchExclude ) ] ),
 					list,
 					el( 'div', { class: 'snn-gs-var-add' }, [
@@ -789,6 +959,7 @@
 			return sizeField( field );
 		}
 		var id = 'snn-gs-' + field.path.replace( /[^A-Za-z0-9_-]+/g, '-' );
+		var swatch = null;
 		var value = getPath( state.draft, field.path );
 		var current = value === null || value === undefined ? '' : String( value );
 		var input;
@@ -806,17 +977,28 @@
 					update( event.target.checked );
 				} },
 			} );
-			return el( 'div', { class: 'snn-gs-field snn-gs-field-switch' }, [
+			return el( 'div', { class: 'snn-gs-field snn-gs-field-switch', title: field.hint || null }, [
 				el( 'label', { class: 'snn-gs-switch', for: id }, [ box, el( 'span', { text: field.label } ) ] ),
-				field.hint ? el( 'p', { class: 'snn-gs-hint', text: field.hint } ) : null,
 			] );
 		}
 
 		if ( field.type === 'select' ) {
+			swatch = field.options_from === 'palette' ? el( 'span', { class: 'snn-gs-field-swatch' } ) : null;
+			var paint = function ( slug ) {
+				if ( ! swatch ) {
+					return;
+				}
+				var c = state.draft.colors.filter( function ( x ) {
+					return x.slug === slug;
+				} )[ 0 ];
+				swatch.style.background = c ? c.color : 'transparent';
+				swatch.classList.toggle( 'is-empty', ! c );
+			};
 			input = el( 'select', {
 				id: id,
 				on: { change: function ( event ) {
 					update( event.target.value );
+					paint( event.target.value );
 				} },
 			}, fieldOptions( field ).map( function ( option ) {
 				return el( 'option', {
@@ -850,7 +1032,11 @@
 			} );
 		}
 
-		return el( 'div', { class: 'snn-gs-field' }, [
+		if ( swatch ) {
+			paint( current );
+			input = el( 'div', { class: 'snn-gs-select-swatch' }, [ swatch, input ] );
+		}
+		return el( 'div', { class: 'snn-gs-field', title: field.hint || null }, [
 			el( 'label', { for: id, text: field.label } ),
 			input,
 		] );
@@ -903,59 +1089,60 @@
 		showTab( 'colors' );
 	}
 
-	/** The colour list: the colour, its variable name (the name is the variable, --black), and remove. */
+	/** The Colours tab: one line per colour (as on the Variables tab), and one line to add a colour. */
 	function paletteEditor() {
 		var colors = state.draft.colors;
-		var rows = colors.map( function ( c, index ) {
-			return el( 'div', { class: 'snn-gs-swatch' }, [
-				el( 'input', {
-					type: 'color',
-					value: c.color,
-					'aria-label': t.colourValue,
-					on: { input: function ( event ) {
-						c.color = event.target.value;
-					} },
-				} ),
-				el( 'input', {
-					type: 'text',
-					class: 'snn-gs-size-name',
-					value: c.slug,
-					maxlength: 40,
-					spellcheck: 'false',
-					'aria-label': t.sizeName,
-					on: { change: function ( event ) {
-						renameColour( c.slug, event.target.value );
-					} },
-				} ),
-				el( 'code', { class: 'snn-gs-slug', text: '--' + c.slug } ),
-				el( 'button', {
-					type: 'button',
-					class: 'snn-gs-link',
-					text: t.remove,
-					disabled: colors.length <= 1,
-					on: { click: function () {
-						colors.splice( index, 1 );
-						showTab( 'colors' );
-					} },
-				} ),
-			] );
+		var redraw = function () {
+			showTab( 'colors' );
+		};
+		var name = el( 'input', { type: 'text', class: 'snn-gs-var-name', placeholder: t.varNamePlaceholder, maxlength: 80, spellcheck: 'false', 'aria-label': t.varName } );
+		var hex = el( 'input', { type: 'text', class: 'snn-gs-var-value snn-gs-hex', value: '#7c5cff', maxlength: 7, spellcheck: 'false', 'aria-label': t.colourValue } );
+		var picker = el( 'input', { type: 'color', class: 'snn-gs-swatch-in', value: '#7c5cff', 'aria-label': t.colourValue, on: { input: function ( event ) {
+			hex.value = event.target.value;
+		} } } );
+		hex.addEventListener( 'input', function () {
+			if ( /^#[0-9a-fA-F]{6}$/.test( hex.value ) ) {
+				picker.value = hex.value.toLowerCase();
+			}
 		} );
-
-		var add = el( 'button', {
-			type: 'button',
-			class: 'snn-gs-button',
-			text: t.addColour,
-			disabled: colors.length >= maxColors,
-			on: { click: function () {
-				colors.push( { slug: newSlug( t.newColour, colors ), color: '#808080' } );
-				showTab( 'colors' );
-			} },
+		function add() {
+			var n = cleanVarName( name.value );
+			if ( ! VAR_NAME_RE.test( n ) || nameTaken( n, null ) ) {
+				setStatus( VAR_NAME_RE.test( n ) ? t.varNameTaken : t.varNameError, 'error' );
+				name.focus();
+				return;
+			}
+			if ( ! /^#[0-9a-fA-F]{6}$/.test( hex.value ) ) {
+				setStatus( t.hexError, 'error' );
+				hex.focus();
+				return;
+			}
+			if ( colors.length >= maxColors ) {
+				setStatus( t.colourLimit, 'error' );
+				return;
+			}
+			colors.push( { slug: n, color: hex.value.toLowerCase() } );
+			setStatus( '', '' );
+			redraw();
+		}
+		[ name, hex ].forEach( function ( input ) {
+			input.addEventListener( 'keydown', function ( event ) {
+				if ( event.key === 'Enter' ) {
+					event.preventDefault();
+					add();
+				}
+			} );
 		} );
-
-		return el( 'div', { class: 'snn-gs-palette' }, [
-			el( 'p', { class: 'snn-gs-hint', text: t.paletteHint } ),
-			el( 'div', { class: 'snn-gs-swatches' }, rows ),
-			add,
+		return el( 'div', { class: 'snn-gs-vars snn-gs-palette' }, [
+			el( 'div', { class: 'snn-gs-var-list' }, colors.map( function ( c ) {
+				return colourRow( c, redraw );
+			} ) ),
+			el( 'div', { class: 'snn-gs-var-add snn-gs-colour-add' }, [
+				el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
+				name,
+				el( 'div', { class: 'snn-gs-colour-cell' }, [ picker, hex ] ),
+				el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-primary', text: t.add, disabled: colors.length >= maxColors ? true : null, on: { click: add } } ),
+			] ),
 		] );
 	}
 
@@ -1271,16 +1458,15 @@
 		( group.groups || [] ).forEach( function ( child ) {
 			children.push( groupNode( child ) );
 		} );
-		var note = group.note ? el( 'p', { class: 'snn-gs-hint snn-gs-note', text: group.note } ) : null;
+		var note = null; // Notes are hover titles on the group title (compact layout).
 		if ( group.collapsible ) {
-			return el( 'details', { class: 'snn-gs-card', open: group.open ? true : null }, [
-				el( 'summary', { class: 'snn-gs-card-title', text: group.title } ),
-				note,
+			// Cards are always open: one compact box each, no accordion.
+			return el( 'section', { class: 'snn-gs-card' }, [
+				el( 'h4', { class: 'snn-gs-card-title', text: group.title, title: group.note || null } ),
 			].concat( children ) );
 		}
 		return el( 'section', { class: 'snn-gs-group' }, [
-			el( 'h3', { class: 'snn-gs-group-title', text: group.title } ),
-			note,
+			el( 'h3', { class: 'snn-gs-group-title', text: group.title, title: group.note || null } ),
 		].concat( children ) );
 	}
 

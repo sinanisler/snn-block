@@ -54,9 +54,9 @@ class SNN_Block_Defaults {
 			'core/quote'     => array( 'label' => __( 'Quote', 'snn' ), 'fields' => array( 'color_text', 'color_background', 'font', 'size', 'padding' ) ),
 			'core/button'    => array( 'label' => __( 'Button', 'snn' ), 'fields' => array( 'color_background', 'color_text', 'font', 'size', 'weight', 'padding' ) ),
 			'core/group'     => array( 'label' => __( 'Group', 'snn' ), 'fields' => array( 'color_background', 'padding', 'block_gap' ) ),
-			'snn/section'    => array( 'label' => __( 'Section (our block)', 'snn' ), 'fields' => array( 'color_background', 'color_text', 'padding' ) ),
-			'snn/container'  => array( 'label' => __( 'Container (our block)', 'snn' ), 'fields' => array( 'max_width', 'block_gap', 'padding' ) ),
-			'snn/text'       => array( 'label' => __( 'Text (our block)', 'snn' ), 'fields' => array( 'color_text', 'font', 'size', 'weight', 'line_height' ) ),
+			'snn/section'    => array( 'label' => __( 'Section', 'snn' ), 'fields' => array( 'color_background', 'color_text', 'padding' ) ),
+			'snn/container'  => array( 'label' => __( 'Container', 'snn' ), 'fields' => array( 'max_width', 'block_gap', 'padding' ) ),
+			'snn/text'       => array( 'label' => __( 'Text', 'snn' ), 'fields' => array( 'color_text', 'font', 'size', 'weight', 'line_height' ) ),
 		);
 		foreach ( $entries as $key => $entry ) {
 			$entries[ $key ]['target'] = $entry['target'] ?? 'blocks.' . $key;

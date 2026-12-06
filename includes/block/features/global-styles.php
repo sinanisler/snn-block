@@ -28,7 +28,7 @@ class SNN_Global_Styles {
 	const OPTION     = 'snn_global_styles';
 	const REST_NS    = 'snn/v1';
 	const REST_ROUTE = '/global-styles';
-	const MAX_COLORS = 12;
+	const MAX_COLORS = 100;
 	const MAX_FONTS  = 12;
 	const MAX_VARIABLES  = 500;
 	const MAX_CATEGORIES = 50;
@@ -984,15 +984,8 @@ class SNN_Global_Styles {
 			'label'  => __( 'Block styles', 'snn' ),
 			'groups' => array(
 				array(
-					'title'  => __( 'Our blocks', 'snn' ),
+					'title'  => __( 'Blocks', 'snn' ),
 					'groups' => $cards['ours'],
-				),
-				array(
-					'title'       => __( 'Core Block Styles', 'snn' ),
-					'collapsible' => true,
-					'open'        => false,
-					'note'        => __( 'WordPress core blocks, collapsed. Most sites do not need them. The Disable core blocks switch on the Global styles tab hides them from the inserter.', 'snn' ),
-					'groups'      => $cards['core'],
 				),
 			),
 		);
@@ -1135,6 +1128,20 @@ class SNN_Global_Styles {
 					'varLimit'         => __( 'The limit of 500 variables is reached.', 'snn' ),
 					'noVariables'      => __( 'No variables here yet.', 'snn' ),
 					'add'              => __( 'Add', 'snn' ),
+					'colourLimit'      => __( 'The limit of 100 colours is reached.', 'snn' ),
+					'scaleTitle'       => __( 'Generate a scale', 'snn' ),
+					'scaleNames'       => __( 'Names', 'snn' ),
+					'scaleFrom'        => __( 'from', 'snn' ),
+					'scaleSteps'       => __( 'steps', 'snn' ),
+					'scaleBase'        => __( 'Base step', 'snn' ),
+					'scaleMobile'      => __( 'Mobile', 'snn' ),
+					'scaleDesktop'     => __( 'Desktop', 'snn' ),
+					'scaleViewports'   => __( 'Viewports', 'snn' ),
+					'scaleRatio'       => __( 'ratio', 'snn' ),
+					'scaleCategory'    => __( 'Category', 'snn' ),
+					'scaleGenerate'    => __( 'Generate %d variables', 'snn' ),
+					'scaleDone'        => __( '%d variables generated. Save to keep them.', 'snn' ),
+					'scaleError'       => __( 'Check the numbers: sizes above 0, ratios from 1 to 3, two different viewport widths, 1 to 30 steps.', 'snn' ),
 					'preview'          => __( 'The quick brown fox jumps over the lazy dog', 'snn' ),
 					'headingPreview'   => __( 'Heading', 'snn' ),
 					'subsets'          => __( 'Character sets', 'snn' ),
