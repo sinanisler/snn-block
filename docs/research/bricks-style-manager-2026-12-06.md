@@ -27,3 +27,7 @@ Tabs: Global styles, Page styles, Block styles, Colours, Sizes, Typography (font
 5. **Panel**: left menu with numbered pages and keys 1–9, live canvas update without reload, preview at device widths, import / export JSON. Keep the modal for now; full screen toggle.
 
 Theme-style conditions (per post type) stay later (P3).
+
+## Open decision (owner, 6 Dec 2026): one unified place for variables
+
+Bricks splits variables across three places (Variables, Colors, Typography / Spacing scales). The owner wants **all variables in one place** in SNN and has an idea for how; ask him before designing it. Until then the Variables page is extended, and colours stay on their own page.

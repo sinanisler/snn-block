@@ -291,12 +291,20 @@ class SNN_Block_Editor_Assets {
 				'color' => $c['color'], // a swatch in the picker
 			);
 		}
-		$sizes = array();
-		foreach ( $v['sizes'] as $slug => $size ) {
-			$sizes[] = array(
-				'label' => $slug,
-				'value' => 'var(--' . $slug . ')',
+		// Variables, one group per category (uncategorised last). Each item shows its value as a hint.
+		$by_category = array();
+		foreach ( $v['variables'] as $var ) {
+			$by_category[ $var['category'] ][] = array(
+				'label' => $var['name'],
+				'value' => 'var(--' . $var['name'] . ')',
+				'hint'  => $var['value'],
 			);
+		}
+		$ordered = array();
+		foreach ( array_merge( $v['categories'], array( '' ) ) as $category ) {
+			if ( ! empty( $by_category[ $category ] ) ) {
+				$ordered[ $category ] = $by_category[ $category ];
+			}
 		}
 		$fonts = array( array( 'label' => 'system', 'value' => 'var(--font-system)' ) );
 		foreach ( $v['fonts'] as $font ) {
@@ -311,12 +319,13 @@ class SNN_Block_Editor_Assets {
 				'items' => $colors,
 			);
 		}
-		if ( $sizes ) {
+		$i = 0;
+		foreach ( $ordered as $category => $items ) {
 			$groups[] = array(
-				'key'   => 'size',
-				'label' => __( 'Sizes', 'snn' ),
+				'key'   => 'var-' . $i++,
+				'label' => '' === $category ? __( 'Variables', 'snn' ) : $category,
 				'kind'  => 'size',
-				'items' => $sizes,
+				'items' => $items,
 			);
 		}
 		$groups[] = array(

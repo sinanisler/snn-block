@@ -19,7 +19,7 @@
 	var schema = cfg.schema || [];
 	var maxColors = cfg.maxColors || 12;
 	var maxFonts = cfg.maxFonts || 12;
-	var maxSizes = cfg.maxSizes || 12;
+	var maxVariables = cfg.maxVariables || 500;
 	// Starting values for a fluid size: 16 px at 380 px of viewport, 24 px at 1400 px.
 	var FLUID_DEFAULT = { min: 16, max: 24, minVp: 380, maxVp: 1400 };
 	var subsetChoices = cfg.subsets || [ 'latin' ];
@@ -169,12 +169,18 @@
 				} );
 			} );
 		} );
-		// Spacing sizes: a plain length unless fluid. Fluid settings must be in range.
-		Object.keys( draft.sizes ).forEach( function ( slug ) {
-			var key = 'sizes.' + slug;
-			var value = String( draft.sizes[ slug ] ).trim().toLowerCase();
-			if ( ! draft.fluid[ key ] && ! LENGTH_RE.test( value ) ) {
-				errors.push( slug + ': ' + t.lengthError );
+		// Variables: a valid, unused name, and a CSS value (or valid fluid settings).
+		var seen = {};
+		draft.colors.forEach( function ( c ) {
+			seen[ c.slug ] = true;
+		} );
+		draft.variables.forEach( function ( v ) {
+			if ( ! VAR_NAME_RE.test( v.name ) || seen[ v.name ] ) {
+				errors.push( '--' + v.name + ': ' + ( seen[ v.name ] ? t.varNameTaken : t.varNameError ) );
+			}
+			seen[ v.name ] = true;
+			if ( v.fluid ? ! fluidValid( v.fluid ) : ! cssValueOk( v.value ) ) {
+				errors.push( '--' + v.name + ': ' + ( v.fluid ? t.fluidError : t.varValueError ) );
 			}
 		} );
 		if ( Object.keys( draft.fluid ).some( function ( key ) {
@@ -199,6 +205,8 @@
 		if ( ! v.fluid || Array.isArray( v.fluid ) ) {
 			v.fluid = {};
 		}
+		v.variables = Array.isArray( v.variables ) ? v.variables : [];
+		v.categories = Array.isArray( v.categories ) ? v.categories : [];
 		return v;
 	}
 
@@ -320,100 +328,374 @@
 		] );
 	}
 
-	function nextSizeSlug( slugs ) {
-		var top = 0;
-		slugs.forEach( function ( s ) {
-			var m = /^size-(\d+)$/.exec( s );
-			if ( m ) {
-				top = Math.max( top, parseInt( m[ 1 ], 10 ) );
+	/* ------------------------------------------------------------------
+	 * Variables: any name, any CSS value, in categories. A fluid variable is a clamp.
+	 * ---------------------------------------------------------------- */
+
+	/** A valid variable name, without the leading --. No prefix or suffix is ever added. */
+	var VAR_NAME_RE = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,79}$/;
+
+	function cleanVarName( raw ) {
+		return String( raw || '' ).trim().replace( /^--/, '' );
+	}
+
+	/** A name is free when no colour and no other variable has it. */
+	function nameTaken( name, except ) {
+		return state.draft.colors.some( function ( c ) {
+			return c.slug === name;
+		} ) || state.draft.variables.some( function ( v ) {
+			return v !== except && v.name === name;
+		} );
+	}
+
+	/** A CSS value the server accepts (see SNN_Global_Styles::css_value()). */
+	function cssValueOk( value ) {
+		value = String( value || '' ).trim();
+		return value !== '' && value.length <= 400 && ! /[;{}<>\\]|\/\*|\*\//.test( value ) &&
+			( value.match( /\(/g ) || [] ).length === ( value.match( /\)/g ) || [] ).length;
+	}
+
+	/** The size of a fluid variable at one viewport width, in px (for the preview). */
+	function fluidAt( f, vp ) {
+		if ( f.maxVp === f.minVp ) {
+			return f.min;
+		}
+		var slope = ( f.max - f.min ) / ( f.maxVp - f.minVp );
+		var size = f.min + slope * ( vp - f.minVp );
+		return round2( Math.min( Math.max( size, Math.min( f.min, f.max ) ), Math.max( f.min, f.max ) ) );
+	}
+
+	/** The filter state of the Variables page (kept while the modal is open). */
+	function varView() {
+		if ( ! state.vars ) {
+			state.vars = { category: '*', include: '', exclude: '' };
+		}
+		return state.vars;
+	}
+
+	function categoryCount( category ) {
+		return state.draft.variables.filter( function ( v ) {
+			return category === '*' || ( v.category || '' ) === category;
+		} ).length;
+	}
+
+	/** The variables that the category and the two searches let through. */
+	function visibleVariables() {
+		var view = varView();
+		var inc = view.include.trim().toLowerCase();
+		var exc = view.exclude.trim().toLowerCase();
+		return state.draft.variables.filter( function ( v ) {
+			var name = v.name.toLowerCase();
+			return ( view.category === '*' || ( v.category || '' ) === view.category ) &&
+				( ! inc || name.indexOf( inc ) !== -1 ) && ( ! exc || name.indexOf( exc ) === -1 );
+		} );
+	}
+
+	/** The clamp calculator of a fluid variable: four numbers, the clamp, and the size at three widths. */
+	function fluidCalculator( v ) {
+		var f = v.fluid;
+		var clampOut = el( 'code', { class: 'snn-gs-slug snn-gs-clamp', text: fluidCss( f ) } );
+		var at = el( 'span', { class: 'snn-gs-hint' } );
+		function refresh() {
+			if ( fluidValid( f ) ) {
+				v.value = fluidCss( f );
+				clampOut.textContent = v.value;
+				at.textContent = [ 390, 768, 1440 ].map( function ( w ) {
+					return w + ' px → ' + fluidAt( f, w ) + ' px';
+				} ).join( '   ·   ' );
+			} else {
+				at.textContent = t.fluidError;
 			}
-		} );
-		var n = top ? top + 10 : 10;
-		while ( slugs.indexOf( 'size-' + n ) !== -1 ) {
-			n += 10;
 		}
-		return 'size-' + n;
-	}
-
-	/** Rename a spacing size (its variable name). The name becomes the key, and its fluid settings follow. */
-	function renameSize( slug, raw ) {
-		var next = String( raw || '' ).trim().toLowerCase().replace( /[^a-z0-9-]+/g, '-' ).replace( /^-+|-+$/g, '' );
-		var sizes = state.draft.sizes;
-		if ( next === slug ) {
-			return;
-		}
-		if ( ! next || Object.prototype.hasOwnProperty.call( sizes, next ) ) {
-			setStatus( t.sizeNameError, 'error' );
-			showTab( 'sizes' );
-			return;
-		}
-		var rebuilt = {};
-		Object.keys( sizes ).forEach( function ( k ) {
-			rebuilt[ k === slug ? next : k ] = sizes[ k ];
-		} );
-		state.draft.sizes = rebuilt;
-		retarget( 'sizes', slug, next );
-		var from = 'sizes.' + slug;
-		if ( state.draft.fluid[ from ] ) {
-			state.draft.fluid[ 'sizes.' + next ] = state.draft.fluid[ from ];
-			delete state.draft.fluid[ from ];
-		}
-		showTab( 'sizes' );
-	}
-
-	/** The spacing sizes: one row per size variable (name, value, fluid), and a button to add one. */
-	function sizeListEditor() {
-		var sizes = state.draft.sizes;
-		var slugs = Object.keys( sizes );
-		var rows = slugs.map( function ( slug ) {
-			var key = 'sizes.' + slug;
-			var c = sizeControls( key, 'snn-gs-sp-' + slug );
-			return el( 'div', { class: 'snn-gs-field snn-gs-size-row' }, [
-				el( 'div', { class: 'snn-gs-size-head' }, [
+		refresh();
+		var fields = [ [ 'min', t.minSize ], [ 'max', t.maxSize ], [ 'minVp', t.minViewport ], [ 'maxVp', t.maxViewport ] ];
+		return el( 'div', { class: 'snn-gs-fluid snn-gs-var-fluid' }, [
+			el( 'div', { class: 'snn-gs-fluid-grid' }, fields.map( function ( pair ) {
+				return el( 'label', { class: 'snn-gs-fluid-field' }, [
+					el( 'span', { text: pair[ 1 ] } ),
 					el( 'input', {
 						type: 'text',
-						class: 'snn-gs-size-name',
-						value: slug,
-						maxlength: 40,
-						spellcheck: 'false',
-						'aria-label': t.sizeName,
-						on: { change: function ( event ) {
-							renameSize( slug, event.target.value );
+						inputmode: 'decimal',
+						value: String( f[ pair[ 0 ] ] ),
+						on: { input: function ( event ) {
+							f[ pair[ 0 ] ] = toNumber( event.target.value );
+							refresh();
 						} },
 					} ),
-					el( 'label', { class: 'snn-gs-fluid-switch' }, [ c.toggle, el( 'span', { text: t.fluid } ) ] ),
-					el( 'button', {
-						type: 'button',
-						class: 'snn-gs-link',
-						text: t.remove,
-						disabled: slugs.length <= 1,
-						on: { click: function () {
-							delete sizes[ slug ];
-							delete state.draft.fluid[ key ];
-							showTab( 'sizes' );
-						} },
-					} ),
-				] ),
-				c.input,
-				c.fluid,
-			] );
-		} );
+				] );
+			} ) ),
+			el( 'p', { class: 'snn-gs-hint' }, [ clampOut ] ),
+			el( 'p', { class: 'snn-gs-fluid-at' }, [ at ] ),
+		] );
+	}
 
-		var add = el( 'button', {
-			type: 'button',
-			class: 'snn-gs-button',
-			text: t.addSize,
-			disabled: slugs.length >= maxSizes,
-			on: { click: function () {
-				sizes[ nextSizeSlug( slugs ) ] = '1rem';
-				showTab( 'sizes' );
+	/** One variable: -- name, value (or the clamp calculator), Fluid, category, remove. */
+	function variableRow( v, redraw ) {
+		var categories = state.draft.categories;
+		var name = el( 'input', {
+			type: 'text',
+			class: 'snn-gs-var-name',
+			value: v.name,
+			maxlength: 80,
+			spellcheck: 'false',
+			'aria-label': t.varName,
+			on: { change: function ( event ) {
+				var next = cleanVarName( event.target.value );
+				if ( next === v.name ) {
+					return;
+				}
+				if ( ! VAR_NAME_RE.test( next ) || nameTaken( next, v ) ) {
+					setStatus( VAR_NAME_RE.test( next ) ? t.varNameTaken : t.varNameError, 'error' );
+					event.target.value = v.name;
+					return;
+				}
+				retarget( 'sizes', v.name, next );
+				v.name = next;
+				setStatus( '', '' );
 			} },
 		} );
+		var value = el( 'input', {
+			type: 'text',
+			class: 'snn-gs-var-value',
+			value: v.fluid ? '' : v.value,
+			placeholder: v.fluid ? t.fluid : '',
+			spellcheck: 'false',
+			disabled: v.fluid ? true : null,
+			'aria-label': t.varValue,
+			on: { input: function ( event ) {
+				v.value = event.target.value;
+				event.target.classList.toggle( 'is-invalid', ! cssValueOk( v.value ) );
+			} },
+		} );
+		var fluid = el( 'label', { class: 'snn-gs-fluid-switch' }, [
+			el( 'input', {
+				type: 'checkbox',
+				checked: v.fluid ? true : null,
+				on: { change: function ( event ) {
+					if ( event.target.checked ) {
+						// Start from the current value when it is in px: that is the maximum, two thirds of it the minimum.
+						v.fluid = clone( FLUID_DEFAULT );
+						var px = /^(\d+(?:\.\d+)?)px$/.exec( String( v.value ).trim() );
+						if ( px && parseFloat( px[ 1 ] ) > 0 ) {
+							v.fluid.max = round2( parseFloat( px[ 1 ] ) );
+							v.fluid.min = round2( v.fluid.max * 2 / 3 );
+						}
+						v.value = fluidCss( v.fluid );
+					} else {
+						v.value = round2( v.fluid.min ) + 'px';
+						delete v.fluid;
+					}
+					redraw();
+				} },
+			} ),
+			el( 'span', { text: t.fluid } ),
+		] );
+		var category = el( 'select', {
+			class: 'snn-gs-var-cat',
+			'aria-label': t.varCategory,
+			on: { change: function ( event ) {
+				v.category = event.target.value;
+				redraw( true );
+			} },
+		}, [ el( 'option', { value: '', text: t.uncategorised } ) ].concat( categories.map( function ( c ) {
+			return el( 'option', { value: c, text: c, selected: ( v.category || '' ) === c ? true : null } );
+		} ) ) );
+		var remove = el( 'button', {
+			type: 'button',
+			class: 'snn-gs-icon-button',
+			text: '×',
+			'aria-label': t.remove + ' --' + v.name,
+			on: { click: function () {
+				state.draft.variables.splice( state.draft.variables.indexOf( v ), 1 );
+				redraw( true );
+			} },
+		} );
+		return el( 'div', { class: 'snn-gs-var' + ( v.fluid ? ' is-fluid' : '' ) }, [
+			el( 'div', { class: 'snn-gs-var-line' }, [
+				el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
+				name,
+				value,
+				fluid,
+				category,
+				remove,
+			] ),
+			v.fluid ? fluidCalculator( v ) : null,
+		] );
+	}
 
-		return el( 'div', { class: 'snn-gs-sizes' }, [
-			el( 'p', { class: 'snn-gs-hint', text: t.sizesHint } ),
-			el( 'div', { class: 'snn-gs-size-list' }, rows ),
-			add,
+	/** The Variables page: categories on the left, the list on the right, search, and an add row. */
+	function variablesEditor() {
+		var view = varView();
+		var draft = state.draft;
+		var cats = el( 'div', { class: 'snn-gs-cats' } );
+		var list = el( 'div', { class: 'snn-gs-var-list' } );
+		var title = el( 'h3', { class: 'snn-gs-vars-title' } );
+
+		function redraw( withCategories ) {
+			if ( withCategories ) {
+				drawCategories();
+			}
+			drawList();
+		}
+
+		function catButton( id, label ) {
+			return el( 'button', {
+				type: 'button',
+				class: 'snn-gs-cat' + ( view.category === id ? ' is-active' : '' ),
+				'aria-pressed': view.category === id ? 'true' : 'false',
+				on: { click: function () {
+					view.category = id;
+					redraw( true );
+				} },
+			}, [ el( 'span', { class: 'snn-gs-cat-name', text: label } ), el( 'span', { class: 'snn-gs-count', text: String( categoryCount( id ) ) } ) ] );
+		}
+
+		function drawCategories() {
+			cats.innerHTML = '';
+			cats.appendChild( catButton( '*', t.all ) );
+			draft.categories.forEach( function ( c ) {
+				cats.appendChild( catButton( c, c ) );
+			} );
+			cats.appendChild( catButton( '', t.uncategorised ) );
+			var input = el( 'input', {
+				type: 'text',
+				class: 'snn-gs-cat-new',
+				placeholder: t.newCategory,
+				maxlength: 40,
+				on: { keydown: function ( event ) {
+					if ( event.key !== 'Enter' ) {
+						return;
+					}
+					event.preventDefault();
+					var name = event.target.value.trim();
+					if ( ! name || draft.categories.indexOf( name ) !== -1 ) {
+						return;
+					}
+					draft.categories.push( name );
+					view.category = name;
+					redraw( true );
+				} },
+			} );
+			cats.appendChild( input );
+			// The selected category can be renamed or deleted (its variables become uncategorised).
+			if ( view.category !== '*' && view.category !== '' ) {
+				var current = view.category;
+				cats.appendChild( el( 'div', { class: 'snn-gs-cat-actions' }, [
+					el( 'button', { type: 'button', class: 'snn-gs-link', text: t.rename, on: { click: function () {
+						var next = window.prompt( t.renameCategory, current ); // eslint-disable-line no-alert
+						next = next === null ? '' : next.trim().slice( 0, 40 );
+						if ( ! next || next === current || draft.categories.indexOf( next ) !== -1 ) {
+							return;
+						}
+						draft.categories[ draft.categories.indexOf( current ) ] = next;
+						draft.variables.forEach( function ( v ) {
+							if ( v.category === current ) {
+								v.category = next;
+							}
+						} );
+						view.category = next;
+						redraw( true );
+					} } } ),
+					el( 'button', { type: 'button', class: 'snn-gs-link', text: t.deleteCategory, on: { click: function () {
+						draft.categories.splice( draft.categories.indexOf( current ), 1 );
+						draft.variables.forEach( function ( v ) {
+							if ( v.category === current ) {
+								v.category = '';
+							}
+						} );
+						view.category = '*';
+						redraw( true );
+					} } } ),
+				] ) );
+			}
+		}
+
+		function drawList() {
+			var shown = visibleVariables();
+			title.textContent = t.variables + ' (' + shown.length + ')';
+			list.innerHTML = '';
+			if ( ! shown.length ) {
+				list.appendChild( el( 'p', { class: 'snn-gs-hint snn-gs-empty', text: t.noVariables } ) );
+			}
+			shown.forEach( function ( v ) {
+				list.appendChild( variableRow( v, redraw ) );
+			} );
+		}
+
+		function search( key, placeholder ) {
+			return el( 'input', {
+				type: 'search',
+				class: 'snn-gs-var-search',
+				placeholder: placeholder,
+				value: view[ key ],
+				on: { input: function ( event ) {
+					view[ key ] = event.target.value;
+					drawList();
+				} },
+			} );
+		}
+
+		// The add row: a name, a value, Add. The new variable goes into the selected category.
+		var newName = el( 'input', { type: 'text', class: 'snn-gs-var-name', placeholder: t.varNamePlaceholder, maxlength: 80, spellcheck: 'false', 'aria-label': t.varName } );
+		var newValue = el( 'input', { type: 'text', class: 'snn-gs-var-value', placeholder: t.varValuePlaceholder, spellcheck: 'false', 'aria-label': t.varValue } );
+		function add() {
+			var name = cleanVarName( newName.value );
+			var value = newValue.value.trim();
+			if ( ! VAR_NAME_RE.test( name ) ) {
+				setStatus( t.varNameError, 'error' );
+				newName.focus();
+				return;
+			}
+			if ( nameTaken( name, null ) ) {
+				setStatus( t.varNameTaken, 'error' );
+				newName.focus();
+				return;
+			}
+			if ( ! cssValueOk( value ) ) {
+				setStatus( t.varValueError, 'error' );
+				newValue.focus();
+				return;
+			}
+			if ( draft.variables.length >= maxVariables ) {
+				setStatus( t.varLimit, 'error' );
+				return;
+			}
+			var category = view.category === '*' ? '' : view.category;
+			draft.variables.push( { name: name, value: value, category: category } );
+			newName.value = '';
+			newValue.value = '';
+			setStatus( '', '' );
+			redraw( true );
+			newName.focus();
+		}
+		[ newName, newValue ].forEach( function ( input ) {
+			input.addEventListener( 'keydown', function ( event ) {
+				if ( event.key === 'Enter' ) {
+					event.preventDefault();
+					add();
+				}
+			} );
+		} );
+
+		drawCategories();
+		drawList();
+
+		return el( 'div', { class: 'snn-gs-vars' }, [
+			el( 'p', { class: 'snn-gs-hint', text: t.variablesHint } ),
+			el( 'div', { class: 'snn-gs-var-filters' }, [ search( 'include', t.searchInclude ), search( 'exclude', t.searchExclude ) ] ),
+			el( 'div', { class: 'snn-gs-vars-cols' }, [
+				el( 'aside', { class: 'snn-gs-cats-col' }, [ el( 'h3', { class: 'snn-gs-vars-title', text: t.categories } ), cats ] ),
+				el( 'div', { class: 'snn-gs-vars-main' }, [
+					title,
+					list,
+					el( 'div', { class: 'snn-gs-var-add' }, [
+						el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
+						newName,
+						newValue,
+						el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-primary', text: t.add, on: { click: add } } ),
+					] ),
+				] ),
+			] ),
 		] );
 	}
 
@@ -431,8 +713,8 @@
 					return { value: f.slug, label: f.name };
 				} ) );
 			case 'sizes':
-				return list.concat( Object.keys( draft.sizes ).map( function ( k ) {
-					return { value: k, label: labelise( k ) };
+				return list.concat( draft.variables.map( function ( v ) {
+					return { value: v.name, label: '--' + v.name };
 				} ) );
 		}
 		return list.concat( field.options || [] );
@@ -541,6 +823,8 @@
 		}
 		if ( ! next || colors.some( function ( c ) {
 			return c.slug === next;
+		} ) || state.draft.variables.some( function ( v ) {
+			return v.name === next;
 		} ) ) {
 			setStatus( t.sizeNameError, 'error' );
 			showTab( 'colors' );
@@ -726,12 +1010,6 @@
 		if ( group.fonts ) {
 			return fontLibraryGroup( group );
 		}
-		if ( group.sizes ) {
-			return el( 'section', { class: 'snn-gs-group' }, [
-				el( 'h3', { class: 'snn-gs-group-title', text: group.title } ),
-				sizeListEditor(),
-			] );
-		}
 		var children = [];
 		if ( group.fields && group.fields.length ) {
 			children.push( el( 'div', { class: 'snn-gs-grid' }, group.fields.map( fieldNode ) ) );
@@ -769,6 +1047,9 @@
 		}
 		if ( tab.palette ) {
 			panel.appendChild( paletteEditor() );
+		}
+		if ( tab.variables ) {
+			panel.appendChild( variablesEditor() );
 		}
 		( tab.groups || [] ).forEach( function ( group ) {
 			panel.appendChild( groupNode( group ) );

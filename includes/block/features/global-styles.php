@@ -30,9 +30,12 @@ class SNN_Global_Styles {
 	const REST_ROUTE = '/global-styles';
 	const MAX_COLORS = 12;
 	const MAX_FONTS  = 12;
-	const MAX_SIZES  = 12;
+	const MAX_VARIABLES  = 500;
+	const MAX_CATEGORIES = 50;
+	/** A variable name, without the leading --: any valid custom property name. No prefix is forced. */
+	const VAR_NAME_RE = '/^[A-Za-z0-9_][A-Za-z0-9_-]{0,79}$/';
 	/** The paths a fluid size can belong to: a size variable, or a heading size. */
-	const FLUID_PATH_RE = '/^(sizes\.[a-z0-9-]+|typography\.headings\.h[1-6])$/';
+	const FLUID_PATH_RE = '/^typography\.headings\.h[1-6]$/';
 	const LENGTH_RE  = '/^(0|\d+(\.\d+)?(px|rem|em|%|vw|vh|ch|vmin|vmax))$/';
 	const FAMILY_RE  = '/^[A-Za-z][A-Za-z0-9 ]{0,59}$/';
 
@@ -67,15 +70,17 @@ class SNN_Global_Styles {
 				array( 'slug' => 'white', 'color' => '#ffffff' ),
 			),
 			'fonts'      => array(),
-			// One list of size variables, for spacing and font sizes. Each name is the variable (--size-20).
-			'sizes'      => array(
-				'size-10' => '0.5rem',
-				'size-20' => '0.875rem',
-				'size-30' => '1rem',
-				'size-40' => '1.5rem',
-				'size-50' => '2.25rem',
-				'size-60' => '3rem',
-				'size-70' => '4rem',
+			// Variables: any name and any CSS value, in categories. A fluid variable is a clamp between two
+			// viewport widths (its settings in px). The starter set is an example and can be deleted.
+			'categories' => array( 'Sizes' ),
+			'variables'  => array(
+				array( 'name' => 'size-10', 'value' => '0.5rem', 'category' => 'Sizes' ),
+				array( 'name' => 'size-20', 'value' => '0.875rem', 'category' => 'Sizes' ),
+				array( 'name' => 'size-30', 'value' => '1rem', 'category' => 'Sizes' ),
+				array( 'name' => 'size-40', 'value' => '1.5rem', 'category' => 'Sizes' ),
+				array( 'name' => 'size-50', 'value' => '2.25rem', 'category' => 'Sizes' ),
+				array( 'name' => 'size-60', 'value' => '3rem', 'category' => 'Sizes' ),
+				array( 'name' => 'size-70', 'value' => '4rem', 'category' => 'Sizes' ),
 			),
 			'typography' => array(
 				'headings' => array(
@@ -166,22 +171,12 @@ class SNN_Global_Styles {
 			}
 		}
 
-		// Size variables: one list for spacing and font sizes (any slug, up to MAX_SIZES). Empty input keeps the defaults.
+		// Variables and their categories. Old values (a sizes map and fluid settings under sizes.*) are read
+		// once into the category "Sizes". A missing list is the starter set; an empty list stays empty.
+		$vars = self::sanitize_variables( $input, $d, array_column( $colors, 'slug' ) );
 		$sizes = array();
-		foreach ( is_array( $input['sizes'] ?? null ) ? $input['sizes'] : array() as $key => $value ) {
-			if ( count( $sizes ) >= self::MAX_SIZES ) {
-				break;
-			}
-			$slug = sanitize_title( (string) $key );
-			$path = 'sizes.' . $slug;
-			$len  = isset( $fluid[ $path ] ) ? self::fluid_css( $fluid[ $path ] ) : self::length( is_scalar( $value ) ? $value : '', '' );
-			if ( '' === $slug || '' === $len || isset( $sizes[ $slug ] ) ) {
-				continue;
-			}
-			$sizes[ $slug ] = $len;
-		}
-		if ( ! $sizes ) {
-			$sizes = $d['sizes'];
+		foreach ( $vars['variables'] as $var ) {
+			$sizes[ $var['name'] ] = $var['value'];
 		}
 
 		// Block defaults, against the choices above.
@@ -196,6 +191,9 @@ class SNN_Global_Styles {
 		$out = array(
 			'colors'     => $colors,
 			'fonts'      => $fonts,
+			'categories' => $vars['categories'],
+			'variables'  => $vars['variables'],
+			// Every variable's name and CSS value (read by the block defaults and the editor's picker).
 			'sizes'      => $sizes,
 			'typography' => $typography,
 			'fluid'      => array(),
@@ -205,16 +203,117 @@ class SNN_Global_Styles {
 		// A fluid setting is kept only when its size exists, and its value becomes the clamp.
 		foreach ( $fluid as $path => $settings ) {
 			$parts = explode( '.', $path );
-			// "sizes.size-20" is one level down; "typography.headings.h1" is two.
-			if ( 2 === count( $parts ) && isset( $out[ $parts[0] ][ $parts[1] ] ) ) {
-				$out[ $parts[0] ][ $parts[1] ] = self::fluid_css( $settings );
-				$out['fluid'][ $path ]         = $settings;
-			} elseif ( 3 === count( $parts ) && isset( $out[ $parts[0] ][ $parts[1] ][ $parts[2] ] ) ) {
+			// "typography.headings.h1": a heading size.
+			if ( 3 === count( $parts ) && isset( $out[ $parts[0] ][ $parts[1] ][ $parts[2] ] ) ) {
 				$out[ $parts[0] ][ $parts[1] ][ $parts[2] ] = self::fluid_css( $settings );
 				$out['fluid'][ $path ]                      = $settings;
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Sanitise the variables and categories.
+	 *
+	 * A name is any valid custom property name (letters, digits, _ and -, written without the leading --).
+	 * No prefix or suffix is added. A name taken by a colour or by an earlier variable is dropped. A value
+	 * is any CSS value without the characters that could end a rule or a style element. A fluid variable
+	 * keeps its four settings and its value is the clamp written from them.
+	 *
+	 * @return array{categories: string[], variables: array[]}
+	 */
+	public static function sanitize_variables( array $input, array $d, array $color_names ) {
+		$raw_vars = null;
+		if ( isset( $input['variables'] ) && is_array( $input['variables'] ) ) {
+			$raw_vars = array_values( $input['variables'] );
+			$raw_cats = is_array( $input['categories'] ?? null ) ? $input['categories'] : array();
+		} elseif ( isset( $input['sizes'] ) && is_array( $input['sizes'] ) && $input['sizes'] ) {
+			// Values from before variables: one category, with the fluid settings that belonged to them.
+			$raw_vars = array();
+			$old      = is_array( $input['fluid'] ?? null ) ? $input['fluid'] : array();
+			foreach ( $input['sizes'] as $name => $value ) {
+				$raw_vars[] = array(
+					'name'     => (string) $name,
+					'value'    => is_scalar( $value ) ? (string) $value : '',
+					'category' => 'Sizes',
+					'fluid'    => $old[ 'sizes.' . $name ] ?? null,
+				);
+			}
+			$raw_cats = array( 'Sizes' );
+		}
+		if ( null === $raw_vars ) {
+			return array( 'categories' => $d['categories'], 'variables' => $d['variables'] );
+		}
+
+		$categories = array();
+		foreach ( $raw_cats as $cat ) {
+			$cat = self::category_name( $cat );
+			if ( '' !== $cat && ! in_array( $cat, $categories, true ) && count( $categories ) < self::MAX_CATEGORIES ) {
+				$categories[] = $cat;
+			}
+		}
+
+		$variables = array();
+		$taken     = array_flip( $color_names );
+		foreach ( $raw_vars as $item ) {
+			if ( count( $variables ) >= self::MAX_VARIABLES || ! is_array( $item ) ) {
+				continue;
+			}
+			$name = self::variable_name( $item['name'] ?? '' );
+			if ( '' === $name || isset( $taken[ $name ] ) ) {
+				continue;
+			}
+			$fluid = self::fluid_settings( $item['fluid'] ?? null );
+			$value = null !== $fluid ? self::fluid_css( $fluid ) : self::css_value( $item['value'] ?? '' );
+			if ( '' === $value ) {
+				continue;
+			}
+			$category = self::category_name( $item['category'] ?? '' );
+			if ( '' !== $category && ! in_array( $category, $categories, true ) ) {
+				if ( count( $categories ) < self::MAX_CATEGORIES ) {
+					$categories[] = $category;
+				} else {
+					$category = '';
+				}
+			}
+			$var = array( 'name' => $name, 'value' => $value, 'category' => $category );
+			if ( null !== $fluid ) {
+				$var['fluid'] = $fluid;
+			}
+			$variables[]    = $var;
+			$taken[ $name ] = true;
+		}
+		return array( 'categories' => $categories, 'variables' => $variables );
+	}
+
+	/** A variable name as stored: no leading --, only the characters a custom property name may use here. '' when invalid. */
+	public static function variable_name( $raw ) {
+		$name = preg_replace( '/^--/', '', trim( (string) $raw ) );
+		return preg_match( self::VAR_NAME_RE, $name ) ? $name : '';
+	}
+
+	/** A category name: plain text, 40 characters at most. */
+	private static function category_name( $raw ) {
+		return is_scalar( $raw ) ? mb_substr( trim( sanitize_text_field( (string) $raw ) ), 0, 40 ) : '';
+	}
+
+	/**
+	 * A CSS value for a variable: any value (a length, a colour, a shadow, a gradient, a font stack, var()),
+	 * 400 characters at most, without ; { } < > \\ or comments, so it cannot end the declaration, the rule
+	 * or the style element. Brackets must balance.
+	 */
+	public static function css_value( $raw ) {
+		if ( ! is_scalar( $raw ) ) {
+			return '';
+		}
+		$value = trim( preg_replace( '/\s+/', ' ', (string) $raw ) );
+		if ( '' === $value || strlen( $value ) > 400 || preg_match( '#[;{}<>\\\\]|/\*|\*/#', $value ) ) {
+			return '';
+		}
+		if ( substr_count( $value, '(' ) !== substr_count( $value, ')' ) ) {
+			return '';
+		}
+		return $value;
 	}
 
 	/**
@@ -538,11 +637,11 @@ class SNN_Global_Styles {
 		foreach ( $v['fonts'] as $font ) {
 			$declarations[] = '--font-' . $font['slug'] . ':' . self::font_stack( $font['slug'], $v );
 		}
-		foreach ( $v['sizes'] as $slug => $size ) {
-			$declarations[] = '--' . $slug . ':' . $size;
-		}
 		foreach ( $v['colors'] as $c ) {
 			$declarations[] = '--' . $c['slug'] . ':' . $c['color'];
+		}
+		foreach ( $v['variables'] as $var ) {
+			$declarations[] = '--' . $var['name'] . ':' . $var['value'];
 		}
 		return ':root{' . implode( ';', $declarations ) . '}';
 	}
@@ -770,14 +869,9 @@ class SNN_Global_Styles {
 				'palette' => true,
 			),
 			array(
-				'id'     => 'sizes',
-				'label'  => __( 'Sizes', 'snn' ),
-				'groups' => array(
-					array(
-						'title' => __( 'Size variables', 'snn' ),
-						'sizes' => true,
-					),
-				),
+				'id'        => 'variables',
+				'label'     => __( 'Variables', 'snn' ),
+				'variables' => true,
 			),
 			array(
 				'id'     => 'typography',
@@ -998,7 +1092,7 @@ class SNN_Global_Styles {
 				'defaults'  => self::defaults(),
 				'schema'    => self::schema(),
 				'maxColors' => self::MAX_COLORS,
-				'maxSizes'  => self::MAX_SIZES,
+				'maxVariables' => self::MAX_VARIABLES,
 				'maxFonts'  => self::MAX_FONTS,
 				'rootSize'  => self::root_size(),
 				'subsets'   => self::SUBSETS,
@@ -1024,7 +1118,28 @@ class SNN_Global_Styles {
 					'inherit'          => __( 'Inherit', 'snn' ),
 					'addColour'        => __( 'Add colour', 'snn' ),
 					'addSize'          => __( 'Add size', 'snn' ),
-					'sizesHint'        => __( 'Each size is a variable named by its name, for example --size-20. It is used for gaps, padding, margins, widths, heights and font sizes. A fluid size scales between two viewport widths; its values are in px.', 'snn' ),
+					'variablesHint'    => __( 'A variable is a name and any CSS value: a size, a colour, a shadow, a font stack. Use it anywhere as var(--name). Name it as you like: letters, digits, - and _. A fluid variable scales between two viewport widths; its values are in px.', 'snn' ),
+					'variables'        => __( 'Variables', 'snn' ),
+					'categories'       => __( 'Categories', 'snn' ),
+					'all'              => __( 'All', 'snn' ),
+					'uncategorised'    => __( 'Uncategorised', 'snn' ),
+					'newCategory'      => __( 'New category, then Enter', 'snn' ),
+					'rename'           => __( 'Rename', 'snn' ),
+					'renameCategory'   => __( 'New name for this category', 'snn' ),
+					'deleteCategory'   => __( 'Delete category', 'snn' ),
+					'searchInclude'    => __( 'Name contains', 'snn' ),
+					'searchExclude'    => __( 'Name does not contain', 'snn' ),
+					'varName'          => __( 'Variable name', 'snn' ),
+					'varValue'         => __( 'Value', 'snn' ),
+					'varCategory'      => __( 'Category', 'snn' ),
+					'varNamePlaceholder' => __( 'name', 'snn' ),
+					'varValuePlaceholder' => __( 'value, e.g. 24px or #ff5500', 'snn' ),
+					'varNameError'     => __( 'Use letters, digits, - and _ only (up to 80 characters).', 'snn' ),
+					'varNameTaken'     => __( 'A colour or another variable already has this name.', 'snn' ),
+					'varValueError'    => __( 'Enter a CSS value without ; { } < > or comments.', 'snn' ),
+					'varLimit'         => __( 'The limit of 500 variables is reached.', 'snn' ),
+					'noVariables'      => __( 'No variables here yet.', 'snn' ),
+					'add'              => __( 'Add', 'snn' ),
 					'fluid'            => __( 'Fluid', 'snn' ),
 					'minSize'          => __( 'Min size', 'snn' ),
 					'maxSize'          => __( 'Max size', 'snn' ),
