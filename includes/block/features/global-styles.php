@@ -882,15 +882,8 @@ class SNN_Global_Styles {
 						'fonts' => true,
 					),
 					array(
-						'title'  => __( 'Heading sizes', 'snn' ),
-						'fields' => array(
-							$size( 'typography.headings.h1', 'H1' ),
-							$size( 'typography.headings.h2', 'H2' ),
-							$size( 'typography.headings.h3', 'H3' ),
-							$size( 'typography.headings.h4', 'H4' ),
-							$size( 'typography.headings.h5', 'H5' ),
-							$size( 'typography.headings.h6', 'H6' ),
-						),
+						'title'    => __( 'Heading sizes', 'snn' ),
+						'headings' => true,
 					),
 				),
 			),
@@ -1081,6 +1074,8 @@ class SNN_Global_Styles {
 		$ver_js  = SNN_Block_Tools::version( $js );
 
 		wp_enqueue_style( 'snn-global-styles', SNN_URL . $css, array(), $ver_css );
+		// The installed fonts, so the modal can preview each one in its own face.
+		wp_add_inline_style( 'snn-global-styles', self::font_faces_css( self::get_values() ) );
 		wp_enqueue_script( 'snn-global-styles', SNN_URL . $js, $deps, $ver_js, true );
 		wp_localize_script(
 			'snn-global-styles',
@@ -1140,6 +1135,9 @@ class SNN_Global_Styles {
 					'varLimit'         => __( 'The limit of 500 variables is reached.', 'snn' ),
 					'noVariables'      => __( 'No variables here yet.', 'snn' ),
 					'add'              => __( 'Add', 'snn' ),
+					'preview'          => __( 'The quick brown fox jumps over the lazy dog', 'snn' ),
+					'headingPreview'   => __( 'Heading', 'snn' ),
+					'subsets'          => __( 'Character sets', 'snn' ),
 					'colours'          => __( 'Colours', 'snn' ),
 					'hexError'         => __( 'A colour needs a hex value, for example #7c5cff.', 'snn' ),
 					'fluidTitle'       => __( 'Fluid: scales between two viewport widths', 'snn' ),

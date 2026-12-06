@@ -795,3 +795,122 @@
 	padding: 14px;
 	text-align: center;
 }
+
+/* Compact rows (Typography tab): one line each, same look as the variables. */
+.snn-gs-compact {
+	margin-bottom: 18px;
+}
+.snn-gs-compact .snn-gs-group-title {
+	margin: 0 0 6px;
+}
+.snn-gs-rows {
+	border: 1px solid #e0e0e0;
+	border-radius: 3px;
+}
+.snn-gs-row {
+	display: grid;
+	gap: 8px;
+	align-items: center;
+	height: 34px;
+	padding: 0 8px;
+}
+.snn-gs-row + .snn-gs-row {
+	border-top: 1px solid #f0f0f1;
+}
+.snn-gs-row:hover {
+	background: #fafafa;
+}
+.snn-gs-compact input[type="text"] {
+	height: 24px;
+	min-height: 24px;
+	padding: 0 6px;
+	border: 1px solid #e0e0e0;
+	border-radius: 3px;
+	font-size: 12px;
+	box-shadow: none;
+}
+.snn-gs-font-row {
+	grid-template-columns: 150px 220px minmax(0, 1fr) auto 22px;
+}
+.snn-gs-font-name {
+	font-weight: 600;
+	font-size: 13px;
+}
+.snn-gs-row-code {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	justify-self: start;
+	max-width: 100%;
+	padding: 1px 5px;
+	border-radius: 3px;
+	background: #f0f0f1;
+	color: #50575e;
+	font-size: 11px;
+	white-space: nowrap;
+}
+.snn-gs-font-sample {
+	overflow: hidden;
+	font-size: 17px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.snn-gs-row-meta {
+	color: #8c8f94;
+	font-size: 11px;
+	white-space: nowrap;
+}
+.snn-gs-font-add {
+	display: grid;
+	grid-template-columns: minmax(200px, 1fr) auto auto auto;
+	gap: 10px;
+	align-items: center;
+	margin-top: 6px;
+	padding: 6px 8px;
+	border: 1px dashed #c3c4c7;
+	border-radius: 3px;
+}
+.snn-gs-font-input {
+	width: 100%;
+}
+.snn-gs-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px;
+}
+.snn-gs-chip {
+	height: 22px;
+	padding: 0 7px;
+	border: 1px solid #e0e0e0;
+	border-radius: 11px;
+	background: #fff;
+	color: #50575e;
+	font-size: 11px;
+	cursor: pointer;
+}
+.snn-gs-chip.is-on {
+	border-color: #2271b1;
+	background: #2271b1;
+	color: #fff;
+}
+.snn-gs-small {
+	height: 26px;
+	min-height: 26px;
+	padding: 0 12px;
+	font-size: 12px;
+}
+.snn-gs-heading-row {
+	grid-template-columns: 30px minmax(260px, 340px) 24px 1fr;
+	height: 44px;
+}
+.snn-gs-row-label {
+	color: #50575e;
+	font-size: 12px;
+	font-weight: 600;
+}
+.snn-gs-heading-sample {
+	overflow: hidden;
+	font-weight: 700;
+	line-height: 1.1;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}

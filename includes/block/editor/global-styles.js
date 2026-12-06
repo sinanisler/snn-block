@@ -169,6 +169,14 @@
 				} );
 			} );
 		} );
+		// Heading sizes: a length unless fluid.
+		[ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ].forEach( function ( tag ) {
+			var key = 'typography.headings.' + tag;
+			var value = String( getPath( draft, key ) || '' ).trim().toLowerCase();
+			if ( ! draft.fluid[ key ] && ! LENGTH_RE.test( value ) ) {
+				errors.push( tag.toUpperCase() + ': ' + t.lengthError );
+			}
+		} );
 		// Variables: a valid, unused name, and a CSS value (or valid fluid settings).
 		var seen = {};
 		draft.colors.forEach( function ( c ) {
@@ -951,62 +959,69 @@
 		] );
 	}
 
-	/** Install and remove Google Fonts. Changes are saved at once, so they are not part of the draft. */
+	/** A font family's CSS stack for previews. */
+	function fontStack( font ) {
+		return '"' + font.name + '", system-ui, sans-serif';
+	}
+
+	/** Small toggle chips (weights, character sets). */
+	function chips( values, on, label ) {
+		return values.map( function ( value ) {
+			var b = el( 'button', {
+				type: 'button',
+				class: 'snn-gs-chip' + ( on.indexOf( value ) !== -1 ? ' is-on' : '' ),
+				'aria-pressed': on.indexOf( value ) !== -1 ? 'true' : 'false',
+				'data-value': value,
+				text: label ? label( value ) : value,
+			} );
+			b.addEventListener( 'click', function () {
+				var pressed = b.classList.toggle( 'is-on' );
+				b.setAttribute( 'aria-pressed', pressed ? 'true' : 'false' );
+			} );
+			return b;
+		} );
+	}
+
+	function chipValues( list ) {
+		return list.filter( function ( b ) {
+			return b.classList.contains( 'is-on' );
+		} ).map( function ( b ) {
+			return b.getAttribute( 'data-value' );
+		} );
+	}
+
+	/** Install and remove Google Fonts (saved at once). One line per font, with a preview in it; one line to add. */
 	function fontLibraryGroup( group ) {
 		var fonts = state.draft.fonts || [];
-		var list = fonts.length
-			? el( 'ul', { class: 'snn-gs-fonts' }, fonts.map( function ( font ) {
-				var weights = [];
-				font.faces.forEach( function ( face ) {
-					if ( weights.indexOf( face.weight ) === -1 ) {
-						weights.push( face.weight );
-					}
-				} );
-				return el( 'li', { class: 'snn-gs-font' }, [
-					el( 'span', { class: 'snn-gs-font-name', text: font.name } ),
-					el( 'span', { class: 'snn-gs-hint', text: weights.join( ', ' ) } ),
-					el( 'button', {
-						type: 'button',
-						class: 'snn-gs-link',
-						text: t.fontRemove,
-						on: { click: function () {
-							removeFont( font.slug );
-						} },
-					} ),
-				] );
-			} ) )
-			: el( 'p', { class: 'snn-gs-hint', text: t.noFonts } );
+		var rows = fonts.map( function ( font ) {
+			var weights = [];
+			font.faces.forEach( function ( face ) {
+				if ( weights.indexOf( face.weight ) === -1 ) {
+					weights.push( face.weight );
+				}
+			} );
+			return el( 'div', { class: 'snn-gs-row snn-gs-font-row' }, [
+				el( 'span', { class: 'snn-gs-font-name', text: font.name } ),
+				el( 'code', { class: 'snn-gs-row-code', text: 'var(--font-' + font.slug + ')' } ),
+				el( 'span', { class: 'snn-gs-font-sample', style: 'font-family:' + fontStack( font ), text: t.preview } ),
+				el( 'span', { class: 'snn-gs-row-meta', text: weights.join( ' · ' ) } ),
+				removeButton( font.name, function () {
+					removeFont( font.slug );
+				} ),
+			] );
+		} );
 
-		var nameInput = el( 'input', {
-			type: 'text',
-			id: 'snn-gs-font-family',
-			placeholder: 'Inter',
-			spellcheck: 'false',
-			'aria-describedby': 'snn-gs-font-family-hint',
-		} );
-		var weightBoxes = weightChoices.map( function ( w ) {
-			return el( 'label', { class: 'snn-gs-check' }, [
-				el( 'input', { type: 'checkbox', value: w, checked: w === '400' || w === '700' ? true : null } ),
-				w,
-			] );
-		} );
-		var subsetBoxes = subsetChoices.map( function ( s, index ) {
-			return el( 'label', { class: 'snn-gs-check' }, [
-				el( 'input', { type: 'checkbox', value: s, checked: index === 0 ? true : null } ),
-				labelise( s ),
-			] );
-		} );
-		var download = el( 'button', {
-			type: 'button',
-			class: 'snn-gs-button snn-gs-primary',
-			text: t.fontDownload,
-		} );
+		var nameInput = el( 'input', { type: 'text', class: 'snn-gs-font-input', placeholder: t.fontFamily + ' — Inter, Playfair Display…', spellcheck: 'false', 'aria-label': t.fontFamily } );
+		var weightChips = chips( weightChoices, [ '400', '700' ] );
+		var subsetChips = chips( subsetChoices, [ subsetChoices[ 0 ] ], labelise );
+		var download = el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-primary snn-gs-small', text: t.fontDownload } );
 		download.addEventListener( 'click', function () {
 			var family = nameInput.value.trim();
-			var weights = checkedValues( weightBoxes ).map( Number );
-			var subsets = checkedValues( subsetBoxes );
+			var weights = chipValues( weightChips ).map( Number );
+			var subsets = chipValues( subsetChips );
 			if ( ! family ) {
 				setStatus( t.fontNameNeeded, 'error' );
+				nameInput.focus();
 				return;
 			}
 			if ( ! weights.length || ! subsets.length ) {
@@ -1026,27 +1041,92 @@
 				setStatus( ( error && error.message ) || t.fontError, 'error' );
 			} );
 		} );
+		nameInput.addEventListener( 'keydown', function ( event ) {
+			if ( event.key === 'Enter' ) {
+				event.preventDefault();
+				download.click();
+			}
+		} );
 
-		return el( 'section', { class: 'snn-gs-group' }, [
-			el( 'h3', { class: 'snn-gs-group-title', text: group.title } ),
-			el( 'p', { class: 'snn-gs-hint snn-gs-note', text: t.fontsHint } ),
-			list,
-			el( 'div', { class: 'snn-gs-font-form' }, [
-				el( 'div', { class: 'snn-gs-field' }, [
-					el( 'label', { for: 'snn-gs-font-family', text: t.fontFamily } ),
-					nameInput,
-					el( 'p', { class: 'snn-gs-hint', id: 'snn-gs-font-family-hint', text: t.fontFamilyHint } ),
-				] ),
-				el( 'div', { class: 'snn-gs-field' }, [
-					el( 'span', { class: 'snn-gs-label', text: t.fontWeights } ),
-					el( 'div', { class: 'snn-gs-checks' }, weightBoxes ),
-				] ),
-				el( 'div', { class: 'snn-gs-field' }, [
-					el( 'span', { class: 'snn-gs-label', text: t.fontSubsets } ),
-					el( 'div', { class: 'snn-gs-checks' }, subsetBoxes ),
-				] ),
-				el( 'div', { class: 'snn-gs-font-actions' }, [ download ] ),
+		return el( 'section', { class: 'snn-gs-group snn-gs-compact' }, [
+			el( 'h3', { class: 'snn-gs-group-title', text: group.title, title: t.fontsHint } ),
+			el( 'div', { class: 'snn-gs-rows' }, rows.length ? rows : [ el( 'p', { class: 'snn-gs-hint snn-gs-empty', text: t.noFonts } ) ] ),
+			el( 'div', { class: 'snn-gs-font-add' }, [
+				nameInput,
+				el( 'div', { class: 'snn-gs-chips', title: t.fontWeights }, weightChips ),
+				el( 'div', { class: 'snn-gs-chips', title: t.subsets }, subsetChips ),
+				download,
 			] ),
+		] );
+	}
+
+	/** Heading sizes: one line per level, with a fixed value or the four fluid numbers, and a preview. */
+	function headingsGroup( group ) {
+		var rows = [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ].map( function ( tag ) {
+			var key = 'typography.headings.' + tag;
+			var holder = { value: getPath( state.draft, key ), fluid: state.draft.fluid[ key ] };
+			var sample = el( 'span', { class: 'snn-gs-heading-sample', text: t.headingPreview + ' ' + tag.toUpperCase() } );
+			var headingFont = ( state.draft.fonts || [] ).filter( function ( f ) {
+				return f.slug === getPath( state.draft, 'blocks.heading.font' );
+			} )[ 0 ];
+			if ( headingFont ) {
+				sample.style.fontFamily = fontStack( headingFont );
+			}
+			function apply() {
+				setPath( state.draft, key, holder.value );
+				// The preview shows the size at the editor's own width, capped for the row.
+				sample.style.fontSize = 'min(' + holder.value + ', 30px)';
+			}
+			var cell;
+			if ( holder.fluid ) {
+				// fluidCells writes holder.value; keep the draft in step on every edit.
+				cell = fluidCells( holder );
+				cell.addEventListener( 'input', apply );
+			} else {
+				cell = cellInput( { class: 'snn-gs-var-value', value: holder.value, placeholder: '2rem', 'aria-label': tag.toUpperCase() }, function ( event ) {
+					holder.value = event.target.value;
+					event.target.classList.toggle( 'is-invalid', ! LENGTH_RE.test( holder.value.trim().toLowerCase() ) );
+					apply();
+				} );
+			}
+			var toggle = el( 'button', {
+				type: 'button',
+				class: 'snn-gs-fluid-btn' + ( holder.fluid ? ' is-on' : '' ),
+				text: '⤢',
+				title: t.fluidTitle,
+				'aria-pressed': holder.fluid ? 'true' : 'false',
+				on: { click: function () {
+					if ( holder.fluid ) {
+						setPath( state.draft, key, round2( holder.fluid.max ) + 'px' );
+						delete state.draft.fluid[ key ];
+					} else {
+						var f = clone( FLUID_DEFAULT );
+						var px = /^(\d+(?:\.\d+)?)px$/.exec( String( holder.value ).trim() );
+						if ( px ) {
+							f.max = round2( parseFloat( px[ 1 ] ) );
+							f.min = round2( f.max * 2 / 3 );
+						}
+						state.draft.fluid[ key ] = f;
+						setPath( state.draft, key, fluidCss( f ) );
+					}
+					showTab( state.tab );
+				} },
+			} );
+			// The fluid settings live in draft.fluid, so edits there go straight to the draft.
+			if ( holder.fluid ) {
+				holder.fluid = state.draft.fluid[ key ];
+			}
+			apply();
+			return el( 'div', { class: 'snn-gs-row snn-gs-heading-row' }, [
+				el( 'span', { class: 'snn-gs-row-label', text: tag.toUpperCase() } ),
+				cell,
+				toggle,
+				sample,
+			] );
+		} );
+		return el( 'section', { class: 'snn-gs-group snn-gs-compact' }, [
+			el( 'h3', { class: 'snn-gs-group-title', text: group.title } ),
+			el( 'div', { class: 'snn-gs-rows' }, rows ),
 		] );
 	}
 
@@ -1065,6 +1145,9 @@
 	function groupNode( group ) {
 		if ( group.fonts ) {
 			return fontLibraryGroup( group );
+		}
+		if ( group.headings ) {
+			return headingsGroup( group );
 		}
 		var children = [];
 		if ( group.fields && group.fields.length ) {
