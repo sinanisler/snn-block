@@ -374,7 +374,10 @@
 	}
 
 	function categoryCount( category ) {
-		return state.draft.variables.filter( function ( v ) {
+		if ( category === '#colors' ) {
+			return state.draft.colors.length;
+		}
+		return ( category === '*' ? state.draft.colors.length : 0 ) + state.draft.variables.filter( function ( v ) {
 			return category === '*' || ( v.category || '' ) === category;
 		} ).length;
 	}
@@ -384,112 +387,124 @@
 		var view = varView();
 		var inc = view.include.trim().toLowerCase();
 		var exc = view.exclude.trim().toLowerCase();
-		return state.draft.variables.filter( function ( v ) {
-			var name = v.name.toLowerCase();
-			return ( view.category === '*' || ( v.category || '' ) === view.category ) &&
-				( ! inc || name.indexOf( inc ) !== -1 ) && ( ! exc || name.indexOf( exc ) === -1 );
-		} );
+		function match( name ) {
+			name = name.toLowerCase();
+			return ( ! inc || name.indexOf( inc ) !== -1 ) && ( ! exc || name.indexOf( exc ) === -1 );
+		}
+		var colours = view.category === '*' || view.category === '#colors' ? state.draft.colors.filter( function ( c ) {
+			return match( c.slug );
+		} ).map( function ( c ) {
+			return { colour: c };
+		} ) : [];
+		return colours.concat( view.category === '#colors' ? [] : state.draft.variables.filter( function ( v ) {
+			return ( view.category === '*' || ( v.category || '' ) === view.category ) && match( v.name );
+		} ).map( function ( v ) {
+			return { variable: v };
+		} ) );
 	}
 
-	/** The clamp calculator of a fluid variable: four numbers, the clamp, and the size at three widths. */
-	function fluidCalculator( v ) {
+	/** A small input of the one-line row. */
+	function cellInput( attrs, onInput ) {
+		return el( 'input', Object.assign( { type: 'text', spellcheck: 'false', on: { input: onInput } }, attrs ) );
+	}
+
+	/** Rename a variable or a colour in place. Returns false (and says why) when the name cannot be used. */
+	function tryRename( current, raw, except, apply ) {
+		var next = cleanVarName( raw );
+		if ( next === current ) {
+			return true;
+		}
+		if ( ! VAR_NAME_RE.test( next ) || nameTaken( next, except ) ) {
+			setStatus( VAR_NAME_RE.test( next ) ? t.varNameTaken : t.varNameError, 'error' );
+			return false;
+		}
+		apply( next );
+		setStatus( '', '' );
+		return true;
+	}
+
+	/**
+	 * The fluid value on the same line: min and max size, min and max viewport (px). The clamp is the
+	 * value; hover shows it and the size at 390, 768 and 1440 px.
+	 */
+	function fluidCells( v ) {
 		var f = v.fluid;
-		var clampOut = el( 'code', { class: 'snn-gs-slug snn-gs-clamp', text: fluidCss( f ) } );
-		var at = el( 'span', { class: 'snn-gs-hint' } );
-		function refresh() {
+		var wrap = el( 'div', { class: 'snn-gs-fluid-cells' } );
+		function tip() {
 			if ( fluidValid( f ) ) {
 				v.value = fluidCss( f );
-				clampOut.textContent = v.value;
-				at.textContent = [ 390, 768, 1440 ].map( function ( w ) {
-					return w + ' px → ' + fluidAt( f, w ) + ' px';
-				} ).join( '   ·   ' );
+				wrap.title = v.value + '\n' + [ 390, 768, 1440 ].map( function ( w ) {
+					return w + 'px → ' + fluidAt( f, w ) + 'px';
+				} ).join( '   ' );
+				wrap.classList.remove( 'is-invalid' );
 			} else {
-				at.textContent = t.fluidError;
+				wrap.title = t.fluidError;
+				wrap.classList.add( 'is-invalid' );
 			}
 		}
-		refresh();
-		var fields = [ [ 'min', t.minSize ], [ 'max', t.maxSize ], [ 'minVp', t.minViewport ], [ 'maxVp', t.maxViewport ] ];
-		return el( 'div', { class: 'snn-gs-fluid snn-gs-var-fluid' }, [
-			el( 'div', { class: 'snn-gs-fluid-grid' }, fields.map( function ( pair ) {
-				return el( 'label', { class: 'snn-gs-fluid-field' }, [
-					el( 'span', { text: pair[ 1 ] } ),
-					el( 'input', {
-						type: 'text',
-						inputmode: 'decimal',
-						value: String( f[ pair[ 0 ] ] ),
-						on: { input: function ( event ) {
-							f[ pair[ 0 ] ] = toNumber( event.target.value );
-							refresh();
-						} },
-					} ),
-				] );
-			} ) ),
-			el( 'p', { class: 'snn-gs-hint' }, [ clampOut ] ),
-			el( 'p', { class: 'snn-gs-fluid-at' }, [ at ] ),
-		] );
+		[ [ 'min', t.minShort ], [ 'max', t.maxShort ], [ 'minVp', t.minVpShort ], [ 'maxVp', t.maxVpShort ] ].forEach( function ( pair, i ) {
+			if ( i === 2 ) {
+				wrap.appendChild( el( 'span', { class: 'snn-gs-at', text: '@' } ) );
+			}
+			wrap.appendChild( cellInput( {
+				class: 'snn-gs-num',
+				inputmode: 'decimal',
+				value: String( f[ pair[ 0 ] ] ),
+				placeholder: pair[ 1 ],
+				'aria-label': pair[ 1 ],
+				title: pair[ 1 ],
+			}, function ( event ) {
+				f[ pair[ 0 ] ] = toNumber( event.target.value );
+				tip();
+			} ) );
+		} );
+		tip();
+		return wrap;
 	}
 
-	/** One variable: -- name, value (or the clamp calculator), Fluid, category, remove. */
+	/** One variable on one line: -- name | value (or the four fluid numbers) | fluid | category | remove. */
 	function variableRow( v, redraw ) {
-		var categories = state.draft.categories;
-		var name = el( 'input', {
-			type: 'text',
-			class: 'snn-gs-var-name',
-			value: v.name,
-			maxlength: 80,
-			spellcheck: 'false',
-			'aria-label': t.varName,
-			on: { change: function ( event ) {
-				var next = cleanVarName( event.target.value );
-				if ( next === v.name ) {
-					return;
-				}
-				if ( ! VAR_NAME_RE.test( next ) || nameTaken( next, v ) ) {
-					setStatus( VAR_NAME_RE.test( next ) ? t.varNameTaken : t.varNameError, 'error' );
-					event.target.value = v.name;
-					return;
-				}
+		var name = cellInput( { class: 'snn-gs-var-name', value: v.name, maxlength: 80, placeholder: t.varNamePlaceholder, 'aria-label': t.varName } );
+		name.addEventListener( 'change', function ( event ) {
+			if ( ! tryRename( v.name, event.target.value, v, function ( next ) {
 				retarget( 'sizes', v.name, next );
 				v.name = next;
-				setStatus( '', '' );
-			} },
+			} ) ) {
+				event.target.value = v.name;
+			}
 		} );
-		var value = el( 'input', {
-			type: 'text',
+		var value = v.fluid ? fluidCells( v ) : cellInput( {
 			class: 'snn-gs-var-value',
-			value: v.fluid ? '' : v.value,
-			placeholder: v.fluid ? t.fluid : '',
-			spellcheck: 'false',
-			disabled: v.fluid ? true : null,
+			value: v.value,
+			placeholder: t.varValuePlaceholder,
 			'aria-label': t.varValue,
-			on: { input: function ( event ) {
-				v.value = event.target.value;
-				event.target.classList.toggle( 'is-invalid', ! cssValueOk( v.value ) );
+		}, function ( event ) {
+			v.value = event.target.value;
+			event.target.classList.toggle( 'is-invalid', ! cssValueOk( v.value ) );
+		} );
+		var fluid = el( 'button', {
+			type: 'button',
+			class: 'snn-gs-fluid-btn' + ( v.fluid ? ' is-on' : '' ),
+			text: '⤢',
+			title: t.fluidTitle,
+			'aria-label': t.fluid,
+			'aria-pressed': v.fluid ? 'true' : 'false',
+			on: { click: function () {
+				if ( ! v.fluid ) {
+					v.fluid = clone( FLUID_DEFAULT );
+					var px = /^(\d+(?:\.\d+)?)px$/.exec( String( v.value ).trim() );
+					if ( px && parseFloat( px[ 1 ] ) > 0 ) {
+						v.fluid.max = round2( parseFloat( px[ 1 ] ) );
+						v.fluid.min = round2( v.fluid.max * 2 / 3 );
+					}
+					v.value = fluidCss( v.fluid );
+				} else {
+					v.value = round2( v.fluid.max ) + 'px';
+					delete v.fluid;
+				}
+				redraw();
 			} },
 		} );
-		var fluid = el( 'label', { class: 'snn-gs-fluid-switch' }, [
-			el( 'input', {
-				type: 'checkbox',
-				checked: v.fluid ? true : null,
-				on: { change: function ( event ) {
-					if ( event.target.checked ) {
-						// Start from the current value when it is in px: that is the maximum, two thirds of it the minimum.
-						v.fluid = clone( FLUID_DEFAULT );
-						var px = /^(\d+(?:\.\d+)?)px$/.exec( String( v.value ).trim() );
-						if ( px && parseFloat( px[ 1 ] ) > 0 ) {
-							v.fluid.max = round2( parseFloat( px[ 1 ] ) );
-							v.fluid.min = round2( v.fluid.max * 2 / 3 );
-						}
-						v.value = fluidCss( v.fluid );
-					} else {
-						v.value = round2( v.fluid.min ) + 'px';
-						delete v.fluid;
-					}
-					redraw();
-				} },
-			} ),
-			el( 'span', { text: t.fluid } ),
-		] );
 		var category = el( 'select', {
 			class: 'snn-gs-var-cat',
 			'aria-label': t.varCategory,
@@ -497,29 +512,57 @@
 				v.category = event.target.value;
 				redraw( true );
 			} },
-		}, [ el( 'option', { value: '', text: t.uncategorised } ) ].concat( categories.map( function ( c ) {
+		}, [ el( 'option', { value: '', text: '—' } ) ].concat( state.draft.categories.map( function ( c ) {
 			return el( 'option', { value: c, text: c, selected: ( v.category || '' ) === c ? true : null } );
 		} ) ) );
-		var remove = el( 'button', {
-			type: 'button',
-			class: 'snn-gs-icon-button',
-			text: '×',
-			'aria-label': t.remove + ' --' + v.name,
-			on: { click: function () {
+		return el( 'div', { class: 'snn-gs-var' + ( v.fluid ? ' is-fluid' : '' ) }, [
+			el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
+			name,
+			value,
+			fluid,
+			category,
+			removeButton( v.name, function () {
 				state.draft.variables.splice( state.draft.variables.indexOf( v ), 1 );
 				redraw( true );
-			} },
+			} ),
+		] );
+	}
+
+	function removeButton( label, onClick ) {
+		return el( 'button', { type: 'button', class: 'snn-gs-icon-button', text: '×', title: t.remove, 'aria-label': t.remove + ' --' + label, on: { click: onClick } } );
+	}
+
+	/** A colour on one line: -- name | swatch (click: the picker) + hex | Colours | remove. */
+	function colourRow( c, redraw ) {
+		var name = cellInput( { class: 'snn-gs-var-name', value: c.slug, maxlength: 80, 'aria-label': t.varName } );
+		name.addEventListener( 'change', function ( event ) {
+			if ( ! tryRename( c.slug, event.target.value, c, function ( next ) {
+				retarget( 'palette', c.slug, next );
+				c.slug = next;
+			} ) ) {
+				event.target.value = c.slug;
+			}
 		} );
-		return el( 'div', { class: 'snn-gs-var' + ( v.fluid ? ' is-fluid' : '' ) }, [
-			el( 'div', { class: 'snn-gs-var-line' }, [
-				el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
-				name,
-				value,
-				fluid,
-				category,
-				remove,
-			] ),
-			v.fluid ? fluidCalculator( v ) : null,
+		var hex = cellInput( { class: 'snn-gs-var-value snn-gs-hex', value: c.color, maxlength: 7, 'aria-label': t.colourValue }, function ( event ) {
+			if ( /^#[0-9a-fA-F]{6}$/.test( event.target.value ) ) {
+				c.color = event.target.value.toLowerCase();
+				picker.value = c.color;
+			}
+		} );
+		var picker = el( 'input', { type: 'color', class: 'snn-gs-swatch-in', value: c.color, title: t.colourValue, 'aria-label': t.colourValue, on: { input: function ( event ) {
+			c.color = event.target.value;
+			hex.value = c.color;
+		} } } );
+		return el( 'div', { class: 'snn-gs-var is-colour' }, [
+			el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
+			name,
+			el( 'div', { class: 'snn-gs-colour-cell' }, [ picker, hex ] ),
+			el( 'span' ),
+			el( 'span', { class: 'snn-gs-var-kind', text: t.colours } ),
+			state.draft.colors.length > 1 ? removeButton( c.slug, function () {
+				state.draft.colors.splice( state.draft.colors.indexOf( c ), 1 );
+				redraw( true );
+			} ) : el( 'span' ),
 		] );
 	}
 
@@ -553,6 +596,7 @@
 		function drawCategories() {
 			cats.innerHTML = '';
 			cats.appendChild( catButton( '*', t.all ) );
+			cats.appendChild( catButton( '#colors', t.colours ) );
 			draft.categories.forEach( function ( c ) {
 				cats.appendChild( catButton( c, c ) );
 			} );
@@ -578,7 +622,7 @@
 			} );
 			cats.appendChild( input );
 			// The selected category can be renamed or deleted (its variables become uncategorised).
-			if ( view.category !== '*' && view.category !== '' ) {
+			if ( view.category !== '*' && view.category !== '' && view.category !== '#colors' ) {
 				var current = view.category;
 				cats.appendChild( el( 'div', { class: 'snn-gs-cat-actions' }, [
 					el( 'button', { type: 'button', class: 'snn-gs-link', text: t.rename, on: { click: function () {
@@ -617,8 +661,8 @@
 			if ( ! shown.length ) {
 				list.appendChild( el( 'p', { class: 'snn-gs-hint snn-gs-empty', text: t.noVariables } ) );
 			}
-			shown.forEach( function ( v ) {
-				list.appendChild( variableRow( v, redraw ) );
+			shown.forEach( function ( item ) {
+				list.appendChild( item.colour ? colourRow( item.colour, redraw ) : variableRow( item.variable, redraw ) );
 			} );
 		}
 
@@ -637,7 +681,7 @@
 
 		// The add row: a name, a value, Add. The new variable goes into the selected category.
 		var newName = el( 'input', { type: 'text', class: 'snn-gs-var-name', placeholder: t.varNamePlaceholder, maxlength: 80, spellcheck: 'false', 'aria-label': t.varName } );
-		var newValue = el( 'input', { type: 'text', class: 'snn-gs-var-value', placeholder: t.varValuePlaceholder, spellcheck: 'false', 'aria-label': t.varValue } );
+		var newValue = el( 'input', { type: 'text', class: 'snn-gs-var-value', placeholder: view.category === '#colors' ? '#7c5cff' : t.varValuePlaceholder, spellcheck: 'false', 'aria-label': t.varValue } );
 		function add() {
 			var name = cleanVarName( newName.value );
 			var value = newValue.value.trim();
@@ -648,6 +692,20 @@
 			}
 			if ( nameTaken( name, null ) ) {
 				setStatus( t.varNameTaken, 'error' );
+				newName.focus();
+				return;
+			}
+			if ( view.category === '#colors' || /^#[0-9a-fA-F]{6}$/.test( value ) && view.category === '#colors' ) {
+				if ( ! /^#[0-9a-fA-F]{6}$/.test( value ) ) {
+					setStatus( t.hexError, 'error' );
+					newValue.focus();
+					return;
+				}
+				draft.colors.push( { slug: name, color: value.toLowerCase() } );
+				newName.value = '';
+				newValue.value = '';
+				setStatus( '', '' );
+				redraw( true );
 				newName.focus();
 				return;
 			}
@@ -681,12 +739,10 @@
 		drawList();
 
 		return el( 'div', { class: 'snn-gs-vars' }, [
-			el( 'p', { class: 'snn-gs-hint', text: t.variablesHint } ),
-			el( 'div', { class: 'snn-gs-var-filters' }, [ search( 'include', t.searchInclude ), search( 'exclude', t.searchExclude ) ] ),
 			el( 'div', { class: 'snn-gs-vars-cols' }, [
 				el( 'aside', { class: 'snn-gs-cats-col' }, [ el( 'h3', { class: 'snn-gs-vars-title', text: t.categories } ), cats ] ),
 				el( 'div', { class: 'snn-gs-vars-main' }, [
-					title,
+					el( 'div', { class: 'snn-gs-vars-bar' }, [ title, search( 'include', t.searchInclude ), search( 'exclude', t.searchExclude ) ] ),
 					list,
 					el( 'div', { class: 'snn-gs-var-add' }, [
 						el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
@@ -1272,7 +1328,6 @@
 			el( 'header', { class: 'snn-gs-head' }, [
 				el( 'div', {}, [
 					el( 'h2', { id: 'snn-gs-title', text: t.title } ),
-					el( 'p', { class: 'snn-gs-intro', text: t.intro } ),
 				] ),
 				close,
 			] ),
