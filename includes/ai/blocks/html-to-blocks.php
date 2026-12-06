@@ -1002,7 +1002,7 @@ class SNN_HTML_To_Blocks {
     }
 
     /** core/buttons with one core/button per link. $wrapper, when given, is the element that held the links. */
-    private function buttons( array $links, DOMElement $wrapper = null ) {
+    private function buttons( array $links, ?DOMElement $wrapper = null ) {
         $buttons = array();
         foreach ( $links as $link ) {
             list( $attrs, $classes ) = $this->common( $link );

@@ -5,22 +5,18 @@
  *
  * How it works
  * - One option, snn_global_styles, holds the values. Every save is sanitised.
- * - The values go into the theme layer of theme.json (filter wp_theme_json_data_theme). Core
- *   then emits them everywhere it reads theme.json: the front end, the block editor (
- *   font families, widths) and the Site Editor.
- *   Fonts keep their WordPress names (--wp--preset--font-family--{slug}). Colours and sizes are plain variables (--black, --size-20).
+ * - No theme.json. site_css() writes the only design stylesheet (handle snn-global): @font-face,
+ *   the variables (--black, --size-20, --font-inter), the root size, the site and block defaults and
+ *   the heading sizes. It loads on the front end and in the editor canvas. Core's style system is
+ *   switched off in includes/features/clean-slate.php.
  * - Fonts: Google Fonts are downloaded to this site (fonts.php) and listed in the option. Each
- *   font is a theme.json font family with its @font-face files, so every block's font menu can
- *   use it, with no request to Google on the page.
- * - Block defaults: block-defaults.php lists the blocks and their fields. Each value is written
- *   under styles.blocks.{name} (or the element or site target), so every block of that type gets
- *   it, and a block's own settings still override it.
+ *   font gets its @font-face rules and a variable (--font-{slug}), with no request to Google.
+ * - Block defaults: block-defaults.php lists the blocks and their fields. Each value becomes a
+ *   rule on the block's class inside :where(), so a block's own settings always override it.
  * - Editing: one modal. It opens from a button at the top right of the block editor and the
  *   Site Editor canvas, and from the admin bar on wp-admin screens. The modal talks to REST:
  *   snn/v1/global-styles (values) and snn/v1/global-styles/fonts (install and remove a font).
  *   Capability: edit_theme_options.
- * - The user layer (the wp_global_styles post: core's Styles panel, and the MCP abilities)
- *   still overrides the theme layer.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -44,14 +40,14 @@ class SNN_Global_Styles {
 	const SUBSETS = array( 'latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'greek', 'greek-ext', 'vietnamese' );
 
 	public static function init() {
-		add_filter( 'wp_theme_json_data_theme', array( __CLASS__, 'theme_json' ) );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
 		add_action( 'enqueue_block_editor_assets', array( __CLASS__, 'enqueue_editor' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin' ) );
 		add_action( 'admin_bar_menu', array( __CLASS__, 'admin_bar_item' ), 90 );
-		add_action( 'wp_head', array( __CLASS__, 'front_root_size' ), 5 );
-		add_action( 'wp_head', array( __CLASS__, 'front_variables' ), 5 );
-		add_filter( 'block_editor_settings_all', array( __CLASS__, 'editor_styles' ) );
+		// Our own stylesheet, the only design CSS: the front end, and the editor canvas
+		// (enqueue_block_assets runs for both and prints into the canvas iframe unchanged).
+		add_action( 'enqueue_block_assets', array( __CLASS__, 'enqueue_site_css' ), 1 );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_site_css' ), 1 );
 	}
 
 	public static function can_edit() {
@@ -367,13 +363,7 @@ class SNN_Global_Styles {
 		return (string) ( $values['blocks']['site']['base_size'] ?? '' );
 	}
 
-	/** The front end: html takes the base size, so rem-based sizes match the body. */
-	public static function front_root_size() {
-		$size = self::root_size();
-		if ( '' !== $size ) {
-			echo '<style id="snn-root-size">html{font-size:' . esc_attr( $size ) . '}</style>' . "\n";
-		}
-	}
+
 
 	/** Delete font files that are under the font directory. */
 	private static function delete_font_files( array $urls ) {
@@ -493,76 +483,61 @@ class SNN_Global_Styles {
 	}
 
 	/* ------------------------------------------------------------------
-	 * theme.json (the theme layer)
+	 * Our stylesheet (no theme.json: see includes/features/clean-slate.php)
 	 * ---------------------------------------------------------------- */
 
-	public static function theme_json( $theme_json ) {
-		return $theme_json->update_with( self::theme_data( self::get_values() ) );
+	/** The CSS selector of each block-default target. :where() keeps it at zero specificity, so a block's own style always wins. */
+	public static function target_selector( $key, $target ) {
+		$map = array(
+			'styles'           => 'body',
+			'elements.link'    => ':where(a)',
+			'elements.heading' => ':where(h1,h2,h3,h4,h5,h6)',
+			'blocks.core/paragraph' => ':where(p)',
+			'blocks.core/list'      => ':where(ul,ol)',
+			'blocks.core/quote'     => ':where(blockquote)',
+			'blocks.core/button'    => ':where(.wp-block-button__link)',
+			'blocks.core/group'     => ':where(.wp-block-group)',
+		);
+		if ( isset( $map[ $target ] ) ) {
+			return $map[ $target ];
+		}
+		if ( 0 === strpos( $key, 'snn/' ) ) {
+			return ':where(.wp-block-snn-' . sanitize_html_class( substr( $key, 4 ) ) . ')';
+		}
+		return '';
 	}
 
-	/** The theme.json fragment for a set of sanitised values. */
-	public static function theme_data( array $v ) {
-		$families = array(
-			array( 'slug' => 'system', 'name' => __( 'System', 'snn' ), 'fontFamily' => SNN_Block_Defaults::SYSTEM_FONT ),
-		);
+	/** The CSS property of each block-default field path. */
+	const FIELD_PROPERTY = array(
+		'color.text'            => 'color',
+		'color.background'      => 'background-color',
+		'typography.fontFamily' => 'font-family',
+		'typography.fontSize'   => 'font-size',
+		'typography.fontWeight' => 'font-weight',
+		'typography.lineHeight' => 'line-height',
+		'spacing.padding'       => 'padding',
+		'spacing.blockGap'      => 'gap',
+		'dimensions.maxWidth'   => 'max-width',
+	);
+
+	/** The CSS stack of a font slug: the system stack, or the installed family with a fallback. */
+	public static function font_stack( $slug, array $v ) {
 		foreach ( $v['fonts'] as $font ) {
-			$faces = array();
-			foreach ( $font['faces'] as $face ) {
-				$faces[] = array(
-					'fontFamily'   => $font['name'],
-					'fontStyle'    => $face['style'],
-					'fontWeight'   => $face['weight'],
-					'fontDisplay'  => 'swap',
-					'src'          => array( $face['src'] ),
-					'unicodeRange' => $face['unicode_range'],
-				);
-			}
-			$families[] = array(
-				'slug'       => $font['slug'],
-				'name'       => $font['name'],
-				'fontFamily' => '"' . $font['name'] . '", sans-serif',
-				'fontFace'   => $faces,
-			);
-		}
-
-		// Heading sizes (h1 to h6) are element styles. The block defaults add to the same tree.
-		$styles = array( 'elements' => array() );
-		foreach ( $v['typography']['headings'] as $tag => $size ) {
-			$styles['elements'][ $tag ] = array( 'typography' => array( 'fontSize' => $size ) );
-		}
-
-		$fields = SNN_Block_Defaults::fields();
-		foreach ( SNN_Block_Defaults::entries() as $key => $entry ) {
-			$block = $v['blocks'][ $key ] ?? array();
-			$base  = 'styles' === $entry['target'] ? array() : explode( '.', $entry['target'] );
-			foreach ( $entry['fields'] as $name ) {
-				$value = $block[ $name ] ?? '';
-				if ( '' === $value ) {
-					continue;
-				}
-				$field = $fields[ $name ];
-				self::set_path( $styles, array_merge( $base, explode( '.', $field['path'] ) ), self::style_value( $field, $value, $v ) );
+			if ( $font['slug'] === $slug ) {
+				return '"' . $font['name'] . '", sans-serif';
 			}
 		}
-
-		// Colours and sizes are not theme presets (no --wp--preset-- names). They are our own variables,
-		// written as plain custom properties by variables_css().
-		$data = array(
-			'version'  => 3,
-			'settings' => array(
-				'typography' => array( 'fontFamilies' => $families ),
-			),
-			'styles'   => $styles,
-		);
-		return self::prune( $data );
+		return SNN_Block_Defaults::SYSTEM_FONT;
 	}
 
 	/**
-	 * The variables as CSS custom properties: --size-20 and --black. The names are the variable names, with
-	 * no WordPress prefix. The front end and the block editor both load this (see below).
+	 * The variables as CSS custom properties: --size-20, --black, --font-inter. No WordPress prefix.
 	 */
 	public static function variables_css( array $v ) {
-		$declarations = array();
+		$declarations = array( '--font-system:' . SNN_Block_Defaults::SYSTEM_FONT );
+		foreach ( $v['fonts'] as $font ) {
+			$declarations[] = '--font-' . $font['slug'] . ':' . self::font_stack( $font['slug'], $v );
+		}
 		foreach ( $v['sizes'] as $slug => $size ) {
 			$declarations[] = '--' . $slug . ':' . $size;
 		}
@@ -572,21 +547,73 @@ class SNN_Global_Styles {
 		return ':root{' . implode( ';', $declarations ) . '}';
 	}
 
-	/** The front end: the variables, in the head. The values are checked when they are saved. */
-	public static function front_variables() {
-		echo '<style id="snn-variables">' . self::variables_css( self::get_values() ) . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	/** @font-face rules of the installed fonts (files on this site). */
+	public static function font_faces_css( array $v ) {
+		$css = '';
+		foreach ( $v['fonts'] as $font ) {
+			foreach ( $font['faces'] as $face ) {
+				$css .= '@font-face{font-family:"' . $font['name'] . '";font-style:' . $face['style'] . ';font-weight:' . $face['weight']
+					. ';font-display:swap;src:url("' . esc_url_raw( $face['src'] ) . '") format("woff2")'
+					. ( '' !== (string) $face['unicode_range'] ? ';unicode-range:' . $face['unicode_range'] : '' ) . '}';
+			}
+		}
+		return $css;
 	}
 
-	/** The block editor: the variables, as a style of the canvas (its :root becomes the canvas wrapper). */
-	public static function editor_styles( $settings ) {
-		if ( is_array( $settings ) && isset( $settings['styles'] ) && is_array( $settings['styles'] ) ) {
-			$settings['styles'][] = array(
-				'css'            => self::variables_css( self::get_values() ),
-				'__unstableType' => 'snn-variables',
-				'isGlobalStyles' => false,
-			);
+	/**
+	 * The whole design stylesheet of the site: fonts, variables, the root size, the site and block
+	 * defaults and the heading sizes. The same text on the front end and in the editor canvas.
+	 */
+	public static function site_css( array $v ) {
+		$css  = self::font_faces_css( $v ) . self::variables_css( $v );
+		$root = (string) ( $v['blocks']['site']['base_size'] ?? '' );
+		if ( '' !== $root ) {
+			$css .= 'html{font-size:' . $root . '}';
 		}
-		return $settings;
+		$css .= 'body{margin:0}';
+
+		$rules  = array();
+		$fields = SNN_Block_Defaults::fields();
+		foreach ( SNN_Block_Defaults::entries() as $key => $entry ) {
+			$selector = self::target_selector( $key, $entry['target'] );
+			if ( '' === $selector ) {
+				continue;
+			}
+			foreach ( $entry['fields'] as $name ) {
+				$value = $v['blocks'][ $key ][ $name ] ?? '';
+				$prop  = self::FIELD_PROPERTY[ $fields[ $name ]['path'] ] ?? '';
+				if ( '' === $value || '' === $prop ) {
+					continue;
+				}
+				switch ( $fields[ $name ]['type'] ) {
+					case 'color':
+					case 'size':
+						$value = 'var(--' . $value . ')';
+						break;
+					case 'font':
+						$value = 'var(--font-' . $value . ')';
+						break;
+				}
+				$rules[ $selector ][] = $prop . ':' . $value;
+			}
+		}
+		foreach ( $v['typography']['headings'] as $tag => $size ) {
+			$rules[ ':where(' . $tag . ')' ][] = 'font-size:' . $size;
+		}
+		foreach ( $rules as $selector => $declarations ) {
+			$css .= $selector . '{' . implode( ';', $declarations ) . '}';
+		}
+		return $css;
+	}
+
+	/** Prints the stylesheet once per page (front end and editor canvas). Values are checked when they are saved. */
+	public static function enqueue_site_css() {
+		if ( wp_style_is( 'snn-global', 'enqueued' ) ) {
+			return;
+		}
+		wp_register_style( 'snn-global', false, array(), null );
+		wp_add_inline_style( 'snn-global', self::site_css( self::get_values() ) );
+		wp_enqueue_style( 'snn-global' );
 	}
 
 	/**
@@ -634,50 +661,6 @@ class SNN_Global_Styles {
 	private static function css_px( $x, $unit = 'px' ) {
 		$x = abs( $x ) < 0.005 ? 0 : $x; // no "-0"
 		return self::number( $x, -100000, 100000 ) . $unit;
-	}
-
-	/** The theme.json value for one block field. Colours and sizes are variables; fonts are presets. */
-	private static function style_value( array $field, $value, array $v ) {
-		switch ( $field['type'] ) {
-			case 'color':
-				return 'var(--' . $value . ')';
-			case 'font':
-				return 'var:preset|font-family|' . $value;
-			case 'size':
-				return 'var(--' . $value . ')';
-		}
-		if ( ! empty( $field['all_sides'] ) ) {
-			return array( 'top' => $value, 'right' => $value, 'bottom' => $value, 'left' => $value );
-		}
-		return $value;
-	}
-
-	private static function set_path( array &$data, array $segments, $value ) {
-		$node = &$data;
-		foreach ( $segments as $segment ) {
-			if ( ! isset( $node[ $segment ] ) || ! is_array( $node[ $segment ] ) ) {
-				$node[ $segment ] = array();
-			}
-			$node = &$node[ $segment ];
-		}
-		$node = $value;
-	}
-
-	/** Remove empty values and empty objects, so theme.json only carries what is set. */
-	private static function prune( array $data ) {
-		foreach ( $data as $key => $value ) {
-			if ( is_array( $value ) ) {
-				$value = self::prune( $value );
-				if ( array() === $value ) {
-					unset( $data[ $key ] );
-					continue;
-				}
-				$data[ $key ] = $value;
-			} elseif ( null === $value || '' === $value ) {
-				unset( $data[ $key ] );
-			}
-		}
-		return $data;
 	}
 
 	/* ------------------------------------------------------------------

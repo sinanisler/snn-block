@@ -298,6 +298,10 @@ class SNN_Block_Editor_Assets {
 				'value' => 'var(--' . $slug . ')',
 			);
 		}
+		$fonts = array( array( 'label' => 'system', 'value' => 'var(--font-system)' ) );
+		foreach ( $v['fonts'] as $font ) {
+			$fonts[] = array( 'label' => $font['name'], 'value' => 'var(--font-' . $font['slug'] . ')' );
+		}
 		$groups = array();
 		if ( $colors ) {
 			$groups[] = array(
@@ -315,6 +319,12 @@ class SNN_Block_Editor_Assets {
 				'items' => $sizes,
 			);
 		}
+		$groups[] = array(
+			'key'   => 'font',
+			'label' => __( 'Fonts', 'snn' ),
+			'kind'  => 'font',
+			'items' => $fonts,
+		);
 		return $groups;
 	}
 }
