@@ -5,22 +5,18 @@
  *
  * How it works
  * - One option, snn_global_styles, holds the values. Every save is sanitised.
- * - The values go into the theme layer of theme.json (filter wp_theme_json_data_theme). Core
- *   then emits them everywhere it reads theme.json: the front end, the block editor (
- *   font families, widths) and the Site Editor.
- *   Fonts keep their WordPress names (--wp--preset--font-family--{slug}). Colours and sizes are plain variables (--black, --size-20).
+ * - No theme.json. site_css() writes the only design stylesheet (handle snn-global): @font-face,
+ *   the variables (--black, --size-20, --font-inter), the root size, the site and block defaults and
+ *   the heading sizes. It loads on the front end and in the editor canvas. Core's style system is
+ *   switched off in includes/features/clean-slate.php.
  * - Fonts: Google Fonts are downloaded to this site (fonts.php) and listed in the option. Each
- *   font is a theme.json font family with its @font-face files, so every block's font menu can
- *   use it, with no request to Google on the page.
- * - Block defaults: block-defaults.php lists the blocks and their fields. Each value is written
- *   under styles.blocks.{name} (or the element or site target), so every block of that type gets
- *   it, and a block's own settings still override it.
+ *   font gets its @font-face rules and a variable (--font-{slug}), with no request to Google.
+ * - Block defaults: block-defaults.php lists the blocks and their fields. Each value becomes a
+ *   rule on the block's class inside :where(), so a block's own settings always override it.
  * - Editing: one modal. It opens from a button at the top right of the block editor and the
  *   Site Editor canvas, and from the admin bar on wp-admin screens. The modal talks to REST:
  *   snn/v1/global-styles (values) and snn/v1/global-styles/fonts (install and remove a font).
  *   Capability: edit_theme_options.
- * - The user layer (the wp_global_styles post: core's Styles panel, and the MCP abilities)
- *   still overrides the theme layer.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -34,9 +30,12 @@ class SNN_Global_Styles {
 	const REST_ROUTE = '/global-styles';
 	const MAX_COLORS = 12;
 	const MAX_FONTS  = 12;
-	const MAX_SIZES  = 12;
+	const MAX_VARIABLES  = 500;
+	const MAX_CATEGORIES = 50;
+	/** A variable name, without the leading --: any valid custom property name. No prefix is forced. */
+	const VAR_NAME_RE = '/^[A-Za-z0-9_][A-Za-z0-9_-]{0,79}$/';
 	/** The paths a fluid size can belong to: a size variable, or a heading size. */
-	const FLUID_PATH_RE = '/^(sizes\.[a-z0-9-]+|typography\.headings\.h[1-6])$/';
+	const FLUID_PATH_RE = '/^typography\.headings\.h[1-6]$/';
 	const LENGTH_RE  = '/^(0|\d+(\.\d+)?(px|rem|em|%|vw|vh|ch|vmin|vmax))$/';
 	const FAMILY_RE  = '/^[A-Za-z][A-Za-z0-9 ]{0,59}$/';
 
@@ -44,14 +43,14 @@ class SNN_Global_Styles {
 	const SUBSETS = array( 'latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'greek', 'greek-ext', 'vietnamese' );
 
 	public static function init() {
-		add_filter( 'wp_theme_json_data_theme', array( __CLASS__, 'theme_json' ) );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
 		add_action( 'enqueue_block_editor_assets', array( __CLASS__, 'enqueue_editor' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin' ) );
 		add_action( 'admin_bar_menu', array( __CLASS__, 'admin_bar_item' ), 90 );
-		add_action( 'wp_head', array( __CLASS__, 'front_root_size' ), 5 );
-		add_action( 'wp_head', array( __CLASS__, 'front_variables' ), 5 );
-		add_filter( 'block_editor_settings_all', array( __CLASS__, 'editor_styles' ) );
+		// Our own stylesheet, the only design CSS: the front end, and the editor canvas
+		// (enqueue_block_assets runs for both and prints into the canvas iframe unchanged).
+		add_action( 'enqueue_block_assets', array( __CLASS__, 'enqueue_site_css' ), 1 );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_site_css' ), 1 );
 	}
 
 	public static function can_edit() {
@@ -71,15 +70,17 @@ class SNN_Global_Styles {
 				array( 'slug' => 'white', 'color' => '#ffffff' ),
 			),
 			'fonts'      => array(),
-			// One list of size variables, for spacing and font sizes. Each name is the variable (--size-20).
-			'sizes'      => array(
-				'size-10' => '0.5rem',
-				'size-20' => '0.875rem',
-				'size-30' => '1rem',
-				'size-40' => '1.5rem',
-				'size-50' => '2.25rem',
-				'size-60' => '3rem',
-				'size-70' => '4rem',
+			// Variables: any name and any CSS value, in categories. A fluid variable is a clamp between two
+			// viewport widths (its settings in px). The starter set is an example and can be deleted.
+			'categories' => array( 'Sizes' ),
+			'variables'  => array(
+				array( 'name' => 'size-10', 'value' => '0.5rem', 'category' => 'Sizes' ),
+				array( 'name' => 'size-20', 'value' => '0.875rem', 'category' => 'Sizes' ),
+				array( 'name' => 'size-30', 'value' => '1rem', 'category' => 'Sizes' ),
+				array( 'name' => 'size-40', 'value' => '1.5rem', 'category' => 'Sizes' ),
+				array( 'name' => 'size-50', 'value' => '2.25rem', 'category' => 'Sizes' ),
+				array( 'name' => 'size-60', 'value' => '3rem', 'category' => 'Sizes' ),
+				array( 'name' => 'size-70', 'value' => '4rem', 'category' => 'Sizes' ),
 			),
 			'typography' => array(
 				'headings' => array(
@@ -170,22 +171,12 @@ class SNN_Global_Styles {
 			}
 		}
 
-		// Size variables: one list for spacing and font sizes (any slug, up to MAX_SIZES). Empty input keeps the defaults.
+		// Variables and their categories. Old values (a sizes map and fluid settings under sizes.*) are read
+		// once into the category "Sizes". A missing list is the starter set; an empty list stays empty.
+		$vars = self::sanitize_variables( $input, $d, array_column( $colors, 'slug' ) );
 		$sizes = array();
-		foreach ( is_array( $input['sizes'] ?? null ) ? $input['sizes'] : array() as $key => $value ) {
-			if ( count( $sizes ) >= self::MAX_SIZES ) {
-				break;
-			}
-			$slug = sanitize_title( (string) $key );
-			$path = 'sizes.' . $slug;
-			$len  = isset( $fluid[ $path ] ) ? self::fluid_css( $fluid[ $path ] ) : self::length( is_scalar( $value ) ? $value : '', '' );
-			if ( '' === $slug || '' === $len || isset( $sizes[ $slug ] ) ) {
-				continue;
-			}
-			$sizes[ $slug ] = $len;
-		}
-		if ( ! $sizes ) {
-			$sizes = $d['sizes'];
+		foreach ( $vars['variables'] as $var ) {
+			$sizes[ $var['name'] ] = $var['value'];
 		}
 
 		// Block defaults, against the choices above.
@@ -200,6 +191,9 @@ class SNN_Global_Styles {
 		$out = array(
 			'colors'     => $colors,
 			'fonts'      => $fonts,
+			'categories' => $vars['categories'],
+			'variables'  => $vars['variables'],
+			// Every variable's name and CSS value (read by the block defaults and the editor's picker).
 			'sizes'      => $sizes,
 			'typography' => $typography,
 			'fluid'      => array(),
@@ -209,16 +203,117 @@ class SNN_Global_Styles {
 		// A fluid setting is kept only when its size exists, and its value becomes the clamp.
 		foreach ( $fluid as $path => $settings ) {
 			$parts = explode( '.', $path );
-			// "sizes.size-20" is one level down; "typography.headings.h1" is two.
-			if ( 2 === count( $parts ) && isset( $out[ $parts[0] ][ $parts[1] ] ) ) {
-				$out[ $parts[0] ][ $parts[1] ] = self::fluid_css( $settings );
-				$out['fluid'][ $path ]         = $settings;
-			} elseif ( 3 === count( $parts ) && isset( $out[ $parts[0] ][ $parts[1] ][ $parts[2] ] ) ) {
+			// "typography.headings.h1": a heading size.
+			if ( 3 === count( $parts ) && isset( $out[ $parts[0] ][ $parts[1] ][ $parts[2] ] ) ) {
 				$out[ $parts[0] ][ $parts[1] ][ $parts[2] ] = self::fluid_css( $settings );
 				$out['fluid'][ $path ]                      = $settings;
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Sanitise the variables and categories.
+	 *
+	 * A name is any valid custom property name (letters, digits, _ and -, written without the leading --).
+	 * No prefix or suffix is added. A name taken by a colour or by an earlier variable is dropped. A value
+	 * is any CSS value without the characters that could end a rule or a style element. A fluid variable
+	 * keeps its four settings and its value is the clamp written from them.
+	 *
+	 * @return array{categories: string[], variables: array[]}
+	 */
+	public static function sanitize_variables( array $input, array $d, array $color_names ) {
+		$raw_vars = null;
+		if ( isset( $input['variables'] ) && is_array( $input['variables'] ) ) {
+			$raw_vars = array_values( $input['variables'] );
+			$raw_cats = is_array( $input['categories'] ?? null ) ? $input['categories'] : array();
+		} elseif ( isset( $input['sizes'] ) && is_array( $input['sizes'] ) && $input['sizes'] ) {
+			// Values from before variables: one category, with the fluid settings that belonged to them.
+			$raw_vars = array();
+			$old      = is_array( $input['fluid'] ?? null ) ? $input['fluid'] : array();
+			foreach ( $input['sizes'] as $name => $value ) {
+				$raw_vars[] = array(
+					'name'     => (string) $name,
+					'value'    => is_scalar( $value ) ? (string) $value : '',
+					'category' => 'Sizes',
+					'fluid'    => $old[ 'sizes.' . $name ] ?? null,
+				);
+			}
+			$raw_cats = array( 'Sizes' );
+		}
+		if ( null === $raw_vars ) {
+			return array( 'categories' => $d['categories'], 'variables' => $d['variables'] );
+		}
+
+		$categories = array();
+		foreach ( $raw_cats as $cat ) {
+			$cat = self::category_name( $cat );
+			if ( '' !== $cat && ! in_array( $cat, $categories, true ) && count( $categories ) < self::MAX_CATEGORIES ) {
+				$categories[] = $cat;
+			}
+		}
+
+		$variables = array();
+		$taken     = array_flip( $color_names );
+		foreach ( $raw_vars as $item ) {
+			if ( count( $variables ) >= self::MAX_VARIABLES || ! is_array( $item ) ) {
+				continue;
+			}
+			$name = self::variable_name( $item['name'] ?? '' );
+			if ( '' === $name || isset( $taken[ $name ] ) ) {
+				continue;
+			}
+			$fluid = self::fluid_settings( $item['fluid'] ?? null );
+			$value = null !== $fluid ? self::fluid_css( $fluid ) : self::css_value( $item['value'] ?? '' );
+			if ( '' === $value ) {
+				continue;
+			}
+			$category = self::category_name( $item['category'] ?? '' );
+			if ( '' !== $category && ! in_array( $category, $categories, true ) ) {
+				if ( count( $categories ) < self::MAX_CATEGORIES ) {
+					$categories[] = $category;
+				} else {
+					$category = '';
+				}
+			}
+			$var = array( 'name' => $name, 'value' => $value, 'category' => $category );
+			if ( null !== $fluid ) {
+				$var['fluid'] = $fluid;
+			}
+			$variables[]    = $var;
+			$taken[ $name ] = true;
+		}
+		return array( 'categories' => $categories, 'variables' => $variables );
+	}
+
+	/** A variable name as stored: no leading --, only the characters a custom property name may use here. '' when invalid. */
+	public static function variable_name( $raw ) {
+		$name = preg_replace( '/^--/', '', trim( (string) $raw ) );
+		return preg_match( self::VAR_NAME_RE, $name ) ? $name : '';
+	}
+
+	/** A category name: plain text, 40 characters at most. */
+	private static function category_name( $raw ) {
+		return is_scalar( $raw ) ? mb_substr( trim( sanitize_text_field( (string) $raw ) ), 0, 40 ) : '';
+	}
+
+	/**
+	 * A CSS value for a variable: any value (a length, a colour, a shadow, a gradient, a font stack, var()),
+	 * 400 characters at most, without ; { } < > \\ or comments, so it cannot end the declaration, the rule
+	 * or the style element. Brackets must balance.
+	 */
+	public static function css_value( $raw ) {
+		if ( ! is_scalar( $raw ) ) {
+			return '';
+		}
+		$value = trim( preg_replace( '/\s+/', ' ', (string) $raw ) );
+		if ( '' === $value || strlen( $value ) > 400 || preg_match( '#[;{}<>\\\\]|/\*|\*/#', $value ) ) {
+			return '';
+		}
+		if ( substr_count( $value, '(' ) !== substr_count( $value, ')' ) ) {
+			return '';
+		}
+		return $value;
 	}
 
 	/**
@@ -367,13 +462,7 @@ class SNN_Global_Styles {
 		return (string) ( $values['blocks']['site']['base_size'] ?? '' );
 	}
 
-	/** The front end: html takes the base size, so rem-based sizes match the body. */
-	public static function front_root_size() {
-		$size = self::root_size();
-		if ( '' !== $size ) {
-			echo '<style id="snn-root-size">html{font-size:' . esc_attr( $size ) . '}</style>' . "\n";
-		}
-	}
+
 
 	/** Delete font files that are under the font directory. */
 	private static function delete_font_files( array $urls ) {
@@ -493,100 +582,137 @@ class SNN_Global_Styles {
 	}
 
 	/* ------------------------------------------------------------------
-	 * theme.json (the theme layer)
+	 * Our stylesheet (no theme.json: see includes/features/clean-slate.php)
 	 * ---------------------------------------------------------------- */
 
-	public static function theme_json( $theme_json ) {
-		return $theme_json->update_with( self::theme_data( self::get_values() ) );
+	/** The CSS selector of each block-default target. :where() keeps it at zero specificity, so a block's own style always wins. */
+	public static function target_selector( $key, $target ) {
+		$map = array(
+			'styles'           => 'body',
+			'elements.link'    => ':where(a)',
+			'elements.heading' => ':where(h1,h2,h3,h4,h5,h6)',
+			'blocks.core/paragraph' => ':where(p)',
+			'blocks.core/list'      => ':where(ul,ol)',
+			'blocks.core/quote'     => ':where(blockquote)',
+			'blocks.core/button'    => ':where(.wp-block-button__link)',
+			'blocks.core/group'     => ':where(.wp-block-group)',
+		);
+		if ( isset( $map[ $target ] ) ) {
+			return $map[ $target ];
+		}
+		if ( 0 === strpos( $key, 'snn/' ) ) {
+			return ':where(.wp-block-snn-' . sanitize_html_class( substr( $key, 4 ) ) . ')';
+		}
+		return '';
 	}
 
-	/** The theme.json fragment for a set of sanitised values. */
-	public static function theme_data( array $v ) {
-		$families = array(
-			array( 'slug' => 'system', 'name' => __( 'System', 'snn' ), 'fontFamily' => SNN_Block_Defaults::SYSTEM_FONT ),
-		);
+	/** The CSS property of each block-default field path. */
+	const FIELD_PROPERTY = array(
+		'color.text'            => 'color',
+		'color.background'      => 'background-color',
+		'typography.fontFamily' => 'font-family',
+		'typography.fontSize'   => 'font-size',
+		'typography.fontWeight' => 'font-weight',
+		'typography.lineHeight' => 'line-height',
+		'spacing.padding'       => 'padding',
+		'spacing.blockGap'      => 'gap',
+		'dimensions.maxWidth'   => 'max-width',
+	);
+
+	/** The CSS stack of a font slug: the system stack, or the installed family with a fallback. */
+	public static function font_stack( $slug, array $v ) {
 		foreach ( $v['fonts'] as $font ) {
-			$faces = array();
-			foreach ( $font['faces'] as $face ) {
-				$faces[] = array(
-					'fontFamily'   => $font['name'],
-					'fontStyle'    => $face['style'],
-					'fontWeight'   => $face['weight'],
-					'fontDisplay'  => 'swap',
-					'src'          => array( $face['src'] ),
-					'unicodeRange' => $face['unicode_range'],
-				);
-			}
-			$families[] = array(
-				'slug'       => $font['slug'],
-				'name'       => $font['name'],
-				'fontFamily' => '"' . $font['name'] . '", sans-serif',
-				'fontFace'   => $faces,
-			);
-		}
-
-		// Heading sizes (h1 to h6) are element styles. The block defaults add to the same tree.
-		$styles = array( 'elements' => array() );
-		foreach ( $v['typography']['headings'] as $tag => $size ) {
-			$styles['elements'][ $tag ] = array( 'typography' => array( 'fontSize' => $size ) );
-		}
-
-		$fields = SNN_Block_Defaults::fields();
-		foreach ( SNN_Block_Defaults::entries() as $key => $entry ) {
-			$block = $v['blocks'][ $key ] ?? array();
-			$base  = 'styles' === $entry['target'] ? array() : explode( '.', $entry['target'] );
-			foreach ( $entry['fields'] as $name ) {
-				$value = $block[ $name ] ?? '';
-				if ( '' === $value ) {
-					continue;
-				}
-				$field = $fields[ $name ];
-				self::set_path( $styles, array_merge( $base, explode( '.', $field['path'] ) ), self::style_value( $field, $value, $v ) );
+			if ( $font['slug'] === $slug ) {
+				return '"' . $font['name'] . '", sans-serif';
 			}
 		}
-
-		// Colours and sizes are not theme presets (no --wp--preset-- names). They are our own variables,
-		// written as plain custom properties by variables_css().
-		$data = array(
-			'version'  => 3,
-			'settings' => array(
-				'typography' => array( 'fontFamilies' => $families ),
-			),
-			'styles'   => $styles,
-		);
-		return self::prune( $data );
+		return SNN_Block_Defaults::SYSTEM_FONT;
 	}
 
 	/**
-	 * The variables as CSS custom properties: --size-20 and --black. The names are the variable names, with
-	 * no WordPress prefix. The front end and the block editor both load this (see below).
+	 * The variables as CSS custom properties: --size-20, --black, --font-inter. No WordPress prefix.
 	 */
 	public static function variables_css( array $v ) {
-		$declarations = array();
-		foreach ( $v['sizes'] as $slug => $size ) {
-			$declarations[] = '--' . $slug . ':' . $size;
+		$declarations = array( '--font-system:' . SNN_Block_Defaults::SYSTEM_FONT );
+		foreach ( $v['fonts'] as $font ) {
+			$declarations[] = '--font-' . $font['slug'] . ':' . self::font_stack( $font['slug'], $v );
 		}
 		foreach ( $v['colors'] as $c ) {
 			$declarations[] = '--' . $c['slug'] . ':' . $c['color'];
 		}
+		foreach ( $v['variables'] as $var ) {
+			$declarations[] = '--' . $var['name'] . ':' . $var['value'];
+		}
 		return ':root{' . implode( ';', $declarations ) . '}';
 	}
 
-	/** The front end: the variables, in the head. The values are checked when they are saved. */
-	public static function front_variables() {
-		echo '<style id="snn-variables">' . self::variables_css( self::get_values() ) . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	/** @font-face rules of the installed fonts (files on this site). */
+	public static function font_faces_css( array $v ) {
+		$css = '';
+		foreach ( $v['fonts'] as $font ) {
+			foreach ( $font['faces'] as $face ) {
+				$css .= '@font-face{font-family:"' . $font['name'] . '";font-style:' . $face['style'] . ';font-weight:' . $face['weight']
+					. ';font-display:swap;src:url("' . esc_url_raw( $face['src'] ) . '") format("woff2")'
+					. ( '' !== (string) $face['unicode_range'] ? ';unicode-range:' . $face['unicode_range'] : '' ) . '}';
+			}
+		}
+		return $css;
 	}
 
-	/** The block editor: the variables, as a style of the canvas (its :root becomes the canvas wrapper). */
-	public static function editor_styles( $settings ) {
-		if ( is_array( $settings ) && isset( $settings['styles'] ) && is_array( $settings['styles'] ) ) {
-			$settings['styles'][] = array(
-				'css'            => self::variables_css( self::get_values() ),
-				'__unstableType' => 'snn-variables',
-				'isGlobalStyles' => false,
-			);
+	/**
+	 * The whole design stylesheet of the site: fonts, variables, the root size, the site and block
+	 * defaults and the heading sizes. The same text on the front end and in the editor canvas.
+	 */
+	public static function site_css( array $v ) {
+		$css  = self::font_faces_css( $v ) . self::variables_css( $v );
+		$root = (string) ( $v['blocks']['site']['base_size'] ?? '' );
+		if ( '' !== $root ) {
+			$css .= 'html{font-size:' . $root . '}';
 		}
-		return $settings;
+		$css .= 'body{margin:0}';
+
+		$rules  = array();
+		$fields = SNN_Block_Defaults::fields();
+		foreach ( SNN_Block_Defaults::entries() as $key => $entry ) {
+			$selector = self::target_selector( $key, $entry['target'] );
+			if ( '' === $selector ) {
+				continue;
+			}
+			foreach ( $entry['fields'] as $name ) {
+				$value = $v['blocks'][ $key ][ $name ] ?? '';
+				$prop  = self::FIELD_PROPERTY[ $fields[ $name ]['path'] ] ?? '';
+				if ( '' === $value || '' === $prop ) {
+					continue;
+				}
+				switch ( $fields[ $name ]['type'] ) {
+					case 'color':
+					case 'size':
+						$value = 'var(--' . $value . ')';
+						break;
+					case 'font':
+						$value = 'var(--font-' . $value . ')';
+						break;
+				}
+				$rules[ $selector ][] = $prop . ':' . $value;
+			}
+		}
+		foreach ( $v['typography']['headings'] as $tag => $size ) {
+			$rules[ ':where(' . $tag . ')' ][] = 'font-size:' . $size;
+		}
+		foreach ( $rules as $selector => $declarations ) {
+			$css .= $selector . '{' . implode( ';', $declarations ) . '}';
+		}
+		return $css;
+	}
+
+	/** Prints the stylesheet once per page (front end and editor canvas). Values are checked when they are saved. */
+	public static function enqueue_site_css() {
+		if ( wp_style_is( 'snn-global', 'enqueued' ) ) {
+			return;
+		}
+		wp_register_style( 'snn-global', false, array(), null );
+		wp_add_inline_style( 'snn-global', self::site_css( self::get_values() ) );
+		wp_enqueue_style( 'snn-global' );
 	}
 
 	/**
@@ -634,50 +760,6 @@ class SNN_Global_Styles {
 	private static function css_px( $x, $unit = 'px' ) {
 		$x = abs( $x ) < 0.005 ? 0 : $x; // no "-0"
 		return self::number( $x, -100000, 100000 ) . $unit;
-	}
-
-	/** The theme.json value for one block field. Colours and sizes are variables; fonts are presets. */
-	private static function style_value( array $field, $value, array $v ) {
-		switch ( $field['type'] ) {
-			case 'color':
-				return 'var(--' . $value . ')';
-			case 'font':
-				return 'var:preset|font-family|' . $value;
-			case 'size':
-				return 'var(--' . $value . ')';
-		}
-		if ( ! empty( $field['all_sides'] ) ) {
-			return array( 'top' => $value, 'right' => $value, 'bottom' => $value, 'left' => $value );
-		}
-		return $value;
-	}
-
-	private static function set_path( array &$data, array $segments, $value ) {
-		$node = &$data;
-		foreach ( $segments as $segment ) {
-			if ( ! isset( $node[ $segment ] ) || ! is_array( $node[ $segment ] ) ) {
-				$node[ $segment ] = array();
-			}
-			$node = &$node[ $segment ];
-		}
-		$node = $value;
-	}
-
-	/** Remove empty values and empty objects, so theme.json only carries what is set. */
-	private static function prune( array $data ) {
-		foreach ( $data as $key => $value ) {
-			if ( is_array( $value ) ) {
-				$value = self::prune( $value );
-				if ( array() === $value ) {
-					unset( $data[ $key ] );
-					continue;
-				}
-				$data[ $key ] = $value;
-			} elseif ( null === $value || '' === $value ) {
-				unset( $data[ $key ] );
-			}
-		}
-		return $data;
 	}
 
 	/* ------------------------------------------------------------------
@@ -787,14 +869,9 @@ class SNN_Global_Styles {
 				'palette' => true,
 			),
 			array(
-				'id'     => 'sizes',
-				'label'  => __( 'Sizes', 'snn' ),
-				'groups' => array(
-					array(
-						'title' => __( 'Size variables', 'snn' ),
-						'sizes' => true,
-					),
-				),
+				'id'        => 'variables',
+				'label'     => __( 'Variables', 'snn' ),
+				'variables' => true,
 			),
 			array(
 				'id'     => 'typography',
@@ -1015,7 +1092,7 @@ class SNN_Global_Styles {
 				'defaults'  => self::defaults(),
 				'schema'    => self::schema(),
 				'maxColors' => self::MAX_COLORS,
-				'maxSizes'  => self::MAX_SIZES,
+				'maxVariables' => self::MAX_VARIABLES,
 				'maxFonts'  => self::MAX_FONTS,
 				'rootSize'  => self::root_size(),
 				'subsets'   => self::SUBSETS,
@@ -1041,7 +1118,28 @@ class SNN_Global_Styles {
 					'inherit'          => __( 'Inherit', 'snn' ),
 					'addColour'        => __( 'Add colour', 'snn' ),
 					'addSize'          => __( 'Add size', 'snn' ),
-					'sizesHint'        => __( 'Each size is a variable named by its name, for example --size-20. It is used for gaps, padding, margins, widths, heights and font sizes. A fluid size scales between two viewport widths; its values are in px.', 'snn' ),
+					'variablesHint'    => __( 'A variable is a name and any CSS value: a size, a colour, a shadow, a font stack. Use it anywhere as var(--name). Name it as you like: letters, digits, - and _. A fluid variable scales between two viewport widths; its values are in px.', 'snn' ),
+					'variables'        => __( 'Variables', 'snn' ),
+					'categories'       => __( 'Categories', 'snn' ),
+					'all'              => __( 'All', 'snn' ),
+					'uncategorised'    => __( 'Uncategorised', 'snn' ),
+					'newCategory'      => __( 'New category, then Enter', 'snn' ),
+					'rename'           => __( 'Rename', 'snn' ),
+					'renameCategory'   => __( 'New name for this category', 'snn' ),
+					'deleteCategory'   => __( 'Delete category', 'snn' ),
+					'searchInclude'    => __( 'Name contains', 'snn' ),
+					'searchExclude'    => __( 'Name does not contain', 'snn' ),
+					'varName'          => __( 'Variable name', 'snn' ),
+					'varValue'         => __( 'Value', 'snn' ),
+					'varCategory'      => __( 'Category', 'snn' ),
+					'varNamePlaceholder' => __( 'name', 'snn' ),
+					'varValuePlaceholder' => __( 'value, e.g. 24px or #ff5500', 'snn' ),
+					'varNameError'     => __( 'Use letters, digits, - and _ only (up to 80 characters).', 'snn' ),
+					'varNameTaken'     => __( 'A colour or another variable already has this name.', 'snn' ),
+					'varValueError'    => __( 'Enter a CSS value without ; { } < > or comments.', 'snn' ),
+					'varLimit'         => __( 'The limit of 500 variables is reached.', 'snn' ),
+					'noVariables'      => __( 'No variables here yet.', 'snn' ),
+					'add'              => __( 'Add', 'snn' ),
 					'fluid'            => __( 'Fluid', 'snn' ),
 					'minSize'          => __( 'Min size', 'snn' ),
 					'maxSize'          => __( 'Max size', 'snn' ),
