@@ -144,9 +144,12 @@
 	 * Values
 	 * ---------------------------------------------------------------- */
 
-	/** How far an element runs past its parent's width (0 when it fits). */
+	/** How far an element runs past its parent's width (0 when it fits). A pin's spacer is not the parent. */
 	function overflowOf( el ) {
-		const parent = el.parentElement;
+		let parent = el.parentElement;
+		while ( parent && parent.classList.contains( 'pin-spacer' ) ) {
+			parent = parent.parentElement;
+		}
 		return parent ? Math.max( 0, el.scrollWidth - parent.clientWidth ) : 0;
 	}
 
@@ -294,6 +297,7 @@
 		const built = buildTimeline( el, spec, device, null );
 		const tl = built.tl;
 		const watch = triggerElement( el, trig.trigger );
+		const measured = JSON.stringify( spec ).indexOf( 'overflow' ) !== -1;
 		if ( trig.on ) {
 			const scrub = trig.scrub === true ? true : Number( trig.scrub ) > 0 ? Number( trig.scrub ) : false;
 			window.ScrollTrigger.create( {
@@ -302,10 +306,15 @@
 				end: position( trig.end, el ),
 				scrub,
 				pin: trig.pin ? el : false,
+				// ScrollTrigger turns the spacing off when the parent is a flex box, and our layout blocks are: the page
+				// would run on under the pinned block. Always keep the room it scrolls through.
+				pinSpacing: trig.pin ? true : undefined,
 				anticipatePin: trig.pin ? 1 : 0,
 				markers: !! trig.markers,
 				animation: tl,
-				invalidateOnRefresh: true,
+				// Measured values (overflow) are measured again on refresh. Only then: a refresh that invalidates also
+				// drops the start values of staggered pieces that have not played yet.
+				invalidateOnRefresh: measured,
 				// Without scrub the trigger plays the timeline: once, or again (and back) each time it is passed.
 				toggleActions: scrub ? undefined : trig.once ? 'play none none none' : 'play none none reverse',
 				once: ! scrub && !! trig.once,
