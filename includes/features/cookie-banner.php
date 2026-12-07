@@ -339,9 +339,9 @@ function snn_options_page() {
             .snn-picker { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 24px; }
             .snn-picker-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; border: 2px solid #dcdcde; border-radius: 8px; background: #fff; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
             .snn-picker-card:hover { border-color: #8c8f94; }
-            .snn-picker-card.is-selected { border-color: #2271b1; box-shadow: 0 0 0 1px #2271b1; }
+            .snn-picker-card.is-selected { border-color: var(--wp-admin-theme-color, #3858e9); box-shadow: 0 0 0 1px var(--wp-admin-theme-color, #3858e9); }
             .snn-picker-card input { position: absolute; opacity: 0; pointer-events: none; }
-            .snn-picker-card input:focus-visible + .snn-thumb { outline: 2px solid #2271b1; outline-offset: 2px; }
+            .snn-picker-card input:focus-visible + .snn-thumb { outline: 2px solid var(--wp-admin-theme-color, #3858e9); outline-offset: 2px; }
             .snn-picker-label { font-size: 12px; font-weight: 600; color: #1d2327; }
             .snn-thumb { position: relative; display: block; width: 132px; height: 84px; border-radius: 4px; overflow: hidden; background: linear-gradient(#e2e4e7 0 10px, #f6f7f7 10px); }
             .snn-thumb::before { content: ""; position: absolute; left: 10px; right: 30px; top: 20px; height: 6px; border-radius: 3px; background: #dcdcde; box-shadow: 0 12px 0 #e6e7e8, 0 24px 0 #e6e7e8; }
@@ -477,7 +477,7 @@ function snn_options_page() {
                     <tr valign="top">
                         <th scope="row"><?php _e('Change Cookie Preferences', 'snn'); ?></th>
                         <td>
-                            <div style="background: #f0f8ff; border-left: 4px solid #2271b1; padding: 12px 15px; margin-top: 10px;">
+                            <div style="background: #f0f8ff; border-left: 4px solid var(--wp-admin-theme-color, #3858e9); padding: 12px 15px; margin-top: 10px;">
                                 <p style="margin: 0 0 10px 0;">
                                     <strong><?php _e('Allow users to change their cookie preferences anytime (GDPR requirement)', 'snn'); ?></strong>
                                 </p>

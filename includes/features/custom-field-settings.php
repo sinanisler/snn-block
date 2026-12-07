@@ -617,8 +617,8 @@ function snn_custom_fields_page_callback() {
 
 
             #add-custom-field-row {
-                color: #2271b1;
-                border-color: #2271b1;
+                color: var(--wp-admin-theme-color, #3858e9);
+                border-color: var(--wp-admin-theme-color, #3858e9);
                 background: #f6f7f7;
                 padding: 5px 20px;
                 border: solid 1px;

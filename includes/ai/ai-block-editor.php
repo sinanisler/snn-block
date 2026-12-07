@@ -131,7 +131,7 @@ function snn_add_block_editor_ai_panel() {
             border: none;
         }
         .snn-block-ai-panel-button:hover {
-            background-color: #135e96;
+            background-color: var(--wp-admin-theme-color-darker-10, #2145e6);
         }
 
         .snn-block-ai-overlay {
@@ -215,13 +215,13 @@ function snn_add_block_editor_ai_panel() {
         }
 
         .snn-block-ai-action-button.selected {
-            background-color: #2271b1;
+            background-color: var(--wp-admin-theme-color, #3858e9);
             color: white;
-            border-color: #2271b1;
+            border-color: var(--wp-admin-theme-color, #3858e9);
         }
 
         .snn-block-ai-action-button:hover {
-            border-color: #2271b1;
+            border-color: var(--wp-admin-theme-color, #3858e9);
         }
 
         .snn-block-ai-prompt {
@@ -240,15 +240,15 @@ function snn_add_block_editor_ai_panel() {
         }
 
         .snn-block-ai-prompt:focus {
-            border-color: #2271b1;
+            border-color: var(--wp-admin-theme-color, #3858e9);
             outline: none;
-            box-shadow: 0 0 0 1px #2271b1;
+            box-shadow: 0 0 0 1px var(--wp-admin-theme-color, #3858e9);
         }
 
         .snn-block-ai-submit,
         .snn-block-ai-copy,
         .snn-block-ai-apply {
-            background-color: #2271b1;
+            background-color: var(--wp-admin-theme-color, #3858e9);
             color: white;
             border: none;
             border-radius: 4px;
@@ -263,7 +263,7 @@ function snn_add_block_editor_ai_panel() {
         .snn-block-ai-submit:hover,
         .snn-block-ai-copy:hover,
         .snn-block-ai-apply:hover {
-            background-color: #135e96;
+            background-color: var(--wp-admin-theme-color-darker-10, #2145e6);
         }
 
         .snn-block-ai-submit:disabled,
@@ -299,7 +299,7 @@ function snn_add_block_editor_ai_panel() {
             display: none;
             margin: 20px auto;
             border: 3px solid #f0f0f1;
-            border-top: 3px solid #2271b1;
+            border-top: 3px solid var(--wp-admin-theme-color, #3858e9);
             border-radius: 50%;
             width: 40px;
             height: 40px;
@@ -356,7 +356,7 @@ function snn_add_block_editor_ai_panel() {
 
         .snn-block-ai-regenerate,
         .snn-block-ai-save {
-            background-color: #2271b1;
+            background-color: var(--wp-admin-theme-color, #3858e9);
             color: white;
             border: none;
             border-radius: 4px;
@@ -370,7 +370,7 @@ function snn_add_block_editor_ai_panel() {
 
         .snn-block-ai-regenerate:hover,
         .snn-block-ai-save:hover {
-            background-color: #135e96;
+            background-color: var(--wp-admin-theme-color-darker-10, #2145e6);
         }
 
         .snn-block-ai-regenerate:disabled,

@@ -177,7 +177,7 @@ function snn_settings_page_callback() {
         }
         .snn-dashboard-button:hover {
             transform: scale(1.05);
-            border-color: #0073aa;
+            border-color: var(--wp-admin-theme-color, #3858e9);
         }
         .snn-dashboard-button .dashicons {
             width:auto;

@@ -142,11 +142,11 @@ function snn_render_wp_admin_image_optimization_section() {
   }
   .snn-wp-admin-image-optimize-container .snn-segmented button[aria-checked="true"] {
     background: #fff;
-    color: #2271b1;
+    color: var(--wp-admin-theme-color, #3858e9);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
   }
   .snn-wp-admin-image-optimize-container .snn-segmented button:focus-visible {
-    outline: 2px solid #2271b1;
+    outline: 2px solid var(--wp-admin-theme-color, #3858e9);
     outline-offset: 1px;
   }
 
@@ -173,7 +173,7 @@ function snn_render_wp_admin_image_optimization_section() {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #2271b1;
+    background: var(--wp-admin-theme-color, #3858e9);
     border: 2px solid #fff;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
     cursor: grab;
@@ -187,13 +187,13 @@ function snn_render_wp_admin_image_optimization_section() {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #2271b1;
+    background: var(--wp-admin-theme-color, #3858e9);
     border: 2px solid #fff;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
     cursor: grab;
   }
   .snn-wp-admin-image-optimize-container input[type="range"]#qualityInput:focus-visible {
-    outline: 2px solid #2271b1;
+    outline: 2px solid var(--wp-admin-theme-color, #3858e9);
     outline-offset: 3px;
   }
   .snn-wp-admin-image-optimize-container .snn-value-chip {
@@ -201,8 +201,8 @@ function snn_render_wp_admin_image_optimization_section() {
     text-align: center;
     font-size: 12px;
     font-weight: 600;
-    color: #2271b1;
-    background: #f0f6fc;
+    color: var(--wp-admin-theme-color, #3858e9);
+    background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
     border: 1px solid #cfe3f5;
     border-radius: 999px;
     padding: 4px 8px;
@@ -237,8 +237,8 @@ function snn_render_wp_admin_image_optimization_section() {
   }
   .snn-wp-admin-image-optimize-container #resizeWidth:focus {
     outline: none;
-    border-color: #2271b1;
-    box-shadow: 0 0 0 3px rgba(34, 113, 177, 0.15);
+    border-color: var(--wp-admin-theme-color, #3858e9);
+    box-shadow: 0 0 0 3px rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.15);
   }
   .snn-wp-admin-image-optimize-container .snn-width-suffix {
     position: absolute;
@@ -262,13 +262,13 @@ function snn_render_wp_admin_image_optimization_section() {
     transition: border-color 150ms, color 150ms, background-color 150ms;
   }
   .snn-wp-admin-image-optimize-container .snn-preset:hover {
-    border-color: #2271b1;
-    color: #2271b1;
-    background: #f0f6fc;
+    border-color: var(--wp-admin-theme-color, #3858e9);
+    color: var(--wp-admin-theme-color, #3858e9);
+    background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
   }
   .snn-wp-admin-image-optimize-container .snn-preset.snn-active {
-    border-color: #2271b1;
-    background: #2271b1;
+    border-color: var(--wp-admin-theme-color, #3858e9);
+    background: var(--wp-admin-theme-color, #3858e9);
     color: #fff;
   }
 
@@ -286,13 +286,13 @@ function snn_render_wp_admin_image_optimization_section() {
     transition: border-color 200ms, background-color 200ms, box-shadow 200ms;
   }
   .snn-wp-admin-image-optimize-container #uploadArea:hover {
-    border-color: #2271b1;
+    border-color: var(--wp-admin-theme-color, #3858e9);
     background-color: #f6fafd;
   }
   .snn-wp-admin-image-optimize-container #uploadArea.snn-drag-over {
-    border-color: #2271b1;
-    background-color: #f0f6fc;
-    box-shadow: inset 0 0 0 4px rgba(34, 113, 177, 0.08);
+    border-color: var(--wp-admin-theme-color, #3858e9);
+    background-color: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
+    box-shadow: inset 0 0 0 4px rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.08);
   }
   .snn-wp-admin-image-optimize-container #uploadAreaInitialContent {
     padding: 24px;
@@ -320,7 +320,7 @@ function snn_render_wp_admin_image_optimization_section() {
   .snn-wp-admin-image-optimize-container .snn-upload-icon {
     height: 30px;
     width: 30px;
-    color: #2271b1;
+    color: var(--wp-admin-theme-color, #3858e9);
   }
   .snn-wp-admin-image-optimize-container .snn-upload-text {
     color: #1d2327;
@@ -329,7 +329,7 @@ function snn_render_wp_admin_image_optimization_section() {
     margin: 0;
   }
   .snn-wp-admin-image-optimize-container .snn-upload-text-highlight {
-    color: #2271b1;
+    color: var(--wp-admin-theme-color, #3858e9);
   }
   .snn-wp-admin-image-optimize-container .snn-upload-hint {
     font-size: 12px;
@@ -496,9 +496,9 @@ function snn_render_wp_admin_image_optimization_section() {
     transition: border-color 150ms, color 150ms, background-color 150ms;
   }
   .snn-wp-admin-image-optimize-container .snn-tool-btn:hover {
-    border-color: #2271b1;
-    color: #2271b1;
-    background: #f0f6fc;
+    border-color: var(--wp-admin-theme-color, #3858e9);
+    color: var(--wp-admin-theme-color, #3858e9);
+    background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
   }
   .snn-wp-admin-image-optimize-container .snn-tool-btn.snn-is-copied {
     border-color: #00a32a;
@@ -567,20 +567,20 @@ function snn_render_wp_admin_image_optimization_section() {
     font-size: 12px;
     font-weight: 600;
     line-height: 1.2;
-    color: #2271b1;
+    color: var(--wp-admin-theme-color, #3858e9);
     text-decoration: none;
     cursor: pointer;
     white-space: nowrap;
     transition: border-color 150ms, background-color 150ms, color 150ms;
   }
   .snn-wp-admin-image-optimize-container .snn-tile-action:hover {
-    border-color: #2271b1;
-    background: #f0f6fc;
-    color: #135e96;
+    border-color: var(--wp-admin-theme-color, #3858e9);
+    background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
+    color: var(--wp-admin-theme-color-darker-10, #2145e6);
   }
   .snn-wp-admin-image-optimize-container .snn-tile-action:focus-visible,
   .snn-wp-admin-image-optimize-container .snn-tool-btn:focus-visible {
-    outline: 2px solid #2271b1;
+    outline: 2px solid var(--wp-admin-theme-color, #3858e9);
     outline-offset: 1px;
   }
   .snn-wp-admin-image-optimize-container .snn-tile-action.snn-is-copied {
@@ -604,9 +604,9 @@ function snn_render_wp_admin_image_optimization_section() {
 
   /* Spinner */
   .snn-wp-admin-image-optimize-container .snn-spinner-dark {
-    border: 2px solid rgba(34, 113, 177, 0.25);
+    border: 2px solid rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.25);
     border-radius: 50%;
-    border-top-color: #2271b1;
+    border-top-color: var(--wp-admin-theme-color, #3858e9);
     width: 22px;
     height: 22px;
     animation: snnspin 0.9s linear infinite;
@@ -627,7 +627,7 @@ function snn_render_wp_admin_image_optimization_section() {
   }
   .snn-wp-admin-image-optimize-container .snn-progress-bar {
     height: 6px;
-    background-color: #2271b1;
+    background-color: var(--wp-admin-theme-color, #3858e9);
     transition: width 0.15s ease;
     width: 0%;
   }
@@ -635,7 +635,7 @@ function snn_render_wp_admin_image_optimization_section() {
     text-align: center;
     margin: 6px 0 0;
     font-size: 13px;
-    color: #2271b1;
+    color: var(--wp-admin-theme-color, #3858e9);
     font-weight: 500;
   }
 
@@ -656,13 +656,13 @@ function snn_render_wp_admin_image_optimization_section() {
   }
   .snn-wp-admin-image-optimize-container .snn-message.snn-success {
     color: #00812e;
-    background-color: #f0f6fc;
+    background-color: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
     border-left-color: #00a32a;
   }
   .snn-wp-admin-image-optimize-container .snn-message.snn-info {
-    color: #2271b1;
-    background-color: #f0f6fc;
-    border-left-color: #2271b1;
+    color: var(--wp-admin-theme-color, #3858e9);
+    background-color: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
+    border-left-color: var(--wp-admin-theme-color, #3858e9);
   }
 </style>
 
@@ -1526,7 +1526,7 @@ function snn_render_optimize_existing_media_tab() {
                 <button type="button" id="snn_scan_images" class="button button-primary">
                     <?php _e('Scan for Unoptimized Images', 'snn'); ?>
                 </button>
-                <button type="button" id="snn_optimize_all" class="button button-secondary" style="display: none; border: solid 1px #2271b1; color: #2271b1;">
+                <button type="button" id="snn_optimize_all" class="button button-secondary" style="display: none; border: solid 1px var(--wp-admin-theme-color, #3858e9); color: var(--wp-admin-theme-color, #3858e9);">
                     <?php _e('Optimize All Unoptimized', 'snn'); ?>
                 </button>
                 <button type="button" id="snn_optimize_selected" class="button button-secondary" style="display: none; border: solid 1px">
@@ -1536,9 +1536,9 @@ function snn_render_optimize_existing_media_tab() {
             
             <div id="snn_optimization_progress" style="display: none; margin-top: 20px;">
                 <div style="background: #f0f0f1; border-radius: 3px; overflow: hidden; border: 1px solid #c3c4c7;">
-                    <div id="snn_opt_progress_bar" style="height: 8px; background-color: #2271b1; width: 0%; transition: width 0.3s;"></div>
+                    <div id="snn_opt_progress_bar" style="height: 8px; background-color: var(--wp-admin-theme-color, #3858e9); width: 0%; transition: width 0.3s;"></div>
                 </div>
-                <p id="snn_opt_progress_text" style="text-align: center; margin-top: 8px; color: #2271b1; font-weight: 500;"></p>
+                <p id="snn_opt_progress_text" style="text-align: center; margin-top: 8px; color: var(--wp-admin-theme-color, #3858e9); font-weight: 500;"></p>
             </div>
         </div>
         
@@ -1668,9 +1668,9 @@ function snn_render_optimize_existing_media_tab() {
     
     function showMessage(message, type) {
         const colors = {
-            success: { bg: '#f0f6fc', border: '#00a32a', text: '#00a32a' },
+            success: { bg: 'rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07)', border: '#00a32a', text: '#00a32a' },
             error: { bg: '#fcf0f1', border: '#d63638', text: '#d63638' },
-            info: { bg: '#f0f6fc', border: '#2271b1', text: '#2271b1' },
+            info: { bg: 'rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07)', border: 'var(--wp-admin-theme-color, #3858e9)', text: 'var(--wp-admin-theme-color, #3858e9)' },
             warning: { bg: '#fcf9e8', border: '#dba617', text: '#996800' }
         };
         const c = colors[type] || colors.info;
@@ -2170,7 +2170,7 @@ function snn_render_optimize_existing_media_tab() {
             // Find the row in DOM if exists
             const $row = $(`tr[data-id="${item.id}"]`);
             if ($row.length) {
-                $row.find('.snn-status').text('<?php _e('Processing...', 'snn'); ?>').css('color', '#2271b1');
+                $row.find('.snn-status').text('<?php _e('Processing...', 'snn'); ?>').css('color', 'var(--wp-admin-theme-color, #3858e9)');
             }
             
             try {
@@ -2447,9 +2447,9 @@ function snn_render_optimization_settings_tab() {
         
         function showHistoryMessage(message, type) {
             const colors = {
-                success: { bg: '#f0f6fc', border: '#00a32a', text: '#00a32a' },
+                success: { bg: 'rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07)', border: '#00a32a', text: '#00a32a' },
                 error: { bg: '#fcf0f1', border: '#d63638', text: '#d63638' },
-                info: { bg: '#f0f6fc', border: '#2271b1', text: '#2271b1' }
+                info: { bg: 'rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07)', border: 'var(--wp-admin-theme-color, #3858e9)', text: 'var(--wp-admin-theme-color, #3858e9)' }
             };
             const c = colors[type] || colors.info;
             $('#snn_history_message_area').html(`<div style="padding: 12px 16px; border-radius: 3px; margin-top: 16px; border-left: 4px solid ${c.border}; background: ${c.bg}; color: ${c.text}; font-weight: 500;">${message}</div>`);
@@ -3025,7 +3025,7 @@ function snn_image_optimization_metabox_callback($post) {
             var colors = {
                 success: '#00a32a',
                 error: '#d63638',
-                info: '#2271b1'
+                info: 'var(--wp-admin-theme-color, #3858e9)'
             };
             var color = colors[type] || colors.info;
             $('#snn-metabox-message-' + attachmentId).html(

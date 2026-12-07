@@ -59,15 +59,15 @@ add_action( 'admin_enqueue_scripts', 'snn_snippets_ai_enqueue', 20 );
 function snn_snippets_ai_css() {
     return <<<'CSS'
 .snn-ai-open { display: inline-flex; align-items: center; gap: 4px; background: none; border: 1px solid #c3c4c7; border-radius: 4px; padding: 0 8px; height: 30px; cursor: pointer; }
-.snn-ai-open:hover { border-color: #2271b1; }
-.snn-ai-star { font-size: 22px; line-height: 1.2; background: linear-gradient(45deg, #2271b1, #ffffff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.snn-ai-open:hover { border-color: var(--wp-admin-theme-color, #3858e9); }
+.snn-ai-star { font-size: 22px; line-height: 1.2; background: linear-gradient(45deg, var(--wp-admin-theme-color, #3858e9), #ffffff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .snn-ai-legacy-bar { display: flex; justify-content: flex-end; margin: 0 0 6px; }
 .snn-ai-split { display: flex; align-items: stretch; }
 .snn-ai-code { flex: 1; min-width: 0; }
 .snn-ai-panel { display: none; position: relative; flex: 0 0 360px; border: 1px solid #dcdcde; border-left: 0; background: #fff; }
 .snn-ai-panel.is-open { display: block; }
 .snn-ai-panel-inner { position: absolute; inset: 0; display: flex; flex-direction: column; }
-.snn-ai-open.is-active { border-color: #2271b1; background: #f0f6fc; }
+.snn-ai-open.is-active { border-color: var(--wp-admin-theme-color, #3858e9); background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07); }
 @media (max-width: 1100px) {
     .snn-ai-split { flex-direction: column; }
     .snn-ai-panel { flex-basis: auto; height: 520px; border-left: 1px solid #dcdcde; border-top: 0; }
@@ -77,7 +77,7 @@ function snn_snippets_ai_css() {
 .snn-ai-close { background: none; border: 0; font-size: 22px; line-height: 1; cursor: pointer; color: #50575e; }
 .snn-ai-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .snn-ai-hint { color: #646970; font-size: 12px; margin: 0; }
-.snn-ai-msg-user { align-self: flex-end; max-width: 85%; background: #2271b1; color: #fff; border-radius: 8px 8px 0 8px; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; }
+.snn-ai-msg-user { align-self: flex-end; max-width: 85%; background: var(--wp-admin-theme-color, #3858e9); color: #fff; border-radius: 8px 8px 0 8px; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; }
 .snn-ai-msg-ai { background: #f6f7f7; border: 1px solid #dcdcde; border-radius: 6px; }
 .snn-ai-msg-ai pre { margin: 0; padding: 10px; max-height: 360px; overflow: auto; font-size: 12px; white-space: pre; }
 .snn-ai-msg-ai.is-error pre { color: #b32d2e; white-space: pre-wrap; }

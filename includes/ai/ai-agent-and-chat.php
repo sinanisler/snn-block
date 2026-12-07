@@ -1056,7 +1056,7 @@ class SNN_Chat_Overlay {
 
         $wp_admin_bar->add_node( array(
             'id'     => 'snn-ai-chat',
-            'title'  => '<span style="font-size: 25px; background: linear-gradient(45deg, #2271b1, #ffffff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; position: relative;  line-height: 1.2;">✦</span>',
+            'title'  => '<span style="font-size: 25px; background: linear-gradient(45deg, var(--wp-admin-theme-color, #3858e9), #ffffff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; position: relative;  line-height: 1.2;">✦</span>',
             'href'   => '#',
             'parent' => 'top-secondary',
             'meta'   => array(
@@ -4122,8 +4122,8 @@ If you cannot fix the error, respond with "CANNOT_FIX" and explain why.`
 .snn-chat-ai-disabled-warning .snn-warning-icon { font-size: 48px; margin-bottom: 30px; }
 .snn-chat-ai-disabled-warning h3 { margin: 0 0 12px; font-size: 18px; color: #d63638; font-weight: 600; }
 .snn-chat-ai-disabled-warning p { margin: 0 0 20px; line-height: 1.6; color: #666; font-size: 14px; }
-.snn-enable-ai-btn { display: inline-block; padding: 10px 20px; background: #2271b1; color: #fff; text-decoration: none; border-radius: 4px; font-weight: 500; transition: background 0.2s; }
-.snn-enable-ai-btn:hover { background: #135e96; color: #fff; text-decoration: none; }
+.snn-enable-ai-btn { display: inline-block; padding: 10px 20px; background: var(--wp-admin-theme-color, #3858e9); color: #fff; text-decoration: none; border-radius: 4px; font-weight: 500; transition: background 0.2s; }
+.snn-enable-ai-btn:hover { background: var(--wp-admin-theme-color-darker-10, #2145e6); color: #fff; text-decoration: none; }
 .snn-chat-input:disabled, .snn-chat-send:disabled { opacity: 0.5; cursor: not-allowed; }
 .snn-chat-message { margin-bottom: 5px; padding: 8px; border-radius: 12px; line-height: 1.5; max-width: 95%; word-wrap: break-word; }
 .snn-chat-message-user { background: #1d2327; color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }

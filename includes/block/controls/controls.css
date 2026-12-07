@@ -57,7 +57,7 @@
 	width: 5px;
 	height: 5px;
 	border-radius: 50%;
-	background: #2271b1;
+	background: var(--wp-admin-theme-color, #3858e9);
 }
 
 /* Inputs and selects. Core's admin styles (forms.css and wp-core-ui) would give every field in the editor a 40 px
@@ -96,7 +96,7 @@
 .snn-panel .snn-select:focus,
 .snn-panel .snn-input:focus {
 	border-color: #e5e5e5;
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: -1px;
 	box-shadow: none;
 }
@@ -167,12 +167,12 @@
 .snn-tool[aria-expanded="true"],
 .snn-tool.is-on {
 	color: #fff;
-	background: #2271b1;
-	border-color: #2271b1;
+	background: var(--wp-admin-theme-color, #3858e9);
+	border-color: var(--wp-admin-theme-color, #3858e9);
 }
 
 .snn-tool:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 1px;
 }
 
@@ -236,7 +236,7 @@
 }
 
 .snn-switch.is-on {
-	background: #2271b1;
+	background: var(--wp-admin-theme-color, #3858e9);
 }
 
 .snn-switch-knob {
@@ -255,7 +255,7 @@
 }
 
 .snn-switch:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 2px;
 }
 
@@ -282,7 +282,7 @@
 }
 
 .snn-acc-head:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: -2px;
 }
 
@@ -416,12 +416,12 @@
 
 .snn-bt-head-btn.is-on {
 	color: #fff;
-	background: #2271b1;
-	border-color: #2271b1;
+	background: var(--wp-admin-theme-color, #3858e9);
+	border-color: var(--wp-admin-theme-color, #3858e9);
 }
 
 .snn-bt-head-btn:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 1px;
 }
 
@@ -432,13 +432,13 @@
 	width: 7px;
 	height: 7px;
 	border-radius: 50%;
-	background: #2271b1;
+	background: var(--wp-admin-theme-color, #3858e9);
 	box-shadow: 0 0 0 1.5px #fff;
 }
 
 .snn-bt-head-btn.is-on .snn-bt-head-dot {
 	background: #fff;
-	box-shadow: 0 0 0 1.5px #2271b1;
+	box-shadow: 0 0 0 1.5px var(--wp-admin-theme-color, #3858e9);
 }
 
 /* Line icons for the header, the ID bar and the sub-panels */
@@ -463,7 +463,7 @@
 .snn-bt-x:focus-visible,
 .snn-bt-link:focus-visible,
 .snn-bt-sub-back:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 1px;
 }
 
@@ -584,7 +584,7 @@
 }
 
 .snn-panel .snn-bt-tokens:focus-within {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: -1px;
 }
 
@@ -710,14 +710,14 @@
 	padding: 0;
 	font: inherit;
 	font-size: 11px;
-	color: #2271b1;
+	color: var(--wp-admin-theme-color, #3858e9);
 	background: none;
 	border: 0;
 	cursor: pointer;
 }
 
 .snn-bt-link:hover {
-	color: #135e96;
+	color: var(--wp-admin-theme-color-darker-10, #2145e6);
 	text-decoration: underline;
 }
 
@@ -879,7 +879,7 @@
 }
 
 .snn-views button:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 1px;
 }
 
@@ -914,11 +914,11 @@
 .snn-tab[aria-selected="true"] {
 	color: #1e1e1e;
 	font-weight: 600;
-	border-bottom-color: #2271b1;
+	border-bottom-color: var(--wp-admin-theme-color, #3858e9);
 }
 
 .snn-tab:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: -2px;
 }
 
@@ -966,7 +966,7 @@
 }
 
 .snn-seg-btn:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 1px;
 }
 
@@ -1040,7 +1040,7 @@
 }
 
 .snn-disc-head:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: -2px;
 }
 
@@ -1105,7 +1105,7 @@
 	overflow: hidden;
 	border: 1px solid currentColor;
 	border-radius: 50%;
-	color: #2271b1;
+	color: var(--wp-admin-theme-color, #3858e9);
 	font-size: 9px;
 	font-weight: 600;
 	line-height: 1;
@@ -1120,12 +1120,12 @@
 }
 
 .snn-row-help:hover {
-	background: #2271b1;
+	background: var(--wp-admin-theme-color, #3858e9);
 	color: #fff;
 }
 
 .snn-row-help:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 1px;
 }
 
@@ -1195,13 +1195,13 @@
 }
 
 .snn-stop-grip:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 1px;
 }
 
 /* The row a dragged stop would drop on: a line above it. */
 .snn-stop.is-over {
-	box-shadow: inset 0 2px 0 #2271b1;
+	box-shadow: inset 0 2px 0 var(--wp-admin-theme-color, #3858e9);
 }
 
 .snn-stop-remove {
@@ -1251,7 +1251,7 @@
 	padding: 0;
 	font: inherit;
 	font-size: 10px;
-	color: #2271b1;
+	color: var(--wp-admin-theme-color, #3858e9);
 	background: none;
 	border: 0;
 	cursor: pointer;
@@ -1262,7 +1262,7 @@
 }
 
 .snn-reset:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 1px;
 }
 
@@ -1340,14 +1340,14 @@
 
 .snn-pop-item:hover,
 .snn-pop-item:focus-visible {
-	background: #f0f6fc;
+	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
 	outline: none;
 }
 
 .snn-pop-item code {
 	padding: 0;
 	font-size: 11px;
-	color: #2271b1;
+	color: var(--wp-admin-theme-color, #3858e9);
 	background: none;
 }
 
@@ -1419,7 +1419,7 @@
 	font-size: 10px;
 	line-height: 1.5;
 	color: #fff;
-	background: #2271b1;
+	background: var(--wp-admin-theme-color, #3858e9);
 	border-radius: 3px;
 	pointer-events: none;
 }
@@ -1460,7 +1460,7 @@
 }
 
 .snn-anim-button[aria-expanded="true"] {
-	border-color: #2271b1;
+	border-color: var(--wp-admin-theme-color, #3858e9);
 }
 
 .snn-chips {
@@ -1654,12 +1654,12 @@
 
 .snn-box-link.is-on {
 	color: #fff;
-	background: #2271b1;
-	border-color: #2271b1;
+	background: var(--wp-admin-theme-color, #3858e9);
+	border-color: var(--wp-admin-theme-color, #3858e9);
 }
 
 .snn-box-link:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 1px;
 }
 
@@ -1821,12 +1821,12 @@
 .snn-panel .snn-chip-x:focus-visible,
 .snn-panel .snn-stop-add:focus-visible,
 .snn-panel .snn-stop-remove:focus-visible {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 1px;
 }
 
 .snn-swatch-btn:focus-within {
-	outline: 2px solid #2271b1;
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 1px;
 }
 
@@ -1843,9 +1843,9 @@
 	padding: 0 6px;
 	font-size: 10px;
 	line-height: 16px;
-	color: #2271b1;
-	background: #f0f6fc;
-	border: 1px solid #c5d9ed;
+	color: var(--wp-admin-theme-color, #3858e9);
+	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
+	border: 1px solid rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.3);
 	border-radius: 8px;
 	vertical-align: middle;
 }
@@ -1964,7 +1964,7 @@
 	width: 6px;
 	height: 6px;
 	border-radius: 50%;
-	background: #2271b1;
+	background: var(--wp-admin-theme-color, #3858e9);
 }
 
 .snn-state-item.is-on {
@@ -1978,24 +1978,24 @@
 .snn-class-item.is-on .snn-class-item__pick { color: #d26a0a; font-weight: 600; }
 .snn-class-item__act { flex: 0 0 auto; width: 26px; height: 26px; border: 0; background: none; color: #757575; cursor: pointer; border-radius: 4px; }
 .snn-class-item__act:hover { background: #f0f0f0; color: #1e1e1e; }
-.snn-class-add { color: #2271b1; }
+.snn-class-add { color: var(--wp-admin-theme-color, #3858e9); }
 .snn-class-form { display: flex; flex-direction: column; gap: 6px; padding: 6px 10px 10px; width: 250px; }
 .snn-class-form__label { font-size: 11px; color: #757575; margin-top: 4px; }
 .snn-class-form__input { height: 30px; padding: 0 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
 .snn-class-form__input.is-code, .snn-class-form__sel { font-family: Menlo, Consolas, monospace; }
-.snn-class-form__sel { font-size: 11px; color: #2271b1; background: #f0f6fc; padding: 4px 6px; border-radius: 4px; }
+.snn-class-form__sel { font-size: 11px; color: var(--wp-admin-theme-color, #3858e9); background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07); padding: 4px 6px; border-radius: 4px; }
 .snn-class-form__chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .snn-class-form__hint { width: 100%; font-size: 10px; color: #757575; }
 .snn-class-chip { padding: 2px 8px; border: 1px solid #ccc; border-radius: 20px; background: #fff; font-size: 11px; font-family: Menlo, Consolas, monospace; cursor: pointer; }
-.snn-class-chip.is-on, .snn-class-chip:hover { border-color: #2271b1; color: #2271b1; }
+.snn-class-chip.is-on, .snn-class-chip:hover { border-color: var(--wp-admin-theme-color, #3858e9); color: var(--wp-admin-theme-color, #3858e9); }
 .snn-class-seg { display: flex; border: 1px solid #ccc; border-radius: 4px; overflow: hidden; }
 .snn-class-seg button { flex: 1 1 0; padding: 5px 4px; border: 0; background: #fff; font-size: 12px; cursor: pointer; }
 .snn-class-seg button + button { border-left: 1px solid #ccc; }
-.snn-class-seg button.is-on { background: #2271b1; color: #fff; }
+.snn-class-seg button.is-on { background: var(--wp-admin-theme-color, #3858e9); color: #fff; }
 .snn-class-form__error { margin: 0; font-size: 12px; color: #cc1818; }
 .snn-class-form__actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
 .snn-class-btn { padding: 5px 12px; border: 1px solid #ccc; border-radius: 4px; background: #fff; font-size: 12px; cursor: pointer; }
-.snn-class-btn.is-primary { background: #2271b1; border-color: #2271b1; color: #fff; }
+.snn-class-btn.is-primary { background: var(--wp-admin-theme-color, #3858e9); border-color: var(--wp-admin-theme-color, #3858e9); color: #fff; }
 .snn-state-chip.is-class { font-family: Menlo, Consolas, monospace; }
 
 /*
@@ -2016,7 +2016,7 @@
 }
 /* A sticky block, drawn in its place in the canvas (register.js): a thin line at its top edge marks it. */
 .block-editor-block-list__layout .snn-canvas-sticky {
-	box-shadow: inset 0 2px 0 rgba(34, 113, 177, 0.6);
+	box-shadow: inset 0 2px 0 rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.6);
 }
 .snn-lv-badge.is-hidden { color: #d26a0a; }
 
@@ -2067,15 +2067,15 @@
 	color: #cc1818;
 }
 .snn-gc-chip:hover {
-	border-color: #2271b1;
+	border-color: var(--wp-admin-theme-color, #3858e9);
 }
 .snn-gc-chip.is-on {
-	border-color: #2271b1;
-	background: #2271b1;
+	border-color: var(--wp-admin-theme-color, #3858e9);
+	background: var(--wp-admin-theme-color, #3858e9);
 	color: #fff;
 }
 .snn-gc-chip.is-on .snn-gc-chip__x {
-	color: #dbe8f5;
+	color: rgba(255, 255, 255, 0.8);
 }
 .snn-gc-chip.is-missing {
 	border-style: dashed;
@@ -2097,9 +2097,9 @@
 }
 .snn-gc-add:hover,
 .snn-gc-add.is-on {
-	border-color: #2271b1;
+	border-color: var(--wp-admin-theme-color, #3858e9);
 	border-style: solid;
-	color: #2271b1;
+	color: var(--wp-admin-theme-color, #3858e9);
 }
 .snn-gc-pop {
 	width: 260px;
@@ -2117,8 +2117,8 @@
 	font: 12px Menlo, Consolas, monospace;
 }
 .snn-gc-input:focus {
-	border-color: #2271b1;
-	outline: 1px solid #2271b1;
+	border-color: var(--wp-admin-theme-color, #3858e9);
+	outline: 1px solid var(--wp-admin-theme-color, #3858e9);
 }
 .snn-gc-item {
 	display: flex;
@@ -2134,15 +2134,15 @@
 }
 .snn-gc-item.is-hi,
 .snn-gc-item:hover {
-	background: #f0f6fc;
+	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
 }
 .snn-gc-item.is-on code {
-	color: #2271b1;
+	color: var(--wp-admin-theme-color, #3858e9);
 	font-weight: 600;
 }
 .snn-gc-item.is-create {
 	justify-content: flex-start;
-	color: #2271b1;
+	color: var(--wp-admin-theme-color, #3858e9);
 }
 .snn-gc-error {
 	margin: 0 0 6px;
@@ -2160,7 +2160,7 @@
 	padding: 0 6px;
 	font: 10px/16px Menlo, Consolas, monospace;
 	color: #fff;
-	background: #2271b1;
+	background: var(--wp-admin-theme-color, #3858e9);
 	border-radius: 8px;
 	vertical-align: middle;
 }
@@ -2170,7 +2170,7 @@
 .snn-panel .snn-gc-hint {
 	margin: 0 var(--snn-inset) 8px;
 	padding: 6px 8px;
-	border-left: 3px solid #2271b1;
-	background: #f0f6fc;
+	border-left: 3px solid var(--wp-admin-theme-color, #3858e9);
+	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
 	font-size: 11px;
 }

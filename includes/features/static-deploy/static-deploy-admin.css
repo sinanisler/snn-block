@@ -48,7 +48,7 @@
 .snn-sd .snn-sd-progress-bar {
 	height: 100%;
 	width: 0;
-	background: #2271b1;
+	background: var(--wp-admin-theme-color, #3858e9);
 	transition: width 0.3s ease;
 }
 

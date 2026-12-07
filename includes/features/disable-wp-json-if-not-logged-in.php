@@ -164,7 +164,7 @@ function snn_json_disable_callback() {
             margin: 0 0 10px 0;
             padding: 8px;
             background: #fff;
-            border-left: 4px solid #2271b1;
+            border-left: 4px solid var(--wp-admin-theme-color, #3858e9);
         }
         .snn-endpoint-count {
             font-size: 12px;

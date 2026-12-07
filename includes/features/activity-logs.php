@@ -2309,22 +2309,22 @@ document.addEventListener('DOMContentLoaded', function() {
             margin: 0 2px;
             border: 1px solid #ddd;
             background: #fff;
-            color: #0073aa;
+            color: var(--wp-admin-theme-color, #3858e9);
             text-decoration: none;
             border-radius: 3px;
             transition: all 0.2s;
         }
 
         .snn-pagination .page-numbers:hover {
-            background: #0073aa;
+            background: var(--wp-admin-theme-color, #3858e9);
             color: #fff;
-            border-color: #0073aa;
+            border-color: var(--wp-admin-theme-color, #3858e9);
         }
 
         .snn-pagination .page-numbers.current {
-            background: #0073aa;
+            background: var(--wp-admin-theme-color, #3858e9);
             color: #fff;
-            border-color: #0073aa;
+            border-color: var(--wp-admin-theme-color, #3858e9);
             font-weight: 600;
         }
 

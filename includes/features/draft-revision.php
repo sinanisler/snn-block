@@ -65,7 +65,7 @@ class SNN_Draft_Revision {
             );
 
             $actions['snn_create_revision'] = sprintf(
-                '<a href="%s" style="color: #2271b1; font-weight: bold;">%s</a>',
+                '<a href="%s" style="color: var(--wp-admin-theme-color, #3858e9); font-weight: bold;">%s</a>',
                 esc_url($create_url),
                 __('Create Revision', 'snn')
             );

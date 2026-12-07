@@ -181,7 +181,8 @@
 		x.lineTo( W, 6 );
 		x.stroke();
 		const f = window.gsap.parseEase( ease );
-		x.strokeStyle = '#3858e9';
+		// A canvas cannot read CSS variables: the admin colour scheme's accent, read from the page.
+		x.strokeStyle = getComputedStyle( document.body ).getPropertyValue( '--wp-admin-theme-color' ).trim() || '#3858e9';
 		x.lineWidth = 2;
 		x.beginPath();
 		for ( let i = 0; i <= W; i++ ) {

@@ -886,7 +886,7 @@ function snn_render_ai_settings() {
                 margin-bottom: 10px;
             }
             .snn-drag-over-row {
-                outline: 2px dashed #0073aa;
+                outline: 2px dashed var(--wp-admin-theme-color, #3858e9);
             }
             [name="snn_system_prompt"]{width:430px}
             .selected-model-features ul {
@@ -904,7 +904,7 @@ function snn_render_ai_settings() {
             .capability-tag {
                 display: inline-block;
                 padding: 4px 10px;
-                background-color: #0073aa;
+                background-color: var(--wp-admin-theme-color, #3858e9);
                 color: #fff;
                 border-radius: 3px;
                 font-size: 12px;
@@ -932,13 +932,13 @@ function snn_render_ai_settings() {
             }
             .snn-tab-btn.active {
                 background: #f0f0f1;
-                color: #2271b1;
+                color: var(--wp-admin-theme-color, #3858e9);
                 font-weight: 600;
                 border-bottom-color: #f0f0f1;
             }
             .snn-tab-btn:hover:not(.active) {
                 background: #f0f0f1;
-                color: #2271b1;
+                color: var(--wp-admin-theme-color, #3858e9);
             }
             .snn-tab-content {
                 display: none;

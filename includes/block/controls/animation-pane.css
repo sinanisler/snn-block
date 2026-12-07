@@ -31,8 +31,8 @@
 
 .snn-anp-round.is-primary {
 	color: #fff;
-	background: #3858e9;
-	border-color: #3858e9;
+	background: var(--wp-admin-theme-color, #3858e9);
+	border-color: var(--wp-admin-theme-color, #3858e9);
 }
 
 .snn-anp-round:disabled {
@@ -146,7 +146,7 @@
 
 .snn-anp-row.is-sel .snn-anp-name {
 	font-weight: 600;
-	color: #3858e9;
+	color: var(--wp-admin-theme-color, #3858e9);
 	background: #f0f3ff;
 }
 
@@ -171,14 +171,14 @@
 	line-height: 16px;
 	color: #1e1e1e;
 	background: #d6defc;
-	border: 1px solid #3858e9;
+	border: 1px solid var(--wp-admin-theme-color, #3858e9);
 	border-radius: 3px;
 	cursor: grab;
 }
 
 .snn-anp-bar.is-on {
 	color: #fff;
-	background: #3858e9;
+	background: var(--wp-admin-theme-color, #3858e9);
 }
 
 .snn-anp-bar-text {
@@ -386,7 +386,7 @@
 	bottom: 0;
 	left: 100%;
 	box-sizing: border-box;
-	border: 1px dashed #3858e9;
+	border: 1px dashed var(--wp-admin-theme-color, #3858e9);
 	border-left: 0;
 	border-radius: 0 3px 3px 0;
 	background: repeating-linear-gradient( 90deg, #eef1fd 0 4px, #d6defc 4px 8px );
@@ -405,7 +405,7 @@
 	font-weight: 600;
 	line-height: 16px;
 	letter-spacing: 0.02em;
-	color: #3858e9;
+	color: var(--wp-admin-theme-color, #3858e9);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -440,8 +440,8 @@
 
 .snn-anp-device.is-on {
 	color: #fff;
-	background: #3858e9;
-	border-color: #3858e9;
+	background: var(--wp-admin-theme-color, #3858e9);
+	border-color: var(--wp-admin-theme-color, #3858e9);
 }
 
 .snn-anp-device.is-used::after {
@@ -451,7 +451,7 @@
 	right: 3px;
 	width: 5px;
 	height: 5px;
-	background: #3858e9;
+	background: var(--wp-admin-theme-color, #3858e9);
 	border-radius: 50%;
 }
 

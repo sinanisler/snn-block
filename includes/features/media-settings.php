@@ -707,7 +707,7 @@ function snn_add_custom_css_js_to_media_page() {
             #media-categories-list li .category-count {
                 margin-left: 10px;
                 font-size: 0.9em;
-                background:#2271b1;
+                background:var(--wp-admin-theme-color, #3858e9);
                 color:white;
                 padding:4px 5px;
                 border-radius:4px;

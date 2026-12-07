@@ -154,8 +154,8 @@ function snn_mail_render_page() {
                 .snn-color-picker { width: 50px; height: 38px; margin-left: 8px; border: 1px solid #8c8f94; border-radius: 3px; cursor: pointer; vertical-align: middle; }
                 .snn-color-field { display: flex; align-items: center; }
                 .snn-description { color: #646970; font-size: 13px; margin-top: 5px; }
-                .snn-toggle { background: #f0f0f1; padding: 15px; border-left: 4px solid #2271b1; margin: 20px 0; }
-                .snn-available-tags { background: #f0f6fc; padding: 15px; border: 1px solid #c3e6ff; border-radius: 4px; margin-top: 15px; }
+                .snn-toggle { background: #f0f0f1; padding: 15px; border-left: 4px solid var(--wp-admin-theme-color, #3858e9); margin: 20px 0; }
+                .snn-available-tags { background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07); padding: 15px; border: 1px solid #c3e6ff; border-radius: 4px; margin-top: 15px; }
                 .snn-available-tags strong { display: block; margin-bottom: 10px; color: #1d2327; }
                 .snn-available-tags code { background: #fff; padding: 4px 8px; margin: 3px; display: inline-block; border: 1px solid #ddd; border-radius: 3px; font-size: 12px; }
                 .snn-body-editor-wrapper { margin-top: 20px; }
@@ -696,7 +696,7 @@ function snn_handle_preview_email() {
     }
     
     // Wrap in a preview container with subject line
-    $preview_html = '<div style="margin-bottom: 20px; padding: 15px; background: #f0f6fc; border-left: 4px solid #2271b1;">';
+    $preview_html = '<div style="margin-bottom: 20px; padding: 15px; background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07); border-left: 4px solid var(--wp-admin-theme-color, #3858e9);">';
     $preview_html .= '<strong>' . __('Subject:', 'snn') . '</strong> ' . esc_html($preview_data['subject']);
     $preview_html .= '</div>';
     $preview_html .= '<div style="border: 1px solid #ddd; border-radius: 4px; overflow: hidden;">';

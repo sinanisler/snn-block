@@ -27,7 +27,7 @@
 
 .snn-icon-choose:hover,
 .snn-icon-choose:focus-visible {
-	border-color: #2271b1;
+	border-color: var(--wp-admin-theme-color, #3858e9);
 	outline: none;
 }
 
@@ -140,13 +140,13 @@
 
 .snn-icon-tile:hover,
 .snn-icon-tile:focus-visible {
-	border-color: #2271b1;
+	border-color: var(--wp-admin-theme-color, #3858e9);
 	outline: none;
 }
 
 .snn-icon-tile.is-on {
-	border-color: #2271b1;
-	box-shadow: inset 0 0 0 1px #2271b1;
+	border-color: var(--wp-admin-theme-color, #3858e9);
+	box-shadow: inset 0 0 0 1px var(--wp-admin-theme-color, #3858e9);
 }
 
 .snn-icon-tile-name {

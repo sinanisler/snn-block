@@ -87,21 +87,21 @@
 }
 .snn-optimize-tab .snn-mo-segmented button[aria-checked="true"] {
   background: #fff;
-  color: #2271b1;
+  color: var(--wp-admin-theme-color, #3858e9);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 .snn-optimize-tab input[type="range"] {
   width: 160px;
   margin: 0;
   padding: 0;
-  accent-color: #2271b1;
+  accent-color: var(--wp-admin-theme-color, #3858e9);
 }
 .snn-optimize-tab .snn-mo-chip {
   min-width: 44px;
   padding: 3px 8px;
   border-radius: 6px;
-  background: #f0f6fc;
-  color: #2271b1;
+  background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
+  color: var(--wp-admin-theme-color, #3858e9);
   font-weight: 600;
   text-align: center;
 }
@@ -127,9 +127,9 @@
   margin: 0;
 }
 .snn-optimize-tab .snn-mo-width-wrap input:focus {
-  border-color: #2271b1;
+  border-color: var(--wp-admin-theme-color, #3858e9);
   outline: 0;
-  box-shadow: 0 0 0 1px #2271b1;
+  box-shadow: 0 0 0 1px var(--wp-admin-theme-color, #3858e9);
 }
 .snn-optimize-tab .snn-mo-suffix {
   position: absolute;
@@ -153,13 +153,13 @@
   cursor: pointer;
 }
 .snn-optimize-tab .snn-mo-preset:hover {
-  border-color: #2271b1;
-  color: #2271b1;
+  border-color: var(--wp-admin-theme-color, #3858e9);
+  color: var(--wp-admin-theme-color, #3858e9);
 }
 .snn-optimize-tab .snn-mo-preset.snn-mo-active {
-  border-color: #2271b1;
-  background: #f0f6fc;
-  color: #2271b1;
+  border-color: var(--wp-admin-theme-color, #3858e9);
+  background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
+  color: var(--wp-admin-theme-color, #3858e9);
 }
 
 /* Drop zone */
@@ -183,8 +183,8 @@
 }
 .snn-optimize-tab .snn-mo-drop:hover,
 .snn-optimize-tab .snn-mo-drop.snn-mo-drag-over {
-  border-color: #2271b1;
-  background: #f0f6fc;
+  border-color: var(--wp-admin-theme-color, #3858e9);
+  background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
 }
 .snn-optimize-tab .snn-mo-drop:disabled {
   cursor: progress;
@@ -197,15 +197,15 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: #f0f6fc;
-  color: #2271b1;
+  background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
+  color: var(--wp-admin-theme-color, #3858e9);
 }
 .snn-optimize-tab .snn-mo-drop-icon svg {
   width: 26px;
   height: 26px;
 }
 .snn-optimize-tab .snn-mo-drop-text strong {
-  color: #2271b1;
+  color: var(--wp-admin-theme-color, #3858e9);
 }
 .snn-optimize-tab .snn-mo-hint {
   margin: 10px 0 0;
@@ -216,7 +216,7 @@
 .snn-optimize-tab .snn-mo-status {
   margin-top: 12px;
   text-align: center;
-  color: #2271b1;
+  color: var(--wp-admin-theme-color, #3858e9);
 }
 .snn-optimize-tab .snn-mo-status:empty {
   display: none;

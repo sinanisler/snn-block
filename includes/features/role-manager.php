@@ -843,7 +843,7 @@ function snn_role_manager_inline_admin_css() {
             line-height: 1.4; font-weight: 600; background: #f0f0f1; border: 1px solid #ccc;
             border-bottom: 1px solid #f0f0f1; border-radius: 3px 3px 0 0; color: #3c434a;
         }
-        .snn-role-manager .wp-list-table td details summary { cursor: pointer; color: #2271b1; }
+        .snn-role-manager .wp-list-table td details summary { cursor: pointer; color: var(--wp-admin-theme-color, #3858e9); }
         .snn-role-manager .wp-list-table td details summary .details-hint { color: #777; font-size: smaller; }
         .snn-role-manager .wp-list-table td details .capabilities-list {
             max-height: 150px; overflow-y: auto; padding: 8px; border: 1px solid #ddd;

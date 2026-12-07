@@ -319,7 +319,7 @@ function snn_seo_ai_render_overlay() {
         padding: 12px;
         background: #f6f7f7;
         border-radius: 4px;
-        border-left: 3px solid #2271b1;
+        border-left: 3px solid var(--wp-admin-theme-color, #3858e9);
     }
     
     .snn-seo-ai-checkboxes {
@@ -358,8 +358,8 @@ function snn_seo_ai_render_overlay() {
     .snn-preset-btn {
         padding: 4px 6px;
         background: #fff;
-        border: 1px solid #2271b1;
-        color: #2271b1;
+        border: 1px solid var(--wp-admin-theme-color, #3858e9);
+        color: var(--wp-admin-theme-color, #3858e9);
         border-radius: 3px;
         cursor: pointer;
         font-size: 13px;
@@ -367,11 +367,11 @@ function snn_seo_ai_render_overlay() {
     }
     
     .snn-preset-btn:hover {
-        background: #f0f6fc;
+        background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
     }
     
     .snn-preset-btn.active {
-        background: #2271b1;
+        background: var(--wp-admin-theme-color, #3858e9);
         color: #fff;
     }
     
@@ -396,15 +396,15 @@ function snn_seo_ai_render_overlay() {
     }
     
     #snn-seo-custom-prompt:focus {
-        border-color: #2271b1;
-        box-shadow: 0 0 0 1px #2271b1;
+        border-color: var(--wp-admin-theme-color, #3858e9);
+        box-shadow: 0 0 0 1px var(--wp-admin-theme-color, #3858e9);
         outline: none;
     }
     
     .snn-seo-ai-results {
         margin-top: 20px;
         padding-top: 20px;
-        border-top: 2px solid #2271b1;
+        border-top: 2px solid var(--wp-admin-theme-color, #3858e9);
     }
     
     .snn-seo-result-item {
@@ -422,16 +422,16 @@ function snn_seo_ai_render_overlay() {
     .snn-result-input {
         width: 100%;
         padding: 10px 12px;
-        border: 2px solid #2271b1;
+        border: 2px solid var(--wp-admin-theme-color, #3858e9);
         border-radius: 3px;
         font-size: 14px;
-        background: #f0f6fc;
+        background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
     }
     
     .snn-result-input:focus {
         background: #fff;
         outline: none;
-        box-shadow: 0 0 0 2px rgba(34, 113, 177, 0.3);
+        box-shadow: 0 0 0 2px rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.3);
     }
     
     .snn-char-count {
@@ -473,7 +473,7 @@ function snn_seo_ai_render_overlay() {
     
     .snn-progress-fill {
         height: 100%;
-        background: #2271b1;
+        background: var(--wp-admin-theme-color, #3858e9);
         width: 0%;
         transition: width 0.3s ease;
     }
@@ -481,12 +481,12 @@ function snn_seo_ai_render_overlay() {
     .snn-seo-ai-bulk-results {
         margin-top: 20px;
         padding-top: 20px;
-        border-top: 2px solid #2271b1;
+        border-top: 2px solid var(--wp-admin-theme-color, #3858e9);
     }
     
     .snn-bulk-item {
-        background: #f0f6fc;
-        border: 2px solid #2271b1;
+        background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
+        border: 2px solid var(--wp-admin-theme-color, #3858e9);
         border-radius: 4px;
         padding: 16px;
         margin-bottom: 16px;
@@ -508,7 +508,7 @@ function snn_seo_ai_render_overlay() {
     
     .snn-bulk-item-regenerate {
         padding: 4px 12px;
-        background: #2271b1;
+        background: var(--wp-admin-theme-color, #3858e9);
         color: #fff;
         border: none;
         border-radius: 3px;
@@ -518,7 +518,7 @@ function snn_seo_ai_render_overlay() {
     }
     
     .snn-bulk-item-regenerate:hover {
-        background: #135e96;
+        background: var(--wp-admin-theme-color-darker-10, #2145e6);
     }
     
     .snn-bulk-item-regenerate:disabled {
@@ -554,9 +554,9 @@ function snn_seo_ai_render_overlay() {
     
     .snn-bulk-field input:focus,
     .snn-bulk-field textarea:focus {
-        border-color: #2271b1;
+        border-color: var(--wp-admin-theme-color, #3858e9);
         outline: none;
-        box-shadow: 0 0 0 1px #2271b1;
+        box-shadow: 0 0 0 1px var(--wp-admin-theme-color, #3858e9);
     }
     
     .snn-bulk-field textarea {
