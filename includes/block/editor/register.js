@@ -225,6 +225,28 @@
 				// has its own values is drawn with its view rule, as the front end does (the display is written then too).
 				const shown = effectiveValues( a, device );
 				const ownStyle = snn.styleProps.styleObject( shown, { view: hasViewRule( a, device ) } );
+				// The global classes of the block (global-classes.js): their names go on the element; the canvas draws their rules
+				// once (CanvasClasses). As on the front end, the values the block only has from its defaults (a Section's flex)
+				// move into a weak rule (:where), so a class can change them; what the author set stays inline and wins.
+				const { byId: gById } = snn.globalClasses.useStore();
+				const gNames = ( Array.isArray( a.globalClasses ) ? a.globalClasses : [] ).map( ( id ) => gById[ id ] && gById[ id ].name ).filter( Boolean );
+				let weakRule = null;
+				let weakClass = '';
+				if ( gNames.length ) {
+					const dflt = snn.styleProps.styleObject( effectiveValues( layoutDefaults( def.name ), device ), { view: false } );
+					const weak = {};
+					Object.keys( ownStyle ).forEach( ( k ) => {
+						if ( dflt[ k ] !== undefined && String( dflt[ k ] ) === String( ownStyle[ k ] ) ) {
+							weak[ k ] = ownStyle[ k ];
+							delete ownStyle[ k ];
+						}
+					} );
+					if ( Object.keys( weak ).length ) {
+						const text = Object.keys( weak ).map( ( k ) => k.replace( /[A-Z]/g, ( m ) => '-' + m.toLowerCase() ) + ':' + weak[ k ] ).join( ';' );
+						weakClass = cssScope( 'weak' + text );
+						weakRule = h( 'style', null, ':where(.' + weakClass + '){' + text + '}' );
+					}
+				}
 				// A sticky block stays in its place in the canvas: stuck to the top of the editor it would cover the blocks being
 				// edited under it. The front end keeps it sticky; the block gets a class so the canvas can mark it.
 				const sticky = ownStyle.position === 'sticky';
@@ -265,7 +287,7 @@
 				const hoverRule = hoverAll ? h( 'style', null, normalText + hoverAll ) : null;
 				const blockProps = useBlockProps( {
 					id: cleanId( a.htmlId ) || undefined,
-					className: [ 'wp-block-' + def.name.replace( '/', '-' ), cleanClasses( a.cssClasses ), cssScoped, overlayClass, hoverClass, sticky ? 'snn-canvas-sticky' : '' ].filter( Boolean ).join( ' ' ),
+					className: [ 'wp-block-' + def.name.replace( '/', '-' ), gNames.join( ' ' ), weakClass, cleanClasses( a.cssClasses ), cssScoped, overlayClass, hoverClass, sticky ? 'snn-canvas-sticky' : '' ].filter( Boolean ).join( ' ' ),
 					style: Object.keys( ownStyle ).length && ! hoverAll ? ownStyle : undefined,
 				} );
 				// The children of a layout block go straight into the block's element (no list element between).
@@ -282,6 +304,7 @@
 						Fragment,
 						null,
 						inspector,
+						weakRule,
 						cssRules,
 						overlayRule,
 						hoverRule,
@@ -299,6 +322,7 @@
 						canvasTag( a.tagName, def ),
 						elementProps,
 						a.query.enabled ? h( 'div', { className: 'snn-loop-badge', contentEditable: false }, badgeText( a.query ) ) : null,
+						weakRule,
 						cssRules,
 						overlayRule,
 						hoverRule,

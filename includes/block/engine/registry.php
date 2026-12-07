@@ -224,6 +224,8 @@ class SNN_Blocks {
 			'tagName'          => array( 'type' => 'string', 'default' => $def['tag'] ),
 			'htmlId'           => array( 'type' => 'string', 'default' => '' ),
 			'cssClasses'       => array( 'type' => 'string', 'default' => '' ),
+			// The global classes of the block (features/global-classes.php): their ids, in order.
+			'globalClasses'    => array( 'type' => 'array', 'default' => array() ),
 			'display'          => array( 'type' => 'string', 'default' => $def['layout']['display'] ),
 			'flexDirection'    => array( 'type' => 'string', 'default' => $def['layout']['flexDirection'] ),
 			'flexWrap'         => array( 'type' => 'string', 'default' => 'nowrap' ),
@@ -349,6 +351,7 @@ class SNN_Blocks {
 		$out['customAttributes'] = self::clean_attributes( $out['customAttributes'] );
 		$out['responsive']       = SNN_Style::clean_responsive( $out['responsive'] );
 		$out['states']           = SNN_Style::clean_states( $out['states'] );
+		$out['globalClasses']    = SNN_Global_Classes::clean_attribute( $out['globalClasses'] );
 		$out['conditions']       = SNN_Block_Tools::sanitize_conditions( $out['conditions'] );
 		$out['interactions']     = SNN_Block_Tools::sanitize_interactions( $out['interactions'] );
 		$out['query'] = SNN_Query_Loop::sanitize( $out['query'] );

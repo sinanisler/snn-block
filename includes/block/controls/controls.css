@@ -2019,3 +2019,158 @@
 	box-shadow: inset 0 2px 0 rgba(34, 113, 177, 0.6);
 }
 .snn-lv-badge.is-hidden { color: #d26a0a; }
+
+/* ------------------------------------------------------------------
+ * Global classes (editor/global-classes.js, ClassBar in panel.js): chips under the ID bar, the picker, the class badge.
+ * Blue is a class (as Bricks marks the active class); orange stays the state colour.
+ * ---------------------------------------------------------------- */
+.snn-gc-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	align-items: center;
+	padding: 6px 0 2px;
+}
+.snn-gc-chip {
+	display: inline-flex;
+	align-items: stretch;
+	max-width: 100%;
+	border: 1px solid #c3c4c7;
+	border-radius: 2px;
+	background: #f6f7f7;
+	font: 11px/1 Menlo, Consolas, monospace;
+}
+.snn-gc-chip__name,
+.snn-gc-chip__x {
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.snn-gc-chip__name {
+	display: inline-flex;
+	gap: 3px;
+	align-items: center;
+	min-width: 0;
+	padding: 4px 4px 4px 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.snn-gc-chip__x {
+	padding: 0 6px;
+	color: #757575;
+}
+.snn-gc-chip__x:hover,
+.snn-gc-chip__x:focus-visible {
+	color: #cc1818;
+}
+.snn-gc-chip:hover {
+	border-color: #2271b1;
+}
+.snn-gc-chip.is-on {
+	border-color: #2271b1;
+	background: #2271b1;
+	color: #fff;
+}
+.snn-gc-chip.is-on .snn-gc-chip__x {
+	color: #dbe8f5;
+}
+.snn-gc-chip.is-missing {
+	border-style: dashed;
+	color: #8c8f94;
+	text-decoration: line-through;
+}
+.snn-gc-lock {
+	font-size: 9px;
+}
+.snn-gc-add {
+	padding: 4px 8px;
+	border: 1px dashed #8c8f94;
+	border-radius: 2px;
+	background: none;
+	color: #1e1e1e;
+	font-size: 11px;
+	line-height: 1;
+	cursor: pointer;
+}
+.snn-gc-add:hover,
+.snn-gc-add.is-on {
+	border-color: #2271b1;
+	border-style: solid;
+	color: #2271b1;
+}
+.snn-gc-pop {
+	width: 260px;
+	max-height: 360px;
+	overflow: auto;
+	padding: 6px;
+}
+.snn-gc-input {
+	width: 100%;
+	box-sizing: border-box;
+	margin: 0 0 4px;
+	padding: 6px 8px;
+	border: 1px solid #8c8f94;
+	border-radius: 2px;
+	font: 12px Menlo, Consolas, monospace;
+}
+.snn-gc-input:focus {
+	border-color: #2271b1;
+	outline: 1px solid #2271b1;
+}
+.snn-gc-item {
+	display: flex;
+	justify-content: space-between;
+	gap: 6px;
+	width: 100%;
+	text-align: left;
+}
+.snn-gc-item code {
+	background: none;
+	padding: 0;
+	font-size: 11px;
+}
+.snn-gc-item.is-hi,
+.snn-gc-item:hover {
+	background: #f0f6fc;
+}
+.snn-gc-item.is-on code {
+	color: #2271b1;
+	font-weight: 600;
+}
+.snn-gc-item.is-create {
+	justify-content: flex-start;
+	color: #2271b1;
+}
+.snn-gc-error {
+	margin: 0 0 6px;
+	color: #cc1818;
+	font-size: 11px;
+}
+.snn-gc-empty {
+	margin: 6px 4px;
+	color: #757575;
+	font-size: 11px;
+}
+.snn-panel .snn-gc-badge {
+	display: inline-block;
+	margin-left: 6px;
+	padding: 0 6px;
+	font: 10px/16px Menlo, Consolas, monospace;
+	color: #fff;
+	background: #2271b1;
+	border-radius: 8px;
+	vertical-align: middle;
+}
+.snn-panel .snn-gc-badge.is-locked {
+	background: #757575;
+}
+.snn-panel .snn-gc-hint {
+	margin: 0 var(--snn-inset) 8px;
+	padding: 6px 8px;
+	border-left: 3px solid #2271b1;
+	background: #f0f6fc;
+	font-size: 11px;
+}

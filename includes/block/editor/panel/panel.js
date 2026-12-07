@@ -21,7 +21,7 @@
 	 * The block's Edit unmounts when another block is selected, so the place is kept here instead. The next block opens
 	 * where the last one was left. It lasts for the editor session; a reload starts on Content.
 	 */
-	const panelPlace = { tab: 'default', sub: null, stylePage: 'layout', state: '' };
+	const panelPlace = { tab: 'default', sub: null, stylePage: 'layout', state: '', cls: '' };
 
 	/**
 	 * A part of the Content tab that the hover state does not change: it is inert while the hover state is on (the wrapper
@@ -383,6 +383,165 @@
 		);
 	}
 
+	/**
+	 * The global classes of a block (editor/global-classes.js), under the ID bar, as Bricks shows them: a chip for each class
+	 * (click: edit the class, click again: back to the block; x: take it off the block), and the picker that adds one (a
+	 * class of the site, or a new one typed in). The active chip is the class the Style values are written to.
+	 */
+	function ClassBar( { ids, byId, all, active, onActivate, onAdd, onRemove } ) {
+		const { usePopoverClose, usePopPlacement, inBody } = C;
+		const G = snn.globalClasses;
+		const [ open, setOpen ] = useState( false );
+		const [ query, setQuery ] = useState( '' );
+		const [ error, setError ] = useState( '' );
+		const [ hi, setHi ] = useState( 0 );
+		const wrap = wp.element.useRef( null );
+		const pop = wp.element.useRef( null );
+		usePopoverClose( open, [ wrap, pop ], () => setOpen( false ), pop );
+		usePopPlacement( open, wrap, pop );
+		const q = query.trim().replace( /^\./, '' ).toLowerCase();
+		const match = ( c ) => ! q || c.name.toLowerCase().indexOf( q ) !== -1;
+		const mine = ids.map( ( id ) => byId[ id ] ).filter( Boolean );
+		const others = all.filter( ( c ) => ids.indexOf( c.id ) === -1 && match( c ) );
+		const exact = all.some( ( c ) => c.name.toLowerCase() === q );
+		const canCreate = q && ! exact;
+		// The items the keys move through: the create item, then the site's classes.
+		const items = ( canCreate ? [ { create: true } ] : [] ).concat( others.slice( 0, 60 ) );
+		const close = () => {
+			setOpen( false );
+			setQuery( '' );
+			setError( '' );
+			setHi( 0 );
+		};
+		const choose = ( item ) => {
+			if ( ! item ) {
+				return;
+			}
+			if ( item.create ) {
+				const [ name, why ] = G.validName( query );
+				if ( ! name ) {
+					setError( why );
+					return;
+				}
+				closeStep();
+				const id = G.create( name );
+				onAdd( id, true );
+			} else {
+				closeStep();
+				onAdd( item.id, true );
+			}
+			close();
+		};
+		const chip = ( id ) => {
+			const c = byId[ id ];
+			const on = active === id;
+			return h(
+				'span',
+				{ key: id, className: 'snn-gc-chip' + ( on ? ' is-on' : '' ) + ( c ? '' : ' is-missing' ) + ( c && c.locked ? ' is-locked' : '' ) },
+				h(
+					'button',
+					{
+						type: 'button',
+						className: 'snn-gc-chip__name',
+						'aria-pressed': on ? 'true' : 'false',
+						title: c ? ( on ? __( 'Editing this class. Click to edit the block again.', 'snn' ) : __( 'Edit this class', 'snn' ) ) : __( 'This class was deleted.', 'snn' ),
+						disabled: ! c,
+						onClick: () => onActivate( on ? '' : id ),
+					},
+					c && c.locked ? h( 'span', { className: 'snn-gc-lock', 'aria-label': __( 'Locked', 'snn' ) }, '🔒' ) : null,
+					c ? '.' + c.name : __( '(deleted)', 'snn' )
+				),
+				h( 'button', { type: 'button', className: 'snn-gc-chip__x', 'aria-label': sprintf( /* translators: %s: class name */ __( 'Remove %s from this block', 'snn' ), c ? c.name : id ), onClick: () => onRemove( id ) }, '×' )
+			);
+		};
+		return h(
+			'div',
+			{ className: 'snn-gc-bar', ref: wrap },
+			ids.map( chip ),
+			h(
+				'button',
+				{
+					type: 'button',
+					className: 'snn-gc-add' + ( open ? ' is-on' : '' ),
+					'aria-expanded': open ? 'true' : 'false',
+					'aria-label': __( 'Add a global class', 'snn' ),
+					title: __( 'Add a global class', 'snn' ),
+					onClick: () => ( open ? close() : setOpen( true ) ),
+				},
+				ids.length ? '+' : '+ ' + __( 'Class', 'snn' )
+			),
+			open
+				? inBody(
+						h(
+							'div',
+							{ className: 'snn-pop snn-panel snn-gc-pop', ref: pop, role: 'dialog', 'aria-label': __( 'Global classes', 'snn' ) },
+							h( 'input', {
+								type: 'text',
+								className: 'snn-gc-input',
+								value: query,
+								autoFocus: true,
+								spellCheck: false,
+								placeholder: __( 'Class name …', 'snn' ),
+								'aria-label': __( 'Class name', 'snn' ),
+								onChange: ( e ) => {
+									setQuery( e.target.value );
+									setError( '' );
+									setHi( 0 );
+								},
+								onKeyDown: ( e ) => {
+									if ( e.key === 'ArrowDown' ) {
+										e.preventDefault();
+										setHi( Math.min( hi + 1, items.length - 1 ) );
+									} else if ( e.key === 'ArrowUp' ) {
+										e.preventDefault();
+										setHi( Math.max( hi - 1, 0 ) );
+									} else if ( e.key === 'Enter' ) {
+										e.preventDefault();
+										choose( items[ hi ] );
+									} else if ( e.key === 'Escape' ) {
+										close();
+									}
+								},
+							} ),
+							error ? h( 'p', { className: 'snn-gc-error', role: 'alert' }, error ) : null,
+							canCreate
+								? h(
+										'button',
+										{ type: 'button', className: 'snn-pop-item snn-gc-item is-create' + ( hi === 0 ? ' is-hi' : '' ), onClick: () => choose( items[ 0 ] ) },
+										h( 'span', null, __( 'Create', 'snn' ) + ' ' ),
+										h( 'code', null, '.' + query.trim().replace( /^\./, '' ) )
+								  )
+								: null,
+							mine.length
+								? h(
+										Fragment,
+										null,
+										h( 'div', { className: 'snn-state-group' }, sprintf( /* translators: %d: count */ __( 'Block classes (%d)', 'snn' ), mine.length ) ),
+										mine.map( ( c ) =>
+											h( 'button', { key: c.id, type: 'button', className: 'snn-pop-item snn-gc-item is-mine' + ( active === c.id ? ' is-on' : '' ), onClick: () => {
+												onActivate( c.id );
+												close();
+											} }, h( 'code', null, '.' + c.name ) )
+										)
+								  )
+								: null,
+							h( 'div', { className: 'snn-state-group' }, sprintf( /* translators: 1: shown, 2: all */ __( 'Global classes (%1$d/%2$d)', 'snn' ), others.length, all.length ) ),
+							others.length
+								? others.slice( 0, 60 ).map( ( c, i ) =>
+										h(
+											'button',
+											{ key: c.id, type: 'button', className: 'snn-pop-item snn-gc-item' + ( hi === i + ( canCreate ? 1 : 0 ) ? ' is-hi' : '' ), onClick: () => choose( c ) },
+											h( 'code', null, '.' + c.name ),
+											c.locked ? h( 'span', { className: 'snn-gc-lock', 'aria-label': __( 'Locked', 'snn' ) }, '🔒' ) : null
+										)
+								  )
+								: h( 'p', { className: 'snn-gc-empty' }, all.length ? __( 'No class matches.', 'snn' ) : __( 'No global classes yet. Type a name to create one.', 'snn' ) )
+						)
+				  )
+				: null
+		);
+	}
+
 	/** A panel state kept across blocks (see panelPlace): the same pair as useState, and the new value is saved. */
 	function usePlace( key ) {
 		const [ value, setNow ] = useState( panelPlace[ key ] );
@@ -506,15 +665,26 @@
 		const [ sub, setSub ] = usePlace( 'sub' );
 		const [ stylePage, setStylePage ] = usePlace( 'stylePage' );
 		const [ stateOn, setStateOn ] = usePlace( 'state' );
+		// The global class being edited (its id), kept across blocks: a block that carries it opens on it.
+		const [ clsOn, setClsOn ] = usePlace( 'cls' );
+		const G = snn.globalClasses;
+		const { store: gStore, byId: gById } = G.useStore();
+		const blockCls = Array.isArray( a.globalClasses ) ? a.globalClasses : [];
+		const clsNow = clsOn && blockCls.indexOf( clsOn ) !== -1 && gById[ clsOn ] ? gById[ clsOn ] : null;
+		// The layer the Style values belong to: the active class (as a block's attributes), or the block itself. A locked
+		// class is shown but not written.
+		const L = clsNow ? G.layer( clsNow ) : a;
+		const Lset = clsNow ? ( clsNow.locked ? () => {} : G.writer( clsNow ) ) : set;
 		// The states are for the Style values. A block with supports.hover false has none (its states button is not shown).
 		const noHover = def.supports && def.supports.hover === false;
-		const stateKnown = stateOn && ( stateSelectors()[ stateOn ] || ( snn.styleProps.isClassState( stateOn ) && a.states && a.states[ stateOn ] ) );
+		// A class has the element states (hover, focus ...); class states are the block's own.
+		const stateKnown = stateOn && ( stateSelectors()[ stateOn ] || ( ! clsNow && snn.styleProps.isClassState( stateOn ) && a.states && a.states[ stateOn ] ) );
 		const stateNow = ! noHover && stateKnown ? stateOn : '';
 		// True while any state is edited (the name is kept: the block panes read it as "a state is on").
 		const hovering = !! stateNow;
-		// What the Style values are read and written as: the state's layer while a state is on, else the block itself.
-		const sa = hovering ? stateLayer( a, stateNow ) : a;
-		const sset = hovering ? stateWriter( a, set, stateNow ) : set;
+		// What the Style values are read and written as: the state's layer while a state is on, else the layer itself.
+		const sa = hovering ? stateLayer( L, stateNow ) : L;
+		const sset = hovering ? stateWriter( L, Lset, stateNow ) : Lset;
 		const classNow = snn.styleProps.isClassState( stateNow ) ? classStates( a ).find( ( c ) => c.id === stateNow ) : null;
 		const stateLabel = hovering ? ( classNow ? classNow.label || '.' + classNow.name : STATE_NAMES[ stateNow ] || stateSelectors()[ stateNow ] ) : '';
 		const tabNow = tab;
@@ -579,9 +749,9 @@
 			h( StateBar, {
 				id: a.htmlId,
 				state: stateNow,
-				used: noHover ? [] : usedStates( a ),
+				used: noHover ? [] : usedStates( L ),
 				disabled: noHover,
-				classList: classStates( a ),
+				classList: clsNow ? [] : classStates( a ),
 				// Adds a class state, or changes one (its class, place or label); the values move with it and the order is kept.
 				onSaveClass: ( oldId, v ) => {
 					const newId = 'class:' + v.name;
@@ -617,6 +787,34 @@
 						setSub( null );
 					}
 					setStateOn( v );
+				},
+			} ),
+			h( ClassBar, {
+				ids: blockCls,
+				byId: gById,
+				all: gStore.classes,
+				active: clsNow ? clsNow.id : '',
+				onActivate: ( id ) => {
+					setClsOn( id );
+					if ( id ) {
+						setSub( null );
+						setTab( 'style' );
+					}
+				},
+				onAdd: ( id, activate ) => {
+					if ( blockCls.indexOf( id ) === -1 ) {
+						set( { globalClasses: blockCls.concat( [ id ] ) } );
+					}
+					if ( activate ) {
+						setClsOn( id );
+					}
+				},
+				onRemove: ( id ) => {
+					closeStep();
+					set( { globalClasses: blockCls.filter( ( x ) => x !== id ) } );
+					if ( clsOn === id ) {
+						setClsOn( '' );
+					}
 				},
 			} ),
 			h( ViewSwitch, null )
@@ -669,11 +867,25 @@
 				'div',
 				{ className: 'snn-page-head' },
 				h( 'span', Object.assign( { className: 'snn-page-title' }, tipAttr( 'style.' + page.id ) ), page.label ),
+				clsNow ? h( 'span', { className: 'snn-gc-badge' + ( clsNow.locked ? ' is-locked' : '' ) }, ( clsNow.locked ? '🔒 ' : '' ) + '.' + clsNow.name ) : null,
 				hovering ? h( 'span', { className: 'snn-hover-badge' }, sprintf( /* translators: %s: a state name, such as Hover */ __( '%s state', 'snn' ), stateLabel ) ) : null
 			),
-			page.kind === 'css'
-				? h( CssPane, { a: sa, set: sset, editor: data.cssEditor } )
-				: page.sections.map( ( s ) => h( Group, { key: s.title, title: s.title, tip: s.tip }, s.rows.map( rowFor ) ) )
+			clsNow
+				? h(
+						'p',
+						{ className: 'snn-hint snn-gc-hint' },
+						clsNow.locked
+							? __( 'This class is locked. Unlock it in Global Styles → Classes to change it.', 'snn' )
+							: sprintf( /* translators: %s: class name */ __( 'You are styling the class .%s: every block with this class changes. The block\'s own values still win.', 'snn' ), clsNow.name )
+				  )
+				: null,
+			h(
+				ContentRest,
+				{ hovering: !! ( clsNow && clsNow.locked ) },
+				page.kind === 'css'
+					? h( CssPane, { a: sa, set: sset, editor: data.cssEditor } )
+					: page.sections.map( ( s ) => h( Group, { key: s.title, title: s.title, tip: s.tip }, s.rows.map( rowFor ) ) )
+			)
 		);
 
 		// Conditions, Interactions or Animations open: only that panel shows, under the icons that open and close it.

@@ -234,8 +234,29 @@ class SNN_Block_Render {
 			$style = implode( ';', array_filter( $own['style'] ) ) . ( '' !== $style ? ';' . $style : '' );
 		}
 
-		// The block's own class (wp-block-snn-section and so on) first, then the author's classes.
-		$classes = array_merge( array( SNN_Blocks::block_class( $name ) ), $custom );
+		// The global classes (features/global-classes.php): their names, and their rules added to the page once.
+		list( $global_names, $global_prefix ) = SNN_Global_Classes::use_classes( $a['globalClasses'] ?? array() );
+
+		// The block's own class (wp-block-snn-section and so on) first, then the global classes, then the author's classes.
+		$classes = array_merge( array( SNN_Blocks::block_class( $name ) ), $global_names, $custom );
+
+		// A block with global classes: the declarations it only has from its defaults (a Section is flex, column) go in a
+		// weak rule (:where, 0-0-0), so a class can change them. What the author set stays in the block's own rule and wins.
+		$weak = '';
+		if ( $global_names && '' !== $style ) {
+			$default_decls = self::default_declarations( $name, $dyn );
+			$strong        = array();
+			$weak_list     = array();
+			foreach ( explode( ';', $style ) as $decl ) {
+				if ( isset( $default_decls[ $decl ] ) ) {
+					$weak_list[] = $decl;
+				} else {
+					$strong[] = $decl;
+				}
+			}
+			$style = implode( ';', $strong );
+			$weak  = implode( ';', $weak_list );
+		}
 
 		// The style is a rule of the block's own class, in the page's style sheet (style-sheet.php): the declarations, the
 		// media rules of its views (only the values that change), and the overlay (the block's ::before, Apply to: Overlay).
@@ -246,15 +267,16 @@ class SNN_Block_Render {
 		$views        = SNN_Style::view_rules( $a, $dyn );
 		$before       = implode( ';', SNN_Style_Props::overlay( $a ) );
 		$hover        = SNN_Style::all_state_rules( $a, $dyn );
-		if ( '' === $views && '' === $before && '' === $hover && ! SNN_Style_Sheet::in_page() ) {
+		if ( '' === $views && '' === $before && '' === $hover && '' === $weak && ! SNN_Style_Sheet::in_page() ) {
 			// Outside a page (a REST answer, a command-line render) a block with no view and no overlay keeps its inline style:
 			// there is no page sheet to print its rule in, and nothing else needs a rule.
 			$inline_style = $style;
-		} elseif ( '' !== $style || '' !== $views || '' !== $before || '' !== $hover ) {
-			$rule      = 'snn-s-' . substr( md5( $style . '|' . $views . '|' . $before . '|' . $hover ), 0, 10 );
+		} elseif ( '' !== $style || '' !== $views || '' !== $before || '' !== $hover || '' !== $weak ) {
+			$rule      = 'snn-s-' . substr( md5( $style . '|' . $views . '|' . $before . '|' . $hover . '|' . $weak ), 0, 10 );
 			$selector  = '.' . $rule . '.' . $rule;
 			$classes[] = $rule;
-			$css       = ( '' !== $style ? $selector . '{' . $style . '}' : '' )
+			$css       = ( '' !== $weak ? ':where(.' . $rule . '){' . $weak . '}' : '' )
+				. ( '' !== $style ? $selector . '{' . $style . '}' : '' )
 				. ( '' !== $before ? $selector . '::before{' . $before . '}' : '' )
 				. str_replace( '%CLASS%', $rule . '.' . $rule, $views )
 				. str_replace( '%CLASS%', $rule . '.' . $rule, $hover );
@@ -308,7 +330,26 @@ class SNN_Block_Render {
 		}
 
 		$tag = $own['tag'];
-		return $prefix . '<' . $tag . ' ' . $attrs . '>' . $inner . '</' . $tag . '>';
+		return $global_prefix . $prefix . '<' . $tag . ' ' . $attrs . '>' . $inner . '</' . $tag . '>';
+	}
+
+	/**
+	 * The declarations a block of this type writes with nothing set (its defaults: a Section's display flex, column, nowrap),
+	 * as a set: "property:value" => true. Kept per block type for the request.
+	 */
+	private static function default_declarations( $name, array $dyn ) {
+		static $cache = array();
+		if ( ! isset( $cache[ $name ] ) ) {
+			$defaults = array();
+			foreach ( SNN_Blocks::attributes( $name ) as $key => $spec ) {
+				$defaults[ $key ] = $spec['default'] ?? '';
+			}
+			$class = SNN_Blocks::definition( $name )['class'];
+			$own   = (array) call_user_func( array( $class, 'element' ), $defaults, $dyn );
+			$decls = array_merge( array_filter( (array) ( $own['style'] ?? array() ) ), SNN_Style_Props::declarations( $defaults, $dyn, false ) );
+			$cache[ $name ] = array_fill_keys( $decls, true );
+		}
+		return $cache[ $name ];
 	}
 
 	/**

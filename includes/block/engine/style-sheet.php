@@ -21,6 +21,9 @@ class SNN_Style_Sheet {
 	/** The rules kept for the footer: class => CSS text. */
 	private static $rules = array();
 
+	/** The rules of the global classes the page uses: key => CSS text. Printed before the blocks' rules. */
+	private static $class_rules = array();
+
 	/** True once the sheet is printed. A rule added after that is printed where it is used (see add()). */
 	private static $printed = false;
 
@@ -60,22 +63,38 @@ class SNN_Style_Sheet {
 		return '<style>' . $css . '</style>';
 	}
 
+	/**
+	 * The rule of a global class (features/global-classes.php), kept once for the page, before the blocks' rules: a block's
+	 * own rule then comes later at the same strength, so it wins. Outside a page it is returned as a style element.
+	 */
+	public static function add_class( $key, $css ) {
+		if ( '' === $css ) {
+			return '';
+		}
+		if ( self::in_page() ) {
+			self::$class_rules[ $key ] = $css;
+			return '';
+		}
+		return '<style>' . $css . '</style>';
+	}
+
 	/** Prints the kept rules as one style element. Called in the footer, once. */
 	public static function print_sheet() {
 		if ( self::$printed ) {
 			return;
 		}
 		self::$printed = true;
-		if ( ! self::$rules ) {
+		if ( ! self::$rules && ! self::$class_rules ) {
 			return;
 		}
-		echo "<style id=\"snn-styles\">\n" . implode( "\n", self::$rules ) . "\n</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS made by the engine (see SNN_Style).
-		self::$rules = array();
+		echo "<style id=\"snn-styles\">\n" . implode( "\n", array_merge( array_values( self::$class_rules ), array_values( self::$rules ) ) ) . "\n</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS made by the engine (see SNN_Style).
+		self::$rules       = array();
+		self::$class_rules = array();
 	}
 
 	/** At the end of the request, for a page whose footer was never printed. */
 	public static function print_leftover() {
-		if ( ! self::$printed && self::$rules ) {
+		if ( ! self::$printed && ( self::$rules || self::$class_rules ) ) {
 			self::print_sheet();
 		}
 	}
@@ -83,5 +102,10 @@ class SNN_Style_Sheet {
 	/** The rules kept so far (for the tests). */
 	public static function pending() {
 		return self::$rules;
+	}
+
+	/** The class rules kept so far (for the tests). */
+	public static function pending_classes() {
+		return self::$class_rules;
 	}
 }
