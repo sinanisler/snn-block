@@ -386,7 +386,7 @@
 		const [ query, setQuery ] = useState( '' );
 		const needle = query.trim().toLowerCase();
 		const tags = dynamic.tags.filter(
-			( t ) => ! needle || t.key.indexOf( needle ) !== -1 || t.label.toLowerCase().indexOf( needle ) !== -1
+			( t ) => ! needle || t.key.indexOf( needle ) !== -1 || ( t.name && t.name.indexOf( needle ) !== -1 ) || t.label.toLowerCase().indexOf( needle ) !== -1
 		);
 		return h(
 			'div',

@@ -7,7 +7,7 @@
  * colon: {post_excerpt:20}, {post_date:F j, Y}. Modifiers come before the closing brace:
  *   {post_excerpt:20 @fallback:'No excerpt yet'}
  *   {format_date:2026-01-31 @from:Y-m-d @to:d/m/Y}
- *   {query_loop_index @start-at:1 @pad:2}
+ *   {query_loop_index @start_at:1 @pad:2}
  * A tag that is not known stays as typed, so a mistake shows in the editor.
  *
  * Built from WordPress core only. Plugin tags (ACF, WooCommerce and so on) are not here yet.
@@ -31,7 +31,91 @@ class SNN_Dynamic_Data {
 	const MAX_DEPTH = 5;
 
 	/** {name}, {name:argument} and modifiers before the closing brace. */
-	const PATTERN = '/\{([a-z][a-z0-9_]*)(?::([^{}]*?))?((?:\s+@[a-z-]+(?::(?:\'[^\']*\'|[^\s{}]*))?)*)\s*\}/';
+	const PATTERN = '/\{([a-z][a-z0-9_]*)(?::([^{}]*?))?((?:\s+@[a-z_-]+(?::(?:\'[^\']*\'|[^\s{}]*))?)*)\s*\}/';
+
+	/**
+	 * Core names. Each WordPress template tag a theme developer knows from single.php works as a tag of the
+	 * same name: {the_title}, {the_date:F j, Y}, {the_terms:genre @sep:' / '}. Modifiers take core's own
+	 * argument names (@before, @after, @sep, @in_same_term, @prev_text, @mid_size). New tags follow the same
+	 * rule: name a tag after the core function that returns the value.
+	 *
+	 * core name => array( tag, fixed argument or null, modifiers added when missing ).
+	 */
+	public static function aliases() {
+		return array(
+			// Post
+			'the_title'                  => array( 'post_title' ),
+			'the_title_link'             => array( 'post_title', 'link' ),
+			'the_id'                     => array( 'post_id' ),
+			'the_permalink'              => array( 'post_url' ),
+			'get_permalink'              => array( 'post_url' ),
+			'the_date'                   => array( 'post_date' ),
+			'get_the_date'               => array( 'post_date' ),
+			'the_time'                   => array( 'post_time' ),
+			'the_modified_date'          => array( 'post_modified' ),
+			'the_content'                => array( 'post_content' ),
+			'the_excerpt'                => array( 'post_excerpt' ),
+			'get_post_type'              => array( 'post_type' ),
+			'comments_number'            => array( 'post_comments_count' ),
+			'get_comments_number'        => array( 'post_comments_count' ),
+			'get_comments_link'          => array( 'post_comments_url' ),
+			'wp_list_comments'           => array( 'post_comments' ),
+			'get_edit_post_link'         => array( 'post_edit_url' ),
+			'get_post_format'            => array( 'post_format' ),
+			'the_category'               => array( 'post_terms', 'category', array( 'link' => '' ) ),
+			'the_tags'                   => array( 'post_terms', 'post_tag', array( 'link' => '' ) ),
+			'the_terms'                  => array( 'post_terms', null, array( 'link' => '' ) ),
+			'get_the_term_list'          => array( 'post_terms', null, array( 'link' => '' ) ),
+			'the_post_thumbnail'         => array( 'featured_image_tag' ),
+			'the_post_thumbnail_url'     => array( 'featured_image' ),
+			'get_the_post_thumbnail_url' => array( 'featured_image' ),
+			'the_post_thumbnail_caption' => array( 'featured_image_caption' ),
+			'previous_post_link'         => array( 'previous_post' ),
+			'next_post_link'             => array( 'next_post' ),
+			'get_post_meta'              => array( 'post_meta' ),
+			// Author
+			'the_author'                 => array( 'author_name' ),
+			'the_author_posts_link'      => array( 'author_name', 'link' ),
+			'get_author_posts_url'       => array( 'author_archive_url' ),
+			'the_author_meta'            => array( 'author_meta' ),
+			'get_the_author_meta'        => array( 'author_meta' ),
+			'get_avatar_url'             => array( 'author_avatar' ),
+			'count_user_posts'           => array( 'author_posts_count' ),
+			// Site
+			'home_url'                   => array( 'site_url' ),
+			'wp_login_url'               => array( 'site_login' ),
+			'wp_logout_url'              => array( 'site_logout' ),
+			'get_privacy_policy_url'     => array( 'privacy_policy_url' ),
+			'get_stylesheet_directory_uri' => array( 'theme_url' ),
+			'get_option'                 => array( 'site_option' ),
+			// Archive and terms
+			'the_archive_title'          => array( 'archive_title' ),
+			'the_archive_description'    => array( 'archive_description' ),
+			'single_term_title'          => array( 'term_name' ),
+			'single_cat_title'           => array( 'term_name' ),
+			'single_tag_title'           => array( 'term_name' ),
+			'term_description'           => array( 'term_description' ),
+			'get_term_link'              => array( 'term_url' ),
+			'get_term_meta'              => array( 'term_meta' ),
+			'paginate_links'             => array( 'pagination' ),
+			'the_search_query'           => array( 'search_term' ),
+			'get_search_query'           => array( 'search_term' ),
+			// Date
+			'wp_date'                    => array( 'current_wp_date' ),
+			// Logged-in user
+			'get_current_user_id'        => array( 'wp_user_id' ),
+		);
+	}
+
+	/** bloginfo() shows: the keys {bloginfo:...} accepts. Not version or admin_email: they are not for visitors. */
+	const BLOGINFO = array( 'name', 'description', 'url', 'wpurl', 'language', 'charset', 'stylesheet_directory', 'template_directory' );
+
+	/** Older modifier names, kept working: old => core argument name. */
+	const MODIFIER_ALIASES = array(
+		'same_term' => 'in_same_term',
+		'prev'      => 'prev_text',
+		'next'      => 'next_text',
+	);
 
 	private static $depth = 0;
 
@@ -76,6 +160,17 @@ class SNN_Dynamic_Data {
 			'post_excerpt'        => array( 'post', __( 'Post excerpt', 'snn' ), __( 'number of words', 'snn' ) ),
 			'read_more'           => array( 'post', __( 'Read more link', 'snn' ) ),
 			'featured_image'      => array( 'post', __( 'Featured image URL', 'snn' ), __( 'image size, for example large', 'snn' ) ),
+			'featured_image_tag'  => array( 'post', __( 'Featured image', 'snn' ), __( 'image size, for example large', 'snn' ) ),
+			'featured_image_alt'  => array( 'post', __( 'Featured image alt text', 'snn' ) ),
+			'featured_image_caption' => array( 'post', __( 'Featured image caption', 'snn' ) ),
+			'post_terms'          => array( 'post', __( 'Post terms', 'snn' ), __( 'taxonomy, for example category or post_tag; @sep and @link', 'snn' ) ),
+			'previous_post'       => array( 'post', __( 'Previous post link', 'snn' ), __( 'add :title or :url for text only; @in_same_term, @taxonomy, @excluded_terms', 'snn' ) ),
+			'next_post'           => array( 'post', __( 'Next post link', 'snn' ), __( 'add :title or :url for text only; @in_same_term, @taxonomy, @excluded_terms', 'snn' ) ),
+			'post_parent_title'   => array( 'post', __( 'Parent page title', 'snn' ), __( 'add :link to make it a link', 'snn' ) ),
+			'post_parent_url'     => array( 'post', __( 'Parent page link', 'snn' ) ),
+			'post_edit_url'       => array( 'post', __( 'Edit link (editors only)', 'snn' ) ),
+			'post_comments_url'   => array( 'post', __( 'Comments link', 'snn' ) ),
+			'post_format'         => array( 'post', __( 'Post format', 'snn' ) ),
 			// Author
 			'author_id'           => array( 'author', __( 'Author ID', 'snn' ) ),
 			'author_name'         => array( 'author', __( 'Author name', 'snn' ) ),
@@ -85,6 +180,7 @@ class SNN_Dynamic_Data {
 			'author_archive_url'  => array( 'author', __( 'Author archive URL', 'snn' ) ),
 			'author_avatar'       => array( 'author', __( 'Author avatar URL', 'snn' ), __( 'image size in pixels', 'snn' ) ),
 			'author_meta'         => array( 'author', __( 'Author meta', 'snn' ), __( 'add the meta key after a colon', 'snn' ) ),
+			'author_posts_count'  => array( 'author', __( 'Author posts count', 'snn' ) ),
 			// Site
 			'site_title'          => array( 'site', __( 'Site title', 'snn' ) ),
 			'site_tagline'        => array( 'site', __( 'Site tagline', 'snn' ) ),
@@ -92,9 +188,17 @@ class SNN_Dynamic_Data {
 			'site_login'          => array( 'site', __( 'Login URL', 'snn' ) ),
 			'site_logout'         => array( 'site', __( 'Logout URL', 'snn' ) ),
 			'url_parameter'       => array( 'site', __( 'URL parameter', 'snn' ), __( 'add the parameter name after a colon', 'snn' ) ),
+			'bloginfo'            => array( 'site', __( 'Site info', 'snn' ), __( 'name, description, url, language or charset', 'snn' ) ),
+			'privacy_policy_url'  => array( 'site', __( 'Privacy policy URL', 'snn' ) ),
+			'theme_url'           => array( 'site', __( 'Theme folder URL', 'snn' ) ),
+			'site_option'         => array( 'site', __( 'Site setting', 'snn' ), __( 'option name, for example date_format', 'snn' ) ),
 			// Archive
 			'archive_title'       => array( 'archive', __( 'Archive title', 'snn' ) ),
 			'archive_description' => array( 'archive', __( 'Archive description', 'snn' ) ),
+			'pagination'          => array( 'archive', __( 'Pagination', 'snn' ), __( '@prev_text, @next_text, @mid_size, @end_size, @show_all', 'snn' ) ),
+			'current_page'        => array( 'archive', __( 'Current page number', 'snn' ) ),
+			'total_pages'         => array( 'archive', __( 'Total pages', 'snn' ) ),
+			'results_count'       => array( 'archive', __( 'Results count (archive or search)', 'snn' ) ),
 			// Terms (the term of the archive, or the term of a query loop item)
 			'term_id'             => array( 'terms', __( 'Term ID', 'snn' ) ),
 			'term_name'           => array( 'terms', __( 'Term name', 'snn' ) ),
@@ -111,7 +215,7 @@ class SNN_Dynamic_Data {
 			'current_wp_date'     => array( 'date', __( 'Current date (site time zone)', 'snn' ), __( 'PHP date format', 'snn' ) ),
 			'format_date'         => array( 'date', __( 'Format a date', 'snn' ), __( 'type the date after the colon; @from and @to set the formats', 'snn' ) ),
 			// Query loop
-			'query_loop_index'    => array( 'query', __( 'Query loop index', 'snn' ), __( 'modifiers @start-at and @pad', 'snn' ) ),
+			'query_loop_index'    => array( 'query', __( 'Query loop index', 'snn' ), __( 'modifiers @start_at and @pad', 'snn' ) ),
 			'query_results_count' => array( 'query', __( 'Query results count', 'snn' ) ),
 			// Logged-in user
 			'wp_user_id'              => array( 'user', __( 'User ID', 'snn' ) ),
@@ -130,6 +234,7 @@ class SNN_Dynamic_Data {
 			'wp_user_meta'            => array( 'user', __( 'User meta', 'snn' ), __( 'add the meta key after a colon', 'snn' ) ),
 			// Custom fields
 			'cf_'                 => array( 'custom', __( 'Custom field of this post', 'snn' ), __( 'type the field name after cf_, for example cf_price', 'snn' ) ),
+			'post_meta'           => array( 'custom', __( 'Post meta', 'snn' ), __( 'add the meta key after a colon', 'snn' ) ),
 			// Misc
 			'search_term'         => array( 'misc', __( 'Search term', 'snn' ) ),
 		);
@@ -137,10 +242,18 @@ class SNN_Dynamic_Data {
 
 	/** The picker's data for the block editor. */
 	public static function for_editor() {
+		// The picker inserts the core name ({the_title}) when a tag has one; the snn name still works.
+		$core = array();
+		foreach ( self::aliases() as $name => $alias ) {
+			if ( ! isset( $core[ $alias[0] ] ) && ! isset( $alias[1] ) ) {
+				$core[ $alias[0] ] = $name;
+			}
+		}
 		$tags = array();
 		foreach ( self::tags() as $key => $tag ) {
 			$tags[] = array(
-				'key'   => $key,
+				'key'   => $core[ $key ] ?? $key,
+				'name'  => $key,
 				'group' => $tag[0],
 				'label' => $tag[1],
 				'hint'  => $tag[2] ?? '',
@@ -228,6 +341,17 @@ class SNN_Dynamic_Data {
 		$arg  = isset( $m[2] ) ? trim( $m[2] ) : '';
 		$mods = self::modifiers( $m[3] ?? '' );
 
+		// A core name ({the_title}) reads the tag it stands for.
+		$aliases = self::aliases();
+		if ( isset( $aliases[ $tag ] ) ) {
+			$alias = $aliases[ $tag ];
+			$tag   = $alias[0];
+			if ( isset( $alias[1] ) && null !== $alias[1] ) {
+				$arg = '' !== $arg && 'post_terms' !== $tag ? $arg : $alias[1];
+			}
+			$mods = $mods + ( $alias[2] ?? array() );
+		}
+
 		$value = self::value( $tag, $arg, $mods, $ctx );
 		if ( null === $value ) {
 			return $m[0]; // Unknown tag: left as typed.
@@ -245,19 +369,35 @@ class SNN_Dynamic_Data {
 
 		switch ( $mode ) {
 			case 'html':
-				return $is_html ? wp_kses_post( $text ) : esc_html( $text );
+				$out = $is_html ? wp_kses_post( $text ) : esc_html( $text );
+				break;
 			case 'url':
 				return esc_url_raw( wp_strip_all_tags( $text ) );
 			default:
-				return wp_strip_all_tags( $text );
+				$out = wp_strip_all_tags( $text );
 		}
+
+		// @before and @after, like the_title( $before, $after ): added only when there is a value.
+		if ( '' !== trim( wp_strip_all_tags( $out ) ) ) {
+			$before = $mods['before'] ?? '';
+			$after  = $mods['after'] ?? '';
+			if ( 'html' === $mode ) {
+				$before = esc_html( $before );
+				$after  = esc_html( $after );
+			}
+			$out = $before . $out . $after;
+		}
+		return $out;
 	}
 
 	/** @fallback:'text' @from:Y-m-d and so on, as key => value. */
 	private static function modifiers( $string ) {
 		$out = array();
-		if ( preg_match_all( '/@([a-z-]+)(?::(?:\'([^\']*)\'|([^\s{}]*)))?/', (string) $string, $all, PREG_SET_ORDER ) ) {
+		if ( preg_match_all( '/@([a-z_-]+)(?::(?:\'([^\']*)\'|([^\s{}]*)))?/', (string) $string, $all, PREG_SET_ORDER ) ) {
 			foreach ( $all as $mod ) {
+				// Core argument names use underscores; @start-at and @start_at are the same.
+				$mod[1] = str_replace( '-', '_', $mod[1] );
+				$mod[1] = self::MODIFIER_ALIASES[ $mod[1] ] ?? $mod[1];
 				$value = '';
 				if ( isset( $mod[2] ) && '' !== $mod[2] ) {
 					$value = $mod[2];
@@ -310,8 +450,14 @@ class SNN_Dynamic_Data {
 				$type = get_post_type_object( $post->post_type );
 				return self::t( $type ? $type->labels->singular_name : $post->post_type );
 			case 'post_date':
+				if ( $post && isset( $mods['relative'] ) ) {
+					return self::t( self::relative( get_post_timestamp( $post ) ) );
+				}
 				return self::t( $post ? get_the_date( $arg, $post ) : '' );
 			case 'post_modified':
+				if ( $post && isset( $mods['relative'] ) ) {
+					return self::t( self::relative( get_post_timestamp( $post, 'modified' ) ) );
+				}
 				return self::t( $post ? get_the_modified_date( $arg, $post ) : '' );
 			case 'post_time':
 				return self::t( $post ? get_the_time( $arg, $post ) : '' );
@@ -361,6 +507,79 @@ class SNN_Dynamic_Data {
 				}
 				$url = get_the_post_thumbnail_url( $post, '' !== $arg ? $arg : 'full' );
 				return self::t( $url ? $url : '' );
+			case 'featured_image_tag':
+				return self::h( $post ? get_the_post_thumbnail( $post, '' !== $arg ? $arg : 'large' ) : '' );
+			case 'featured_image_alt':
+				$thumb = $post ? get_post_thumbnail_id( $post ) : 0;
+				return self::t( $thumb ? self::scalar( get_post_meta( $thumb, '_wp_attachment_image_alt', true ) ) : '' );
+			case 'featured_image_caption':
+				$thumb = $post ? get_post_thumbnail_id( $post ) : 0;
+				return self::t( $thumb ? (string) wp_get_attachment_caption( $thumb ) : '' );
+			case 'post_terms':
+				if ( ! $post ) {
+					return self::t( '' );
+				}
+				$taxonomy = '' !== $arg ? $arg : 'category';
+				$terms    = taxonomy_exists( $taxonomy ) ? get_the_terms( $post, $taxonomy ) : false;
+				if ( ! is_array( $terms ) ) {
+					return self::t( '' );
+				}
+				$sep = isset( $mods['sep'] ) ? $mods['sep'] : ', ';
+				if ( isset( $mods['link'] ) ) {
+					$links = array();
+					foreach ( $terms as $item ) {
+						$link    = get_term_link( $item );
+						$links[] = is_string( $link ) ? '<a href="' . esc_url( $link ) . '" rel="tag">' . esc_html( $item->name ) . '</a>' : esc_html( $item->name );
+					}
+					return self::h( implode( esc_html( $sep ), $links ) );
+				}
+				return self::t( implode( $sep, wp_list_pluck( $terms, 'name' ) ) );
+			case 'previous_post':
+			case 'next_post':
+				if ( ! $post ) {
+					return self::t( '' );
+				}
+				// Arguments of previous_post_link(): @in_same_term, @excluded_terms (IDs, comma separated), @taxonomy.
+				$adjacent = self::with_post( $post, function () use ( $tag, $mods ) {
+					$taxonomy = ! empty( $mods['taxonomy'] ) && taxonomy_exists( $mods['taxonomy'] ) ? $mods['taxonomy'] : 'category';
+					$excluded = isset( $mods['excluded_terms'] ) ? array_filter( array_map( 'absint', explode( ',', $mods['excluded_terms'] ) ) ) : '';
+					return get_adjacent_post( isset( $mods['in_same_term'] ), $excluded, 'previous_post' === $tag, $taxonomy );
+				} );
+				if ( ! $adjacent instanceof WP_Post ) {
+					return self::t( '' );
+				}
+				if ( 'title' === $arg ) {
+					return self::t( get_the_title( $adjacent ) );
+				}
+				if ( 'url' === $arg ) {
+					return self::t( get_permalink( $adjacent ) );
+				}
+				$rel = 'previous_post' === $tag ? 'prev' : 'next';
+				return self::h( '<a href="' . esc_url( get_permalink( $adjacent ) ) . '" rel="' . $rel . '">' . esc_html( get_the_title( $adjacent ) ) . '</a>' );
+			case 'post_parent_title':
+			case 'post_parent_url':
+				$parent = $post && $post->post_parent ? get_post( $post->post_parent ) : null;
+				if ( ! $parent ) {
+					return self::t( '' );
+				}
+				if ( 'post_parent_url' === $tag ) {
+					return self::t( get_permalink( $parent ) );
+				}
+				if ( 'link' === $arg ) {
+					return self::h( '<a href="' . esc_url( get_permalink( $parent ) ) . '">' . esc_html( get_the_title( $parent ) ) . '</a>' );
+				}
+				return self::t( get_the_title( $parent ) );
+			case 'post_edit_url':
+				// Only for people who may edit the post; empty for visitors, like edit_post_link().
+				return self::t( $post && current_user_can( 'edit_post', $post->ID ) ? (string) get_edit_post_link( $post->ID, 'raw' ) : '' );
+			case 'post_comments_url':
+				return self::t( $post ? get_comments_link( $post ) : '' );
+			case 'post_format':
+				if ( ! $post ) {
+					return self::t( '' );
+				}
+				$format = get_post_format( $post );
+				return self::t( $format ? get_post_format_string( $format ) : '' );
 
 			// Author (the post's author, or the author of an author archive)
 			case 'author_id':
@@ -381,7 +600,14 @@ class SNN_Dynamic_Data {
 					'author_avatar'      => 'avatar',
 					'author_meta'        => 'meta',
 				);
-				return self::t( self::user_value( self::author_user( $post ), $map[ $tag ], $arg ) );
+				$author = self::author_user( $post );
+				if ( 'author_name' === $tag && 'link' === $arg && $author ) {
+					return self::h( '<a href="' . esc_url( get_author_posts_url( $author->ID, $author->user_nicename ) ) . '" rel="author">' . esc_html( $author->display_name ) . '</a>' );
+				}
+				return self::t( self::user_value( $author, $map[ $tag ], $arg ) );
+			case 'author_posts_count':
+				$author = self::author_user( $post );
+				return self::t( $author ? (string) count_user_posts( $author->ID, $post ? $post->post_type : 'post', true ) : '' );
 
 			// Site
 			case 'site_title':
@@ -401,6 +627,44 @@ class SNN_Dynamic_Data {
 				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read only, shown as text.
 				return self::t( isset( $_GET[ $arg ] ) ? sanitize_text_field( wp_unslash( (string) $_GET[ $arg ] ) ) : '' );
 
+			case 'bloginfo':
+				return self::t( in_array( $arg, self::BLOGINFO, true ) ? get_bloginfo( $arg, 'display' ) : '' );
+			case 'post_meta':
+				// {get_post_meta:price}, the core spelling of {cf_price}.
+				return self::t( $post && '' !== $arg && self::meta_allowed( $arg, 'post' ) ? self::scalar( get_post_meta( $post->ID, $arg, true ) ) : '' );
+			case 'privacy_policy_url':
+				return self::t( get_privacy_policy_url() );
+			case 'theme_url':
+				return self::t( get_stylesheet_directory_uri() );
+			case 'site_option':
+				return self::t( in_array( $arg, self::allowed_options(), true ) ? self::scalar( get_option( $arg ) ) : '' );
+
+			// Archive (the main query of the page)
+			case 'pagination':
+				global $wp_query;
+				// Arguments of paginate_links(): @prev_text, @next_text, @mid_size, @end_size, @show_all, @prev_next.
+				$links = paginate_links(
+					array(
+						'total'     => (int) $wp_query->max_num_pages,
+						'current'   => max( 1, (int) get_query_var( 'paged' ) ),
+						'prev_text' => isset( $mods['prev_text'] ) ? esc_html( $mods['prev_text'] ) : __( '&laquo; Previous', 'snn' ),
+						'next_text' => isset( $mods['next_text'] ) ? esc_html( $mods['next_text'] ) : __( 'Next &raquo;', 'snn' ),
+						'mid_size'  => isset( $mods['mid_size'] ) ? absint( $mods['mid_size'] ) : 2,
+						'end_size'  => isset( $mods['end_size'] ) ? absint( $mods['end_size'] ) : 1,
+						'show_all'  => isset( $mods['show_all'] ) && 'false' !== $mods['show_all'],
+						'prev_next' => ! isset( $mods['prev_next'] ) || 'false' !== $mods['prev_next'],
+					)
+				);
+				return self::h( $links ? '<nav class="snn-pagination" aria-label="' . esc_attr__( 'Pagination', 'snn' ) . '">' . $links . '</nav>' : '' );
+			case 'current_page':
+				return self::t( (string) max( 1, (int) get_query_var( 'paged' ) ) );
+			case 'total_pages':
+				global $wp_query;
+				return self::t( (string) max( 1, (int) $wp_query->max_num_pages ) );
+			case 'results_count':
+				global $wp_query;
+				return self::t( (string) (int) $wp_query->found_posts );
+
 			// Archive
 			case 'archive_title':
 				return self::t( wp_strip_all_tags( get_the_archive_title() ) );
@@ -411,6 +675,12 @@ class SNN_Dynamic_Data {
 			case 'term_id':
 				return self::t( $term ? (string) $term->term_id : '' );
 			case 'term_name':
+				if ( $term && 'link' === $arg ) {
+					$link = get_term_link( $term );
+					if ( is_string( $link ) ) {
+						return self::h( '<a href="' . esc_url( $link ) . '">' . esc_html( $term->name ) . '</a>' );
+					}
+				}
 				return self::t( $term ? $term->name : '' );
 			case 'term_taxonomy_slug':
 				return self::t( $term ? $term->taxonomy : '' );
@@ -455,7 +725,7 @@ class SNN_Dynamic_Data {
 				if ( null === $ctx['index'] ) {
 					return self::t( '' );
 				}
-				$number = (int) $ctx['index'] + (int) ( $mods['start-at'] ?? 0 );
+				$number = (int) $ctx['index'] + (int) ( $mods['start_at'] ?? 0 );
 				return self::t( str_pad( (string) $number, (int) ( $mods['pad'] ?? 0 ), '0', STR_PAD_LEFT ) );
 			case 'query_results_count':
 				return self::t( null === $ctx['count'] ? '' : (string) $ctx['count'] );
@@ -510,6 +780,26 @@ class SNN_Dynamic_Data {
 
 	private static function h( $html ) {
 		return array( (string) $html, true );
+	}
+
+	/** "3 days ago", like human_time_diff(). */
+	private static function relative( $stamp ) {
+		if ( ! $stamp ) {
+			return '';
+		}
+		/* translators: %s: a time span such as "3 days" */
+		return sprintf( __( '%s ago', 'snn' ), human_time_diff( $stamp, time() ) );
+	}
+
+	/**
+	 * Options {site_option:...} may print. Only public settings: never mail addresses, keys or plugin data.
+	 * The filter snn/dynamic_data/allowed_options can add more.
+	 */
+	public static function allowed_options() {
+		return (array) apply_filters(
+			'snn/dynamic_data/allowed_options',
+			array( 'blogname', 'blogdescription', 'home', 'siteurl', 'date_format', 'time_format', 'timezone_string', 'start_of_week', 'posts_per_page', 'WPLANG' )
+		);
 	}
 
 	/** A value that is a string or number. Arrays and objects read as empty. */
