@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class SNN_Block_Migrations {
 
 	/** The engine version of the attribute shape. */
-	const VERSION = 3;
+	const VERSION = 2;
 
 	/** The attribute that holds a block's version. */
 	const KEY = 'snnVersion';
@@ -34,8 +34,7 @@ class SNN_Block_Migrations {
 	/** The steps of each version, in order: version => method names of this class. */
 	public static function steps() {
 		return array(
-			2 => array( 'hover_into_states', 'gradient_pair_into_stops', 'animation_into_tweens' ),
-			3 => array( 'presets_into_values' ),
+			2 => array( 'hover_into_states', 'gradient_pair_into_stops' ),
 		);
 	}
 
@@ -155,79 +154,4 @@ class SNN_Block_Migrations {
 		return array( 'level' => $level, 'pair' => $pair );
 	}
 
-	/**
-	 * The older animation list becomes one GSAP tween, exactly as the Animations pane has shown it since the tweens came
-	 * (fromLegacy() in controls/animation-pane.js): the Scroll Trigger tokens set the Scroll Trigger, pin is dropped, and
-	 * the other tokens are the tween's presets (start 0, 1 s, power1.out). A block that has tweens keeps them; the list
-	 * goes either way.
-	 */
-	public static function animation_into_tweens( array $a ) {
-		if ( ! array_key_exists( 'animation', $a ) ) {
-			return $a;
-		}
-		$list = $a['animation'];
-		unset( $a['animation'] );
-		$tweens = isset( $a['gsapTweens'] ) && is_array( $a['gsapTweens'] ) ? $a['gsapTweens'] : array();
-		if ( $tweens || ! is_array( $list ) || ! $list ) {
-			return $a;
-		}
-		$scroll  = array( 'on' => true, 'start' => 'top 80%', 'end' => 'bottom 20%', 'scrub' => false, 'once' => true, 'markers' => false, 'loop' => false );
-		$presets = array();
-		foreach ( $list as $token ) {
-			$t = trim( (string) ( is_scalar( $token ) ? $token : '' ) );
-			if ( 'scroll:false' === $t ) {
-				$scroll['on'] = false;
-			} elseif ( 'markers:true' === $t ) {
-				$scroll['markers'] = true;
-			} elseif ( 'loop:true' === $t ) {
-				$scroll['loop'] = true;
-			} elseif ( 'once:true' === $t ) {
-				$scroll['once'] = true;
-			} elseif ( 0 === strpos( $t, 'scrub:' ) ) {
-				$scroll['scrub'] = true;
-			} elseif ( 0 === strpos( $t, 'start:' ) ) {
-				$scroll['start'] = self::legacy_position( substr( $t, 6 ) );
-			} elseif ( 0 === strpos( $t, 'end:' ) ) {
-				$scroll['end'] = self::legacy_position( substr( $t, 4 ) );
-			} elseif ( '' !== $t && 0 !== strpos( $t, 'pin:' ) ) {
-				$presets[] = $t;
-			}
-		}
-		$a['gsapScroll'] = $scroll;
-		if ( $presets ) {
-			$a['gsapTweens'] = array(
-				array(
-					'presets'  => $presets,
-					'start'    => 0,
-					'duration' => 1,
-					'stagger'  => 0,
-					'ease'     => 'power1.out',
-					'from'     => array(),
-					'to'       => array(),
-				),
-			);
-		}
-		return $a;
-	}
-
-	/**
-	 * Version 3: the animations are written as JSON and the presets are no longer stored. Each tween's presets become its
-	 * from and to values (their Scroll Trigger parts go into the block's Scroll Trigger), and a tween that staggered
-	 * without a split targets the children, as the old runtime did. SNN_Animation::migrate() does it; editor/migrations.js
-	 * does the same with the preset values the server sends (snn.data.animation.patches).
-	 */
-	public static function presets_into_values( array $a ) {
-		return class_exists( 'SNN_Animation' ) ? SNN_Animation::migrate( $a ) : $a;
-	}
-
-	/** An old start or end: a percent is "top N%", a number "top+=N", anything else as written (legacyPosition()). */
-	private static function legacy_position( $v ) {
-		if ( preg_match( '/^\d+(\.\d+)?%$/', $v ) ) {
-			return 'top ' . $v;
-		}
-		if ( preg_match( '/^\d+(\.\d+)?(px)?$/i', $v ) ) {
-			return 'top+=' . $v;
-		}
-		return $v;
-	}
 }

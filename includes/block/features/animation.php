@@ -14,9 +14,8 @@
  * (+=overflow is the overflow distance), scrub (off, on, or a number: the seconds it lags), play once, markers, pin,
  * the element that triggers (the block, its parent, or a selector), and the screens it plays on.
  *
- * The presets (animation-presets.php) are no longer stored: picking one in the pane writes its values into the tween,
- * so what a block plays is always what its fields show. preset_patch() turns a preset into those values; the same
- * function moves blocks saved with presets into the new shape (engine/migrations.php, version 3).
+ * The presets (animation-presets.php) are plain from and to values: picking one in the pane writes them into the
+ * tween, so what a block plays is always what its fields show. A block never stores a preset.
  *
  * The animations are on only when the GSAP setting is on (Interactions and Animations settings, features/
  * interactions.php). That setting loads GSAP, ScrollTrigger and the runtime on every front-end page.
@@ -68,42 +67,42 @@ class SNN_Animation {
 	/** The screens (the runtime's media queries: desktop 991px and up, tablet 768 to 990, mobile up to 767). */
 	const DEVICES = array( 'desktop', 'tablet', 'mobile' );
 
-	/** The preset groups the pane lists. The others (timing, scroll, devices) have their own fields now. */
-	const HIDDEN_GROUPS = array( 'Timing', 'Scroll', 'Devices' );
-
-	/** The list, once read: array of [ group, value, label ]. */
+	/** The preset list, once read. */
 	private static $rows = null;
 
 	/* ------------------------------------------------------------------
 	 * The pane's data
 	 * ---------------------------------------------------------------- */
 
-	/** The presets as the pane shows them: groups in order, each item with the values it writes into a tween. */
+	/**
+	 * The presets as the pane shows them: groups in order, each item with a value (its index, which the picker keys on),
+	 * its label, and the values it writes (patch: { tween: { from, to, split } }).
+	 */
 	public static function options() {
 		$groups = array();
-		foreach ( self::rows() as $row ) {
-			list( $group, $value, $label ) = $row;
-			if ( in_array( $group, self::HIDDEN_GROUPS, true ) ) {
-				continue;
-			}
+		foreach ( self::rows() as $i => $row ) {
+			$group = (string) ( $row['group'] ?? '' );
 			if ( ! isset( $groups[ $group ] ) ) {
 				$groups[ $group ] = array( 'label' => $group, 'items' => array() );
 			}
+			$tween = array(
+				'from' => self::clean_values( $row['from'] ?? array() ),
+				'to'   => self::clean_values( $row['to'] ?? array() ),
+			);
+			if ( ! empty( $row['split'] ) && in_array( $row['split'], self::SPLITS, true ) ) {
+				$tween['split'] = $row['split'];
+			}
 			$groups[ $group ]['items'][] = array(
-				'value' => $value,
-				'label' => $label,
-				'patch' => self::preset_patch( $value ),
+				'value' => 'p' . $i,
+				'label' => (string) ( $row['label'] ?? '' ),
+				'patch' => array( 'tween' => $tween ),
 			);
 		}
 		return array_values( $groups );
 	}
 
-	/** What the pane needs from the server: the suggested eases and properties, the base rows, and the preset patches. */
+	/** What the pane needs from the server: the suggested eases and properties, and the base rows. */
 	public static function editor_data() {
-		$patches = array();
-		foreach ( self::rows() as $row ) {
-			$patches[ $row[1] ] = self::preset_patch( $row[1] );
-		}
 		return array(
 			'eases'       => self::EASES,
 			'props'       => self::BASE_PROPS,
@@ -111,7 +110,6 @@ class SNN_Animation {
 			'splits'      => self::SPLITS,
 			'staggerFrom' => self::STAGGER_FROM,
 			'devices'     => self::DEVICES,
-			'patches'     => $patches,
 		);
 	}
 
@@ -119,10 +117,7 @@ class SNN_Animation {
 	 * Cleaning (registry.php runs these on every block's attributes)
 	 * ---------------------------------------------------------------- */
 
-	/**
-	 * The tweens, kept in the order given. A tween still carrying presets (saved before version 3 and not migrated yet)
-	 * gets their values here, so it plays the same; their Scroll Trigger part is applied by the migration only.
-	 */
+	/** The tweens, kept in the order given. A tween with nothing to play is dropped. */
 	public static function clean_tweens( $value ) {
 		$out = array();
 		if ( ! is_array( $value ) ) {
@@ -131,9 +126,6 @@ class SNN_Animation {
 		foreach ( $value as $row ) {
 			if ( ! is_array( $row ) ) {
 				continue;
-			}
-			if ( ! empty( $row['presets'] ) && is_array( $row['presets'] ) ) {
-				$row = self::apply_presets( $row )['tween'];
 			}
 			$tween = self::clean_tween( $row );
 			if ( null !== $tween ) {
@@ -219,264 +211,6 @@ class SNN_Animation {
 	}
 
 	/* ------------------------------------------------------------------
-	 * Presets: the older token text, turned into tween values
-	 * ---------------------------------------------------------------- */
-
-	/**
-	 * The values a preset (or any older data-animate token text) stands for: { tween: { from, to, and any of split,
-	 * start, duration, stagger, ease }, scroll: { any of on, start, end, scrub, once, markers, loop, pin, devices } }.
-	 * Commas inside brackets (rgba(), circle()) do not split the text.
-	 */
-	public static function preset_patch( $token ) {
-		$tween  = array( 'from' => array(), 'to' => array() );
-		$scroll = array();
-		$parts  = preg_split( '/,(?![^()]*\))/', (string) $token );
-		foreach ( $parts as $part ) {
-			$part = trim( $part );
-			if ( '' === $part ) {
-				continue;
-			}
-			if ( preg_match( '/^style_(start|end)-([a-zA-Z-]+)\s*:\s*(.+)$/', $part, $m ) ) {
-				self::put_css( $tween[ 'start' === $m[1] ? 'from' : 'to' ], $m[2], trim( $m[3] ) );
-				continue;
-			}
-			if ( preg_match( '/^style_(start|end)-([a-zA-Z-]+)\((.+)\)$/', $part, $m ) ) {
-				self::put_css( $tween[ 'start' === $m[1] ? 'from' : 'to' ], $m[2], trim( $m[3] ) );
-				continue;
-			}
-			$i = strpos( $part, ':' );
-			if ( false === $i ) {
-				continue;
-			}
-			$k = trim( substr( $part, 0, $i ) );
-			$v = trim( substr( $part, $i + 1 ) );
-			switch ( $k ) {
-				case 'splittext':
-					$tween['split'] = 'word' === $v ? 'words' : ( 'line' === $v ? 'lines' : 'chars' );
-					break;
-				case 'pin':
-				case 'markers':
-				case 'once':
-				case 'loop':
-					$scroll[ $k ] = 'true' === $v;
-					break;
-				case 'scrub':
-					$scroll['scrub'] = self::scrub( 'true' === $v ? true : ( 'false' === $v ? false : $v ) );
-					break;
-				case 'scroll':
-					$scroll['on'] = 'false' !== $v;
-					break;
-				case 'start':
-				case 'end':
-					$scroll[ $k ] = self::legacy_position( $v );
-					break;
-				case 'duration':
-				case 'stagger':
-					$tween[ $k ] = (float) $v;
-					break;
-				case 't_start':
-				case 'delay':
-					$tween['start'] = ( $tween['start'] ?? 0 ) + (float) $v;
-					break;
-				case 'ease':
-					$tween['ease'] = $v;
-					break;
-				case 'desktop':
-				case 'tablet':
-				case 'mobile':
-					if ( 'false' === $v ) {
-						$scroll['devices'][ $k ] = false;
-					}
-					break;
-				case 'x':
-				case 'y':
-					$tween['from'][ $k ] = (float) $v;
-					$tween['to'][ $k ]   = 0;
-					break;
-				case 'r':
-				case 'rotate':
-					$tween['from']['rotation'] = (float) $v;
-					$tween['to']['rotation']   = 0;
-					break;
-				case 's':
-				case 'scale':
-					$tween['from']['scale'] = (float) $v;
-					$tween['to']['scale']   = 1;
-					break;
-				case 'o':
-				case 'opacity':
-					$tween['from']['opacity'] = (float) $v;
-					$tween['to']['opacity']   = 1;
-					break;
-				case 'trigger':
-				case 'rand':
-				case 'toggleClass':
-				case 'pinSpacing':
-					break;
-				default:
-					// A plain CSS declaration (backface-visibility: hidden): set on both sides.
-					if ( preg_match( '/^[a-z-]+$/i', $k ) ) {
-						self::put_css( $tween['from'], $k, $v );
-						self::put_css( $tween['to'], $k, $v );
-					}
-			}
-		}
-		return array(
-			'tween'  => $tween,
-			'scroll' => $scroll,
-		);
-	}
-
-	/**
-	 * A tween with presets, with their values applied in order: { tween, scroll }. The preset values come first and the
-	 * tween's own from and to values win; the presets list goes. A stagger without a split staggered the children.
-	 */
-	public static function apply_presets( array $row ) {
-		$scroll = array();
-		$from   = array();
-		$to     = array();
-		$timing = array();
-		foreach ( (array) ( $row['presets'] ?? array() ) as $token ) {
-			if ( ! is_string( $token ) ) {
-				continue;
-			}
-			$p      = self::preset_patch( $token );
-			$from   = array_merge( $from, $p['tween']['from'] );
-			$to     = array_merge( $to, $p['tween']['to'] );
-			$timing = array_merge( $timing, array_diff_key( $p['tween'], array( 'from' => 1, 'to' => 1 ) ) );
-			$scroll = array_replace_recursive( $scroll, $p['scroll'] );
-		}
-		unset( $row['presets'] );
-		$row         = array_merge( $timing, $row );
-		$row['from'] = array_merge( $from, is_array( $row['from'] ?? null ) ? $row['from'] : array() );
-		$row['to']   = array_merge( $to, is_array( $row['to'] ?? null ) ? $row['to'] : array() );
-		if ( ! empty( $timing['split'] ) ) {
-			$row['split'] = $timing['split'];
-		}
-		return array(
-			'tween'  => $row,
-			'scroll' => $scroll,
-		);
-	}
-
-	/**
-	 * The migration of version 3: every tween's presets become values, their Scroll Trigger parts go into the block's
-	 * Scroll Trigger, a tween that staggered without a split now targets the children, and the old scrub (a trigger
-	 * without scrub scrubbed anyway in the old runtime) is kept as written.
-	 */
-	public static function migrate( array $a ) {
-		if ( ! isset( $a['gsapTweens'] ) || ! is_array( $a['gsapTweens'] ) ) {
-			return $a;
-		}
-		$scroll = isset( $a['gsapScroll'] ) && is_array( $a['gsapScroll'] ) ? $a['gsapScroll'] : array();
-		$out    = array();
-		foreach ( $a['gsapTweens'] as $row ) {
-			if ( ! is_array( $row ) ) {
-				continue;
-			}
-			$old = ! array_key_exists( 'target', $row );
-			if ( array_key_exists( 'presets', $row ) ) {
-				$r      = self::apply_presets( $row );
-				$row    = $r['tween'];
-				$scroll = array_replace_recursive( $scroll, $r['scroll'] );
-			}
-			if ( $old && ( (float) ( $row['stagger'] ?? 0 ) ) > 0 && empty( $row['split'] ) ) {
-				$row['target'] = 'children';
-			}
-			$out[] = $row;
-		}
-		$a['gsapTweens'] = $out;
-		if ( array() !== $scroll || array_key_exists( 'gsapScroll', $a ) ) {
-			$a['gsapScroll'] = $scroll;
-		}
-		return $a;
-	}
-
-	/** One CSS declaration of the older text, as tween values: a transform becomes GSAP's own transform keys. */
-	private static function put_css( array &$side, $css, $value ) {
-		$css = strtolower( trim( $css ) );
-		if ( 'transform' === $css ) {
-			preg_match_all( '/([a-zA-Z0-9]+)\(([^)]*)\)/', $value, $fns, PREG_SET_ORDER );
-			foreach ( $fns as $fn ) {
-				$name = $fn[1];
-				$args = array_map( 'trim', explode( ',', $fn[2] ) );
-				switch ( $name ) {
-					case 'translateX':
-						self::put_length( $side, 'x', 'xPercent', $args[0] );
-						break;
-					case 'translateY':
-						self::put_length( $side, 'y', 'yPercent', $args[0] );
-						break;
-					case 'translate':
-					case 'translate3d':
-						self::put_length( $side, 'x', 'xPercent', $args[0] );
-						if ( isset( $args[1] ) ) {
-							self::put_length( $side, 'y', 'yPercent', $args[1] );
-						}
-						break;
-					case 'scale':
-					case 'scale3d':
-						if ( isset( $args[1] ) && $args[1] !== $args[0] ) {
-							$side['scaleX'] = (float) $args[0];
-							$side['scaleY'] = (float) $args[1];
-						} else {
-							$side['scale'] = (float) $args[0];
-						}
-						break;
-					case 'scaleX':
-					case 'scaleY':
-						$side[ $name ] = (float) $args[0];
-						break;
-					case 'rotate':
-					case 'rotateZ':
-						$side['rotation'] = (float) $args[0];
-						break;
-					case 'rotateX':
-						$side['rotationX'] = (float) $args[0];
-						break;
-					case 'rotateY':
-						$side['rotationY'] = (float) $args[0];
-						break;
-					case 'skew':
-					case 'skewX':
-						$side['skewX'] = (float) $args[0];
-						if ( 'skew' === $name && isset( $args[1] ) ) {
-							$side['skewY'] = (float) $args[1];
-						}
-						break;
-					case 'skewY':
-						$side['skewY'] = (float) $args[0];
-						break;
-					case 'perspective':
-						$side['transformPerspective'] = (float) $args[0];
-						break;
-				}
-			}
-			return;
-		}
-		if ( 'filter' === $css && preg_match( '/^blur\(\s*(-?[\d.]+)px\s*\)$/', $value, $m ) ) {
-			$side['blur'] = (float) $m[1];
-			return;
-		}
-		$key = lcfirst( str_replace( ' ', '', ucwords( str_replace( '-', ' ', $css ) ) ) );
-		if ( 'clippath' === strtolower( $key ) ) {
-			$key = 'clipPath';
-		}
-		$side[ $key ] = is_numeric( $value ) ? (float) $value : $value;
-	}
-
-	/** A translate length: px (or no unit) is x/y in px, a percent is xPercent/yPercent, anything else stays text. */
-	private static function put_length( array &$side, $key, $percent_key, $v ) {
-		if ( preg_match( '/^(-?[\d.]+)%$/', $v, $m ) ) {
-			$side[ $percent_key ] = (float) $m[1];
-		} elseif ( preg_match( '/^(-?[\d.]+)(px)?$/', $v, $m ) ) {
-			$side[ $key ] = (float) $m[1];
-		} else {
-			$side[ $key ] = $v;
-		}
-	}
-
-	/* ------------------------------------------------------------------
 	 * Small checks
 	 * ---------------------------------------------------------------- */
 
@@ -521,10 +255,11 @@ class SNN_Animation {
 		return $v;
 	}
 
-	/** An ease: a GSAP ease name with its arguments. Anything else gives power2.out. */
+	/** An ease: one of GSAP's eases (power2.out, back.out(1.7), steps(8)). Anything else gives power2.out. */
 	private static function ease( $v ) {
 		$v = is_string( $v ) ? trim( $v ) : '';
-		return preg_match( '/^[a-zA-Z][a-zA-Z0-9.]*(\([0-9., ]*\))?$/', $v ) && strlen( $v ) <= 40 ? $v : 'power2.out';
+		$named = '/^(none|linear|power[0-4]|quad|cubic|quart|quint|strong|back|elastic|bounce|circ|expo|sine)(\.(in|out|inOut))?(\([0-9., ]*\))?$/';
+		return strlen( $v ) <= 40 && ( preg_match( $named, $v ) || preg_match( '/^steps\(\d{1,3}\)$/', $v ) ) ? $v : 'power2.out';
 	}
 
 	/** A target or trigger: one of the words given, or a CSS selector. Anything else gives the default. */
@@ -567,17 +302,6 @@ class SNN_Animation {
 	private static function position( $v, $default ) {
 		$v = is_string( $v ) ? trim( $v ) : '';
 		return preg_match( '/^[a-z0-9 %+\-.=]{1,40}$/i', $v ) ? $v : $default;
-	}
-
-	/** An old start or end: a percent is "top N%", a number "top+=N", anything else as written. */
-	private static function legacy_position( $v ) {
-		if ( preg_match( '/^\d+(\.\d+)?%$/', $v ) ) {
-			return 'top ' . $v;
-		}
-		if ( preg_match( '/^\d+(\.\d+)?(px)?$/i', $v ) ) {
-			return 'top+=' . $v;
-		}
-		return $v;
 	}
 
 	/**

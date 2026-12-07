@@ -27,10 +27,10 @@
 	const EASES = DATA.eases || [ 'power2.out' ];
 	const MORE_PROPS = DATA.moreProps || [];
 	const PRESET_GROUPS = ( snn.data.controls || {} ).animations || [];
-	// The values of each preset (from the server's SNN_Animation::preset_patch), by its value.
+	// The values each preset writes (animation-presets.php, through SNN_Animation::options), by its value.
 	const PATCH_OF = {};
 	PRESET_GROUPS.forEach( ( g ) => g.items.forEach( ( i ) => {
-		PATCH_OF[ i.value ] = i.patch || ( DATA.patches || {} )[ i.value ] || null;
+		PATCH_OF[ i.value ] = i.patch || null;
 	} ) );
 	// The lane names: the left column of the timeline, in px.
 	const LABEL_W = 120;
@@ -88,7 +88,7 @@
 		return filled( t.from ) || filled( t.to ) || [ 'tablet', 'mobile' ].some( ( d ) => t[ d ] && ( filled( t[ d ].from ) || filled( t[ d ].to ) ) );
 	}
 
-	/** What the pane shows for a block: its tweens and Scroll Trigger (older presets are migrated, editor/migrations.js). */
+	/** What the pane shows for a block: its tweens and Scroll Trigger. */
 	function stateOf( a ) {
 		const raw = a.gsapScroll && typeof a.gsapScroll === 'object' && ! Array.isArray( a.gsapScroll ) ? a.gsapScroll : {};
 		const scroll = { ...DEFAULT_SCROLL, ...raw, devices: { ...DEFAULT_SCROLL.devices, ...( raw.devices || {} ) } };
@@ -196,7 +196,7 @@
 	}
 
 	/**
-	 * A new tween: no presets and no property values, so it plays nothing until a preset is picked or a value is typed.
+	 * A new tween: no property values, so it plays nothing until a preset is picked or a value is typed.
 	 * Its timing starts at the given start, 0.7 s, power2.out.
 	 */
 	function newTween( start ) {
@@ -926,7 +926,7 @@
 
 		/* A preset: its values are written into the animation (and its Scroll Trigger part into the block's). */
 		const applyPreset = ( token ) => {
-			const patch = PATCH_OF[ token ] || ( DATA.patches || {} )[ token ];
+			const patch = PATCH_OF[ token ];
 			if ( ! patch || ! tween ) {
 				return;
 			}

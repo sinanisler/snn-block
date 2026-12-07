@@ -13,7 +13,7 @@ if ( ! file ) {
 	process.exit( 2 );
 }
 const data = JSON.parse( fs.readFileSync( file, 'utf8' ) );
-globalThis.snn = { data: { migrations: { version: data.version, key: data.key }, animation: { patches: data.patches || {} } }, blocks: {} };
+globalThis.snn = { data: { migrations: { version: data.version, key: data.key } }, blocks: {} };
 require( path.join( __dirname, '..', 'editor', 'migrations.js' ) );
 
 /** A value with empty lists as empty objects and the keys in order, so PHP's and the editor's JSON compare. */

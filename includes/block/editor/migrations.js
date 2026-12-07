@@ -8,7 +8,7 @@
  */
 ( function ( root ) {
 	const snn = ( root.snn = root.snn || {} );
-	const info = ( snn.data && snn.data.migrations ) || { version: 3, key: 'snnVersion' };
+	const info = ( snn.data && snn.data.migrations ) || { version: 2, key: 'snnVersion' };
 	const VERSION = info.version;
 	const KEY = info.key;
 	const PAIR = [ 'gradientColor1', 'gradientStop1', 'gradientColor2', 'gradientStop2' ];
@@ -17,7 +17,6 @@
 	/** The attributes of older shapes: the deprecation declares them, so the parser hands them to the steps. */
 	const LEGACY_ATTRIBUTES = {
 		hoverStyle: { type: 'object' },
-		animation: { type: 'array' },
 		gradientColor1: { type: 'string' },
 		gradientStop1: { type: 'string' },
 		gradientColor2: { type: 'string' },
@@ -122,130 +121,9 @@
 		return out;
 	}
 
-	function legacyPosition( v ) {
-		if ( /^\d+(\.\d+)?%$/.test( v ) ) {
-			return 'top ' + v;
-		}
-		if ( /^\d+(\.\d+)?(px)?$/i.test( v ) ) {
-			return 'top+=' + v;
-		}
-		return v;
-	}
-
-	function animationIntoTweens( a ) {
-		if ( ! Object.prototype.hasOwnProperty.call( a, 'animation' ) ) {
-			return a;
-		}
-		const list = a.animation;
-		const out = without( a, [ 'animation' ] );
-		const tweens = Array.isArray( out.gsapTweens ) ? out.gsapTweens : [];
-		if ( tweens.length || ! Array.isArray( list ) || ! list.length ) {
-			return out;
-		}
-		const scroll = { on: true, start: 'top 80%', end: 'bottom 20%', scrub: false, once: true, markers: false, loop: false };
-		const presets = [];
-		list.forEach( ( token ) => {
-			const t = ( typeof token === 'string' || typeof token === 'number' || typeof token === 'boolean' ? String( token ) : '' ).trim();
-			if ( t === 'scroll:false' ) {
-				scroll.on = false;
-			} else if ( t === 'markers:true' ) {
-				scroll.markers = true;
-			} else if ( t === 'loop:true' ) {
-				scroll.loop = true;
-			} else if ( t === 'once:true' ) {
-				scroll.once = true;
-			} else if ( t.indexOf( 'scrub:' ) === 0 ) {
-				scroll.scrub = true;
-			} else if ( t.indexOf( 'start:' ) === 0 ) {
-				scroll.start = legacyPosition( t.slice( 6 ) );
-			} else if ( t.indexOf( 'end:' ) === 0 ) {
-				scroll.end = legacyPosition( t.slice( 4 ) );
-			} else if ( t !== '' && t.indexOf( 'pin:' ) !== 0 ) {
-				presets.push( t );
-			}
-		} );
-		out.gsapScroll = scroll;
-		if ( presets.length ) {
-			out.gsapTweens = [ { presets, start: 0, duration: 1, stagger: 0, ease: 'power1.out', from: {}, to: {} } ];
-		}
-		return out;
-	}
-
-	/** The values a preset stands for (SNN_Animation::preset_patch, sent by the server). */
-	function patchOf( token ) {
-		const patches = ( snn.data && snn.data.animation && snn.data.animation.patches ) || {};
-		return patches[ token ] || { tween: { from: {}, to: {} }, scroll: {} };
-	}
-
-	/** Deep merge of plain objects, b over a (array_replace_recursive). */
-	function deepMerge( a, b ) {
-		const out = { ...a };
-		Object.keys( b || {} ).forEach( ( k ) => {
-			out[ k ] = isObj( out[ k ] ) && isObj( b[ k ] ) ? deepMerge( out[ k ], b[ k ] ) : b[ k ];
-		} );
-		return out;
-	}
-
-	/** A tween with presets, their values applied in order: { tween, scroll } (SNN_Animation::apply_presets). */
-	function applyPresets( row ) {
-		let scroll = {};
-		let from = {};
-		let to = {};
-		let timing = {};
-		( Array.isArray( row.presets ) ? row.presets : [] ).forEach( ( token ) => {
-			if ( typeof token !== 'string' ) {
-				return;
-			}
-			const p = patchOf( token );
-			from = { ...from, ...( p.tween.from || {} ) };
-			to = { ...to, ...( p.tween.to || {} ) };
-			timing = { ...timing, ...without( p.tween, [ 'from', 'to' ] ) };
-			scroll = deepMerge( scroll, p.scroll || {} );
-		} );
-		const rest = without( row, [ 'presets' ] );
-		const tween = { ...timing, ...rest };
-		tween.from = { ...from, ...( isObj( rest.from ) ? rest.from : {} ) };
-		tween.to = { ...to, ...( isObj( rest.to ) ? rest.to : {} ) };
-		if ( timing.split ) {
-			tween.split = timing.split;
-		}
-		return { tween, scroll };
-	}
-
-	/** Version 3: presets become values (SNN_Block_Migrations::presets_into_values, SNN_Animation::migrate). */
-	function presetsIntoValues( a ) {
-		if ( ! Array.isArray( a.gsapTweens ) ) {
-			return a;
-		}
-		let scroll = isObj( a.gsapScroll ) ? a.gsapScroll : {};
-		const tweens = [];
-		a.gsapTweens.forEach( ( row ) => {
-			if ( ! isObj( row ) ) {
-				return;
-			}
-			const old = ! Object.prototype.hasOwnProperty.call( row, 'target' );
-			let t = row;
-			if ( Object.prototype.hasOwnProperty.call( row, 'presets' ) ) {
-				const r = applyPresets( row );
-				t = r.tween;
-				scroll = deepMerge( scroll, r.scroll );
-			}
-			if ( old && Number( t.stagger || 0 ) > 0 && ! t.split ) {
-				t = { ...t, target: 'children' };
-			}
-			tweens.push( t );
-		} );
-		const out = { ...a, gsapTweens: tweens };
-		if ( Object.keys( scroll ).length || Object.prototype.hasOwnProperty.call( a, 'gsapScroll' ) ) {
-			out.gsapScroll = scroll;
-		}
-		return out;
-	}
-
 	/** The steps of each version, in order (the same as SNN_Block_Migrations::steps()). */
 	const STEPS = {
-		2: [ hoverIntoStates, gradientPairIntoStops, animationIntoTweens ],
-		3: [ presetsIntoValues ],
+		2: [ hoverIntoStates, gradientPairIntoStops ],
 	};
 
 	/** The attributes in the current shape, with the current version. The block's own migrate (snn.registerBlock) runs last. */
