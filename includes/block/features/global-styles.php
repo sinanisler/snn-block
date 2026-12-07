@@ -1097,6 +1097,7 @@ class SNN_Global_Styles {
 					'reload'           => __( 'Reload', 'snn' ),
 					'reloadDirty'      => __( 'You have unsaved changes in this post. Save the post first, or reload and lose them?', 'snn' ),
 					'cancel'           => __( 'Cancel', 'snn' ),
+					'classes'          => __( 'Classes', 'snn' ),
 					'reset'            => __( 'Reset to defaults', 'snn' ),
 					'resetDone'        => __( 'Defaults loaded. Save to apply them.', 'snn' ),
 					'loading'          => __( 'Loading…', 'snn' ),

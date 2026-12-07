@@ -45,6 +45,7 @@ class SNN_Global_Classes {
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register_setting' ) );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_setting' ) );
+		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
 		add_action( 'update_option_' . self::OPTION, array( __CLASS__, 'flush' ) );
 		add_action( 'add_option_' . self::OPTION, array( __CLASS__, 'flush' ) );
 		// Only users who may edit the global styles may change the classes (the REST settings route checks manage_options too).
@@ -78,6 +79,31 @@ class SNN_Global_Classes {
 						),
 					),
 				),
+			)
+		);
+	}
+
+	/** GET snn/v1/global-classes/usage: where each class is used (the manager's counts). */
+	public static function register_routes() {
+		register_rest_route(
+			'snn/v1',
+			'/global-classes/usage',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => array( 'SNN_Global_Styles', 'can_edit' ),
+				'callback'            => function () {
+					$out = array();
+					foreach ( self::usage() as $id => $posts ) {
+						foreach ( $posts as $post_id => $title ) {
+							$out[ $id ][] = array(
+								'id'    => $post_id,
+								'title' => '' !== $title ? $title : '#' . $post_id,
+								'edit'  => get_edit_post_link( $post_id, 'raw' ),
+							);
+						}
+					}
+					return (object) $out;
+				},
 			)
 		);
 	}

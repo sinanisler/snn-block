@@ -1470,7 +1470,22 @@
 		].concat( children ) );
 	}
 
+	/** The Class Manager (class-manager.js), in the block editor only: the Classes page edits the editor's class store. */
+	function classManager() {
+		return inEditor() && window.snn && window.snn.classManager && window.snn.globalClasses ? window.snn.classManager : null;
+	}
+
+	/** The pages of the window: the schema's, and Classes where the Class Manager is loaded. */
+	function tabs() {
+		return classManager() ? schema.concat( [ { id: 'classes', label: t.classes || 'Classes' } ] ) : schema;
+	}
+
 	function renderPanel( tabId ) {
+		if ( tabId === 'classes' && classManager() ) {
+			var cm = el( 'div', { class: 'snn-gs-panel snn-gs-panel-classes', role: 'tabpanel', id: 'snn-gs-panel-classes', 'aria-labelledby': 'snn-gs-tab-classes', tabindex: '0' } );
+			cm.appendChild( classManager().mount() );
+			return cm;
+		}
 		var tab = schema.filter( function ( item ) {
 			return item.id === tabId;
 		} )[ 0 ];
@@ -1555,7 +1570,7 @@
 	function renderTabs() {
 		var bar = overlay.querySelector( '.snn-gs-tabs' );
 		bar.innerHTML = '';
-		schema.forEach( function ( tab ) {
+		tabs().forEach( function ( tab ) {
 			bar.appendChild( el( 'button', {
 				type: 'button',
 				role: 'tab',
@@ -1571,7 +1586,7 @@
 	}
 
 	function isDirty() {
-		return !! ( state && state.draft && JSON.stringify( state.draft ) !== JSON.stringify( state.saved ) );
+		return !! ( state && state.draft && JSON.stringify( state.draft ) !== JSON.stringify( state.saved ) ) || !! ( classManager() && classManager().dirty() );
 	}
 
 	function closeNow() {
@@ -1590,6 +1605,10 @@
 	function requestClose() {
 		if ( isDirty() && ! window.confirm( t.discard ) ) {
 			return;
+		}
+		// Cancel puts the classes back as the window found them.
+		if ( classManager() ) {
+			classManager().revert();
 		}
 		closeNow();
 	}
@@ -1631,6 +1650,11 @@
 			}
 			return api( { url: cfg.pageUrl + state.pageId, method: 'POST', data: { values: page } } ).then( function ( saved ) {
 				return { global: response, page: pageValues( saved.values ) };
+			} );
+		} ).then( function ( result ) {
+			// The classes are saved with the styles (the site setting, as the page's Save would).
+			return ( classManager() ? classManager().save() : Promise.resolve() ).then( function () {
+				return result;
 			} );
 		} ).then( function ( result ) {
 			state.draft = prepare( result.global.values );
@@ -1769,6 +1793,9 @@
 			pageId: currentPageId(),
 			pageError: false,
 		};
+		if ( classManager() ) {
+			classManager().snapshot();
+		}
 		overlay = buildShell();
 		document.body.appendChild( overlay );
 		setStatus( t.loading, '' );
