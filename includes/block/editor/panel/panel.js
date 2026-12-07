@@ -7,7 +7,7 @@
 	const C = snn.controls;
 	const I = snn.layoutIcons;
 	const { createElement: h, Fragment, useState, useEffect } = wp.element;
-	const { __, sprintf } = wp.i18n;
+	const { __, _n, sprintf } = wp.i18n;
 	const { Row, SwitchRow, Accordion, Select, Segmented, Group, Disclosure, Switch, effectiveValues, tipAttr, closeStep } = C;
 	const { HeadIcons, ClassesEditor, AttributesEditor, ConditionsEditor, InteractionsEditor } = snn.blockTools;
 	const { AnimationsPane, stateOf } = snn.animationPane;
@@ -388,7 +388,7 @@
 	 * (click: edit the class, click again: back to the block; x: take it off the block), and the picker that adds one (a
 	 * class of the site, or a new one typed in). The active chip is the class the Style values are written to.
 	 */
-	function ClassBar( { ids, byId, all, active, onActivate, onAdd, onRemove } ) {
+	function ClassBar( { ids, byId, all, active, onActivate, onAdd, onRemove, ownCount, onMove } ) {
 		const { usePopoverClose, usePopPlacement, inBody } = C;
 		const G = snn.globalClasses;
 		const [ open, setOpen ] = useState( false );
@@ -444,13 +444,22 @@
 						type: 'button',
 						className: 'snn-gc-chip__name',
 						'aria-pressed': on ? 'true' : 'false',
-						title: c ? ( on ? __( 'Editing this class. Click to edit the block again.', 'snn' ) : __( 'Edit this class', 'snn' ) ) : __( 'This class was deleted.', 'snn' ),
+						title: c ? ( on ? __( 'Editing this class. Click to edit the block again.', 'snn' ) : __( 'Edit this class', 'snn' ) ) : G.trashedName( id ) ? __( 'This class is in the trash. Restore it in the Class Manager.', 'snn' ) : __( 'This class was deleted.', 'snn' ),
 						disabled: ! c,
 						onClick: () => onActivate( on ? '' : id ),
 					},
 					c && c.locked ? h( 'span', { className: 'snn-gc-lock', 'aria-label': __( 'Locked', 'snn' ) }, '🔒' ) : null,
-					c ? '.' + c.name : __( '(deleted)', 'snn' )
+					c ? '.' + c.name : G.trashedName( id ) ? sprintf( /* translators: %s: class name */ __( '.%s (in trash)', 'snn' ), G.trashedName( id ) ) : __( '(deleted)', 'snn' )
 				),
+				c && ! c.locked && ownCount > 0
+					? h( 'button', {
+						type: 'button',
+						className: 'snn-gc-chip__move',
+						'aria-label': sprintf( /* translators: %s: class name */ __( 'Move this block’s styles to .%s', 'snn' ), c.name ),
+						title: sprintf( /* translators: 1: count, 2: class name */ _n( 'Move %1$d style value of this block to .%2$s', 'Move %1$d style values of this block to .%2$s', ownCount, 'snn' ), ownCount, c.name ),
+						onClick: () => onMove( id ),
+					}, '⇥' )
+					: null,
 				h( 'button', { type: 'button', className: 'snn-gc-chip__x', 'aria-label': sprintf( /* translators: %s: class name */ __( 'Remove %s from this block', 'snn' ), c ? c.name : id ), onClick: () => onRemove( id ) }, '×' )
 			);
 		};
@@ -808,6 +817,13 @@
 					if ( activate ) {
 						setClsOn( id );
 					}
+				},
+				ownCount: Object.keys( G.ownStyles( clientId ) ).length,
+				onMove: ( id ) => {
+					closeStep();
+					G.moveToClass( clientId, id );
+					setClsOn( id );
+					setTab( 'style' );
 				},
 				onRemove: ( id ) => {
 					closeStep();

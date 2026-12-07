@@ -1132,6 +1132,21 @@
 .snn-cm-btn:disabled { opacity: .5; cursor: not-allowed; }
 .snn-cm-btn.is-danger { color: #b32d2e; border-color: #e0b1b1; }
 .snn-cm-btn.is-danger:hover:not(:disabled) { color: #fff; background: #b32d2e; border-color: #b32d2e; }
+.snn-cm-views { display: inline-flex; border: 1px solid #dcdcde; border-radius: 2px; overflow: hidden; }
+.snn-cm-view { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 0; background: #fff; cursor: pointer; font-size: 12px; }
+.snn-cm-view + .snn-cm-view { border-left: 1px solid #dcdcde; }
+.snn-cm-view.is-on { background: var(--wp-admin-theme-color, #3858e9); color: #fff; }
+.snn-cm-view.is-on .snn-cm-count { background: rgba(255, 255, 255, .25); color: #fff; }
+.snn-cm-tools.is-other-view > :not(.snn-cm-views) { display: none; }
+.snn-cm-body.is-single { grid-template-columns: 1fr; }
+.snn-cm-headrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.snn-cm-trash-row, .snn-cm-log-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #f0f0f1; }
+.snn-cm-trash-row .snn-cm-meta { flex: 1; }
+.snn-cm-meta { color: #757575; font-size: 12px; }
+.snn-cm-log-row .snn-cm-meta { margin-left: auto; }
+.snn-cm-log-act { min-width: 110px; font-size: 12px; font-weight: 600; }
+.snn-cm-log-row.is-trashed .snn-cm-log-act, .snn-cm-log-row.is-deleted .snn-cm-log-act { color: #b32d2e; }
+.snn-cm-log-detail { color: #50575e; font-size: 12px; overflow-wrap: anywhere; }
 .snn-cm-body { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(220px, 2fr) minmax(240px, 2fr); gap: 12px; align-items: start; }
 .snn-cm-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px; border: 1px solid #dcdcde; border-radius: 2px; background: #fff; }
 .snn-cm-head { display: flex; justify-content: space-between; align-items: center; margin: 0 0 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #1e1e1e; }

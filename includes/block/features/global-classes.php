@@ -6,7 +6,12 @@
  *   'classes'    => array( array( 'id' => 'k3x9ab', 'name' => 'card', 'category' => '<category id>', 'locked' => false,
  *                         'style' => array( 'base' => ..., 'tablet' => ..., 'mobile' => ..., 'css' => '', 'states' => ... ) ) ),
  *   'categories' => array( array( 'id' => 'c1a2b3', 'name' => 'Cards' ) ),
+ *   'trash'      => array( array( 'class' => <a class as above>, 'deleted' => <unix time>, 'user' => <user id> ) ),
+ *   'log'        => array( array( 't' => <unix time>, 'user' => <user id>, 'action' => 'created', 'id' => ..., 'name' => ..., 'detail' => '' ) ),
  * )
+ * Trash: deleting a class moves it to the trash and leaves the blocks alone: their id prints nothing until the class is
+ * restored (same id, so every page gets it back) or deleted forever. The log is written here, on save, by comparing the
+ * old store with the new one (log_changes()); a log sent by the editor is ignored.
  * The style of a class has the shape of a style layer (SNN_Style::clean_state()): the Style values of the base and of each
  * view, custom CSS (%root% is the class), and the element states (hover, focus ...), each a layer of its own.
  *
@@ -32,6 +37,9 @@ class SNN_Global_Classes {
 	const OPTION         = 'snn_global_classes';
 	const MAX_CLASSES    = 2000;
 	const MAX_CATEGORIES = 100;
+	const MAX_TRASH      = 200;
+	const MAX_LOG        = 200;
+	const LOG_ACTIONS    = array( 'created', 'renamed', 'styles', 'locked', 'unlocked', 'category', 'trashed', 'restored', 'deleted' );
 
 	/** Names a class may not have: the theme's own prefixes and WordPress's. */
 	const RESERVED = array( 'snn-', 'wp-', 'has-', 'is-layout-', 'wp_' );
@@ -76,6 +84,8 @@ class SNN_Global_Classes {
 						'properties'           => array(
 							'classes'    => array( 'type' => 'array', 'items' => array( 'type' => 'object', 'additionalProperties' => true ) ),
 							'categories' => array( 'type' => 'array', 'items' => array( 'type' => 'object', 'additionalProperties' => true ) ),
+							'trash'      => array( 'type' => 'array', 'items' => array( 'type' => 'object', 'additionalProperties' => true ) ),
+							'log'        => array( 'type' => 'array', 'items' => array( 'type' => 'object', 'additionalProperties' => true ) ),
 						),
 					),
 				),
@@ -113,7 +123,112 @@ class SNN_Global_Classes {
 		if ( did_action( 'init' ) && ! ( defined( 'WP_CLI' ) && WP_CLI ) && ! SNN_Global_Styles::can_edit() ) {
 			return $old;
 		}
-		return $value;
+		return self::log_changes( $value, $old );
+	}
+
+	/**
+	 * The new store with its log: the old log, then one entry per change between the old store and the new one. A class
+	 * that leaves the list is 'trashed' when it is in the new trash, else 'deleted' (for good); one that leaves the trash
+	 * without coming back to the list is 'deleted'; one that comes back from the trash is 'restored'.
+	 */
+	public static function log_changes( $value, $old ) {
+		$new  = self::clean( $value );
+		$prev = self::clean( is_array( $old ) ? $old : array() );
+		$user = get_current_user_id();
+		$now  = time();
+		$map  = function ( array $list ) {
+			$out = array();
+			foreach ( $list as $c ) {
+				$out[ $c['id'] ] = $c;
+			}
+			return $out;
+		};
+		$trash_map = function ( array $list ) {
+			$out = array();
+			foreach ( $list as $t ) {
+				$out[ $t['class']['id'] ] = $t['class'];
+			}
+			return $out;
+		};
+		$was     = $map( $prev['classes'] );
+		$is      = $map( $new['classes'] );
+		$was_bin = $trash_map( $prev['trash'] );
+		$is_bin  = $trash_map( $new['trash'] );
+		$cats    = array();
+		foreach ( $new['categories'] as $cat ) {
+			$cats[ $cat['id'] ] = $cat['name'];
+		}
+		$entries = array();
+		$who     = $user ? get_userdata( $user ) : null;
+		$by      = $who ? $who->display_name : '';
+		$add     = function ( $action, $c, $detail = '' ) use ( &$entries, $user, $by, $now ) {
+			$entries[] = array(
+				't'      => $now,
+				'user'   => $user,
+				'by'     => $by,
+				'action' => $action,
+				'id'     => $c['id'],
+				'name'   => $c['name'],
+				'detail' => $detail,
+			);
+		};
+		foreach ( $is as $id => $c ) {
+			if ( ! isset( $was[ $id ] ) ) {
+				$add( isset( $was_bin[ $id ] ) ? 'restored' : 'created', $c );
+				continue;
+			}
+			$o = $was[ $id ];
+			if ( $o['name'] !== $c['name'] ) {
+				$add( 'renamed', $c, '.' . $o['name'] . ' → .' . $c['name'] );
+			}
+			if ( $o['locked'] !== $c['locked'] ) {
+				$add( $c['locked'] ? 'locked' : 'unlocked', $c );
+			}
+			if ( $o['category'] !== $c['category'] ) {
+				$add( 'category', $c, $cats[ $c['category'] ] ?? '' );
+			}
+			$changed = self::style_diff( $o['style'], $c['style'] );
+			if ( $changed ) {
+				$add( 'styles', $c, implode( ', ', $changed ) );
+			}
+		}
+		foreach ( $was as $id => $c ) {
+			if ( ! isset( $is[ $id ] ) ) {
+				$add( isset( $is_bin[ $id ] ) ? 'trashed' : 'deleted', $c );
+			}
+		}
+		foreach ( $was_bin as $id => $c ) {
+			if ( ! isset( $is_bin[ $id ] ) && ! isset( $is[ $id ] ) ) {
+				$add( 'deleted', $c );
+			}
+		}
+		$new['log'] = array_slice( array_merge( $prev['log'], $entries ), -self::MAX_LOG );
+		return $new;
+	}
+
+	/** The parts of a class style that differ: the keys of base/tablet/mobile (with the view), 'custom CSS', 'state: hover'. */
+	public static function style_diff( array $a, array $b ) {
+		$out = array();
+		foreach ( array( 'base' => '', 'tablet' => ' (tablet)', 'mobile' => ' (mobile)' ) as $level => $suffix ) {
+			$x = $a[ $level ] ?? array();
+			$y = $b[ $level ] ?? array();
+			foreach ( array_unique( array_merge( array_keys( $x ), array_keys( $y ) ) ) as $k ) {
+				if ( ( $x[ $k ] ?? null ) !== ( $y[ $k ] ?? null ) ) {
+					$out[] = $k . $suffix;
+				}
+			}
+		}
+		if ( ( $a['css'] ?? '' ) !== ( $b['css'] ?? '' ) ) {
+			$out[] = 'custom CSS';
+		}
+		$sa = $a['states'] ?? array();
+		$sb = $b['states'] ?? array();
+		foreach ( array_unique( array_merge( array_keys( $sa ), array_keys( $sb ) ) ) as $k ) {
+			if ( ( $sa[ $k ] ?? null ) !== ( $sb[ $k ] ?? null ) ) {
+				$out[] = 'state: ' . $k;
+			}
+		}
+		return array_slice( $out, 0, 12 );
 	}
 
 	public static function flush() {
@@ -124,6 +239,8 @@ class SNN_Global_Classes {
 		return array(
 			'classes'    => array(),
 			'categories' => array(),
+			'trash'      => array(),
+			'log'        => array(),
 		);
 	}
 
@@ -150,10 +267,10 @@ class SNN_Global_Classes {
 
 	/** Writes the store (cleaned). For the tests and the MCP; the editor writes through the REST settings route. */
 	public static function save( $value ) {
-		$clean = self::clean( $value );
-		update_option( self::OPTION, $clean, true );
-		self::$cache = $clean;
-		return $clean;
+		update_option( self::OPTION, self::clean( $value ), true );
+		// The stored value: guard() has added the log (or kept the old store for a user who may not write it).
+		self::$cache = self::clean( get_option( self::OPTION, self::empty_store() ) );
+		return self::$cache;
 	}
 
 	/** A new id: 6 lowercase letters and digits, not one of $taken. */
@@ -236,6 +353,46 @@ class SNN_Global_Classes {
 				'style'    => self::clean_style( $class['style'] ?? array() ),
 			);
 		}
+
+		// Trash: whole classes with their id (unique, not one of a live class), newest last. Names may repeat a live name.
+		foreach ( is_array( $value['trash'] ?? null ) ? $value['trash'] : array() as $item ) {
+			$class = is_array( $item ) && is_array( $item['class'] ?? null ) ? $item['class'] : null;
+			$id    = $class ? self::clean_id( $class['id'] ?? '' ) : '';
+			$name  = $class ? self::clean_name( $class['name'] ?? '' ) : '';
+			if ( '' === $id || '' === $name || isset( $ids[ $id ] ) ) {
+				continue;
+			}
+			$ids[ $id ]     = true;
+			$cat            = self::clean_id( $class['category'] ?? '' );
+			$out['trash'][] = array(
+				'class'   => array(
+					'id'       => $id,
+					'name'     => $name,
+					'category' => isset( $cat_ids[ $cat ] ) ? $cat : '',
+					'locked'   => false,
+					'style'    => self::clean_style( $class['style'] ?? array() ),
+				),
+				'deleted' => max( 0, (int) ( $item['deleted'] ?? 0 ) ),
+				'user'    => max( 0, (int) ( $item['user'] ?? 0 ) ),
+			);
+		}
+		$out['trash'] = array_slice( $out['trash'], -self::MAX_TRASH );
+
+		foreach ( is_array( $value['log'] ?? null ) ? $value['log'] : array() as $e ) {
+			if ( ! is_array( $e ) || ! in_array( $e['action'] ?? '', self::LOG_ACTIONS, true ) ) {
+				continue;
+			}
+			$out['log'][] = array(
+				't'      => max( 0, (int) ( $e['t'] ?? 0 ) ),
+				'user'   => max( 0, (int) ( $e['user'] ?? 0 ) ),
+				'by'     => is_scalar( $e['by'] ?? null ) ? mb_substr( sanitize_text_field( (string) $e['by'] ), 0, 60 ) : '',
+				'action' => $e['action'],
+				'id'     => self::clean_id( $e['id'] ?? '' ),
+				'name'   => self::clean_name( $e['name'] ?? '' ),
+				'detail' => is_scalar( $e['detail'] ?? null ) ? mb_substr( sanitize_text_field( (string) $e['detail'] ), 0, 200 ) : '',
+			);
+		}
+		$out['log'] = array_slice( $out['log'], -self::MAX_LOG );
 		return $out;
 	}
 

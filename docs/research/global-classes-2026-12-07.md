@@ -49,10 +49,15 @@ An element keeps **ids**, not names: `settings._cssGlobalClasses = ["ginxep", "f
 7. **Locked** classes show in the panel but the Style pane is inert, with a hint.
 8. **Delete** removes the class from blocks on the open page; other pages keep the id, which prints nothing.
 
-## 3. Not built yet (next)
+## 3. Built 7 Dec 2026 (second pass)
 
-- **Trash** (restore a deleted class) and the **change log**, as Bricks has them.
-- **Copy / paste styles** between a block and a class, and **"Move block styles to class"** (Bricks: Move styles). This is the fastest way to turn a styled block into a reusable class.
+- **Trash**: Delete moves a class to `trash` in the same option (id, name, category, styles, date, user). Blocks keep the id on every page, including the open one; it prints nothing while the class is in the trash, and Restore brings it back everywhere under the same id (name gets `-2` if taken). **Delete forever** / **Empty trash** drop it and strip the id from the open page only. Cap 200.
+- **Change log**: written by the server on save (`SNN_Global_Classes::log_changes()`, from the `pre_update_option` guard) by comparing the old and new store, so the editor cannot skip or fake it. Actions: created, renamed (old → new), styles (changed keys), locked/unlocked, category, trashed, restored, deleted. Last 200, with user and time. Class Manager → Log view.
+- **Copy / paste / reset styles** for classes, on the same clipboard as a block's Copy styles / Paste styles (`snn.styleClipboard` from block-clipboard.js), so styles go block ↔ class either way. Paste merges (pasted values win). Locked classes are skipped.
+- **Move block styles to class**: ⇥ on a class chip in the block panel (shown when the block set style values itself). Moves only values that differ from the block type's defaults; class states (`class:is-open`) stay on the block. The block gets the class if it did not have it. Two undo steps (class + block are separate stores).
+
+## 4. Not built yet (later)
+
 - **Class order** setting (load order = manager order; we print in page encounter order). Drag to reorder in the manager.
 - **Selectors inside a class** (`.card h2` as a sub-style with controls); today that is custom CSS with `%root%`.
 - **MCP / AI abilities**: `snn/global-classes` read and write for agents, and the HTML → blocks converter mapping CSS classes to global classes.

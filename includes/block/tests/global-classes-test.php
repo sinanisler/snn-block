@@ -33,6 +33,7 @@ function gc_check( $label, $ok, $detail = '' ) {
 }
 
 $saved = get_option( SNN_Global_Classes::OPTION, null );
+wp_set_current_user( 1 ); // save() goes through guard(): only a user who may edit the global styles writes the store.
 
 /* Names and cleaning ---------------------------------------------------- */
 
@@ -170,7 +171,44 @@ file_put_contents(
 );
 gc_check( 'parity cases written', is_file( $file ) );
 
+/* Trash and log -------------------------------------------------------- */
+
+wp_set_current_user( 1 );
+$st = fn( $gap ) => array( 'base' => array( 'gap' => $gap ) );
+SNN_Global_Classes::save( array( 'classes' => array( array( 'id' => 'tcard1', 'name' => 'tcard', 'style' => $st( '10' ) ) ) ) );
+$s1 = SNN_Global_Classes::save( array( 'classes' => array( array( 'id' => 'tcard1', 'name' => 'tcard', 'style' => $st( '10' ) ), array( 'id' => 'tbox01', 'name' => 'tbox' ) ) ) );
+$last = end( $s1['log'] );
+gc_check( 'log: create', 'created' === $last['action'] && 'tbox' === $last['name'] && '' !== $last['by'], wp_json_encode( $last ) );
+
+$s2 = SNN_Global_Classes::save( array( 'classes' => array( array( 'id' => 'tcard1', 'name' => 'tcard2', 'locked' => true, 'style' => $st( '20' ) ) ), 'trash' => array( array( 'class' => array( 'id' => 'tbox01', 'name' => 'tbox' ), 'deleted' => 5 ) ), 'log' => array( array( 'action' => 'created', 'name' => 'fake' ) ) ) );
+$acts = array_column( array_slice( $s2['log'], count( $s1['log'] ) ), 'action' );
+gc_check( 'log: rename, lock, styles, trash', array( 'renamed', 'locked', 'styles', 'trashed' ) === $acts, wp_json_encode( $acts ) );
+gc_check( 'log: a log sent by the editor is ignored', ! in_array( 'fake', array_column( $s2['log'], 'name' ), true ) );
+$styles = array_values( array_filter( $s2['log'], fn( $e ) => 'styles' === $e['action'] ) );
+gc_check( 'log: styles names the changed key', 'gap' === end( $styles )['detail'] );
+gc_check( 'trash keeps the class', 1 === count( $s2['trash'] ) && 'tbox01' === $s2['trash'][0]['class']['id'] && 5 === $s2['trash'][0]['deleted'] );
+
+$s3 = SNN_Global_Classes::save( array( 'classes' => array_merge( $s2['classes'], array( $s2['trash'][0]['class'] ) ), 'trash' => array(), 'log' => $s2['log'] ) );
+gc_check( 'restore keeps the id and logs it', 'tbox01' === $s3['classes'][1]['id'] && 'restored' === end( $s3['log'] )['action'] );
+
+$s4 = SNN_Global_Classes::save( array( 'classes' => array( $s3['classes'][0] ), 'trash' => array( array( 'class' => $s3['classes'][1] ) ), 'log' => $s3['log'] ) );
+$s5 = SNN_Global_Classes::save( array( 'classes' => $s4['classes'], 'trash' => array(), 'log' => $s4['log'] ) );
+gc_check( 'emptying the trash logs deleted', 'deleted' === end( $s5['log'] )['action'] && 'tbox' === end( $s5['log'] )['name'] );
+
+$s6 = SNN_Global_Classes::save( array( 'classes' => array(), 'log' => $s5['log'] ) );
+gc_check( 'deleting without trash logs deleted', 'deleted' === end( $s6['log'] )['action'] && 'tcard2' === end( $s6['log'] )['name'] );
+
+$dupe = SNN_Global_Classes::clean( array( 'classes' => array( array( 'id' => 'same01', 'name' => 'a' ) ), 'trash' => array( array( 'class' => array( 'id' => 'same01', 'name' => 'b' ) ), array( 'class' => array( 'id' => 'okay01', 'name' => 'a' ) ) ) ) );
+gc_check( 'trash: a live id is dropped, a live name is allowed', 1 === count( $dupe['trash'] ) && 'okay01' === $dupe['trash'][0]['class']['id'] );
+$many = array();
+for ( $i = 0; $i < 230; $i++ ) {
+	$many[] = array( 'action' => 'created', 'name' => 'n' . $i );
+}
+gc_check( 'log is capped', SNN_Global_Classes::MAX_LOG === count( SNN_Global_Classes::clean( array( 'log' => $many ) )['log'] ) );
+gc_check( 'unknown log actions are dropped', array() === SNN_Global_Classes::clean( array( 'log' => array( array( 'action' => 'hacked' ) ) ) )['log'] );
+
 /* Put the store back ------------------------------------------------------ */
+remove_filter( 'pre_update_option_' . SNN_Global_Classes::OPTION, array( 'SNN_Global_Classes', 'guard' ), 10 );
 if ( null === $saved ) {
 	delete_option( SNN_Global_Classes::OPTION );
 } else {

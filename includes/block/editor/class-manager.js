@@ -5,6 +5,8 @@
  * several with the box, Shift for a range); the edit column on the right for the selection: rename, lock, duplicate,
  * delete, category, the class's custom CSS (%root% is the class), its CSS as printed, and the pages that use it. With
  * several selected the column acts on all of them (lock, category, export, delete). Import and export are JSON.
+ * Delete moves a class to the Trash view (restore, delete forever, empty); the Log view lists the changes the server
+ * recorded on save (SNN_Global_Classes::log_changes()), newest first.
  *
  * It works on the same store as the block panel (snn.globalClasses, the site entity), so the window's Save saves the
  * classes too (save()), and its Cancel puts back what the window found when it opened (snapshot() and revert()).
@@ -21,7 +23,7 @@
 	/** What the window found when it opened (JSON), for Cancel. */
 	let opened = null;
 	/** The manager's own state, kept while the window is open. */
-	const ui = { cat: 'all', q: '', qx: '', sort: 'order', filter: 'all', sel: [], anchor: '', usage: null, error: '' };
+	const ui = { view: 'classes', cat: 'all', q: '', qx: '', sort: 'order', filter: 'all', sel: [], anchor: '', usage: null, error: '' };
 
 	function el( tag, attrs, children ) {
 		const node = document.createElement( tag );
@@ -217,6 +219,10 @@
 			names[ c.name.toLowerCase() ] = true;
 			ids[ c.id ] = true;
 		} );
+		// An id in the trash stays taken: a restore brings it back.
+		s.trash.forEach( ( t ) => {
+			ids[ t.class && t.class.id ] = true;
+		} );
 		let added = 0;
 		let skipped = 0;
 		const add = [];
@@ -235,7 +241,7 @@
 			add.push( { id, name, category: catMap[ c.category ] || '', locked: !! c.locked, style: c.style && typeof c.style === 'object' ? c.style : {} } );
 			added++;
 		} );
-		wp.data.dispatch( 'core' ).editEntityRecord( 'root', 'site', undefined, { snn_global_classes: { classes: s.classes.concat( add ), categories: cats } } );
+		wp.data.dispatch( 'core' ).editEntityRecord( 'root', 'site', undefined, { snn_global_classes: { ...s, classes: s.classes.concat( add ), categories: cats } } );
 		return sprintf( /* translators: 1: added, 2: skipped */ __( '%1$d added, %2$d skipped (the name exists or is not valid).', 'snn' ), added, skipped );
 	}
 
@@ -309,7 +315,9 @@
 				redraw();
 			} );
 		} } } );
+		const views = el( 'div', { class: 'snn-cm-views', role: 'group', 'aria-label': __( 'View', 'snn' ) } );
 		const tools = el( 'div', { class: 'snn-cm-tools' }, [
+			views,
 			search,
 			exclude,
 			sort,
@@ -331,10 +339,92 @@
 			} );
 			ui.sel = ui.sel.filter( ( id ) => byId[ id ] );
 			const list = shown( s, counts );
+			views.innerHTML = '';
+			[ [ 'classes', __( 'Classes', 'snn' ), s.classes.length ], [ 'trash', __( 'Trash', 'snn' ), s.trash.length ], [ 'log', __( 'Log', 'snn' ), 0 ] ].forEach( ( [ v, label, n ] ) => {
+				views.appendChild( el( 'button', { type: 'button', class: 'snn-cm-view' + ( ui.view === v ? ' is-on' : '' ), 'aria-pressed': ui.view === v ? 'true' : 'false', on: { click: () => {
+					ui.view = v;
+					redraw();
+				} } }, [ label, n ? el( 'span', { class: 'snn-cm-count', text: String( n ) } ) : null ] ) );
+			} );
+			tools.classList.toggle( 'is-other-view', ui.view !== 'classes' );
 			body.innerHTML = '';
+			body.classList.toggle( 'is-single', ui.view !== 'classes' );
+			if ( ui.view === 'trash' ) {
+				body.appendChild( trashColumn( s ) );
+				return;
+			}
+			if ( ui.view === 'log' ) {
+				body.appendChild( logColumn( s ) );
+				return;
+			}
 			body.appendChild( categoriesColumn( s ) );
 			body.appendChild( classesColumn( s, list, counts ) );
 			body.appendChild( editColumn( s, byId, counts ) );
+		}
+
+		/* Trash ----------------------------------------------------------- */
+		function when( t ) {
+			return t ? new Date( t * 1000 ).toLocaleString() : '';
+		}
+
+		function trashColumn( s ) {
+			const items = s.trash.slice().reverse();
+			const row = ( t ) => {
+				const c = t.class || {};
+				const pages = ui.usage && ui.usage[ c.id ] ? ui.usage[ c.id ].length : 0;
+				return el( 'li', { class: 'snn-cm-row snn-cm-trash-row' }, [
+					el( 'code', { class: 'snn-cm-name', text: '.' + c.name } ),
+					el( 'span', { class: 'snn-cm-meta', text: [ when( t.deleted ), pages ? sprintf( /* translators: %d: count */ _n( 'still on %d saved page', 'still on %d saved pages', pages, 'snn' ), pages ) : '' ].filter( Boolean ).join( ' · ' ) } ),
+					el( 'button', { type: 'button', class: 'snn-cm-btn', on: { click: () => G().restore( c.id ) } }, [ __( 'Restore', 'snn' ) ] ),
+					el( 'button', { type: 'button', class: 'snn-cm-btn is-danger', on: { click: () => {
+						if ( window.confirm( sprintf( /* translators: %s: class name */ __( 'Delete .%s for good? This cannot be undone after saving.', 'snn' ), c.name ) ) ) {
+							G().deleteForever( c.id );
+						}
+					} } }, [ __( 'Delete forever', 'snn' ) ] ),
+				] );
+			};
+			return el( 'section', { class: 'snn-cm-col snn-cm-trash' }, [
+				el( 'div', { class: 'snn-cm-headrow' }, [
+					el( 'h3', { class: 'snn-cm-head', text: __( 'Trash', 'snn' ) } ),
+					items.length ? el( 'button', { type: 'button', class: 'snn-cm-btn is-danger', on: { click: () => {
+						if ( window.confirm( sprintf( /* translators: %d: count */ _n( 'Delete %d class for good? This cannot be undone after saving.', 'Delete %d classes for good? This cannot be undone after saving.', items.length, 'snn' ), items.length ) ) ) {
+							G().emptyTrash();
+						}
+					} } }, [ __( 'Empty trash', 'snn' ) ] ) : null,
+				] ),
+				el( 'p', { class: 'snn-cm-hint', text: __( 'Blocks keep a deleted class. It prints nothing while it is here, and comes back on every page when restored.', 'snn' ) } ),
+				items.length ? el( 'ul', { class: 'snn-cm-list snn-cm-rows' }, items.map( row ) ) : el( 'p', { class: 'snn-cm-empty', text: __( 'The trash is empty.', 'snn' ) } ),
+			] );
+		}
+
+		/* Log ------------------------------------------------------------- */
+		function logColumn( s ) {
+			const labels = {
+				created: __( 'Created', 'snn' ),
+				renamed: __( 'Renamed', 'snn' ),
+				styles: __( 'Styles changed', 'snn' ),
+				locked: __( 'Locked', 'snn' ),
+				unlocked: __( 'Unlocked', 'snn' ),
+				category: __( 'Category', 'snn' ),
+				trashed: __( 'Moved to trash', 'snn' ),
+				restored: __( 'Restored', 'snn' ),
+				deleted: __( 'Deleted forever', 'snn' ),
+			};
+			const items = s.log.slice().reverse();
+			return el( 'section', { class: 'snn-cm-col snn-cm-log' }, [
+				el( 'h3', { class: 'snn-cm-head', text: __( 'Log', 'snn' ) } ),
+				el( 'p', { class: 'snn-cm-hint', text: __( 'Written when the classes are saved. Changes not saved yet are not listed.', 'snn' ) } ),
+				items.length
+					? el( 'ul', { class: 'snn-cm-list snn-cm-rows' }, items.map( ( e ) =>
+						el( 'li', { class: 'snn-cm-row snn-cm-log-row is-' + e.action }, [
+							el( 'span', { class: 'snn-cm-log-act', text: labels[ e.action ] || e.action } ),
+							el( 'code', { class: 'snn-cm-name', text: '.' + e.name } ),
+							e.detail ? el( 'span', { class: 'snn-cm-log-detail', text: e.detail } ) : null,
+							el( 'span', { class: 'snn-cm-meta', text: [ e.by, when( e.t ) ].filter( Boolean ).join( ' · ' ) } ),
+						] )
+					) )
+					: el( 'p', { class: 'snn-cm-empty', text: __( 'No changes recorded yet.', 'snn' ) } ),
+			] );
 		}
 
 		/* Categories ------------------------------------------------------ */
@@ -464,10 +554,20 @@
 					ui.sel = id ? [ id ] : ui.sel;
 				} } }, [ __( 'Duplicate', 'snn' ) ] ) : null,
 				el( 'button', { type: 'button', class: 'snn-cm-btn', on: { click: () => exportClasses( ids ) } }, [ __( 'Export', 'snn' ) ] ),
+				sel.length === 1 ? el( 'button', { type: 'button', class: 'snn-cm-btn', title: __( 'Copy the styles of this class. A block’s Paste styles takes them too.', 'snn' ), on: { click: () => {
+					G().copyStyles( sel[ 0 ].id );
+					redraw();
+				} } }, [ __( 'Copy styles', 'snn' ) ] ) : null,
+				el( 'button', { type: 'button', class: 'snn-cm-btn', disabled: ! G().canPaste() || sel.some( ( c ) => c.locked ), title: __( 'Paste copied styles (from a class or a block). Pasted values win; the rest stays.', 'snn' ), on: { click: () => G().pasteStyles( ids ) } }, [ __( 'Paste styles', 'snn' ) ] ),
+				el( 'button', { type: 'button', class: 'snn-cm-btn', disabled: sel.some( ( c ) => c.locked ), on: { click: () => {
+					if ( window.confirm( sprintf( /* translators: %d: count */ _n( 'Clear all styles of %d class?', 'Clear all styles of %d classes?', sel.length, 'snn' ), sel.length ) ) ) {
+						G().resetStyles( ids );
+					}
+				} } }, [ __( 'Reset styles', 'snn' ) ] ),
 				el( 'button', { type: 'button', class: 'snn-cm-btn is-danger', disabled: sel.some( ( c ) => c.locked ), title: sel.some( ( c ) => c.locked ) ? __( 'Unlock the class to delete it.', 'snn' ) : null, on: { click: () => {
 					const n = sel.length;
 					const where = sel.reduce( ( t, c ) => t + ( ui.usage && ui.usage[ c.id ] ? ui.usage[ c.id ].length : 0 ), 0 );
-					const msg = sprintf( /* translators: 1: count, 2: pages */ _n( 'Delete %1$d class? It is used on %2$d saved page(s); those blocks lose its style.', 'Delete %1$d classes? They are used on %2$d saved page(s); those blocks lose their style.', n, 'snn' ), n, where );
+					const msg = sprintf( /* translators: 1: count, 2: pages */ _n( 'Move %1$d class to the trash? It is used on %2$d saved page(s); those blocks lose its style until you restore it.', 'Move %1$d classes to the trash? They are used on %2$d saved page(s); those blocks lose their style until you restore them.', n, 'snn' ), n, where );
 					if ( window.confirm( msg ) ) {
 						G().remove( ids );
 						ui.sel = [];

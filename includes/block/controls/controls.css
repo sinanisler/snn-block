@@ -2041,6 +2041,7 @@
 	font: 11px/1 Menlo, Consolas, monospace;
 }
 .snn-gc-chip__name,
+.snn-gc-chip__move,
 .snn-gc-chip__x {
 	border: 0;
 	background: none;
@@ -2061,6 +2062,13 @@
 .snn-gc-chip__x {
 	padding: 0 6px;
 	color: #757575;
+}
+.snn-gc-chip__move {
+	padding: 0 4px;
+	color: var(--wp-admin-theme-color, #3858e9);
+}
+.snn-gc-chip.is-on .snn-gc-chip__move {
+	color: inherit;
 }
 .snn-gc-chip__x:hover,
 .snn-gc-chip__x:focus-visible {

@@ -9,7 +9,8 @@
  * the header, the Style values are read from and written to the class (layer() and writer()). The canvas draws the classes
  * as one style element (CanvasClasses); the front end prints the same rules (SNN_Global_Classes::css()).
  *
- * snn.globalClasses: useStore, current, layer, writer, create, rename, duplicate, remove, setLocked, setCategory,
+ * snn.globalClasses: useStore, current, layer, writer, create, rename, duplicate, remove (to the trash), restore,
+ * deleteForever, emptyTrash, copyStyles, pasteStyles, resetStyles, moveToClass, ownStyles, setLocked, setCategory,
  * addCategory, removeCategory, validName, canvasCss.
  */
 ( function ( wp ) {
@@ -25,6 +26,8 @@
 		return {
 			classes: Array.isArray( s.classes ) ? s.classes : [],
 			categories: Array.isArray( s.categories ) ? s.categories : [],
+			trash: Array.isArray( s.trash ) ? s.trash : [],
+			log: Array.isArray( s.log ) ? s.log : [],
 		};
 	}
 
@@ -57,6 +60,18 @@
 	/** Writes the whole store: one edit of the site entity (one undo step). */
 	function write( next ) {
 		wp.data.dispatch( 'core' ).editEntityRecord( 'root', 'site', undefined, { [ KEY ]: norm( next ) } );
+	}
+
+	/** The ids in use: the classes and the classes in the trash (a restore brings its id back). */
+	function takenIds( s ) {
+		const taken = {};
+		s.classes.forEach( ( c ) => {
+			taken[ c.id ] = true;
+		} );
+		s.trash.forEach( ( t ) => {
+			taken[ t.class && t.class.id ] = true;
+		} );
+		return taken;
 	}
 
 	function newId( taken ) {
@@ -102,11 +117,7 @@
 			return '';
 		}
 		const s = current();
-		const taken = {};
-		s.classes.forEach( ( c ) => {
-			taken[ c.id ] = true;
-		} );
-		const id = newId( taken );
+		const id = newId( takenIds( s ) );
 		write( { ...s, classes: s.classes.concat( [ { id, name, category: category || '', locked: false, style: style || {} } ] ) } );
 		return id;
 	}
@@ -130,24 +141,14 @@
 		for ( let i = 2; validName( name )[ 1 ]; i++ ) {
 			name = src.name + '-copy-' + i;
 		}
-		const taken = {};
-		s.classes.forEach( ( c ) => {
-			taken[ c.id ] = true;
-		} );
-		const copy = { ...JSON.parse( JSON.stringify( src ) ), id: newId( taken ), name, locked: false };
+		const copy = { ...JSON.parse( JSON.stringify( src ) ), id: newId( takenIds( s ) ), name, locked: false };
 		const i = s.classes.indexOf( src );
 		write( { ...s, classes: s.classes.slice( 0, i + 1 ).concat( [ copy ], s.classes.slice( i + 1 ) ) } );
 		return copy.id;
 	}
 
-	/**
-	 * Deletes classes. The blocks of the page that carry them lose them (other pages keep the id, which then prints
-	 * nothing: SNN_Global_Classes::use_classes() skips an unknown id).
-	 */
-	function remove( ids ) {
-		const list = [].concat( ids );
-		const s = current();
-		write( { ...s, classes: s.classes.filter( ( c ) => list.indexOf( c.id ) === -1 ) } );
+	/** Strips ids from the blocks of the open page (one edit per block that has them). */
+	function stripFromPage( list ) {
 		const be = wp.data.select( 'core/block-editor' );
 		( be.getClientIdsWithDescendants ? be.getClientIdsWithDescendants() : [] ).forEach( ( cid ) => {
 			const own = ( be.getBlockAttributes( cid ) || {} ).globalClasses;
@@ -155,6 +156,75 @@
 				wp.data.dispatch( 'core/block-editor' ).updateBlockAttributes( cid, { globalClasses: own.filter( ( x ) => list.indexOf( x ) === -1 ) } );
 			}
 		} );
+	}
+
+	/**
+	 * Deletes classes: they move to the trash with their id. Blocks keep the id (on every page, this one too); it prints
+	 * nothing while the class is in the trash (SNN_Global_Classes::use_classes() skips an unknown id), and a restore brings
+	 * the class back everywhere. Locked classes are skipped.
+	 */
+	function remove( ids ) {
+		const list = [].concat( ids );
+		const s = current();
+		const gone = s.classes.filter( ( c ) => list.indexOf( c.id ) !== -1 && ! c.locked );
+		if ( ! gone.length ) {
+			return;
+		}
+		const me = wp.data.select( 'core' ).getCurrentUser ? wp.data.select( 'core' ).getCurrentUser() : null;
+		const now = Math.floor( Date.now() / 1000 );
+		write( {
+			...s,
+			classes: s.classes.filter( ( c ) => gone.indexOf( c ) === -1 ),
+			trash: s.trash.concat( gone.map( ( c ) => ( { class: { ...c, locked: false }, deleted: now, user: ( me && me.id ) || 0 } ) ) ),
+		} );
+	}
+
+	/** A free name for a restored class: its own, or name-2, name-3 ... when a live class took it meanwhile. */
+	function freeName( name ) {
+		let out = name;
+		for ( let i = 2; validName( out )[ 1 ]; i++ ) {
+			out = name + '-' + i;
+		}
+		return out;
+	}
+
+	/** Brings classes back from the trash, with their id (every block that kept it shows it again) and a free name. */
+	function restore( ids ) {
+		const list = [].concat( ids );
+		const s = current();
+		const back = [];
+		const trash = s.trash.filter( ( t ) => {
+			if ( t.class && list.indexOf( t.class.id ) !== -1 ) {
+				back.push( t.class );
+				return false;
+			}
+			return true;
+		} );
+		if ( ! back.length ) {
+			return;
+		}
+		const classes = s.classes.slice();
+		back.forEach( ( c ) => {
+			// validName() reads the store as it is, so the names given in this loop are checked against classes by hand.
+			let name = freeName( c.name );
+			for ( let i = 2; classes.some( ( x ) => x.name.toLowerCase() === name.toLowerCase() ); i++ ) {
+				name = c.name + '-' + i;
+			}
+			classes.push( { ...c, name } );
+		} );
+		write( { ...s, classes, trash } );
+	}
+
+	/** Deletes classes from the trash for good; the blocks of the open page lose their ids (other pages keep a dead id). */
+	function deleteForever( ids ) {
+		const list = [].concat( ids );
+		const s = current();
+		write( { ...s, trash: s.trash.filter( ( t ) => ! t.class || list.indexOf( t.class.id ) === -1 ) } );
+		stripFromPage( list );
+	}
+
+	function emptyTrash() {
+		deleteForever( current().trash.map( ( t ) => t.class && t.class.id ) );
 	}
 
 	function setLocked( ids, locked ) {
@@ -189,6 +259,7 @@
 	function removeCategory( id ) {
 		const s = current();
 		write( {
+			...s,
 			classes: s.classes.map( ( c ) => ( c.category === id ? { ...c, category: '' } : c ) ),
 			categories: s.categories.filter( ( c ) => c.id !== id ),
 		} );
@@ -235,6 +306,132 @@
 				return { ...cur, style: next };
 			} );
 		};
+	}
+
+	/* ------------------------------------------------------------------
+	 * Styles between blocks and classes: copy, paste, reset, move (the clipboard is block-clipboard.js's)
+	 * ---------------------------------------------------------------- */
+
+	const isClassState = ( k ) => k.indexOf( 'class:' ) === 0;
+	const same = ( x, y ) => JSON.stringify( x === undefined ? null : x ) === JSON.stringify( y === undefined ? null : y );
+	const isEmpty = ( v ) => v === undefined || v === null || v === '' || ( typeof v === 'object' && ! Object.keys( v ).length );
+
+	/**
+	 * The style values a block set itself, in attribute shape: the style keys whose value differs from the block type's
+	 * default (a Section's flex is a default, not the author's). Class states ('class:is-open') are left out: a class has none.
+	 */
+	function ownStyles( clientId ) {
+		const be = wp.data.select( 'core/block-editor' );
+		const attrs = be.getBlockAttributes( clientId ) || {};
+		const type = wp.blocks.getBlockType( be.getBlockName( clientId ) );
+		const defs = ( type && type.attributes ) || {};
+		const isStyle = snn.styleClipboard ? snn.styleClipboard.isStyleKey : () => false;
+		const out = {};
+		Object.keys( attrs ).forEach( ( k ) => {
+			if ( ! isStyle( k ) || same( attrs[ k ], defs[ k ] && defs[ k ].default ) ) {
+				return;
+			}
+			let v = JSON.parse( JSON.stringify( attrs[ k ] ) );
+			if ( k === 'states' && v && typeof v === 'object' ) {
+				Object.keys( v ).forEach( ( s ) => isClassState( s ) && delete v[ s ] );
+			}
+			if ( ! isEmpty( v ) ) {
+				out[ k ] = v;
+			}
+		} );
+		return out;
+	}
+
+	/** A class style with attribute-shaped values merged in: each value set wins, the rest of the class stays. */
+	function mergeStyle( style, attrs ) {
+		const s = JSON.parse( JSON.stringify( style || {} ) );
+		const next = { base: s.base || {}, tablet: s.tablet || {}, mobile: s.mobile || {}, css: s.css || '', states: s.states || {} };
+		Object.keys( attrs ).forEach( ( k ) => {
+			const v = attrs[ k ];
+			if ( k === 'responsive' ) {
+				[ 'tablet', 'mobile' ].forEach( ( view ) => Object.assign( next[ view ], ( v && v[ view ] ) || {} ) );
+			} else if ( k === 'states' ) {
+				Object.keys( v || {} ).forEach( ( st ) => ! isClassState( st ) && ( next.states[ st ] = v[ st ] ) );
+			} else if ( k === 'customCss' ) {
+				next.css = [ next.css, v ].filter( Boolean ).join( '\n' );
+			} else if ( k !== 'globalClasses' && ! isEmpty( v ) ) {
+				next.base[ k ] = v;
+			}
+		} );
+		Object.keys( next ).forEach( ( k ) => isEmpty( next[ k ] ) && delete next[ k ] );
+		return next;
+	}
+
+	/** Copies a class's styles to the styles clipboard (a block's Paste styles takes them too). */
+	function copyStyles( id ) {
+		const c = current().classes.find( ( x ) => x.id === id );
+		if ( c && snn.styleClipboard ) {
+			const l = layer( c );
+			delete l.globalClasses;
+			snn.styleClipboard.set( l );
+		}
+	}
+
+	/** True when the styles clipboard holds something. */
+	function canPaste() {
+		return !! ( snn.styleClipboard && snn.styleClipboard.get() );
+	}
+
+	/** Pastes the styles clipboard into classes (merged: pasted values win). Locked classes are skipped. */
+	function pasteStyles( ids ) {
+		const clip = snn.styleClipboard && snn.styleClipboard.get();
+		if ( ! clip ) {
+			return;
+		}
+		const list = [].concat( ids );
+		const s = current();
+		write( { ...s, classes: s.classes.map( ( c ) => ( list.indexOf( c.id ) !== -1 && ! c.locked ? { ...c, style: mergeStyle( c.style, clip ) } : c ) ) } );
+	}
+
+	/** Clears the styles of classes. Locked classes are skipped. */
+	function resetStyles( ids ) {
+		const list = [].concat( ids );
+		const s = current();
+		write( { ...s, classes: s.classes.map( ( c ) => ( list.indexOf( c.id ) !== -1 && ! c.locked ? { ...c, style: {} } : c ) ) } );
+	}
+
+	/**
+	 * Moves the styles a block set itself into a class: merged into the class (the block's values win), then the block's
+	 * style keys go back to their defaults (its class states stay), and the class is put on the block. Returns the number
+	 * of values moved (0: nothing to move, or the class is locked).
+	 */
+	function moveToClass( clientId, id ) {
+		const c = current().classes.find( ( x ) => x.id === id );
+		const own = ownStyles( clientId );
+		if ( ! c || c.locked || ! Object.keys( own ).length ) {
+			return 0;
+		}
+		update( id, ( cur ) => ( { ...cur, style: mergeStyle( cur.style, own ) } ) );
+		const be = wp.data.select( 'core/block-editor' );
+		const attrs = be.getBlockAttributes( clientId ) || {};
+		const defs = ( wp.blocks.getBlockType( be.getBlockName( clientId ) ) || {} ).attributes || {};
+		const patch = {};
+		Object.keys( own ).forEach( ( k ) => {
+			const d = defs[ k ] && defs[ k ].default;
+			patch[ k ] = d === undefined ? undefined : JSON.parse( JSON.stringify( d ) );
+		} );
+		const keep = {};
+		Object.keys( attrs.states || {} ).forEach( ( st ) => isClassState( st ) && ( keep[ st ] = attrs.states[ st ] ) );
+		if ( 'states' in patch ) {
+			patch.states = Object.keys( keep ).length ? keep : patch.states;
+		}
+		const cls = Array.isArray( attrs.globalClasses ) ? attrs.globalClasses : [];
+		if ( cls.indexOf( id ) === -1 ) {
+			patch.globalClasses = cls.concat( [ id ] );
+		}
+		wp.data.dispatch( 'core/block-editor' ).updateBlockAttributes( clientId, patch );
+		return Object.keys( own ).length;
+	}
+
+	/** The name of a class in the trash, or ''. */
+	function trashedName( id ) {
+		const t = current().trash.find( ( x ) => x.class && x.class.id === id );
+		return t ? t.class.name : '';
 	}
 
 	/* ------------------------------------------------------------------
@@ -355,5 +552,5 @@
 		wp.plugins.registerPlugin( 'snn-global-classes', { render: CanvasClasses } );
 	}
 
-	snn.globalClasses = { useStore, current, layer, writer, create, rename, duplicate, remove, setLocked, setCategory, addCategory, removeCategory, validName, canvasCss, classCss, declarationsOf, update };
+	snn.globalClasses = { ownStyles, mergeStyle, copyStyles, canPaste, pasteStyles, resetStyles, moveToClass, trashedName, useStore, current, layer, writer, create, rename, duplicate, remove, restore, deleteForever, emptyTrash, stripFromPage, setLocked, setCategory, addCategory, removeCategory, validName, canvasCss, classCss, declarationsOf, update };
 } )( window.wp );

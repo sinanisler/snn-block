@@ -185,6 +185,15 @@
 		return h( Fragment, null, items );
 	}
 
+	// The styles clipboard for the global classes (global-classes.js): a class's styles go on and off the same clipboard
+	// as a block's, in the same attribute shape, so styles move between blocks and classes either way.
+	window.snn = window.snn || {};
+	snn.styleClipboard = {
+		isStyleKey,
+		get: () => ( KINDS.styles.has( readClipboard() ) ? KINDS.styles.attributes( readClipboard() ) : null ),
+		set: ( styles ) => writeClipboard( { ...readClipboard(), styles: clone( styles ) } ),
+	};
+
 	wp.plugins.registerPlugin( 'snn-block-clipboard', {
 		render: function () {
 			return h( wp.blockEditor.BlockSettingsMenuControls, null, ( fillProps ) => h( MenuItems, fillProps ) );
