@@ -51,7 +51,11 @@ $cases = array(
 	'animation scroll tokens'          => array( 'animation' => array( 'fade-in', 'start:50%', 'end:100', 'scrub:true', 'markers:true', 'pin:true' ) ),
 	'animation keeps existing tweens'  => array( 'animation' => array( 'fade-in' ), 'gsapTweens' => array( array( 'presets' => array( 'zoom-in' ), 'start' => 0.5 ) ) ),
 	'empty animation goes'             => array( 'animation' => array() ),
-	'already new: nothing changes'     => array( 'states' => array( 'hover' => array( 'base' => array( 'color' => '#111111' ) ) ), 'gradientStops' => '[{"color":"#000"},{"color":"#fff"}]', 'gsapTweens' => array( array( 'presets' => array( 'fade-in' ) ) ) ),
+	'already new: nothing changes'     => array( 'states' => array( 'hover' => array( 'base' => array( 'color' => '#111111' ) ) ), 'gradientStops' => '[{"color":"#000"},{"color":"#fff"}]', 'gsapTweens' => array( array( 'start' => 0, 'duration' => 1, 'target' => 'self', 'from' => array( 'opacity' => 0 ), 'to' => array( 'opacity' => 1 ) ) ) ),
+	'v3: presets become values'        => array( 'gsapTweens' => array( array( 'presets' => array( 'style_start-opacity:0, style_end-opacity:1, style_start-transform:translateY(1000px), style_end-transform:translateY(0px)', 'pin:true' ), 'start' => 0, 'duration' => 1, 'stagger' => 0, 'ease' => 'none', 'from' => array( 'opacity' => 0.5 ), 'to' => array() ) ), 'gsapScroll' => array( 'on' => true, 'scrub' => true ) , 'snnVersion' => 2 ),
+	'v3: split preset'                 => array( 'gsapTweens' => array( array( 'presets' => array( 'splittext:word' ), 'start' => 0, 'duration' => 1, 'stagger' => 0.1, 'ease' => 'none', 'from' => array( 'opacity' => 0 ), 'to' => array( 'opacity' => 1 ) ) ) , 'snnVersion' => 2 ),
+	'v3: stagger targets children'     => array( 'gsapTweens' => array( array( 'presets' => array(), 'start' => 0, 'duration' => 1, 'stagger' => 0.2, 'ease' => 'none', 'from' => array( 'y' => 40 ), 'to' => array( 'y' => 0 ) ) ) , 'snnVersion' => 2 ),
+	'v3: clip and 3D presets'          => array( 'gsapTweens' => array( array( 'presets' => array( 'style_start-clipPath:circle(0% at 50% 50%), style_end-clipPath:circle(150% at 50% 50%)', 'style_start-opacity:0, style_end-opacity:1, style_start-transform:rotateY(90deg), style_end-transform:rotateY(0deg)' ), 'start' => 0, 'duration' => 1, 'stagger' => 0, 'ease' => 'none', 'from' => array(), 'to' => array() ) ) , 'snnVersion' => 2 ),
 	'current version is left as it is' => array( 'hoverStyle' => array( 'base' => array( 'color' => '#111111' ) ), $key => $v ),
 	'all three at once'                => $pair + array( 'hoverStyle' => array( 'base' => array( 'gap' => '9' ) ), 'animation' => array( 'fade-in' ), 'htmlId' => 'snn-abc', 'paddingTop' => '20' ),
 );
@@ -83,10 +87,18 @@ foreach ( $out as $label => $r ) {
 	}
 }
 $r = $out['animation becomes a tween'];
-mig_check( array( 'style_start-opacity:0, style_end-opacity:1' ) === $r['gsapTweens'][0]['presets'] && false === $r['gsapScroll']['on'] && 'power1.out' === $r['gsapTweens'][0]['ease'] && ! isset( $r['animation'] ), 'the list becomes one tween and its Scroll Trigger', wp_json_encode( $r ) );
+mig_check( array( 'opacity' => 0.0 ) == $r['gsapTweens'][0]['from'] && array( 'opacity' => 1.0 ) == $r['gsapTweens'][0]['to'] && ! isset( $r['gsapTweens'][0]['presets'] ) && false === $r['gsapScroll']['on'] && 'power1.out' === $r['gsapTweens'][0]['ease'] && ! isset( $r['animation'] ), 'the list becomes one tween with values, and its Scroll Trigger', wp_json_encode( $r ) );
 $r = $out['animation scroll tokens'];
-mig_check( array( 'fade-in' ) === $r['gsapTweens'][0]['presets'] && 'top 50%' === $r['gsapScroll']['start'] && 'top+=100' === $r['gsapScroll']['end'] && $r['gsapScroll']['scrub'] && $r['gsapScroll']['markers'], 'scroll tokens set the Scroll Trigger; pin goes', wp_json_encode( $r ) );
-mig_check( array( 'zoom-in' ) === $out['animation keeps existing tweens']['gsapTweens'][0]['presets'] && ! isset( $out['animation keeps existing tweens']['animation'] ), 'existing tweens win over the list' );
+mig_check( ! isset( $r['gsapTweens'][0]['presets'] ) && 'top 50%' === $r['gsapScroll']['start'] && 'top+=100' === $r['gsapScroll']['end'] && $r['gsapScroll']['scrub'] && $r['gsapScroll']['markers'] && empty( $r['gsapScroll']['pin'] ), 'scroll tokens set the Scroll Trigger; the old list drops pin', wp_json_encode( $r ) );
+mig_check( 0.5 == $out['animation keeps existing tweens']['gsapTweens'][0]['start'] && ! isset( $out['animation keeps existing tweens']['gsapTweens'][0]['presets'] ) && ! isset( $out['animation keeps existing tweens']['animation'] ), 'existing tweens win over the list' );
+$r = $out['v3: presets become values'];
+mig_check( array( 'opacity' => 0.5, 'y' => 1000.0 ) == $r['gsapTweens'][0]['from'] && array( 'opacity' => 1.0, 'y' => 0.0 ) == $r['gsapTweens'][0]['to'] && true === $r['gsapScroll']['pin'] && true === $r['gsapScroll']['scrub'], 'v3: preset values under the tween\'s own; pin moves to the Scroll Trigger', wp_json_encode( $r ) );
+mig_check( 'words' === $out['v3: split preset']['gsapTweens'][0]['split'] && ! isset( $out['v3: split preset']['gsapTweens'][0]['target'] ), 'v3: the split preset becomes split', wp_json_encode( $out['v3: split preset'] ) );
+mig_check( 'children' === $out['v3: stagger targets children']['gsapTweens'][0]['target'], 'v3: a stagger without a split targets the children', wp_json_encode( $out['v3: stagger targets children'] ) );
+$r = $out['v3: clip and 3D presets']['gsapTweens'][0];
+mig_check( 'circle(0% at 50% 50%)' === $r['from']['clipPath'] && 90.0 == $r['from']['rotationY'] && 0.0 == $r['to']['rotationY'], 'v3: clip-path and rotateY become GSAP keys', wp_json_encode( $r ) );
+$spec = json_decode( SNN_Animation::block_attribute( $out['v3: presets become values'] ), true );
+mig_check( is_array( $spec ) && true === $spec['trigger']['pin'] && 1000 == $spec['tweens'][0]['from']['y'], 'v3: the block writes its data-snn-anim JSON', wp_json_encode( $spec ) );
 mig_check( ! isset( $out['empty animation goes']['animation'] ) && ! isset( $out['empty animation goes']['gsapTweens'] ), 'an empty list goes' );
 
 // New shape, versions, a second run.
@@ -122,7 +134,7 @@ $list = array();
 foreach ( $cases as $label => $raw ) {
 	$list[] = array( 'label' => $label, 'raw' => $raw, 'php' => $out[ $label ] );
 }
-file_put_contents( $file, wp_json_encode( array( 'version' => $v, 'key' => $key, 'cases' => $list ) ) );
+file_put_contents( $file, wp_json_encode( array( 'version' => $v, 'key' => $key, 'patches' => SNN_Animation::editor_data()['patches'], 'cases' => $list ) ) );
 
 echo $pass . ' passed, ' . $fail . " failed\ncases: " . $file . "\n";
 exit( $fail ? 1 : 0 );

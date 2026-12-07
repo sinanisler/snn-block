@@ -397,3 +397,95 @@
 	opacity: 0.45;
 	pointer-events: none;
 }
+
+/* The head of a group of lanes: what starts the blocks below it (a Scroll Trigger and its range, or in view). */
+.snn-anp-group {
+	padding: 3px 8px;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 16px;
+	letter-spacing: 0.02em;
+	color: #3858e9;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	background: #f0f3ff;
+	border-top: 1px solid #dbe2ff;
+	border-bottom: 1px solid #dbe2ff;
+}
+
+.snn-anp-group:first-child {
+	border-top: 0;
+}
+
+/* The screen Properties edits: desktop, tablet, mobile. A dot marks a screen with its own values. */
+.snn-anp-devices {
+	display: flex;
+	gap: 4px;
+	margin: 0 0 8px;
+}
+
+.snn-anp-device {
+	position: relative;
+	flex: 1;
+	padding: 4px 6px;
+	font: inherit;
+	font-size: 11px;
+	color: #1e1e1e;
+	background: #fff;
+	border: 1px solid #ddd;
+	border-radius: 2px;
+	cursor: pointer;
+}
+
+.snn-anp-device.is-on {
+	color: #fff;
+	background: #3858e9;
+	border-color: #3858e9;
+}
+
+.snn-anp-device.is-used::after {
+	content: '';
+	position: absolute;
+	top: 3px;
+	right: 3px;
+	width: 5px;
+	height: 5px;
+	background: #3858e9;
+	border-radius: 50%;
+}
+
+.snn-anp-device.is-on.is-used::after {
+	background: #fff;
+}
+
+/* An added property: its name, with a × that takes it off. */
+.snn-anp-prop .snn-anp-x {
+	margin-left: 4px;
+	padding: 0 3px;
+	font-size: 12px;
+	line-height: 1;
+	color: #cc1818;
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+.snn-anp-add-prop {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	margin: 8px 0 4px;
+}
+
+.snn-anp-add-prop .snn-input {
+	flex: 1;
+	min-width: 0;
+}
+
+.snn-anp-target {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	width: 100%;
+}

@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class SNN_Block_Migrations {
 
 	/** The engine version of the attribute shape. */
-	const VERSION = 2;
+	const VERSION = 3;
 
 	/** The attribute that holds a block's version. */
 	const KEY = 'snnVersion';
@@ -35,6 +35,7 @@ class SNN_Block_Migrations {
 	public static function steps() {
 		return array(
 			2 => array( 'hover_into_states', 'gradient_pair_into_stops', 'animation_into_tweens' ),
+			3 => array( 'presets_into_values' ),
 		);
 	}
 
@@ -207,6 +208,16 @@ class SNN_Block_Migrations {
 			);
 		}
 		return $a;
+	}
+
+	/**
+	 * Version 3: the animations are written as JSON and the presets are no longer stored. Each tween's presets become its
+	 * from and to values (their Scroll Trigger parts go into the block's Scroll Trigger), and a tween that staggered
+	 * without a split targets the children, as the old runtime did. SNN_Animation::migrate() does it; editor/migrations.js
+	 * does the same with the preset values the server sends (snn.data.animation.patches).
+	 */
+	public static function presets_into_values( array $a ) {
+		return class_exists( 'SNN_Animation' ) ? SNN_Animation::migrate( $a ) : $a;
 	}
 
 	/** An old start or end: a percent is "top N%", a number "top+=N", anything else as written (legacyPosition()). */

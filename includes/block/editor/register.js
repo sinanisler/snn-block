@@ -12,7 +12,6 @@
 	const { InnerBlocks, InspectorControls, useBlockProps, useInnerBlocksProps } = wp.blockEditor;
 	const { useSelect } = wp.data;
 	const { Select, effectiveValues } = C;
-	const { canvasDataAnimate } = snn.animationPane;
 	const { Button } = wp.components;
 	const { create } = wp.richText;
 	const data = snn.data.controls || {};
@@ -268,7 +267,6 @@
 					id: cleanId( a.htmlId ) || undefined,
 					className: [ 'wp-block-' + def.name.replace( '/', '-' ), cleanClasses( a.cssClasses ), cssScoped, overlayClass, hoverClass, sticky ? 'snn-canvas-sticky' : '' ].filter( Boolean ).join( ' ' ),
 					style: Object.keys( ownStyle ).length && ! hoverAll ? ownStyle : undefined,
-					'data-animate': canvasDataAnimate( a ),
 				} );
 				// The children of a layout block go straight into the block's element (no list element between).
 				// The layout class names are off: our blocks do not use them.

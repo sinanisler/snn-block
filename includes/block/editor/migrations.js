@@ -8,7 +8,7 @@
  */
 ( function ( root ) {
 	const snn = ( root.snn = root.snn || {} );
-	const info = ( snn.data && snn.data.migrations ) || { version: 2, key: 'snnVersion' };
+	const info = ( snn.data && snn.data.migrations ) || { version: 3, key: 'snnVersion' };
 	const VERSION = info.version;
 	const KEY = info.key;
 	const PAIR = [ 'gradientColor1', 'gradientStop1', 'gradientColor2', 'gradientStop2' ];
@@ -171,9 +171,81 @@
 		return out;
 	}
 
+	/** The values a preset stands for (SNN_Animation::preset_patch, sent by the server). */
+	function patchOf( token ) {
+		const patches = ( snn.data && snn.data.animation && snn.data.animation.patches ) || {};
+		return patches[ token ] || { tween: { from: {}, to: {} }, scroll: {} };
+	}
+
+	/** Deep merge of plain objects, b over a (array_replace_recursive). */
+	function deepMerge( a, b ) {
+		const out = { ...a };
+		Object.keys( b || {} ).forEach( ( k ) => {
+			out[ k ] = isObj( out[ k ] ) && isObj( b[ k ] ) ? deepMerge( out[ k ], b[ k ] ) : b[ k ];
+		} );
+		return out;
+	}
+
+	/** A tween with presets, their values applied in order: { tween, scroll } (SNN_Animation::apply_presets). */
+	function applyPresets( row ) {
+		let scroll = {};
+		let from = {};
+		let to = {};
+		let timing = {};
+		( Array.isArray( row.presets ) ? row.presets : [] ).forEach( ( token ) => {
+			if ( typeof token !== 'string' ) {
+				return;
+			}
+			const p = patchOf( token );
+			from = { ...from, ...( p.tween.from || {} ) };
+			to = { ...to, ...( p.tween.to || {} ) };
+			timing = { ...timing, ...without( p.tween, [ 'from', 'to' ] ) };
+			scroll = deepMerge( scroll, p.scroll || {} );
+		} );
+		const rest = without( row, [ 'presets' ] );
+		const tween = { ...timing, ...rest };
+		tween.from = { ...from, ...( isObj( rest.from ) ? rest.from : {} ) };
+		tween.to = { ...to, ...( isObj( rest.to ) ? rest.to : {} ) };
+		if ( timing.split ) {
+			tween.split = timing.split;
+		}
+		return { tween, scroll };
+	}
+
+	/** Version 3: presets become values (SNN_Block_Migrations::presets_into_values, SNN_Animation::migrate). */
+	function presetsIntoValues( a ) {
+		if ( ! Array.isArray( a.gsapTweens ) ) {
+			return a;
+		}
+		let scroll = isObj( a.gsapScroll ) ? a.gsapScroll : {};
+		const tweens = [];
+		a.gsapTweens.forEach( ( row ) => {
+			if ( ! isObj( row ) ) {
+				return;
+			}
+			const old = ! Object.prototype.hasOwnProperty.call( row, 'target' );
+			let t = row;
+			if ( Object.prototype.hasOwnProperty.call( row, 'presets' ) ) {
+				const r = applyPresets( row );
+				t = r.tween;
+				scroll = deepMerge( scroll, r.scroll );
+			}
+			if ( old && Number( t.stagger || 0 ) > 0 && ! t.split ) {
+				t = { ...t, target: 'children' };
+			}
+			tweens.push( t );
+		} );
+		const out = { ...a, gsapTweens: tweens };
+		if ( Object.keys( scroll ).length || Object.prototype.hasOwnProperty.call( a, 'gsapScroll' ) ) {
+			out.gsapScroll = scroll;
+		}
+		return out;
+	}
+
 	/** The steps of each version, in order (the same as SNN_Block_Migrations::steps()). */
 	const STEPS = {
 		2: [ hoverIntoStates, gradientPairIntoStops, animationIntoTweens ],
+		3: [ presetsIntoValues ],
 	};
 
 	/** The attributes in the current shape, with the current version. The block's own migrate (snn.registerBlock) runs last. */

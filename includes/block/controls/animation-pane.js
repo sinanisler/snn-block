@@ -3,14 +3,15 @@
  * block (the Animation fields and the Properties) and the block's Scroll Trigger.
  *
  * The timeline is a dock under the canvas. It has one lane for the top block of the selected block's tree, one for each
- * block under it that has animations, and one for the selected block itself. Click a lane name to select that block,
- * click a bar to edit that animation on the right, drag a bar to move it, drag its right edge to resize it, drag the
- * ruler to scrub, double-click a lane to add an animation there. Play runs all the lanes on the canvas together, with
- * the runtime the front end uses (assets/js/gsap-data-animate.js, through window.createDataAnimate): a block with
- * Loop timeline on repeats as it does on the front end, and a stagger goes over the child blocks.
+ * block under it that has animations, and one for the selected block itself. The lanes are grouped by what starts them:
+ * each Scroll Trigger is its own group (its element, start and end, scrub and pin are written on the group's head), and
+ * the blocks that play when in view share one. Click a lane name to select that block, click a bar to edit that
+ * animation on the right, drag a bar to move it, drag its right edge to resize it, drag the ruler to scrub,
+ * double-click a lane to add an animation there. Play runs every lane on the canvas together with the front end's own
+ * builder (assets/js/snn-animate.js, window.snnAnimate.preview), without the triggers.
  *
- * The data written here is turned into the data-animate value by SNN_Animation::tweens_data_animate (animation.php).
- * toDataAnimate below writes the same text, for the canvas attribute and the preview.
+ * What is written here is what the front end plays: the attributes become data-snn-anim as JSON
+ * (SNN_Animation::block_attribute in animation.php). A preset is not stored; picking one writes its values.
  *
  * Loaded in the block editor (see includes/block/layout-blocks.php). Exposes snn.animationPane.
  * Uses wp.element, wp.data, wp.blocks and wp.components, so it runs on the editor's own React and data store.
@@ -24,11 +25,12 @@
 	const { Row, Select, Accordion, Switch, AnimationPicker, tipAttr } = C;
 	const DATA = snn.data.animation || {};
 	const EASES = DATA.eases || [ 'power2.out' ];
-	const PRESET_GROUPS = ( ( snn.data.controls || {} ).animations || [] ).filter( ( g ) => g.label !== 'Scroll' );
-	// The label of each preset, for the bars.
-	const LABEL_OF = {};
+	const MORE_PROPS = DATA.moreProps || [];
+	const PRESET_GROUPS = ( snn.data.controls || {} ).animations || [];
+	// The values of each preset (from the server's SNN_Animation::preset_patch), by its value.
+	const PATCH_OF = {};
 	PRESET_GROUPS.forEach( ( g ) => g.items.forEach( ( i ) => {
-		LABEL_OF[ i.value ] = i.label;
+		PATCH_OF[ i.value ] = i.patch || ( DATA.patches || {} )[ i.value ] || null;
 	} ) );
 	// The lane names: the left column of the timeline, in px.
 	const LABEL_W = 120;
@@ -56,107 +58,52 @@
 		}
 	}
 
-	/** The properties of a tween: the key, the CSS name the runtime reads, the unit, and the value a new tween starts with. */
-	const PROPS = [
-		{ key: 'x', css: 'x', unit: 'px', def: 0 },
-		{ key: 'y', css: 'y', unit: 'px', def: 0 },
-		{ key: 'opacity', css: 'opacity', unit: '', def: 1 },
-		{ key: 'scale', css: 'scale', unit: '', def: 1 },
-		{ key: 'rotation', css: 'rotate', unit: 'deg', def: 0 },
-		{ key: 'blur', css: 'filter', unit: 'px', def: 0 },
+	/** The rows Properties always shows, with the value the other side takes when one side is typed first. */
+	const BASE_PROPS = [
+		{ key: 'x', def: 0 },
+		{ key: 'y', def: 0 },
+		{ key: 'opacity', def: 1 },
+		{ key: 'scale', def: 1 },
+		{ key: 'rotation', def: 0 },
+		{ key: 'blur', def: 0 },
 	];
+	const BASE_KEYS = BASE_PROPS.map( ( p ) => p.key );
 
 	/** The Scroll Trigger of a block that has none set: the same as SNN_Animation::clean_scroll. */
-	const DEFAULT_SCROLL = { on: true, start: 'top 80%', end: 'bottom 20%', scrub: false, once: true, markers: false, loop: false };
-
-	/* ------------------------------------------------------------------
-	 * The data: the same text as the server writes (SNN_Animation::tweens_data_animate)
-	 * ---------------------------------------------------------------- */
-
-	/** A number as the option text: no trailing zeros, no minus zero. */
-	function num( n ) {
-		const s = Number( n ).toFixed( 3 ).replace( /\.?0+$/, '' );
-		return s === '' || s === '-0' ? '0' : s;
-	}
-
-	function valueText( p, v ) {
-		return p.key === 'blur' ? 'blur(' + num( v ) + 'px)' : num( v ) + p.unit;
-	}
-
-	/**
-	 * Whether a block loops. The loop belongs to the Scroll Trigger being off: the runtime loops a block only then, and the
-	 * same goes for the preview.
-	 */
-	function loops( sc ) {
-		return !! sc.loop && ! sc.on;
-	}
-
-	/** The options that come first in the first segment: the Scroll Trigger, or play when in view (and its loop). */
-	function scrollOptions( sc, preview ) {
-		if ( preview || ! sc.on ) {
-			const off = [ 'scroll:false' ];
-			if ( loops( sc ) ) {
-				off.push( 'loop:true' );
-			}
-			return off;
-		}
-		// Scrub and once are written both ways: the runtime scrubs a trigger that has no scrub option.
-		const out = [
-			'start:' + sc.start,
-			'end:' + sc.end,
-			sc.scrub ? 'scrub:true' : 'scrub:false',
-			sc.once ? 'once:true' : 'once:false',
-		];
-		if ( sc.markers ) {
-			out.push( 'markers:true' );
-		}
-		return out;
-	}
+	const DEFAULT_SCROLL = {
+		on: true,
+		start: 'top 80%',
+		end: 'bottom 20%',
+		scrub: false,
+		once: true,
+		markers: false,
+		loop: false,
+		pin: false,
+		trigger: 'self',
+		devices: { desktop: true, tablet: true, mobile: true },
+	};
 
 	function hasMotion( t ) {
-		return ( t.presets && t.presets.length > 0 ) || ( t.from && Object.keys( t.from ).length > 0 ) || ( t.to && Object.keys( t.to ).length > 0 );
+		const filled = ( o ) => !! o && Object.keys( o ).length > 0;
+		return filled( t.from ) || filled( t.to ) || [ 'tablet', 'mobile' ].some( ( d ) => t[ d ] && ( filled( t[ d ].from ) || filled( t[ d ].to ) ) );
 	}
 
-	/** The data-animate value of the tweens: one segment per tween, in the order of their start, joined by ';'. */
-	function toDataAnimate( tweens, scroll, preview ) {
-		const sc = { ...DEFAULT_SCROLL, ...( scroll || {} ) };
-		const list = ( tweens || [] ).filter( hasMotion );
-		const order = list.map( ( t, i ) => i ).sort( ( a, b ) => list[ a ].start - list[ b ].start || a - b );
-		return order
-			.map( ( i, n ) => {
-				const t = list[ i ];
-				const parts = n === 0 ? scrollOptions( sc, preview ) : [];
-				if ( t.presets && t.presets.length ) {
-					parts.push( t.presets.join( ', ' ) );
-				}
-				parts.push( 't_start:' + num( t.start ), 'duration:' + num( t.duration ), 'ease:' + t.ease );
-				if ( t.stagger > 0 ) {
-					parts.push( 'stagger:' + num( t.stagger ) );
-				}
-				[ [ 'from', 'style_start' ], [ 'to', 'style_end' ] ].forEach( ( [ side, prefix ] ) => {
-					PROPS.forEach( ( p ) => {
-						const v = t[ side ] ? t[ side ][ p.key ] : undefined;
-						if ( v !== undefined && v !== null ) {
-							parts.push( prefix + '-' + p.css + ':' + valueText( p, v ) );
-						}
-					} );
-				} );
-				return parts.join( ', ' );
-			} )
-			.join( ';' );
-	}
-
-	/** What the pane shows for a block: its tweens and Scroll Trigger (an older preset list is migrated into them, editor/migrations.js). */
+	/** What the pane shows for a block: its tweens and Scroll Trigger (older presets are migrated, editor/migrations.js). */
 	function stateOf( a ) {
-		const scroll = { ...DEFAULT_SCROLL, ...( a.gsapScroll && typeof a.gsapScroll === 'object' ? a.gsapScroll : {} ) };
+		const raw = a.gsapScroll && typeof a.gsapScroll === 'object' && ! Array.isArray( a.gsapScroll ) ? a.gsapScroll : {};
+		const scroll = { ...DEFAULT_SCROLL, ...raw, devices: { ...DEFAULT_SCROLL.devices, ...( raw.devices || {} ) } };
 		const tweens = Array.isArray( a.gsapTweens ) ? a.gsapTweens : [];
 		return { tweens, scroll };
 	}
 
-	/** The data-animate of the canvas element (the editor's copy of the front end attribute). */
-	function canvasDataAnimate( a ) {
-		const st = stateOf( a );
-		return toDataAnimate( st.tweens, st.scroll ) || undefined;
+	/** The object the runtime reads ({ trigger, tweens }): the same shape as SNN_Animation::spec. */
+	function specOf( tweens, scroll ) {
+		return { trigger: { ...DEFAULT_SCROLL, ...( scroll || {} ) }, tweens: ( tweens || [] ).filter( hasMotion ) };
+	}
+
+	/** Whether a block loops: Loop belongs to the Scroll Trigger being off, on the front end and in the preview. */
+	function loops( sc ) {
+		return !! sc.loop && ! sc.on;
 	}
 
 	/* ------------------------------------------------------------------
@@ -254,24 +201,25 @@
 	 */
 	function newTween( start ) {
 		return {
-			presets: [],
 			start: Math.round( Math.max( 0, start ) * 20 ) / 20,
 			duration: 0.7,
 			stagger: 0,
+			staggerFrom: 'start',
 			ease: 'power2.out',
+			target: 'self',
+			split: '',
+			decimals: 0,
 			from: {},
 			to: {},
 		};
 	}
 
-	/** The name of a tween on its bar: its presets, else the properties it sets. */
+	/** The name of a tween on its bar: its split and target, then the properties it sets. */
 	function tweenName( t ) {
-		const names = ( t.presets || [] ).map( ( v ) => LABEL_OF[ v ] || v );
-		if ( names.length ) {
-			return names.join( ' + ' );
-		}
 		const keys = [ ...new Set( Object.keys( t.from || {} ).concat( Object.keys( t.to || {} ) ) ) ];
-		return keys.length ? keys.join( ' ' ) : '–';
+		const head = [ t.split ? t.split : '', t.target && t.target !== 'self' ? '→ ' + t.target : '' ].filter( Boolean ).join( ' ' );
+		const body = keys.length ? keys.join( ' ' ) : '–';
+		return head ? head + ': ' + body : body;
 	}
 
 	/** The name of a block on its lane: its name in the list view (metadata.name), else the title of its block type. */
@@ -322,42 +270,19 @@
 		return doc.querySelector( '[data-block="' + clientId + '"]' );
 	}
 
-	/** The inline styles the preview changes, of one element. */
-	function styleOf( el ) {
-		return { transform: el.style.transform, opacity: el.style.opacity, filter: el.style.filter, visibility: el.style.visibility };
-	}
-
-	function setStyle( el, saved ) {
-		Object.keys( saved ).forEach( ( prop ) => {
-			el.style[ prop ] = saved[ prop ];
-		} );
-	}
-
-	/** The child blocks of a block on the canvas: on the front end these are the element's children, which a stagger uses. */
+	/** The child blocks of a block on the canvas: on the front end these are the element's children (a children target). */
 	function childBlocks( el ) {
 		return [ ...el.querySelectorAll( '[data-block]' ) ].filter( ( c ) => c.parentElement && c.parentElement.closest( '[data-block]' ) === el );
 	}
 
-	/** Puts the canvas back as it was before the preview, and drops the runtime's instances. */
+	/** Puts the canvas back as it was before the preview: each build reverts its tweens and its split texts. */
 	function restorePreview() {
 		preview.items.forEach( ( it ) => {
 			try {
-				it.inst.kill();
+				it.inst.revert();
 			} catch ( e ) {
-				// The instance is gone already.
+				// The element is gone already.
 			}
-		} );
-		preview.items.forEach( ( it ) => {
-			const all = [ it.el, ...it.kids.map( ( k ) => k.el ) ];
-			it.el._gsapAnimationInstance = null;
-			if ( window.gsap && window.gsap.killTweensOf ) {
-				all.forEach( ( t ) => window.gsap.killTweensOf( t ) );
-			}
-			setStyle( it.el, it.saved );
-			it.kids.forEach( ( k ) => setStyle( k.el, k.saved ) );
-			all.forEach( ( t ) => {
-				delete t._gsap;
-			} );
 		} );
 		preview.items = [];
 		preview.key = '';
@@ -365,19 +290,18 @@
 	}
 
 	/**
-	 * Builds the preview from a list of { clientId, str, loop }: the data-animate text of each lane, and whether it loops.
-	 * Returns true when at least one block can play. Only a block whose text changed, or whose element was replaced on the
-	 * canvas, is built again.
+	 * Builds the preview from a list of { clientId, spec, loop }: what each lane plays, and whether it loops. Returns true
+	 * when at least one block can play. Nothing is built again while the lanes and their elements stay the same.
 	 */
 	function buildPreview( list ) {
-		const key = list.map( ( x ) => x.clientId + '|' + x.str ).join( '\n' );
+		const key = list.map( ( x ) => x.clientId + '|' + JSON.stringify( x.spec ) ).join( '\n' );
 		if ( key === preview.key && preview.items.every( ( it ) => it.el.isConnected ) ) {
 			return preview.items.length > 0;
 		}
 		restorePreview();
 		preview.key = key;
 		preview.looping = list.some( ( x ) => x.loop );
-		if ( ! list.length || ! window.gsap || typeof window.createDataAnimate !== 'function' ) {
+		if ( ! list.length || ! window.snnAnimate || typeof window.snnAnimate.preview !== 'function' ) {
 			return false;
 		}
 		list.forEach( ( x ) => {
@@ -385,36 +309,23 @@
 			if ( ! el ) {
 				return;
 			}
-			const saved = styleOf( el );
-			const kids = childBlocks( el ).map( ( c ) => ( { el: c, saved: styleOf( c ) } ) );
-			// The runtime staggers over the children of an element. On the canvas those are not the child blocks (WordPress
-			// puts a wrapper and style tags in between), so the child blocks are handed to the runtime for this one build.
-			el._snnStaggerTargets = kids.map( ( k ) => k.el );
-			window.createDataAnimate( [ el ], x.str );
-			delete el._snnStaggerTargets;
-			const inst = el._gsapAnimationInstance;
+			// A children target means the child blocks here: WordPress puts wrappers and style tags between them.
+			const inst = window.snnAnimate.preview( el, x.spec, { children: childBlocks( el ) } );
 			if ( ! inst ) {
-				setStyle( el, saved );
-				kids.forEach( ( k ) => setStyle( k.el, k.saved ) );
 				return;
 			}
-			// The runtime's viewport observer may call play() by itself. The pane's clock moves the blocks instead.
-			inst.play = () => inst;
-			inst.pause( 0 );
-			preview.items.push( { el, saved, kids, inst } );
+			inst.tl.pause( 0 );
+			preview.items.push( { el, inst } );
 		} );
 		return preview.items.length > 0;
 	}
 
-	/*
-	 * Sets every block's preview to the same time, and moves the playhead of the dock. A single tween keeps its delay (the
-	 * t_start of the timeline) outside its own time, so the time it is set to is t less that delay. A timeline has no delay.
-	 */
+	/** Sets every block's preview to the same time, and moves the playhead of the dock. */
 	function seekPreview( t ) {
 		preview.pos = t;
 		preview.items.forEach( ( it ) => {
-			it.inst.pause();
-			it.inst.totalTime( Math.max( 0, t - it.inst.delay() ) );
+			it.inst.tl.pause();
+			it.inst.tl.totalTime( Math.max( 0, t ) );
 		} );
 		if ( preview.view ) {
 			preview.view.onTime( t );
@@ -490,6 +401,29 @@
 		return l.st.tweens.reduce( ( m, t ) => Math.max( m, t.start + t.duration + spreadOf( t, l.kids ) ), 0 );
 	}
 
+	/**
+	 * What starts a lane's block: its group on the timeline. A Scroll Trigger on the block itself is a group of its own;
+	 * one on the parent or a selector is shared by every block that names the same element and range. The blocks that
+	 * play when in view share one group. Returns { key, label }.
+	 */
+	function groupOf( l ) {
+		const sc = l.st.scroll;
+		if ( ! l.st.tweens.length ) {
+			return { key: 'none', label: __( 'No animation', 'snn' ) };
+		}
+		if ( ! sc.on ) {
+			return { key: 'view' + ( sc.loop ? '-loop' : '' ), label: sc.loop ? __( 'Plays when in view · loops', 'snn' ) : __( 'Plays when in view', 'snn' ) };
+		}
+		const who = sc.trigger === 'self' || ! sc.trigger ? l.label : sc.trigger === 'parent' ? __( 'parent of', 'snn' ) + ' ' + l.label : sc.trigger;
+		const scrub = sc.scrub === true ? __( 'scrub', 'snn' ) : Number( sc.scrub ) > 0 ? __( 'scrub', 'snn' ) + ' ' + sc.scrub + 's' : sc.once ? __( 'plays once', 'snn' ) : __( 'plays, reverses', 'snn' );
+		const parts = [ __( 'Scroll', 'snn' ) + ': ' + who, sc.start + ' → ' + sc.end, scrub ];
+		if ( sc.pin ) {
+			parts.push( __( 'pin', 'snn' ) );
+		}
+		const owner = sc.trigger === 'self' || ! sc.trigger ? l.clientId : sc.trigger === 'parent' ? 'parent:' + l.parentId : sc.trigger;
+		return { key: [ 'scroll', owner, sc.start, sc.end, String( sc.scrub ), sc.pin ? 'pin' : '' ].join( '|' ), label: parts.join( ' · ' ) };
+	}
+
 	function TimelineDock( { clientId, onClose } ) {
 		// The blocks of the tree, top block first (the store's own block objects, so a change in one re-renders the dock).
 		const blocks = useSelect(
@@ -511,6 +445,10 @@
 			},
 			[ clientId ]
 		);
+		const parentOf = {};
+		blocks.forEach( ( b ) => ( b.innerBlocks || [] ).forEach( ( c ) => {
+			parentOf[ c.clientId ] = b.clientId;
+		} ) );
 		const picked = usePickedTween( clientId );
 		const [ playing, setPlaying ] = useState( preview.playing );
 		const [ width, setWidth ] = useState( 600 );
@@ -524,7 +462,7 @@
 		const latest = useRef( null );
 
 		const lanes = blocks
-			.map( ( b ) => ( { clientId: b.clientId, name: b.name, attrs: b.attributes || {}, kids: ( b.innerBlocks || [] ).length, st: stateOf( b.attributes || {} ) } ) )
+			.map( ( b ) => ( { clientId: b.clientId, parentId: parentOf[ b.clientId ] || '', name: b.name, attrs: b.attributes || {}, kids: ( b.innerBlocks || [] ).length, st: stateOf( b.attributes || {} ) } ) )
 			.filter( ( l ) => l.st.tweens.length > 0 || l.clientId === clientId );
 		// Two blocks of one kind get numbers on their lanes: Text 1, Text 2.
 		const names = lanes.map( ( l ) => nameOf( l.name, l.attrs ) );
@@ -559,8 +497,8 @@
 		const previewList = () =>
 			latest.current.lanes
 				.filter( ( l ) => l.st.tweens.length > 0 )
-				.map( ( l ) => ( { clientId: l.clientId, str: toDataAnimate( l.st.tweens, l.st.scroll, true ), loop: loops( l.st.scroll ) } ) )
-				.filter( ( x ) => x.str );
+				.map( ( l ) => ( { clientId: l.clientId, spec: specOf( l.st.tweens, l.st.scroll ), loop: loops( l.st.scroll ) } ) )
+				.filter( ( x ) => x.spec.tweens.length > 0 );
 
 		/*
 		 * The ruler shows one page at a time, a page as long as the ruler (total). The page follows the playhead, so a
@@ -782,11 +720,25 @@
 				)
 			);
 		};
+		// The lanes in tree order, a head row before each change of group (what starts the blocks below it).
+		const groupedRows = () => {
+			const out = [];
+			let last = null;
+			lanes.forEach( ( l ) => {
+				const g = groupOf( l );
+				if ( g.key !== last ) {
+					last = g.key;
+					out.push( h( 'div', { key: 'g-' + l.clientId, className: 'snn-anp-group', title: g.label }, g.label ) );
+				}
+				out.push( laneRow( l ) );
+			} );
+			return out;
+		};
 		const timeline = h(
 			'div',
 			{ className: 'snn-anp-tl', ref: tlRef },
 			h( 'div', { className: 'snn-anp-ruler', ref: rulerRef, onPointerDown: scrubStart, ...tipAttr( 'anim.ruler' ) }, ticks ),
-			h( 'div', { className: 'snn-anp-rows' }, lanes.map( laneRow ) ),
+			h( 'div', { className: 'snn-anp-rows' }, groupedRows() ),
 			h( 'div', { className: 'snn-anp-ph', ref: phRef } )
 		);
 		const hint = h(
@@ -819,6 +771,91 @@
 	 * The side panel
 	 * ---------------------------------------------------------------- */
 
+	/** A value typed in a text field: a number when it reads as one, else the text (a colour, 50%, circle(...)). */
+	function ValField( { value, label, placeholder, tip, onCommit } ) {
+		const shown = value === undefined || value === null ? '' : String( value );
+		const [ text, setText ] = useState( shown );
+		const [ focused, setFocused ] = useState( false );
+		useEffect( () => {
+			if ( ! focused ) {
+				setText( shown );
+			}
+		}, [ shown, focused ] );
+		const commit = ( raw ) => {
+			const v = raw.trim();
+			if ( v === '' ) {
+				onCommit( null );
+			} else if ( /^-?(\d+\.?\d*|\.\d+)$/.test( v ) ) {
+				onCommit( parseFloat( v ) );
+			} else {
+				onCommit( v );
+			}
+		};
+		return h( 'input', {
+			type: 'text',
+			className: 'snn-input snn-anp-num',
+			value: text,
+			placeholder: placeholder || '',
+			spellCheck: false,
+			autoComplete: 'off',
+			'aria-label': label,
+			...( tip ? tipAttr( tip ) : {} ),
+			onFocus: () => setFocused( true ),
+			onBlur: ( e ) => {
+				setFocused( false );
+				commit( e.target.value );
+			},
+			onKeyDown: ( e ) => {
+				if ( e.key === 'Enter' ) {
+					commit( e.target.value );
+				}
+			},
+			onChange: ( e ) => {
+				setText( e.target.value );
+				// Numbers are written as they are typed; a text is written on Enter or on leaving the field.
+				const v = e.target.value.trim();
+				if ( v === '' || /^-?(\d+\.?\d*|\.\d+)$/.test( v ) ) {
+					commit( v );
+				}
+			},
+		} );
+	}
+
+	/** A select of a few words, and a text field for a selector when the last option ("custom") is picked. */
+	function TargetField( { value, words, label, placeholder, onChange } ) {
+		const isWord = words.some( ( w ) => w.value === value );
+		const [ custom, setCustom ] = useState( ! isWord );
+		const selected = custom ? '__custom' : value;
+		return h(
+			'div',
+			{ className: 'snn-anp-target' },
+			h( Select, {
+				value: selected,
+				options: words.concat( [ { value: '__custom', label: __( 'Selector…', 'snn' ) } ] ),
+				label,
+				onChange: ( v ) => {
+					if ( v === '__custom' ) {
+						setCustom( true );
+					} else {
+						setCustom( false );
+						onChange( v );
+					}
+				},
+			} ),
+			custom
+				? h( 'input', {
+						type: 'text',
+						className: 'snn-input',
+						value: isWord ? '' : value,
+						placeholder: placeholder || '.class or #id',
+						spellCheck: false,
+						'aria-label': label,
+						onChange: ( e ) => onChange( e.target.value.trim() === '' ? words[ 0 ].value : e.target.value ),
+				  } )
+				: null
+		);
+	}
+
 	/**
 	 * The Animations sub-panel. The fields show the animation picked in the timeline (Animation, Properties), and the Scroll
 	 * Trigger of the block. attrs: the block's attributes. onChange({ tweens, scroll }) writes them back. clientId: the block.
@@ -831,6 +868,11 @@
 		const [ , bump ] = useState( 0 );
 		const [ dockHeight, setDockHeight ] = useState( loadDockHeight );
 		const [ dockHost, setDockHost ] = useState( null );
+		// The screen whose values Properties edits: desktop (the tween's own from and to), tablet or mobile.
+		const [ device, setDevice ] = useState( 'desktop' );
+		// Properties added in this session that have no value yet, so their row shows.
+		const [ added, setAdded ] = useState( [] );
+		const [ newKey, setNewKey ] = useState( '' );
 		const curveRef = useRef( null );
 		const cur = tweens.length ? Math.min( picked, tweens.length - 1 ) : -1;
 		const tween = cur >= 0 ? tweens[ cur ] : null;
@@ -845,7 +887,11 @@
 		const setScroll = ( patch ) => commit( tweens, { ...scroll, ...patch } );
 
 		useEffect( () => {
-			drawCurve( curveRef.current, tween ? tween.ease : 'none' );
+			try {
+				drawCurve( curveRef.current, tween ? tween.ease : 'none' );
+			} catch ( e ) {
+				// An ease GSAP does not know yet (still being typed): no curve.
+			}
 		}, [ tween ? tween.ease : '', cur ] );
 
 		/*
@@ -878,52 +924,154 @@
 			pickTween( clientId, Math.max( 0, cur - 1 ) );
 		};
 
-		/* A property: its from or to value. The other side takes the default when it has none, as the prototype does. */
-		const setProp = ( side, p, v ) => {
-			const mine = { ...( tween[ side ] || {} ) };
-			const other = { ...( tween[ side === 'from' ? 'to' : 'from' ] || {} ) };
-			if ( v === null ) {
-				delete mine[ p.key ];
+		/* A preset: its values are written into the animation (and its Scroll Trigger part into the block's). */
+		const applyPreset = ( token ) => {
+			const patch = PATCH_OF[ token ] || ( DATA.patches || {} )[ token ];
+			if ( ! patch || ! tween ) {
+				return;
+			}
+			const tp = patch.tween || {};
+			const next = { ...tween };
+			[ 'split', 'start', 'duration', 'stagger', 'ease' ].forEach( ( k ) => {
+				if ( tp[ k ] !== undefined ) {
+					next[ k ] = tp[ k ];
+				}
+			} );
+			next.from = { ...( tween.from || {} ), ...( tp.from || {} ) };
+			next.to = { ...( tween.to || {} ), ...( tp.to || {} ) };
+			const sp = patch.scroll || {};
+			const nextScroll = Object.keys( sp ).length ? { ...scroll, ...sp, devices: { ...scroll.devices, ...( sp.devices || {} ) } } : scroll;
+			commit( tweens.map( ( t, j ) => ( j === cur ? next : t ) ), nextScroll );
+		};
+
+		/* The from and to of the screen being edited: the tween's own (desktop), or its tablet or mobile values. */
+		const levelOf = ( t ) => ( device === 'desktop' ? { from: t.from || {}, to: t.to || {} } : { from: ( t[ device ] || {} ).from || {}, to: ( t[ device ] || {} ).to || {} } );
+		const writeLevel = ( from, to ) => {
+			if ( device === 'desktop' ) {
+				setTween( cur, { from, to } );
+				return;
+			}
+			const empty = ! Object.keys( from ).length && ! Object.keys( to ).length;
+			const patch = { ...tween };
+			if ( empty ) {
+				delete patch[ device ];
 			} else {
-				mine[ p.key ] = v;
-				if ( other[ p.key ] === undefined ) {
-					other[ p.key ] = p.def;
+				patch[ device ] = { from, to };
+			}
+			commit( tweens.map( ( t, j ) => ( j === cur ? patch : t ) ) );
+		};
+
+		/* A property: its from or to value. On desktop the other side takes the default when it has none. */
+		const setProp = ( side, key, v ) => {
+			const lv = levelOf( tween );
+			const mine = { ...lv[ side ] };
+			const other = { ...lv[ side === 'from' ? 'to' : 'from' ] };
+			if ( v === null ) {
+				delete mine[ key ];
+			} else {
+				mine[ key ] = v;
+				const base = BASE_PROPS.find( ( p ) => p.key === key );
+				if ( device === 'desktop' && base && other[ key ] === undefined ) {
+					other[ key ] = base.def;
 				}
 			}
-			setTween( cur, side === 'from' ? { from: mine, to: other } : { to: mine, from: other } );
+			if ( side === 'from' ) {
+				writeLevel( mine, other );
+			} else {
+				writeLevel( other, mine );
+			}
+		};
+		const removeProp = ( key ) => {
+			const lv = levelOf( tween );
+			const from = { ...lv.from };
+			const to = { ...lv.to };
+			delete from[ key ];
+			delete to[ key ];
+			setAdded( added.filter( ( k ) => k !== key ) );
+			writeLevel( from, to );
+		};
+		const addProp = () => {
+			const key = newKey.trim();
+			if ( /^[a-zA-Z][a-zA-Z0-9]{0,39}$/.test( key ) && BASE_KEYS.indexOf( key ) === -1 && added.indexOf( key ) === -1 ) {
+				setAdded( added.concat( [ key ] ) );
+			}
+			setNewKey( '' );
 		};
 
 		/* ---------- the tween ---------- */
+		const usesCounter = tween && [ tween.from, tween.to ].some( ( o ) => o && o.counter !== undefined );
 		const tweenBody = tween
 			? [
-					h( Row, { key: 'presets', label: __( 'Presets', 'snn' ), changed: tween.presets.length > 0, tip: 'anim.presets' },
+					h( Row, { key: 'preset', label: __( 'Preset', 'snn' ), tip: 'anim.presets' },
 						h( AnimationPicker, {
-							value: tween.presets,
-							multiple: true,
+							value: '',
+							multiple: false,
 							groups: PRESET_GROUPS,
 							tip: 'anim.presets',
-							onChange: ( v ) => setTween( cur, { presets: v } ),
+							onChange: ( v ) => applyPreset( Array.isArray( v ) ? v[ v.length - 1 ] : v ),
 						} )
 					),
+					h( 'p', { key: 'preset-hint', className: 'snn-anp-hint' }, __( 'A preset writes its values into Properties; edit them there.', 'snn' ) ),
 					h( Row, { key: 'start', label: __( 'Start', 'snn' ), tip: 'anim.start' },
 						h( NumField, { value: tween.start, label: __( 'Start', 'snn' ), tip: 'anim.start', onCommit: ( v ) => v !== null && setTween( cur, { start: Math.max( 0, v ) } ) } )
 					),
 					h( Row, { key: 'duration', label: __( 'Duration', 'snn' ), tip: 'anim.duration' },
-						h( NumField, { value: tween.duration, label: __( 'Duration', 'snn' ), tip: 'anim.duration', onCommit: ( v ) => v !== null && setTween( cur, { duration: Math.max( 0.05, v ) } ) } )
+						h( NumField, { value: tween.duration, label: __( 'Duration', 'snn' ), tip: 'anim.duration', onCommit: ( v ) => v !== null && setTween( cur, { duration: Math.max( 0.01, v ) } ) } )
+					),
+					h( Row, { key: 'target', label: __( 'Target', 'snn' ), changed: !! tween.target && tween.target !== 'self' },
+						h( TargetField, {
+							value: tween.target || 'self',
+							label: __( 'Target', 'snn' ),
+							words: [ { value: 'self', label: __( 'This block', 'snn' ) }, { value: 'children', label: __( 'Its children', 'snn' ) } ],
+							onChange: ( v ) => setTween( cur, { target: v } ),
+						} )
+					),
+					h( Row, { key: 'split', label: __( 'Split text', 'snn' ), changed: !! tween.split },
+						h( Select, {
+							value: tween.split || '',
+							options: [
+								{ value: '', label: __( 'No split', 'snn' ) },
+								{ value: 'words', label: __( 'Words', 'snn' ) },
+								{ value: 'chars', label: __( 'Letters', 'snn' ) },
+								{ value: 'lines', label: __( 'Lines', 'snn' ) },
+							],
+							label: __( 'Split text', 'snn' ),
+							onChange: ( v ) => setTween( cur, { split: v } ),
+						} )
 					),
 					h( Row, { key: 'stagger', label: __( 'Stagger', 'snn' ), tip: 'anim.stagger' },
 						h( NumField, { value: tween.stagger, label: __( 'Stagger', 'snn' ), tip: 'anim.stagger', onCommit: ( v ) => v !== null && setTween( cur, { stagger: Math.max( 0, v ) } ) } )
 					),
+					tween.stagger > 0
+						? h( Row, { key: 'sfrom', label: __( 'Stagger from', 'snn' ), changed: !! tween.staggerFrom && tween.staggerFrom !== 'start' },
+								h( Select, {
+									value: tween.staggerFrom || 'start',
+									options: ( DATA.staggerFrom || [ 'start', 'center', 'end', 'edges', 'random' ] ).map( ( v ) => ( { value: v, label: v } ) ),
+									label: __( 'Stagger from', 'snn' ),
+									onChange: ( v ) => setTween( cur, { staggerFrom: v } ),
+								} )
+						  )
+						: null,
 					h( Row, { key: 'ease', label: __( 'Ease', 'snn' ), tip: 'anim.ease' },
-						h( Select, {
-							value: tween.ease,
-							options: EASES.map( ( e ) => ( { value: e, label: e } ) ),
-							label: __( 'Ease', 'snn' ),
-							tip: 'anim.ease',
-							onChange: ( v ) => setTween( cur, { ease: v } ),
-						} )
+						h( Fragment, null,
+							h( 'input', {
+								type: 'text',
+								className: 'snn-input',
+								list: 'snn-anp-eases',
+								value: tween.ease,
+								spellCheck: false,
+								'aria-label': __( 'Ease', 'snn' ),
+								onChange: ( e ) => setTween( cur, { ease: e.target.value.replace( /[^a-zA-Z0-9.(), ]/g, '' ) } ),
+							} ),
+							h( 'datalist', { id: 'snn-anp-eases' }, EASES.map( ( e ) => h( 'option', { key: e, value: e } ) ) )
+						)
 					),
 					h( 'canvas', { key: 'curve', ref: curveRef, className: 'snn-anp-curve', width: 240, height: 36, 'aria-hidden': 'true' } ),
+					usesCounter
+						? h( Row, { key: 'decimals', label: __( 'Decimals', 'snn' ) },
+								h( NumField, { value: tween.decimals || 0, label: __( 'Decimals', 'snn' ), onCommit: ( v ) => v !== null && setTween( cur, { decimals: Math.min( 4, Math.max( 0, Math.round( v ) ) ) } ) } )
+						  )
+						: null,
 					h(
 						'button',
 						{ key: 'remove', type: 'button', className: 'snn-bt-link snn-anp-danger', onClick: removeTween, ...tipAttr( 'anim.remove' ) },
@@ -933,39 +1081,95 @@
 			: null;
 
 		/* ---------- the properties ---------- */
+		const lv = tween ? levelOf( tween ) : { from: {}, to: {} };
+		const desk = tween ? { from: tween.from || {}, to: tween.to || {} } : { from: {}, to: {} };
+		const extraKeys = tween
+			? [ ...new Set( Object.keys( desk.from ).concat( Object.keys( desk.to ), Object.keys( lv.from ), Object.keys( lv.to ), added ) ) ].filter( ( k ) => BASE_KEYS.indexOf( k ) === -1 )
+			: [];
+		const propRow = ( key, removable ) =>
+			h(
+				Fragment,
+				{ key },
+				h(
+					'span',
+					{ className: 'snn-anp-prop' },
+					key,
+					removable ? h( 'button', { type: 'button', className: 'snn-anp-x', 'aria-label': __( 'Remove', 'snn' ) + ' ' + key, onClick: () => removeProp( key ) }, '×' ) : null
+				),
+				h( ValField, {
+					value: lv.from[ key ],
+					label: key + ' ' + __( 'from', 'snn' ),
+					placeholder: device !== 'desktop' && desk.from[ key ] !== undefined ? String( desk.from[ key ] ) : '–',
+					tip: 'anim.from',
+					onCommit: ( v ) => setProp( 'from', key, v ),
+				} ),
+				h( ValField, {
+					value: lv.to[ key ],
+					label: key + ' ' + __( 'to', 'snn' ),
+					placeholder: device !== 'desktop' && desk.to[ key ] !== undefined ? String( desk.to[ key ] ) : '–',
+					tip: 'anim.to',
+					onCommit: ( v ) => setProp( 'to', key, v ),
+				} )
+			);
 		const propsBody = tween
 			? h(
-					'div',
-					{ className: 'snn-anp-grid' },
-					h( 'span', { className: 'snn-anp-h' }, __( 'Property', 'snn' ) ),
-					h( 'span', { className: 'snn-anp-h' }, __( 'From', 'snn' ) ),
-					h( 'span', { className: 'snn-anp-h' }, __( 'To', 'snn' ) ),
-					PROPS.map( ( p ) =>
-						h(
-							Fragment,
-							{ key: p.key },
-							h( 'span', { className: 'snn-anp-prop' }, p.key ),
-							h( NumField, {
-								value: tween.from ? tween.from[ p.key ] : undefined,
-								label: p.key + ' ' + __( 'from', 'snn' ),
-								placeholder: '–',
-								tip: 'anim.from',
-								onCommit: ( v ) => setProp( 'from', p, v ),
-							} ),
-							h( NumField, {
-								value: tween.to ? tween.to[ p.key ] : undefined,
-								label: p.key + ' ' + __( 'to', 'snn' ),
-								placeholder: '–',
-								tip: 'anim.to',
-								onCommit: ( v ) => setProp( 'to', p, v ),
-							} )
+					Fragment,
+					null,
+					h(
+						'div',
+						{ className: 'snn-anp-devices', role: 'group', 'aria-label': __( 'Screen', 'snn' ) },
+						[ [ 'desktop', __( 'Desktop', 'snn' ) ], [ 'tablet', __( 'Tablet', 'snn' ) ], [ 'mobile', __( 'Mobile', 'snn' ) ] ].map( ( [ d, label ] ) =>
+							h(
+								'button',
+								{
+									key: d,
+									type: 'button',
+									className: 'snn-anp-device' + ( device === d ? ' is-on' : '' ) + ( d !== 'desktop' && tween[ d ] ? ' is-used' : '' ),
+									'aria-pressed': device === d ? 'true' : 'false',
+									onClick: () => setDevice( d ),
+								},
+								label
+							)
 						)
-					)
+					),
+					device !== 'desktop' ? h( 'p', { className: 'snn-anp-hint' }, __( 'Values here replace the desktop ones on this screen. Empty fields keep desktop.', 'snn' ) ) : null,
+					h(
+						'div',
+						{ className: 'snn-anp-grid' },
+						h( 'span', { className: 'snn-anp-h' }, __( 'Property', 'snn' ) ),
+						h( 'span', { className: 'snn-anp-h' }, __( 'From', 'snn' ) ),
+						h( 'span', { className: 'snn-anp-h' }, __( 'To', 'snn' ) ),
+						BASE_KEYS.map( ( k ) => propRow( k, false ) ),
+						extraKeys.map( ( k ) => propRow( k, true ) )
+					),
+					h(
+						'div',
+						{ className: 'snn-anp-add-prop' },
+						h( 'input', {
+							type: 'text',
+							className: 'snn-input',
+							list: 'snn-anp-props',
+							value: newKey,
+							placeholder: __( 'Add property: scaleX, color, clipPath, counter…', 'snn' ),
+							spellCheck: false,
+							'aria-label': __( 'Add property', 'snn' ),
+							onChange: ( e ) => setNewKey( e.target.value.replace( /[^a-zA-Z0-9]/g, '' ) ),
+							onKeyDown: ( e ) => {
+								if ( e.key === 'Enter' ) {
+									addProp();
+								}
+							},
+						} ),
+						h( 'datalist', { id: 'snn-anp-props' }, MORE_PROPS.map( ( k ) => h( 'option', { key: k, value: k } ) ) ),
+						h( 'button', { type: 'button', className: 'snn-bt-link', onClick: addProp }, __( 'Add', 'snn' ) )
+					),
+					h( 'p', { className: 'snn-anp-hint' }, __( 'Any GSAP property. Values: numbers, or text such as 50%, #ff5d8f, circle(0% at 50% 50%), random(-6,6). -overflow is how far the block runs past its parent. counter counts the number in the text.', 'snn' ) )
 			  )
 			: null;
 
 		/* ---------- the Scroll Trigger (one for the block) ---------- */
 		const scrollChanged = JSON.stringify( scroll ) !== JSON.stringify( DEFAULT_SCROLL );
+		const scrubOn = scroll.scrub === true || Number( scroll.scrub ) > 0;
 		const scrollBody = h(
 			Fragment,
 			null,
@@ -974,22 +1178,43 @@
 			),
 			h(
 				'div',
-				{ className: 'snn-anp-two' + ( scroll.on ? '' : ' snn-anp-off' ) },
-				h( 'label', { className: 'snn-anp-field' }, h( 'span', { className: 'snn-row-label', ...tipAttr( 'scroll.start' ) }, __( 'Start', 'snn' ) ),
-					h( 'input', { type: 'text', className: 'snn-input', value: scroll.start, maxLength: 40, spellCheck: false, 'aria-label': __( 'Start', 'snn' ), onChange: ( e ) => setScroll( { start: e.target.value.replace( /[^a-z0-9 %+\-.=]/gi, '' ) } ) } )
-				),
-				h( 'label', { className: 'snn-anp-field' }, h( 'span', { className: 'snn-row-label', ...tipAttr( 'scroll.end' ) }, __( 'End', 'snn' ) ),
-					h( 'input', { type: 'text', className: 'snn-input', value: scroll.end, maxLength: 40, spellCheck: false, 'aria-label': __( 'End', 'snn' ), onChange: ( e ) => setScroll( { end: e.target.value.replace( /[^a-z0-9 %+\-.=]/gi, '' ) } ) } )
-				)
-			),
-			h(
-				'div',
 				{ className: scroll.on ? '' : 'snn-anp-off' },
-				h( Row, { label: __( 'Scrub with scroll', 'snn' ), changed: scroll.scrub, tip: 'scroll.scrub' },
-					h( Switch, { checked: scroll.scrub, label: __( 'Scrub with scroll', 'snn' ), tip: 'scroll.scrub', onChange: ( v ) => setScroll( { scrub: v } ) } )
+				h( Row, { label: __( 'Trigger', 'snn' ), changed: scroll.trigger !== 'self' },
+					h( TargetField, {
+						value: scroll.trigger || 'self',
+						label: __( 'Trigger', 'snn' ),
+						words: [ { value: 'self', label: __( 'This block', 'snn' ) }, { value: 'parent', label: __( 'Its parent', 'snn' ) } ],
+						placeholder: '#section-id',
+						onChange: ( v ) => setScroll( { trigger: v } ),
+					} )
 				),
-				h( Row, { label: __( 'Play once', 'snn' ), changed: scroll.once, tip: 'scroll.once' },
-					h( Switch, { checked: scroll.once, label: __( 'Play once', 'snn' ), tip: 'scroll.once', onChange: ( v ) => setScroll( { once: v } ) } )
+				h(
+					'div',
+					{ className: 'snn-anp-two' },
+					h( 'label', { className: 'snn-anp-field' }, h( 'span', { className: 'snn-row-label', ...tipAttr( 'scroll.start' ) }, __( 'Start', 'snn' ) ),
+						h( 'input', { type: 'text', className: 'snn-input', value: scroll.start, maxLength: 40, spellCheck: false, 'aria-label': __( 'Start', 'snn' ), onChange: ( e ) => setScroll( { start: e.target.value.replace( /[^a-z0-9 %+\-.=]/gi, '' ) } ) } )
+					),
+					h( 'label', { className: 'snn-anp-field' }, h( 'span', { className: 'snn-row-label', ...tipAttr( 'scroll.end' ) }, __( 'End', 'snn' ) ),
+						h( 'input', { type: 'text', className: 'snn-input', value: scroll.end, maxLength: 40, spellCheck: false, 'aria-label': __( 'End', 'snn' ), onChange: ( e ) => setScroll( { end: e.target.value.replace( /[^a-z0-9 %+\-.=]/gi, '' ) } ) } )
+					)
+				),
+				h( Row, { label: __( 'Scrub with scroll', 'snn' ), changed: scrubOn, tip: 'scroll.scrub' },
+					h( Switch, { checked: scrubOn, label: __( 'Scrub with scroll', 'snn' ), tip: 'scroll.scrub', onChange: ( v ) => setScroll( { scrub: v } ) } )
+				),
+				scrubOn
+					? h( Row, { label: __( 'Smoothing (s)', 'snn' ), changed: scroll.scrub !== true },
+							h( NumField, {
+								value: scroll.scrub === true ? '' : scroll.scrub,
+								placeholder: __( 'none', 'snn' ),
+								label: __( 'Smoothing (s)', 'snn' ),
+								onCommit: ( v ) => setScroll( { scrub: v === null || v <= 0 ? true : Math.min( 10, v ) } ),
+							} )
+					  )
+					: h( Row, { label: __( 'Play once', 'snn' ), changed: ! scroll.once, tip: 'scroll.once' },
+							h( Switch, { checked: scroll.once, label: __( 'Play once', 'snn' ), tip: 'scroll.once', onChange: ( v ) => setScroll( { once: v } ) } )
+					  ),
+				h( Row, { label: __( 'Pin', 'snn' ), changed: scroll.pin },
+					h( Switch, { checked: !! scroll.pin, label: __( 'Pin', 'snn' ), onChange: ( v ) => setScroll( { pin: v } ) } )
 				),
 				h( Row, { label: __( 'Show markers', 'snn' ), changed: scroll.markers, tip: 'scroll.markers' },
 					h( Switch, { checked: scroll.markers, label: __( 'Show markers', 'snn' ), tip: 'scroll.markers', onChange: ( v ) => setScroll( { markers: v } ) } )
@@ -1002,7 +1227,18 @@
 					h( Switch, { checked: scroll.loop, label: __( 'Loop timeline', 'snn' ), tip: 'scroll.loop', onChange: ( v ) => setScroll( { loop: v } ) } )
 				)
 			),
-			h( 'p', { className: 'snn-anp-hint' }, scroll.on ? __( 'Plays as the block scrolls into view, between the start and the end.', 'snn' ) : __( 'Plays once the block is in view. Loop repeats it.', 'snn' ) )
+			[ [ 'desktop', __( 'Play on desktop', 'snn' ) ], [ 'tablet', __( 'Play on tablet', 'snn' ) ], [ 'mobile', __( 'Play on mobile', 'snn' ) ] ].map( ( [ d, label ] ) =>
+				h( Row, { key: d, label, changed: scroll.devices[ d ] === false },
+					h( Switch, { checked: scroll.devices[ d ] !== false, label, onChange: ( v ) => setScroll( { devices: { ...scroll.devices, [ d ]: v } } ) } )
+				)
+			),
+			h(
+				'p',
+				{ className: 'snn-anp-hint' },
+				scroll.on
+					? __( 'Plays as the trigger scrolls between start and end; with scrub it follows the scroll. End +=overflow lasts as long as the block runs past its parent.', 'snn' )
+					: __( 'Plays once the block is in view. Loop repeats it.', 'snn' )
+			)
 		);
 
 		/* The dock's height: at least DOCK_MIN, at most 80% of the content column, which the canvas keeps the rest of. */
@@ -1053,7 +1289,6 @@
 	snn.animationPane = {
 		AnimationsPane,
 		stateOf,
-		canvasDataAnimate,
-		toDataAnimate,
+		specOf,
 	};
 } )( window.wp, snn.controls );

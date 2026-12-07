@@ -9,7 +9,7 @@
  * Start animation plays one of the normal animations (fade in, slide, zoom, bounce and so on) with the Web
  * Animations API, so it needs no GSAP. The names follow Bricks. A name with "In" in it starts hidden
  * (data-snn-hidden-on-load) and shows when it runs, as Bricks does. The GSAP animations are a separate
- * system (assets/js/gsap-data-animate.js).
+ * system (assets/js/snn-animate.js).
  *
  * Hidden elements get the class snn-is-hidden. The rules are added here, so no stylesheet is needed.
  */
