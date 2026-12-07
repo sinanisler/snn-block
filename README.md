@@ -12,7 +12,7 @@ SNN Block is a standalone WordPress block theme with the SNN feature set. It is 
 - **Media:** file-size column, image optimization, SVG upload (blocked unless a sanitizer library is installed).
 - **SEO** settings and an AI SEO generator.
 - **Privacy:** cookie banner and script blocker, accessibility widget.
-- **Interactions:** GSAP, ScrollTrigger, Lenis smooth scroll and page transitions, with `data-animate` attributes for plain HTML.
+- **Interactions:** GSAP, ScrollTrigger, Lenis smooth scroll and page transitions. Each block's Animations panel (tweens, timeline, Scroll Trigger) is written as `data-snn-anim` JSON and played by `assets/js/snn-animate.js`.
 - **AI:** AI settings, block-editor AI, AI chat agent, WordPress abilities, and a built-in MCP server for AI assistants (read and write access per group, with named tokens).
 - **Code snippets** and role manager.
 

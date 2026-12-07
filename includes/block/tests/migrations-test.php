@@ -47,13 +47,9 @@ $cases = array(
 	'pair keeps existing stops'        => $pair + array( 'gradientStops' => '[{"color":"#000","stop":"0"},{"color":"#fff","stop":"100"}]' ),
 	'pair on a view, base filled in'   => $pair + array( 'responsive' => array( 'tablet' => array( 'gradientColor1' => '#00ff00' ), 'mobile' => array( 'gap' => '4' ) ) ),
 	'pair in a state level'            => array( 'gradientColor1' => '#ff0000', 'gradientColor2' => '#0000ff', 'states' => array( 'hover' => array( 'base' => array( 'gradientColor2' => '#ffffff' ) ) ) ),
-	'animation becomes a tween'        => array( 'animation' => array( 'style_start-opacity:0, style_end-opacity:1', 'scroll:false' ) ),
-	'animation scroll tokens'          => array( 'animation' => array( 'fade-in', 'start:50%', 'end:100', 'scrub:true', 'markers:true', 'pin:true' ) ),
-	'animation keeps existing tweens'  => array( 'animation' => array( 'fade-in' ), 'gsapTweens' => array( array( 'presets' => array( 'zoom-in' ), 'start' => 0.5 ) ) ),
-	'empty animation goes'             => array( 'animation' => array() ),
-	'already new: nothing changes'     => array( 'states' => array( 'hover' => array( 'base' => array( 'color' => '#111111' ) ) ), 'gradientStops' => '[{"color":"#000"},{"color":"#fff"}]', 'gsapTweens' => array( array( 'presets' => array( 'fade-in' ) ) ) ),
+	'already new: nothing changes'     => array( 'states' => array( 'hover' => array( 'base' => array( 'color' => '#111111' ) ) ), 'gradientStops' => '[{"color":"#000"},{"color":"#fff"}]', 'gsapTweens' => array( array( 'start' => 0, 'duration' => 1, 'target' => 'self', 'from' => array( 'opacity' => 0 ), 'to' => array( 'opacity' => 1 ) ) ) ),
 	'current version is left as it is' => array( 'hoverStyle' => array( 'base' => array( 'color' => '#111111' ) ), $key => $v ),
-	'all three at once'                => $pair + array( 'hoverStyle' => array( 'base' => array( 'gap' => '9' ) ), 'animation' => array( 'fade-in' ), 'htmlId' => 'snn-abc', 'paddingTop' => '20' ),
+	'both at once'                     => $pair + array( 'hoverStyle' => array( 'base' => array( 'gap' => '9' ) ), 'htmlId' => 'snn-abc', 'paddingTop' => '20' ),
 );
 
 $out = array();
@@ -82,12 +78,6 @@ foreach ( $out as $label => $r ) {
 		}
 	}
 }
-$r = $out['animation becomes a tween'];
-mig_check( array( 'style_start-opacity:0, style_end-opacity:1' ) === $r['gsapTweens'][0]['presets'] && false === $r['gsapScroll']['on'] && 'power1.out' === $r['gsapTweens'][0]['ease'] && ! isset( $r['animation'] ), 'the list becomes one tween and its Scroll Trigger', wp_json_encode( $r ) );
-$r = $out['animation scroll tokens'];
-mig_check( array( 'fade-in' ) === $r['gsapTweens'][0]['presets'] && 'top 50%' === $r['gsapScroll']['start'] && 'top+=100' === $r['gsapScroll']['end'] && $r['gsapScroll']['scrub'] && $r['gsapScroll']['markers'], 'scroll tokens set the Scroll Trigger; pin goes', wp_json_encode( $r ) );
-mig_check( array( 'zoom-in' ) === $out['animation keeps existing tweens']['gsapTweens'][0]['presets'] && ! isset( $out['animation keeps existing tweens']['animation'] ), 'existing tweens win over the list' );
-mig_check( ! isset( $out['empty animation goes']['animation'] ) && ! isset( $out['empty animation goes']['gsapTweens'] ), 'an empty list goes' );
 
 // New shape, versions, a second run.
 $same = $cases['already new: nothing changes'];
@@ -107,11 +97,11 @@ foreach ( $out as $label => $r ) {
 mig_check( 1 === SNN_Block_Migrations::version_of( array() ) && 1 === SNN_Block_Migrations::version_of( array( $key => 'x' ) ), 'no version or a bad one is version 1' );
 
 // Cleaning: an old block cleans to the new shape, and the old keys are not attributes any more.
-$clean = SNN_Blocks::clean( $cases['all three at once'], 'snn/div' );
-mig_check( '9' === ( $clean['states']['hover']['base']['gap'] ?? '' ) && ! isset( $clean['hoverStyle'] ) && ! isset( $clean['animation'] ) && ! isset( $clean['gradientColor1'] ), 'clean() gives the new shape', wp_json_encode( array_intersect_key( $clean, array_flip( array( 'states', 'gsapTweens', 'gradientStops' ) ) ) ) );
+$clean = SNN_Blocks::clean( $cases['both at once'], 'snn/div' );
+mig_check( '9' === ( $clean['states']['hover']['base']['gap'] ?? '' ) && ! isset( $clean['hoverStyle'] ) && ! isset( $clean['gradientColor1'] ), 'clean() gives the new shape', wp_json_encode( array_intersect_key( $clean, array_flip( array( 'states', 'gsapTweens', 'gradientStops' ) ) ) ) );
 mig_check( $v === $clean[ $key ], 'clean() sets the version' );
 $attrs = SNN_Blocks::attributes( 'snn/div' );
-foreach ( array( 'hoverStyle', 'animation', 'gradientColor1', 'gradientStop1', 'gradientColor2', 'gradientStop2' ) as $old ) {
+foreach ( array( 'hoverStyle', 'gradientColor1', 'gradientStop1', 'gradientColor2', 'gradientStop2' ) as $old ) {
 	mig_check( ! isset( $attrs[ $old ] ), $old . ' is not an attribute' );
 }
 mig_check( isset( $attrs[ $key ] ) && 1 === $attrs[ $key ]['default'], 'the version is an attribute, default 1' );

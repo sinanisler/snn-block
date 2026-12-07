@@ -255,10 +255,10 @@ function snn_enqueue_gsap_callback() {
     <p>
         <?php _e('Enabling this setting will enqueue the GSAP library and its associated scripts on your website.', 'snn'); ?><br>
         <?php _e('GSAP is a powerful JavaScript animation library that allows you to create complex and interactive animations.', 'snn'); ?><br><br>
-        - <?php _e('Ability to create GSAP animations with just data-animate attributes.', 'snn'); ?><br>
-        - <?php _e('gsap.min.php: The core GSAP library.', 'snn'); ?><br>
-        - <?php _e('ScrollTrigger.min.php: A GSAP plugin that enables scroll-based animations.', 'snn'); ?><br>
-        - <?php _e('gsap-data-animate.php: A custom script that utilizes GSAP and ScrollTrigger for animating elements based on data attributes.', 'snn'); ?><br>
+        - <?php _e('Turns on the Animations panel of the blocks (tweens, timeline and Scroll Trigger).', 'snn'); ?><br>
+        - <?php _e('gsap.min.js: The core GSAP library.', 'snn'); ?><br>
+        - <?php _e('ScrollTrigger.min.js: A GSAP plugin that enables scroll-based animations.', 'snn'); ?><br>
+        - <?php _e('snn-animate.js: Builds each block\'s GSAP timeline from its data-snn-anim JSON.', 'snn'); ?><br>
     </p>
     <?php
 }
@@ -268,7 +268,13 @@ function snn_enqueue_gsap_scripts() {
     if (isset($options['enqueue_gsap']) && $options['enqueue_gsap']) {
         wp_enqueue_script('gsap-js', SNN_URL_ASSETS . 'js/gsap.min.js', array(), null, true);
         wp_enqueue_script('gsap-st-js', SNN_URL_ASSETS . 'js/ScrollTrigger.min.js', array('gsap-js'), null, true);
-        wp_enqueue_script('gsap-data-js', SNN_URL_ASSETS . 'js/gsap-data-animate.js?v0.05', array(), null, true);
+        // The runtime of the block animations. It hooks Lenis to ScrollTrigger when Lenis is on, so it comes after it.
+        $deps = array('gsap-js', 'gsap-st-js');
+        if (!is_admin() && !empty($options['enable_lenis'])) {
+            $deps[] = 'lenis-js';
+        }
+        $file = get_template_directory() . '/assets/js/snn-animate.js';
+        wp_enqueue_script('snn-animate-js', SNN_URL_ASSETS . 'js/snn-animate.js', $deps, file_exists($file) ? (string) filemtime($file) : null, true);
     }
 }
 add_action('wp_enqueue_scripts', 'snn_enqueue_gsap_scripts');

@@ -287,11 +287,11 @@ class SNN_Block_Render {
 			$extra[ $row['name'] ] = $row['value'];
 		}
 
-		// GSAP animations (the Animations icon): the presets and modifiers the block plays. Written only while the
-		// GSAP setting is on; the runtime is loaded site-wide by that setting (assets/js/gsap-data-animate.js).
-		$animation = SNN_Animation::enabled() ? SNN_Animation::block_data_animate( $a ) : '';
+		// GSAP animations (the Animations icon): the block's Scroll Trigger and tweens as one line of JSON. Written only
+		// while the GSAP setting is on; that setting loads the runtime site-wide (assets/js/snn-animate.js).
+		$animation = SNN_Animation::enabled() ? SNN_Animation::block_attribute( $a ) : '';
 		if ( '' !== $animation ) {
-			$extra['data-animate'] = $animation;
+			$extra['data-snn-anim'] = $animation;
 		}
 		// The interactions travel on the element as JSON; the front end script (front/interactions.js) runs them.
 		// Start animation runs the Web Animations API there, so it needs no GSAP.

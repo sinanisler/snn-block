@@ -17,7 +17,6 @@
 	/** The attributes of older shapes: the deprecation declares them, so the parser hands them to the steps. */
 	const LEGACY_ATTRIBUTES = {
 		hoverStyle: { type: 'object' },
-		animation: { type: 'array' },
 		gradientColor1: { type: 'string' },
 		gradientStop1: { type: 'string' },
 		gradientColor2: { type: 'string' },
@@ -122,58 +121,9 @@
 		return out;
 	}
 
-	function legacyPosition( v ) {
-		if ( /^\d+(\.\d+)?%$/.test( v ) ) {
-			return 'top ' + v;
-		}
-		if ( /^\d+(\.\d+)?(px)?$/i.test( v ) ) {
-			return 'top+=' + v;
-		}
-		return v;
-	}
-
-	function animationIntoTweens( a ) {
-		if ( ! Object.prototype.hasOwnProperty.call( a, 'animation' ) ) {
-			return a;
-		}
-		const list = a.animation;
-		const out = without( a, [ 'animation' ] );
-		const tweens = Array.isArray( out.gsapTweens ) ? out.gsapTweens : [];
-		if ( tweens.length || ! Array.isArray( list ) || ! list.length ) {
-			return out;
-		}
-		const scroll = { on: true, start: 'top 80%', end: 'bottom 20%', scrub: false, once: true, markers: false, loop: false };
-		const presets = [];
-		list.forEach( ( token ) => {
-			const t = ( typeof token === 'string' || typeof token === 'number' || typeof token === 'boolean' ? String( token ) : '' ).trim();
-			if ( t === 'scroll:false' ) {
-				scroll.on = false;
-			} else if ( t === 'markers:true' ) {
-				scroll.markers = true;
-			} else if ( t === 'loop:true' ) {
-				scroll.loop = true;
-			} else if ( t === 'once:true' ) {
-				scroll.once = true;
-			} else if ( t.indexOf( 'scrub:' ) === 0 ) {
-				scroll.scrub = true;
-			} else if ( t.indexOf( 'start:' ) === 0 ) {
-				scroll.start = legacyPosition( t.slice( 6 ) );
-			} else if ( t.indexOf( 'end:' ) === 0 ) {
-				scroll.end = legacyPosition( t.slice( 4 ) );
-			} else if ( t !== '' && t.indexOf( 'pin:' ) !== 0 ) {
-				presets.push( t );
-			}
-		} );
-		out.gsapScroll = scroll;
-		if ( presets.length ) {
-			out.gsapTweens = [ { presets, start: 0, duration: 1, stagger: 0, ease: 'power1.out', from: {}, to: {} } ];
-		}
-		return out;
-	}
-
 	/** The steps of each version, in order (the same as SNN_Block_Migrations::steps()). */
 	const STEPS = {
-		2: [ hoverIntoStates, gradientPairIntoStops, animationIntoTweens ],
+		2: [ hoverIntoStates, gradientPairIntoStops ],
 	};
 
 	/** The attributes in the current shape, with the current version. The block's own migrate (snn.registerBlock) runs last. */
