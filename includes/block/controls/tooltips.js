@@ -137,6 +137,7 @@
 		'margin': [ 'Margin', 'Space outside the block.' ],
 		'padding': [ 'Padding', 'Space inside the block, around its contents.' ],
 		'boxLink': [ 'Link the four sides', 'One value sets all four sides.' ],
+		'boxLinkOpposite': [ 'Link the opposite sides', 'Top and bottom move together, and left and right.' ],
 		'reset': [ 'Reset', 'Removes this view\'s value. It inherits again.' ],
 		'preview': [ 'Preview', 'What the dynamic data shows on this post.' ],
 

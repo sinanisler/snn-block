@@ -438,17 +438,37 @@ function pageKeys( page ) {
 	 * the view sets; the value it inherits is its placeholder. A dot marks a side the view sets.
 	 */
 	function BoxModel( { a, set, device, box } ) {
-		const [ linked, setLinked ] = useState( false );
+		// The link mode (backlog #7, as in Bricks): '' each side alone, 'opposite' top+bottom and left+right, 'all' four.
+		const [ linked, setLinked ] = useState( '' );
 		const keys = box.keys;
 		const anyOwn = keys.some( ( k ) => setHere( a, device, k ) !== undefined );
 		const change = ( k, v ) => {
-			typingStep( device + ':' + ( linked ? 'box' : k ) );
-			if ( linked ) {
+			const i = keys.indexOf( k );
+			const pair = [ keys[ i ], keys[ ( i + 2 ) % 4 ] ];
+			typingStep( device + ':' + ( linked === 'all' ? 'box' : linked === 'opposite' ? pair.join( '+' ) : k ) );
+			if ( linked === 'all' ) {
 				setMany( a, set, device, keys.map( ( key ) => [ key, v ] ) );
+			} else if ( linked === 'opposite' ) {
+				setMany( a, set, device, pair.map( ( key ) => [ key, v ] ) );
 			} else {
 				setValue( a, set, device, k, v );
 			}
 		};
+		const modeButton = ( mode, label, tip, icon ) =>
+			h(
+				'button',
+				{
+					type: 'button',
+					className: 'snn-box-link' + ( linked === mode ? ' is-on' : '' ),
+					'aria-pressed': linked === mode ? 'true' : 'false',
+					...tipAttr( tip ),
+					'aria-label': label,
+					onClick: () => setLinked( linked === mode ? '' : mode ),
+				},
+				icon
+			);
+		// Two arrows, up-down and left-right: the opposite sides move together.
+		const OPPOSITE_ICON = h( 'svg', { viewBox: '0 0 16 16', width: 14, height: 14, 'aria-hidden': 'true', focusable: 'false', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4 }, h( 'path', { d: 'M8 2v12M5.5 4.5 8 2l2.5 2.5M5.5 11.5 8 14l2.5-2.5M2 8h3M11 8h3' } ) );
 		return h(
 			'div',
 			{ className: 'snn-box' },
@@ -459,18 +479,8 @@ function pageKeys( page ) {
 				h(
 					'span',
 					{ className: 'snn-box-tools' },
-					h(
-						'button',
-						{
-							type: 'button',
-							className: 'snn-box-link' + ( linked ? ' is-on' : '' ),
-							'aria-pressed': linked ? 'true' : 'false',
-							...tipAttr( 'boxLink' ),
-							'aria-label': __( 'Link the four sides', 'snn' ),
-							onClick: () => setLinked( ! linked ),
-						},
-						h( Glyph, { name: 'link' } )
-					),
+					modeButton( 'opposite', __( 'Link the opposite sides', 'snn' ), 'boxLinkOpposite', OPPOSITE_ICON ),
+					modeButton( 'all', __( 'Link the four sides', 'snn' ), 'boxLink', h( Glyph, { name: 'link' } ) ),
 					anyOwn
 						? h(
 								'button',
