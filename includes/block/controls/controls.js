@@ -851,7 +851,7 @@
 	 * A value that can differ per view. No hint under the label: an inherited value shows as the field's placeholder,
 	 * and a value the view sets shows a dot on the label. Its Reset (not on Desktop) takes the view's own value back.
 	 */
-	function ViewRow( { label, device, own, onReset, tip, css, children } ) {
+	function ViewRow( { label, device, own, onReset, tip, css, from, children } ) {
 		return h(
 			'div',
 			{ className: 'snn-row snn-view-row' + ( own ? ' is-own' : '' ) },
@@ -863,6 +863,10 @@
 						Object.assign( { className: 'snn-row-title' }, tipAttr( tip ) ),
 						h( 'span', { className: 'snn-row-text' }, label ),
 						own ? h( Dot ) : null,
+						// A value set on Tablet or Mobile: the view's icon beside the dot, as Bricks marks a breakpoint value.
+						own && VIEW_OF[ device ] ? h( DeviceMark, { device } ) : null,
+						// An empty field that a global class fills: the class's name, grey, beside the label.
+						! own && from && from.charAt( 0 ) === '.' ? h( 'span', { className: 'snn-from-class', title: sprintf( __( 'Inherited from %s', 'snn' ), from ) }, from ) : null,
 						// css: the CSS property of the row. Its "?" opens the property's MDN page in a new tab.
 						css
 							? h(
@@ -888,6 +892,14 @@
 		);
 	}
 
+	/** The small icon of a view (Tablet, Mobile) beside a label whose value that view sets. */
+	function DeviceMark( { device } ) {
+		const shape = device === 'Mobile'
+			? h( 'rect', { x: 5, y: 1.5, width: 6, height: 13, rx: 1.2 } )
+			: h( 'rect', { x: 3.5, y: 1.5, width: 9, height: 13, rx: 1.5 } );
+		return h( 'svg', { className: 'snn-device-mark', viewBox: '0 0 16 16', role: 'img', 'aria-label': device === 'Mobile' ? __( 'Set on Mobile', 'snn' ) : __( 'Set on Tablet', 'snn' ) }, shape );
+	}
+
 	/** The views that can set their own values, by device name. Desktop holds the base values. */
 	const VIEW_OF = { Tablet: 'tablet', Mobile: 'mobile' };
 
@@ -908,7 +920,30 @@
 				return { value: tablet, from: 'Tablet' };
 			}
 		}
-		return { value: src[ key ], from: 'Desktop' };
+		const base = src[ key ];
+		if ( base === undefined || base === '' ) {
+			const fromClass = classValue( src, device, key );
+			if ( fromClass ) {
+				return fromClass;
+			}
+		}
+		return { value: base, from: 'Desktop' };
+	}
+
+	/**
+	 * The value the block's global classes give a key on a device, as a placeholder: the last class that sets it wins
+	 * (classes print in page order). __classes is a list of class layers ({ name, layer }) that the panel adds to the
+	 * block's values when it edits the block itself (panel.js). Null when no class sets the key.
+	 */
+	function classValue( a, device, key ) {
+		const list = Array.isArray( a.__classes ) ? a.__classes : [];
+		for ( let i = list.length - 1; i >= 0; i-- ) {
+			const v = effectiveValues( list[ i ].layer, device )[ key ];
+			if ( v !== undefined && v !== '' ) {
+				return { value: v, from: '.' + list[ i ].name };
+			}
+		}
+		return null;
 	}
 
 	/** The values a device shows: the base, then the views above it, then its own (as the front end resolves them). */

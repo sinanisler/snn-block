@@ -682,7 +682,10 @@
 		const clsNow = clsOn && blockCls.indexOf( clsOn ) !== -1 && gById[ clsOn ] ? gById[ clsOn ] : null;
 		// The layer the Style values belong to: the active class (as a block's attributes), or the block itself. A locked
 		// class is shown but not written.
-		const L = clsNow ? G.layer( clsNow ) : a;
+		// The block's own values read its classes' values as their inheritance (controls.js classValue): an empty field shows
+		// what a class gives it, grey. Only read: writes go through set, which never sees __classes.
+		const clsLayers = clsNow ? [] : blockCls.filter( ( id ) => gById[ id ] ).map( ( id ) => ( { name: gById[ id ].name, layer: G.layer( gById[ id ] ) } ) );
+		const L = clsNow ? G.layer( clsNow ) : clsLayers.length ? { ...a, __classes: clsLayers } : a;
 		const Lset = clsNow ? ( clsNow.locked ? () => {} : G.writer( clsNow ) ) : set;
 		// The states are for the Style values. A block with supports.hover false has none (its states button is not shown).
 		const noHover = def.supports && def.supports.hover === false;
@@ -833,7 +836,7 @@
 					}
 				},
 			} ),
-			h( ViewSwitch, null )
+			h( ViewSwitch, { a: L } )
 		);
 
 		// Content: the block's own pane, or the generic one. The advanced group comes after a pane of its own.

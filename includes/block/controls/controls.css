@@ -2130,3 +2130,33 @@
 	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
 	font-size: 11px;
 }
+
+/* Values per view (backlog #5): the view's icon beside a label whose value Tablet or Mobile sets, the class name beside
+   an empty field that a global class fills, and the dot on a view button whose view holds values. */
+.snn-device-mark {
+	flex: 0 0 auto;
+	width: 11px;
+	height: 11px;
+	margin-left: 2px;
+	fill: none;
+	stroke: var(--wp-admin-theme-color, #3858e9);
+	stroke-width: 1.6;
+}
+.snn-from-class {
+	overflow: hidden;
+	max-width: 70px;
+	margin-left: 4px;
+	font-family: Menlo, Consolas, monospace;
+	font-size: 10px;
+	color: #8c8f94;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.snn-views button {
+	position: relative;
+}
+.snn-views .snn-view-dot {
+	position: absolute;
+	top: 3px;
+	right: 3px;
+}

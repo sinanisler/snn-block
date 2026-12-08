@@ -36,7 +36,24 @@
 	}
 
 	/** The view switch in the panel header. It reads and sets the editor's device switch. */
-	function ViewSwitch() {
+	/** True when the values (a block, or a class as a layer) set anything on a view: its button then carries a dot. */
+	function viewHasValues( a, view ) {
+		if ( ! a ) {
+			return false;
+		}
+		const own = a.responsive && a.responsive[ view ];
+		if ( own && Object.keys( own ).some( ( k ) => own[ k ] !== undefined && own[ k ] !== '' ) ) {
+			return true;
+		}
+		// A state's values on that view count too (hover on Mobile).
+		const states = a.states || {};
+		return Object.keys( states ).some( ( id ) => {
+			const v = states[ id ] && states[ id ][ view ];
+			return v && Object.keys( v ).some( ( k ) => v[ k ] !== undefined && v[ k ] !== '' );
+		} );
+	}
+
+	function ViewSwitch( { a } = {} ) {
 		const current = useSelect( ( select ) => {
 			try {
 				return select( 'core/editor' ).getDeviceType();
@@ -64,7 +81,8 @@
 						},
 					},
 					h( 'svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', focusable: 'false' }, viewIcon( v.value ) ),
-					v.label
+					v.label,
+					v.value !== 'Desktop' && viewHasValues( a, v.value.toLowerCase() ) ? h( 'span', { className: 'snn-dot snn-view-dot', 'aria-label': __( 'Has values on this view', 'snn' ), role: 'img' } ) : null
 				)
 			)
 		);
@@ -102,7 +120,8 @@
 			// The tooltip key: the setting's own key, unless the row names another (the template is a grid column setting).
 			const key = tip || k;
 		const own = viewOwn( a, device, k, dflt );
-		const value = own !== undefined ? own : inheritedValue( a, device, k ).value;
+		const inherited = inheritedValue( a, device, k );
+		const value = own !== undefined ? own : inherited.value;
 		// A discrete change (a choice, a switch, an icon) is one undo step of its own; a typed change joins the run of typing in its field.
 		const change = ( v ) => {
 			closeStep();
@@ -152,7 +171,7 @@
 				onChange: typed,
 			} );
 		}
-		return h( ViewRow, { label, device, tip: key, css: cssNameOf( k ), own: own !== undefined, onReset: () => resetValue( a, set, device, k, clearDefault ? '' : dflt ) }, control );
+		return h( ViewRow, { label, device, tip: key, css: cssNameOf( k ), own: own !== undefined, from: inherited.from, onReset: () => resetValue( a, set, device, k, clearDefault ? '' : dflt ) }, control );
 	}
 
 	function KeywordLength( { value, options, fallback, unit, label, tip, onKeyword, onLength } ) {
