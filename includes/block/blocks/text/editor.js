@@ -105,7 +105,9 @@
 			} ) ),
 			// The dynamic data list and the variable list. A pick goes in at the cursor. A variable goes in as its var() text.
 			h( ToolbarPicker, { kind: 'tags', label: __( 'Dynamic data', 'snn' ), icon: BOLT_ICON, ToolbarButton, onPick: insertText } ),
-			h( ToolbarPicker, { kind: 'vars', label: __( 'Variables', 'snn' ), glyph: h( 'span', { className: 'snn-tool-text', 'aria-hidden': 'true' }, 'V' ), groups: VARIABLE_GROUPS, ToolbarButton, onPick: insertText } )
+			// Not the fields' "V" (which sets a field to a variable): this one types var(--name) into the text, so it has
+			// its own glyph and label.
+			h( ToolbarPicker, { kind: 'vars', label: __( 'Insert variable as text', 'snn' ), glyph: h( 'span', { className: 'snn-tool-text', 'aria-hidden': 'true' }, '{ }' ), groups: VARIABLE_GROUPS, ToolbarButton, onPick: insertText } )
 		);
 	}
 

@@ -1,0 +1,58 @@
+/*
+ * Rules for the editor canvas (an iframe): the loop badge and preview, hidden and sticky blocks. Loaded through
+ * enqueue_block_assets (engine/editor-assets.php), so WordPress puts it into the iframe itself. The panel's
+ * stylesheet (controls/controls.css) must hold no canvas selectors, or WordPress copies it into the iframe and warns.
+ */
+
+/* Badge on the block in the editor while a query loop is on */
+.wp-block-snn-section,
+.wp-block-snn-container,
+.wp-block-snn-div {
+	position: relative;
+}
+
+.snn-loop-badge {
+	position: absolute;
+	top: -9px;
+	right: 6px;
+	z-index: 2;
+	padding: 1px 6px;
+	font-size: 10px;
+	line-height: 1.5;
+	color: #fff;
+	background: var(--wp-admin-theme-color, #3858e9);
+	border-radius: 3px;
+	pointer-events: none;
+}
+
+/* The loop's other items on the canvas (layout-blocks.js, LoopPreview): children of the parent's layout, as on the
+   front end. They are a picture of the loop; a click selects the loop block. */
+.snn-loop-preview {
+	display: contents;
+}
+
+.snn-loop-preview * {
+	cursor: default;
+	user-select: none;
+}
+
+/*
+ * The canvas: a block that starts hidden (snn-is-hidden, which an interaction removes) is drawn dimmed with a dashed
+ * outline, so it can be edited without looking like part of the page. Selected, or with a selected block inside, it is
+ * drawn in full. The front end hides it (front/interactions.js); here no rule hides it.
+ */
+.block-editor-block-list__layout .snn-is-hidden {
+	outline: 1px dashed rgba(210, 106, 10, 0.9);
+	outline-offset: -1px;
+	opacity: 0.5;
+	transition: opacity 0.15s;
+}
+.block-editor-block-list__layout .snn-is-hidden.is-selected,
+.block-editor-block-list__layout .snn-is-hidden:has(.is-selected),
+.block-editor-block-list__layout .snn-is-hidden:hover {
+	opacity: 1;
+}
+/* A sticky block, drawn in its place in the canvas (register.js): a thin line at its top edge marks it. */
+.block-editor-block-list__layout .snn-canvas-sticky {
+	box-shadow: inset 0 2px 0 rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.6);
+}

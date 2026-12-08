@@ -1,0 +1,33 @@
+# Controls UX backlog (8 Dec 2026)
+
+The block panel compared with the Bricks builder (relivio site, Bricks 2.4.6). One row per item; update the status
+when an item moves. Earlier Bricks notes: bricks-live-tour-2026-11-05.md, bricks-style-detail-2026-11-06.md,
+bricks-style-manager-2026-12-06.md.
+
+Order agreed with the owner: fixes 1, 2, 4 → readability 5–8 → navigation 3, 9, 10 → controls 12–15, 19 → research 17.
+16 and 18 are skipped for now.
+
+| # | Item | How Bricks does it | Proposal | Status |
+|---|------|--------------------|----------|--------|
+| 1 | Card two's background changed when the Style tab opened | – | – | **Not a bug** (8 Dec): it was `.card:hover`, the mouse was still over the card. |
+| 2 | Warning "snn-controls-css was added to the iframe incorrectly" | own canvas | Canvas rules in their own file via enqueue_block_assets | **Done** 8 Dec: editor/canvas.css; controls.css has no canvas selectors any more. |
+| 3 | Clicks pick the innermost block; no "select parent" | Structure tree always open, follows the selection | Parent button (↑) in the panel head; List View follows the selection | open |
+| 4 | Toolbar "V" (types var() into text) looks like the fields' "V" | one shield icon, only on variable fields | Own glyph and label | **Done** 8 Dec: "{ }", "Insert variable as text". |
+| 5 | No sign of set / inherited values; no reset | yellow dot on set fields, device icon for breakpoint values, dot on the breakpoint button, inherited values as grey placeholders | Copy all four + × reset on hover | open — highest value |
+| 6 | V and ⚡ on every field (≈60 pairs) | only the shield on number fields; ⚡ only on text / colour / link; units typed in the field | Drop ⚡ from CSS fields, one V inside the field, typed units | open |
+| 7 | Margin / padding take 8 rows | same cross, three link toggles by the label | Keep the cross, add link modes (opposite, all, none) | open |
+| 8 | Scroll snap twice; three overflow selects | one of each | Remove the duplicate; X/Y behind "more" | open |
+| 9 | Unlabelled style icons; no search | vertical icon rail with tooltips; "Search settings" at the panel foot filters to the matching control | Tooltips now; settings search; consider a vertical rail | open |
+| 10 | Class bar: edit target unclear | ID field + chip; one dropdown with Element classes / Global classes; the active chip is the edit target | ID and "+ Class" on one row; "Editing: block / .card"; two-group dropdown | open |
+| 11 | Breakpoint not shown in the panel | toolbar highlight + tooltip, no panel tint; device icon on fields | Device icon and breakpoint dots (with 5) | open |
+| 12 | Text Content tab nearly empty | text (⚡), tag, type, style, Link to, separator | Link and dynamic source in Content | open |
+| 13 | Background is basic | attachment, layers, overlay, video, position | Attachment, overlay, focal point first | open |
+| 14 | Typography gaps | text shadow, font variation settings, weights of the font | Add those three | open |
+| 15 | Copy / paste styles hidden | Copy / Paste / Remove in Structure head and right-click | Buttons in the panel head + Ctrl+Shift+C/V | open |
+| 16 | "Only set values" filter | none | skip (search covers it) | skipped |
+| 17 | Hover and other states | next to the class chip (not tested) | Research pass first | open |
+| 18 | Grid editing on the canvas | none | later | skipped |
+| 19 | Arrow keys to step values | typed units yes; arrows not tested | ↑/↓, Shift ×10 | open |
+
+Screenshots of the 8 Dec Bricks pass were taken in the session (builder start, heading Content, Style rail Layout and
+Typography, class dropdown, Mobile mode, Search settings); not stored in the repo.

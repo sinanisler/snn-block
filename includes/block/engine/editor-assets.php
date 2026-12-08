@@ -28,6 +28,9 @@ class SNN_Block_Editor_Assets {
 			function () {
 				if ( is_admin() ) {
 					self::enqueue_keyframes();
+					// The canvas-only rules (loop badge, hidden and sticky blocks): see editor/canvas.css.
+					$canvas = 'includes/block/editor/canvas.css';
+					wp_enqueue_style( 'snn-canvas', SNN_URL . $canvas, array(), SNN_Block_Tools::version( $canvas ) );
 				}
 			}
 		);
