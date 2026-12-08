@@ -14,9 +14,9 @@ Order agreed with the owner: fixes 1, 2, 4 → readability 5–8 → navigation 
 | 3 | Clicks pick the innermost block; no "select parent" | Structure tree always open, follows the selection | Parent button (↑) in the panel head; List View follows the selection | open |
 | 4 | Toolbar "V" (types var() into text) looks like the fields' "V" | one shield icon, only on variable fields | Own glyph and label | **Done** 8 Dec: "{ }", "Insert variable as text". |
 | 5 | No sign of set / inherited values; no reset | yellow dot on set fields, device icon for breakpoint values, dot on the breakpoint button, inherited values as grey placeholders | Copy all four + × reset on hover | **Done** 8 Dec: already had dot, view-inherited placeholders and Reset; added class values as grey placeholders with the class name beside the label (classValue in controls.js, __classes from panel.js), the Tablet/Mobile icon beside the dot, a dot on a view button that holds values. Box-model sides show the class value but no class name. |
-| 6 | V and ⚡ on every field (≈60 pairs) | only the shield on number fields; ⚡ only on text / colour / link; units typed in the field | Drop ⚡ from CSS fields, one V inside the field, typed units | open |
+| 6 | V and ⚡ on every field (≈60 pairs) | only the shield on number fields; ⚡ only on text / colour / link; units typed in the field | Drop ⚡ from CSS fields, one V inside the field, typed units | **Done** 8 Dec: ⚡ only on text, links, colours, images (TextField showDynamic; `no-dyn` class moves the tools). V and typed units were already there. |
 | 7 | Margin / padding take 8 rows | same cross, three link toggles by the label | Keep the cross, add link modes (opposite, all, none) | open |
-| 8 | Scroll snap twice; three overflow selects | one of each | Remove the duplicate; X/Y behind "more" | open |
+| 8 | Scroll snap twice; three overflow selects | one of each | Remove the duplicate; X/Y behind "more" | **Done** 8 Dec: not a duplicate (align vs type) — renamed Snap align / Snap type; Overflow X/Y behind "+ Overflow X / Y", shown by themselves when set (OverflowRows). |
 | 9 | Unlabelled style icons; no search | vertical icon rail with tooltips; "Search settings" at the panel foot filters to the matching control | Tooltips now; settings search; consider a vertical rail | open |
 | 10 | Class bar: edit target unclear | ID field + chip; one dropdown with Element classes / Global classes; the active chip is the edit target | ID and "+ Class" on one row; "Editing: block / .card"; two-group dropdown | open |
 | 11 | Breakpoint not shown in the panel | toolbar highlight + tooltip, no panel tint; device icon on fields | Device icon and breakpoint dots (with 5) | **Done** with #5; no panel tint. |
@@ -27,7 +27,7 @@ Order agreed with the owner: fixes 1, 2, 4 → readability 5–8 → navigation 
 | 16 | "Only set values" filter | none | skip (search covers it) | skipped |
 | 17 | Hover and other states | next to the class chip (not tested) | Research pass first | open |
 | 18 | Grid editing on the canvas | none | later | skipped |
-| 19 | Arrow keys to step values | typed units yes; arrows not tested | ↑/↓, Shift ×10 | open |
+| 19 | Arrow keys to step values | typed units yes; arrows not tested | ↑/↓, Shift ×10 | **Already built** (TextField onKeyDown, styleProps.step). |
 
 Screenshots of the 8 Dec Bricks pass were taken in the session (builder start, heading Content, Style rail Layout and
 Typography, class dropdown, Mobile mode, Search settings); not stored in the repo.

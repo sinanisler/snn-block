@@ -682,7 +682,10 @@
 	 * lightning opens the dynamic data list; the field then keeps the tag as typed and shows
 	 * what it resolves to under the field. swatch: a colour field, with its colour at the start.
 	 */
-	function TextField( { value, onChange, label, placeholder, variables, kind, inputMode, unit, swatch, tip, media, type } ) {
+	function TextField( { value, onChange, label, placeholder, variables, kind, inputMode, unit, swatch, tip, media, type, dynamic } ) {
+		// The dynamic data button (⚡) only where a tag can make sense: text, links, colours and images. A size or another
+		// CSS value (a style table type: length, number, keyword) has none, as in Bricks. dynamic: true or false forces it.
+		const showDynamic = dynamic !== undefined ? !! dynamic : kind === 'color' || !! media || ( kind !== 'size' && ! type );
 		const [ picker, setPicker ] = useState( null ); // null, 'tags' or 'vars'
 		const wrap = useRef( null );
 		const input = useRef( null );
@@ -707,7 +710,7 @@
 			{ className: 'snn-field', ref: wrap },
 			h(
 				'div',
-				{ className: 'snn-input-wrap' + ( variables ? ' has-vars' : '' ) + ( showUnit ? ' has-unit' : '' ) + ( media ? ' has-media' : '' ) },
+				{ className: 'snn-input-wrap' + ( variables ? ' has-vars' : '' ) + ( showUnit ? ' has-unit' : '' ) + ( media ? ' has-media' : '' ) + ( showDynamic ? '' : ' no-dyn' ) },
 				swatch ? h( ColourSwatch, { value: current, variables, label, onChange } ) : null,
 				h( 'input', {
 					ref: input,
@@ -760,7 +763,8 @@
 							h( 'span', { className: 'snn-tool-text', 'aria-hidden': 'true' }, 'V' )
 					  )
 					: null,
-				h(
+				showDynamic
+					? h(
 					'button',
 					{
 						type: 'button',
@@ -772,6 +776,7 @@
 					},
 					h( Bolt )
 				)
+					: null
 			),
 			preview ? h( 'div', { className: 'snn-preview', ...tipAttr( 'preview' ) }, '→ ' + preview ) : null,
 			picker === 'tags' ? inBody( h( TagPicker, { onPick: insert, onClose: () => setPicker( null ), popRef: pop } ) ) : null,

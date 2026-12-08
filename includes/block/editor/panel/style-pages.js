@@ -186,7 +186,7 @@
 				{ tip: 'sec.spacing', title: __( 'Spacing', 'snn' ), rows: [ BOX_MARGIN, BOX_PADDING, 'gap' ] },
 				{ tip: 'sec.sizing', title: __( 'Sizing', 'snn' ), rows: [ 'width', 'minWidth', 'maxWidth', 'maxWidthOff', 'height', 'minHeight', 'maxHeight', 'aspectRatio' ] },
 				{ tip: 'sec.positioning', title: __( 'Positioning', 'snn' ), rows: [ 'position', 'top', 'right', 'bottom', 'left', 'zIndex', 'scrollSnapAlign' ] },
-				{ tip: 'sec.misc', title: __( 'Misc', 'snn' ), rows: [ 'opacity', 'overflow', 'overflowX', 'overflowY', 'scrollSnapType', 'scrollbarWidth', 'visibility', 'cursor', 'isolation', 'mixBlendMode', 'pointerEvents', 'perspective', 'perspectiveOrigin' ] },
+				{ tip: 'sec.misc', title: __( 'Misc', 'snn' ), rows: [ 'opacity', 'overflow', 'scrollSnapType', 'scrollbarWidth', 'visibility', 'cursor', 'isolation', 'mixBlendMode', 'pointerEvents', 'perspective', 'perspectiveOrigin' ] },
 			],
 		},
 		{
@@ -311,7 +311,7 @@
 		marginTop: __( 'Margin top', 'snn' ), marginRight: __( 'Margin right', 'snn' ), marginBottom: __( 'Margin bottom', 'snn' ), marginLeft: __( 'Margin left', 'snn' ),
 		paddingTop: __( 'Padding top', 'snn' ), paddingBottom: __( 'Padding bottom', 'snn' ), paddingLeft: __( 'Padding left', 'snn' ), paddingRight: __( 'Padding right', 'snn' ), gap: __( 'Gap', 'snn' ),
 		width: __( 'Width', 'snn' ), minWidth: __( 'Min. width', 'snn' ), maxWidth: __( 'Max. width', 'snn' ), height: __( 'Height', 'snn' ), minHeight: __( 'Min. height', 'snn' ), maxHeight: __( 'Max. height', 'snn' ), aspectRatio: __( 'Aspect ratio', 'snn' ),
-		position: __( 'Position', 'snn' ), top: __( 'Top', 'snn' ), right: __( 'Right', 'snn' ), bottom: __( 'Bottom', 'snn' ), left: __( 'Left', 'snn' ), zIndex: __( 'Z-index', 'snn' ), scrollSnapAlign: __( 'Scroll snap', 'snn' ),
+		position: __( 'Position', 'snn' ), top: __( 'Top', 'snn' ), right: __( 'Right', 'snn' ), bottom: __( 'Bottom', 'snn' ), left: __( 'Left', 'snn' ), zIndex: __( 'Z-index', 'snn' ), scrollSnapAlign: __( 'Snap align', 'snn' ),
 		opacity: __( 'Opacity', 'snn' ), overflow: __( 'Overflow', 'snn' ), overflowX: __( 'Overflow X', 'snn' ), overflowY: __( 'Overflow Y', 'snn' ), visibility: __( 'Visibility', 'snn' ), cursor: __( 'Cursor', 'snn' ), isolation: __( 'Isolation', 'snn' ), mixBlendMode: __( 'Blend mode', 'snn' ), pointerEvents: __( 'Pointer events', 'snn' ), perspective: __( 'Perspective', 'snn' ), perspectiveOrigin: __( 'Perspective origin', 'snn' ),
 		color: __( 'Colour', 'snn' ), fontFamily: __( 'Font family', 'snn' ), fontSize: __( 'Font size', 'snn' ), fontWeight: __( 'Font weight', 'snn' ), fontStyle: __( 'Font style', 'snn' ), lineHeight: __( 'Line height', 'snn' ), letterSpacing: __( 'Letter spacing', 'snn' ), textAlign: __( 'Text align', 'snn' ), textTransform: __( 'Text transform', 'snn' ), textDecoration: __( 'Decoration', 'snn' ), textWrap: __( 'Text wrap', 'snn' ), whiteSpace: __( 'White space', 'snn' ), textShadow: __( 'Text shadow', 'snn' ),
 		backgroundColor: __( 'Colour', 'snn' ), backgroundImage: __( 'Image URL', 'snn' ), backgroundSize: __( 'Size', 'snn' ), backgroundPosition: __( 'Position', 'snn' ), backgroundRepeat: __( 'Repeat', 'snn' ),
@@ -319,7 +319,7 @@
 		borderWidth: __( 'Border width', 'snn' ), borderTopWidth: __( 'Top width', 'snn' ), borderRightWidth: __( 'Right width', 'snn' ), borderBottomWidth: __( 'Bottom width', 'snn' ), borderLeftWidth: __( 'Left width', 'snn' ), borderStyle: __( 'Border style', 'snn' ), borderColor: __( 'Border colour', 'snn' ), borderRadius: __( 'Radius', 'snn' ),
 		boxShadowX: __( 'Shadow x', 'snn' ), boxShadowY: __( 'Shadow y', 'snn' ), boxShadowBlur: __( 'Shadow blur', 'snn' ), boxShadowSpread: __( 'Shadow spread', 'snn' ), boxShadowColor: __( 'Shadow colour', 'snn' ),
 		transformOrigin: __( 'Origin', 'snn' ), translateX: __( 'Move x', 'snn' ), translateY: __( 'Move y', 'snn' ), rotate: __( 'Rotate', 'snn' ), scale: __( 'Scale', 'snn' ), skewX: __( 'Skew x', 'snn' ), skewY: __( 'Skew y', 'snn' ),
-		filterBlur: __( 'Blur', 'snn' ), filterBrightness: __( 'Brightness', 'snn' ), filterContrast: __( 'Contrast', 'snn' ), filterGrayscale: __( 'Grayscale', 'snn' ), filterHueRotate: __( 'Hue rotate', 'snn' ), filterInvert: __( 'Invert', 'snn' ), filterSaturate: __( 'Saturate', 'snn' ), filterSepia: __( 'Sepia', 'snn' ), backdropBlur: __( 'Blur', 'snn' ), backdropSaturate: __( 'Saturate', 'snn' ), backdropBrightness: __( 'Brightness', 'snn' ), gradientPosition: __( 'Shape and position', 'snn' ), scrollSnapType: __( 'Scroll snap', 'snn' ), scrollbarWidth: __( 'Scroll bar', 'snn' ),
+		filterBlur: __( 'Blur', 'snn' ), filterBrightness: __( 'Brightness', 'snn' ), filterContrast: __( 'Contrast', 'snn' ), filterGrayscale: __( 'Grayscale', 'snn' ), filterHueRotate: __( 'Hue rotate', 'snn' ), filterInvert: __( 'Invert', 'snn' ), filterSaturate: __( 'Saturate', 'snn' ), filterSepia: __( 'Sepia', 'snn' ), backdropBlur: __( 'Blur', 'snn' ), backdropSaturate: __( 'Saturate', 'snn' ), backdropBrightness: __( 'Brightness', 'snn' ), gradientPosition: __( 'Shape and position', 'snn' ), scrollSnapType: __( 'Snap type', 'snn' ), scrollbarWidth: __( 'Scroll bar', 'snn' ),
 		transitionProperty: __( 'Property', 'snn' ), transitionDuration: __( 'Duration', 'snn' ), transitionTiming: __( 'Timing', 'snn' ), transitionDelay: __( 'Delay', 'snn' ), animationName: __( 'Animation', 'snn' ), animationDuration: __( 'Duration', 'snn' ), animationDelay: __( 'Delay', 'snn' ), animationTiming: __( 'Timing', 'snn' ), animationIterations: __( 'Repeat', 'snn' ), animationDirection: __( 'Direction', 'snn' ), animationFill: __( 'Fill', 'snn' ), animationPlayState: __( 'Play state', 'snn' ),
 	};
 
@@ -342,6 +342,27 @@
 	const STYLE_INITIAL = { backgroundSize: 'cover', backgroundRepeat: 'repeat' };
 
 	/** The rows the table's types decide: a select for keywords, a colour field, a size field, or a plain field. */
+	/**
+	 * Overflow, with Overflow X and Y behind a small "X / Y" toggle under it (backlog #8). The two rows show by themselves
+	 * when either of them holds a value on any view, so a set value is never hidden.
+	 */
+	function OverflowRows( { a, set, device, label } ) {
+		const [ open, setOpen ] = useState( false );
+		const has = ( k ) => ( a[ k ] !== undefined && a[ k ] !== '' ) || [ 'tablet', 'mobile' ].some( ( v ) => a.responsive && a.responsive[ v ] && a.responsive[ v ][ k ] !== undefined && a.responsive[ v ][ k ] !== '' );
+		const show = open || has( 'overflowX' ) || has( 'overflowY' );
+		return h(
+			wp.element.Fragment,
+			null,
+			h( ViewValue, { a, set, device, k: 'overflow', label, kind: 'select', options: OVERFLOW_OPTIONS } ),
+			show
+				? [
+						h( ViewValue, { key: 'x', a, set, device, k: 'overflowX', label: __( 'Overflow X', 'snn' ), kind: 'select', options: OVERFLOW_OPTIONS } ),
+						h( ViewValue, { key: 'y', a, set, device, k: 'overflowY', label: __( 'Overflow Y', 'snn' ), kind: 'select', options: OVERFLOW_OPTIONS } ),
+				  ]
+				: h( 'button', { type: 'button', className: 'snn-more-rows', onClick: () => setOpen( true ) }, __( '+ Overflow X / Y', 'snn' ) )
+		);
+	}
+
 	function StyleRow( { a, set, device, k } ) {
 		const label = STYLE_LABEL[ k ] || k;
 		if ( k === 'gradientStops' ) {
@@ -361,8 +382,8 @@
 				},
 			} );
 		}
-		if ( k === 'overflow' || k === 'overflowX' || k === 'overflowY' ) {
-			return h( ViewValue, { a, set, device, k, label, kind: 'select', options: OVERFLOW_OPTIONS } );
+		if ( k === 'overflow' ) {
+			return h( OverflowRows, { a, set, device, label } );
 		}
 		if ( k === 'textAlign' ) {
 			return h( ViewValue, { a, set, device, k, label, kind: 'icons', options: TEXT_ALIGN_OPTIONS } );

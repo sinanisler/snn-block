@@ -2160,3 +2160,28 @@
 	top: 3px;
 	right: 3px;
 }
+
+/* A field without the lightning (sizes and other CSS values, see TextField showDynamic): every tool moves one slot (18 px)
+   to the right, and the input gives that room back. */
+.snn-input-wrap.no-dyn .snn-input { padding-right: 6px; }
+.snn-input-wrap.no-dyn.has-vars .snn-input { padding-right: 22px; }
+.snn-input-wrap.no-dyn.has-unit .snn-input { padding-right: 24px; }
+.snn-input-wrap.no-dyn.has-vars.has-unit .snn-input { padding-right: 42px; }
+.snn-input-wrap.no-dyn .snn-tool-vars { right: 2px; }
+.snn-input-wrap.no-dyn .snn-tool-media { right: 20px; }
+.snn-input-wrap.no-dyn .snn-unit { right: 2px; }
+.snn-input-wrap.no-dyn.has-vars .snn-unit { right: 20px; }
+.snn-input-wrap.no-dyn.has-media.has-vars .snn-unit { right: 40px; }
+
+/* A small text button that shows rows kept out of the way (Overflow X / Y, style-pages.js OverflowRows). */
+.snn-more-rows {
+	display: block;
+	margin: 0 0 4px auto;
+	padding: 2px 0;
+	border: 0;
+	background: none;
+	font-size: 11px;
+	color: var(--wp-admin-theme-color, #3858e9);
+	cursor: pointer;
+}
+.snn-more-rows:hover { text-decoration: underline; }
