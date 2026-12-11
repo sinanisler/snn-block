@@ -1899,6 +1899,121 @@
 	padding: 4px 0;
 }
 
+/* The selector bar's target and actions (SelectorTarget, SelectorActions in panel.js): the box shows #id, or the active
+   class as a pill in the class colour; a click opens the picker, the ⋯ the actions. While a class is the target the
+   panel's accent turns to the class colour (as Bricks does), so the panel says what it edits without a hint line. */
+.snn-panel.is-cls {
+	--wp-admin-theme-color: #7a3fd1;
+	--wp-admin-theme-color--rgb: 122, 63, 209;
+	--wp-admin-theme-color-darker-10: #6a33bb;
+	--wp-admin-theme-color-darker-20: #5a2aa1;
+}
+.snn-panel.is-cls .snn-state-bar:not(.is-state) .snn-state-id {
+	border-color: var(--wp-admin-theme-color);
+}
+.snn-sel-target {
+	flex: 1 1 auto;
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	min-width: 0;
+	height: 20px;
+	margin: 0 0 0 -4px;
+	padding: 0 4px;
+	overflow: hidden;
+	border: 0;
+	border-radius: 2px;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+.snn-sel-target:hover,
+.snn-sel-target.is-open {
+	background: #f0f0f1;
+	color: #1e1e1e;
+}
+.snn-sel-target.is-cls {
+	flex: 0 1 auto;
+	background: var(--wp-admin-theme-color, #3858e9);
+	color: #fff;
+}
+.snn-sel-target.is-cls:hover,
+.snn-sel-target.is-cls.is-open {
+	background: var(--wp-admin-theme-color-darker-10, #2145e6);
+	color: #fff;
+}
+.snn-state-bar.is-state .snn-sel-target {
+	flex: 0 1 auto;
+}
+.snn-sel-target:focus-visible,
+.snn-sel-more:focus-visible {
+	outline: 1px solid var(--wp-admin-theme-color, #3858e9);
+	outline-offset: 1px;
+}
+.snn-sel-rename {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	min-width: 0;
+}
+.snn-sel-prefix {
+	color: #757575;
+}
+.snn-sel-input {
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 20px;
+	padding: 0 2px;
+	border: 0;
+	outline: 1px solid var(--wp-admin-theme-color, #3858e9);
+	border-radius: 2px;
+	background: #fff;
+	font: inherit;
+	color: #1e1e1e;
+}
+.snn-sel-input.is-error {
+	outline-color: #cc1818;
+}
+.snn-sel-more {
+	flex: 0 0 auto;
+	width: 20px;
+	height: 20px;
+	margin-left: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 2px;
+	background: none;
+	color: #50575e;
+	font-size: 14px;
+	line-height: 18px;
+	cursor: pointer;
+}
+.snn-state-clear + .snn-sel-more {
+	margin-left: 0;
+}
+.snn-sel-more:hover,
+.snn-sel-more.is-on {
+	background: #f0f0f1;
+	color: #1e1e1e;
+}
+.snn-sel-pop {
+	min-width: 190px;
+	padding: 4px 0;
+}
+.snn-sel-act {
+	display: block;
+	width: 100%;
+	text-align: left;
+}
+.snn-sel-act:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
 .snn-state-group {
 	padding: 6px 10px 2px;
 	font-size: 10px;
@@ -1977,7 +2092,7 @@
 	flex-wrap: wrap;
 	gap: 4px;
 	align-items: center;
-	padding: 6px 0 2px;
+	padding: 0;
 }
 .snn-gc-chip {
 	display: inline-flex;
@@ -2002,7 +2117,7 @@
 	gap: 3px;
 	align-items: center;
 	min-width: 0;
-	padding: 4px 4px 4px 6px;
+	padding: 3px 3px 3px 6px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -2185,3 +2300,35 @@
 	cursor: pointer;
 }
 .snn-more-rows:hover { text-decoration: underline; }
+
+/* Search settings (backlog #9): the field at the panel foot, kept in view while the sidebar scrolls. While it holds text
+   the Style tab lists the matching rows of every group (panel.js findResults). */
+.snn-panel .snn-find {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	margin-top: 8px;
+	padding: 8px var(--snn-inset);
+	border-top: 1px solid #dcdcde;
+	background: #fff;
+}
+.snn-panel .snn-find-input {
+	width: 100%;
+	box-sizing: border-box;
+	height: 28px;
+	padding: 0 8px 0 26px;
+	border: 1px solid #dcdcde;
+	border-radius: 3px;
+	background: #f6f7f7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23757575' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5 14 14'/%3E%3C/svg%3E") no-repeat 8px 50% / 13px;
+	font-size: 12px;
+}
+.snn-panel .snn-find-input:focus,
+.snn-panel .snn-find.is-on .snn-find-input {
+	border-color: var(--wp-admin-theme-color, #3858e9);
+	background-color: #fff;
+	outline: none;
+	box-shadow: 0 0 0 1px var(--wp-admin-theme-color, #3858e9);
+}
+.snn-panel .snn-find-none {
+	margin: 8px var(--snn-inset);
+}

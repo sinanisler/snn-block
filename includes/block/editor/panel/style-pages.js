@@ -524,5 +524,5 @@ function pageKeys( page ) {
 	}
 
 
-	Object.assign( snn.panel, { STYLE_PAGES, Glyph, StyleRow, groupChanged, BoxModel } );
+	Object.assign( snn.panel, { STYLE_PAGES, STYLE_LABEL, Glyph, StyleRow, groupChanged, BoxModel } );
 } )( window.wp );

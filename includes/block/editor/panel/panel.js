@@ -14,7 +14,7 @@
 	const { Button } = wp.components;
 	const { create } = wp.richText;
 	const data = snn.data.controls || {};
-	const { BoxModel, CssPane, Glyph, LayoutFields, POST_TYPE_OPTIONS, QueryFields, STYLE_PAGES, StyleRow, ViewSwitch, changedQuery, groupChanged, options } = snn.panel;
+	const { BoxModel, CssPane, Glyph, LayoutFields, POST_TYPE_OPTIONS, QueryFields, STYLE_PAGES, STYLE_LABEL, StyleRow, ViewSwitch, changedQuery, groupChanged, options } = snn.panel;
 
 	/**
 	 * The place in the panel: the tab, the sub-panel (null, or conditions, interactions, animations) and the Style group.
@@ -261,7 +261,7 @@
 	 * with its selector and an x back to Normal, and the states button that opens the state menu. disabled: the block
 	 * has no states (supports.hover false); the bar then shows the ID only.
 	 */
-	function StateBar( { id, state, used, disabled, onPick, classList, onSaveClass, onRemoveClass } ) {
+	function StateBar( { id, target, onClear, actions, state, used, disabled, onPick, classList, onSaveClass, onRemoveClass } ) {
 		const { usePopoverClose, usePopPlacement, inBody } = C;
 		const [ open, setOpen ] = useState( false );
 		// The class state form: null, 'new', or the id of the class state being changed.
@@ -315,7 +315,7 @@
 			h(
 				'div',
 				{ className: 'snn-state-id' },
-				h( 'span', { className: 'snn-state-hash' }, '#' + ( id || '' ) ),
+				target || h( 'span', { className: 'snn-state-hash' }, '#' + ( id || '' ) ),
 				state
 					? h(
 							'span',
@@ -324,8 +324,11 @@
 					  )
 					: null,
 				state
-					? h( 'button', { type: 'button', className: 'snn-state-clear', 'aria-label': __( 'Back to Normal', 'snn' ), onClick: () => onPick( '' ) }, '×' )
-					: null
+					? h( 'button', { type: 'button', className: 'snn-state-clear', 'aria-label': __( 'Back to Normal', 'snn' ), title: __( 'Back to Normal', 'snn' ), onClick: () => onPick( '' ) }, '×' )
+					: onClear
+						? h( 'button', { type: 'button', className: 'snn-state-clear', 'aria-label': __( 'Deselect the class', 'snn' ), title: __( 'Deselect: style the block again', 'snn' ), onClick: onClear }, '×' )
+						: null,
+				actions || null
 			),
 			disabled
 				? null
@@ -384,11 +387,12 @@
 	}
 
 	/**
-	 * The global classes of a block (editor/global-classes.js), under the ID bar, as Bricks shows them: a chip for each class
-	 * (click: edit the class, click again: back to the block; x: take it off the block), and the picker that adds one (a
-	 * class of the site, or a new one typed in). The active chip is the class the Style values are written to.
+	 * The target of the selector bar (Bricks's selector box is the model): the selector the Style values are written to,
+	 * #id (the block itself, the default) or .class (one of the block's global classes, in the class colour). A click
+	 * opens the picker: the block's ID, the block's classes and the site's classes. Typing finds or creates a class;
+	 * "#name" renames the ID. A double click, or Rename in the actions menu (renaming), turns the target into an input.
 	 */
-	function ClassBar( { ids, byId, all, active, onActivate, onAdd, onRemove, ownCount, onMove } ) {
+	function SelectorTarget( { id, ids, byId, all, active, onActivate, onAdd, renaming, onStartRename, onRename, onRenameEnd } ) {
 		const { usePopoverClose, usePopPlacement, inBody } = C;
 		const G = snn.globalClasses;
 		const [ open, setOpen ] = useState( false );
@@ -399,14 +403,19 @@
 		const pop = wp.element.useRef( null );
 		usePopoverClose( open, [ wrap, pop ], () => setOpen( false ), pop );
 		usePopPlacement( open, wrap, pop );
-		const q = query.trim().replace( /^\./, '' ).toLowerCase();
+		const cur = active ? byId[ active ] : null;
+		const typed = query.trim();
+		const wantsId = typed.indexOf( '#' ) === 0;
+		const newId = wantsId ? snn.panel.cleanId( typed.slice( 1 ) ) : '';
+		const q = wantsId ? '' : typed.replace( /^\./, '' ).toLowerCase();
 		const match = ( c ) => ! q || c.name.toLowerCase().indexOf( q ) !== -1;
-		const mine = ids.map( ( id ) => byId[ id ] ).filter( Boolean );
-		const others = all.filter( ( c ) => ids.indexOf( c.id ) === -1 && match( c ) );
+		const mine = ids.map( ( x ) => byId[ x ] ).filter( Boolean );
+		const others = wantsId ? [] : all.filter( ( c ) => ids.indexOf( c.id ) === -1 && match( c ) );
 		const exact = all.some( ( c ) => c.name.toLowerCase() === q );
-		const canCreate = q && ! exact;
-		// The items the keys move through: the create item, then the site's classes.
-		const items = ( canCreate ? [ { create: true } ] : [] ).concat( others.slice( 0, 60 ) );
+		const canCreate = !! q && ! exact;
+		const canRenameId = !! newId && newId !== id;
+		// The items the keys move through: rename the ID, create a class, then the site's classes.
+		const items = ( canRenameId ? [ { rename: true } ] : [] ).concat( canCreate ? [ { create: true } ] : [] ).concat( others.slice( 0, 60 ) );
 		const close = () => {
 			setOpen( false );
 			setQuery( '' );
@@ -417,81 +426,111 @@
 			if ( ! item ) {
 				return;
 			}
-			if ( item.create ) {
-				const [ name, why ] = G.validName( query );
+			if ( item.rename ) {
+				const why = onRename( 'id', newId );
+				if ( why ) {
+					setError( why );
+					return;
+				}
+			} else if ( item.create ) {
+				const [ name, why ] = G.validName( typed );
 				if ( ! name ) {
 					setError( why );
 					return;
 				}
 				closeStep();
-				const id = G.create( name );
-				onAdd( id, true );
+				onAdd( G.create( name ), true );
 			} else {
 				closeStep();
 				onAdd( item.id, true );
 			}
 			close();
 		};
-		const chip = ( id ) => {
-			const c = byId[ id ];
-			const on = active === id;
+		const hiOf = ( item ) => items.indexOf( item ) === hi;
+
+		if ( renaming ) {
+			const start = renaming === 'class' && cur ? cur.name : id || '';
+			const finish = ( e ) => {
+				const why = onRename( renaming, e.target.value );
+				if ( why ) {
+					setError( why );
+					return;
+				}
+				setError( '' );
+				onRenameEnd();
+			};
 			return h(
 				'span',
-				{ key: id, className: 'snn-gc-chip' + ( on ? ' is-on' : '' ) + ( c ? '' : ' is-missing' ) + ( c && c.locked ? ' is-locked' : '' ) },
-				h(
-					'button',
-					{
-						type: 'button',
-						className: 'snn-gc-chip__name',
-						'aria-pressed': on ? 'true' : 'false',
-						title: c ? ( on ? __( 'Editing this class. Click to edit the block again.', 'snn' ) : __( 'Edit this class', 'snn' ) ) : G.trashedName( id ) ? __( 'This class is in the trash. Restore it in the Class Manager.', 'snn' ) : __( 'This class was deleted.', 'snn' ),
-						disabled: ! c,
-						onClick: () => onActivate( on ? '' : id ),
+				{ className: 'snn-sel-rename' },
+				h( 'span', { className: 'snn-sel-prefix', 'aria-hidden': 'true' }, renaming === 'class' ? '.' : '#' ),
+				h( 'input', {
+					type: 'text',
+					className: 'snn-sel-input' + ( error ? ' is-error' : '' ),
+					defaultValue: start,
+					autoFocus: true,
+					spellCheck: false,
+					title: error || undefined,
+					'aria-label': renaming === 'class' ? __( 'Class name', 'snn' ) : __( 'CSS ID', 'snn' ),
+					'aria-invalid': error ? 'true' : 'false',
+					onFocus: ( e ) => e.target.select(),
+					onKeyDown: ( e ) => {
+						if ( e.key === 'Enter' ) {
+							e.preventDefault();
+							finish( e );
+						} else if ( e.key === 'Escape' ) {
+							e.preventDefault();
+							setError( '' );
+							onRenameEnd();
+						}
 					},
-					c && c.locked ? h( 'span', { className: 'snn-gc-lock', 'aria-label': __( 'Locked', 'snn' ) }, '🔒' ) : null,
-					c ? '.' + c.name : G.trashedName( id ) ? sprintf( /* translators: %s: class name */ __( '.%s (in trash)', 'snn' ), G.trashedName( id ) ) : __( '(deleted)', 'snn' )
-				),
-				c && ! c.locked && ownCount > 0
-					? h( 'button', {
-						type: 'button',
-						className: 'snn-gc-chip__move',
-						'aria-label': sprintf( /* translators: %s: class name */ __( 'Move this block’s styles to .%s', 'snn' ), c.name ),
-						title: sprintf( /* translators: 1: count, 2: class name */ _n( 'Move %1$d style value of this block to .%2$s', 'Move %1$d style values of this block to .%2$s', ownCount, 'snn' ), ownCount, c.name ),
-						onClick: () => onMove( id ),
-					}, '⇥' )
-					: null,
-				h( 'button', { type: 'button', className: 'snn-gc-chip__x', 'aria-label': sprintf( /* translators: %s: class name */ __( 'Remove %s from this block', 'snn' ), c ? c.name : id ), onClick: () => onRemove( id ) }, '×' )
+					onBlur: () => {
+						setError( '' );
+						onRenameEnd();
+					},
+				} )
 			);
-		};
+		}
+
+		const label = cur
+			? h( Fragment, null, cur.locked ? h( 'span', { className: 'snn-gc-lock', 'aria-label': __( 'Locked', 'snn' ) }, '🔒' ) : null, '.' + cur.name )
+			: '#' + ( id || '' );
 		return h(
-			'div',
-			{ className: 'snn-gc-bar', ref: wrap },
-			ids.map( chip ),
+			Fragment,
+			null,
 			h(
 				'button',
 				{
 					type: 'button',
-					className: 'snn-gc-add' + ( open ? ' is-on' : '' ),
+					ref: wrap,
+					className: 'snn-sel-target' + ( cur ? ' is-cls' : '' ) + ( open ? ' is-open' : '' ),
 					'aria-expanded': open ? 'true' : 'false',
-					'aria-label': __( 'Add a global class', 'snn' ),
-					title: __( 'Add a global class', 'snn' ),
+					'aria-haspopup': 'dialog',
+					title: cur
+						? sprintf( /* translators: %s: class name */ __( 'Styling .%s: every block with this class changes; the block’s own values still win. Click to pick another selector, double-click to rename.', 'snn' ), cur.name )
+						: __( 'Styling this block. Click to add or pick a class, double-click to rename the ID.', 'snn' ),
 					onClick: () => ( open ? close() : setOpen( true ) ),
+					onDoubleClick: () => {
+						if ( ! cur || ! cur.locked ) {
+							close();
+							onStartRename( cur ? 'class' : 'id' );
+						}
+					},
 				},
-				ids.length ? '+' : '+ ' + __( 'Class', 'snn' )
+				label
 			),
 			open
 				? inBody(
 						h(
 							'div',
-							{ className: 'snn-pop snn-panel snn-gc-pop', ref: pop, role: 'dialog', 'aria-label': __( 'Global classes', 'snn' ) },
+							{ className: 'snn-pop snn-panel snn-gc-pop', ref: pop, role: 'dialog', 'aria-label': __( 'Selectors', 'snn' ) },
 							h( 'input', {
 								type: 'text',
 								className: 'snn-gc-input',
 								value: query,
 								autoFocus: true,
 								spellCheck: false,
-								placeholder: __( 'Class name …', 'snn' ),
-								'aria-label': __( 'Class name', 'snn' ),
+								placeholder: __( 'Class name, or #id …', 'snn' ),
+								'aria-label': __( 'Class name or ID', 'snn' ),
 								onChange: ( e ) => {
 									setQuery( e.target.value );
 									setError( '' );
@@ -513,14 +552,32 @@
 								},
 							} ),
 							error ? h( 'p', { className: 'snn-gc-error', role: 'alert' }, error ) : null,
+							canRenameId
+								? h(
+										'button',
+										{ type: 'button', className: 'snn-pop-item snn-gc-item is-create' + ( hiOf( items[ 0 ] ) ? ' is-hi' : '' ), onClick: () => choose( items[ 0 ] ) },
+										h( 'span', null, __( 'Rename ID to', 'snn' ) + ' ' ),
+										h( 'code', null, '#' + newId )
+								  )
+								: null,
 							canCreate
 								? h(
 										'button',
-										{ type: 'button', className: 'snn-pop-item snn-gc-item is-create' + ( hi === 0 ? ' is-hi' : '' ), onClick: () => choose( items[ 0 ] ) },
+										{ type: 'button', className: 'snn-pop-item snn-gc-item is-create' + ( hiOf( items[ canRenameId ? 1 : 0 ] ) ? ' is-hi' : '' ), onClick: () => choose( { create: true } ) },
 										h( 'span', null, __( 'Create', 'snn' ) + ' ' ),
-										h( 'code', null, '.' + query.trim().replace( /^\./, '' ) )
+										h( 'code', null, '.' + typed.replace( /^\./, '' ) )
 								  )
 								: null,
+							wantsId && ! canRenameId ? h( 'p', { className: 'snn-gc-empty' }, __( 'Type the new ID after #, then press Enter.', 'snn' ) ) : null,
+							h( 'div', { className: 'snn-state-group' }, __( 'Element ID', 'snn' ) ),
+							h(
+								'button',
+								{ type: 'button', className: 'snn-pop-item snn-gc-item is-mine' + ( cur ? '' : ' is-on' ), onClick: () => {
+									onActivate( '' );
+									close();
+								} },
+								h( 'code', null, '#' + ( id || '' ) )
+							),
 							mine.length
 								? h(
 										Fragment,
@@ -530,21 +587,120 @@
 											h( 'button', { key: c.id, type: 'button', className: 'snn-pop-item snn-gc-item is-mine' + ( active === c.id ? ' is-on' : '' ), onClick: () => {
 												onActivate( c.id );
 												close();
-											} }, h( 'code', null, '.' + c.name ) )
+											} }, h( 'code', null, '.' + c.name ), c.locked ? h( 'span', { className: 'snn-gc-lock', 'aria-label': __( 'Locked', 'snn' ) }, '🔒' ) : null )
 										)
 								  )
 								: null,
-							h( 'div', { className: 'snn-state-group' }, sprintf( /* translators: 1: shown, 2: all */ __( 'Global classes (%1$d/%2$d)', 'snn' ), others.length, all.length ) ),
-							others.length
-								? others.slice( 0, 60 ).map( ( c, i ) =>
-										h(
-											'button',
-											{ key: c.id, type: 'button', className: 'snn-pop-item snn-gc-item' + ( hi === i + ( canCreate ? 1 : 0 ) ? ' is-hi' : '' ), onClick: () => choose( c ) },
-											h( 'code', null, '.' + c.name ),
-											c.locked ? h( 'span', { className: 'snn-gc-lock', 'aria-label': __( 'Locked', 'snn' ) }, '🔒' ) : null
-										)
+							wantsId
+								? null
+								: h(
+										Fragment,
+										null,
+										h( 'div', { className: 'snn-state-group' }, sprintf( /* translators: 1: shown, 2: all */ __( 'Global classes (%1$d/%2$d)', 'snn' ), others.length, all.length ) ),
+										others.length
+											? others.slice( 0, 60 ).map( ( c ) =>
+													h(
+														'button',
+														{ key: c.id, type: 'button', className: 'snn-pop-item snn-gc-item' + ( hiOf( c ) ? ' is-hi' : '' ), onClick: () => choose( c ) },
+														h( 'code', null, '.' + c.name ),
+														c.locked ? h( 'span', { className: 'snn-gc-lock', 'aria-label': __( 'Locked', 'snn' ) }, '🔒' ) : null
+													)
+											  )
+											: h( 'p', { className: 'snn-gc-empty' }, all.length ? __( 'No class matches.', 'snn' ) : __( 'No global classes yet. Type a name to create one.', 'snn' ) )
 								  )
-								: h( 'p', { className: 'snn-gc-empty' }, all.length ? __( 'No class matches.', 'snn' ) : __( 'No global classes yet. Type a name to create one.', 'snn' ) )
+						)
+				  )
+				: null
+		);
+	}
+
+	/**
+	 * The block's global classes as chips under the selector bar, in one wrapping row (Bricks stacks them; a row is
+	 * shorter). A click makes the class the target, a second click goes back to the block; x takes it off the block.
+	 * Nothing shows while the block has no class: the selector bar adds them.
+	 */
+	function ClassChips( { ids, byId, active, onActivate, onRemove } ) {
+		const G = snn.globalClasses;
+		if ( ! ids.length ) {
+			return null;
+		}
+		return h(
+			'div',
+			{ className: 'snn-gc-bar' },
+			ids.map( ( id ) => {
+				const c = byId[ id ];
+				const on = active === id;
+				return h(
+					'span',
+					{ key: id, className: 'snn-gc-chip' + ( on ? ' is-on' : '' ) + ( c ? '' : ' is-missing' ) + ( c && c.locked ? ' is-locked' : '' ) },
+					h(
+						'button',
+						{
+							type: 'button',
+							className: 'snn-gc-chip__name',
+							'aria-pressed': on ? 'true' : 'false',
+							title: c ? ( on ? __( 'Editing this class. Click to edit the block again.', 'snn' ) : __( 'Edit this class', 'snn' ) ) : G.trashedName( id ) ? __( 'This class is in the trash. Restore it in the Class Manager.', 'snn' ) : __( 'This class was deleted.', 'snn' ),
+							disabled: ! c,
+							onClick: () => onActivate( on ? '' : id ),
+						},
+						c && c.locked ? h( 'span', { className: 'snn-gc-lock', 'aria-label': __( 'Locked', 'snn' ) }, '🔒' ) : null,
+						c ? '.' + c.name : G.trashedName( id ) ? sprintf( /* translators: %s: class name */ __( '.%s (in trash)', 'snn' ), G.trashedName( id ) ) : __( '(deleted)', 'snn' )
+					),
+					h( 'button', { type: 'button', className: 'snn-gc-chip__x', 'aria-label': sprintf( /* translators: %s: class name */ __( 'Remove %s from this block', 'snn' ), c ? c.name : id ), title: __( 'Remove', 'snn' ), onClick: () => onRemove( id ) }, '×' )
+				);
+			} )
+		);
+	}
+
+	/**
+	 * The actions of the selector bar's target, behind one button (Bricks's "b" menu): copy the selector, copy, paste and
+	 * reset its styles, move the block's own styles into the active class, rename. items: { label, run, off }.
+	 */
+	function SelectorActions( { items } ) {
+		const { usePopoverClose, usePopPlacement, inBody } = C;
+		const [ open, setOpen ] = useState( false );
+		const wrap = wp.element.useRef( null );
+		const pop = wp.element.useRef( null );
+		usePopoverClose( open, [ wrap, pop ], () => setOpen( false ), pop );
+		usePopPlacement( open, wrap, pop );
+		return h(
+			Fragment,
+			null,
+			h(
+				'button',
+				{
+					type: 'button',
+					ref: wrap,
+					className: 'snn-sel-more' + ( open ? ' is-on' : '' ),
+					'aria-label': __( 'Selector actions', 'snn' ),
+					'aria-expanded': open ? 'true' : 'false',
+					title: __( 'Copy, paste, reset, rename', 'snn' ),
+					onClick: () => setOpen( ! open ),
+				},
+				'⋯'
+			),
+			open
+				? inBody(
+						h(
+							'div',
+							{ className: 'snn-pop snn-panel snn-sel-pop', ref: pop, role: 'menu', 'aria-label': __( 'Selector actions', 'snn' ) },
+							items.map( ( it ) =>
+								h(
+									'button',
+									{
+										key: it.label,
+										type: 'button',
+										role: 'menuitem',
+										className: 'snn-pop-item snn-sel-act',
+										disabled: !! it.off,
+										onClick: () => {
+											setOpen( false );
+											it.run();
+										},
+									},
+									it.label
+								)
+							)
 						)
 				  )
 				: null
@@ -738,6 +894,106 @@
 				label
 			);
 
+		// The selector bar (StateBar with SelectorTarget and SelectorActions): what the Style values are written to, and
+		// the actions on it. renaming: '' or the kind ('id', 'class') the target's input renames.
+		const [ renaming, setRenaming ] = useState( '' );
+		const [ find, setFind ] = useState( '' );
+		const activateCls = ( id ) => {
+			setClsOn( id );
+			setRenaming( '' );
+			if ( id ) {
+				setSub( null );
+				setTab( 'style' );
+			}
+		};
+		const ownCount = Object.keys( G.ownStyles( clientId ) ).length;
+		const copyText = ( text ) => {
+			try {
+				window.navigator.clipboard.writeText( text ).catch( () => {} );
+			} catch ( e ) {
+				// No clipboard access (an insecure page): nothing to copy to.
+			}
+		};
+		// Renames the ID or the active class; returns '' or why not.
+		const renameSelector = ( kind, raw ) => {
+			if ( kind === 'class' ) {
+				if ( ! clsNow || clsNow.locked ) {
+					return '';
+				}
+				if ( String( raw || '' ).trim().replace( /^\./, '' ) === clsNow.name ) {
+					return '';
+				}
+				closeStep();
+				return G.rename( clsNow.id, raw );
+			}
+			const v = snn.panel.cleanId( String( raw || '' ).trim().replace( /^#/, '' ) );
+			if ( ! v || /^[0-9-]/.test( v ) ) {
+				return __( 'Use letters, numbers, - and _, starting with a letter.', 'snn' );
+			}
+			if ( v === a.htmlId ) {
+				return '';
+			}
+			const be = wp.data.select( 'core/block-editor' );
+			if ( be.getClientIdsWithDescendants().some( ( cid ) => cid !== clientId && ( be.getBlockAttributes( cid ) || {} ).htmlId === v ) ) {
+				return __( 'Another block has this ID.', 'snn' );
+			}
+			closeStep();
+			set( { htmlId: v } );
+			return '';
+		};
+		// The block's own style values back to the block's defaults; its class states stay (as moveToClass does).
+		const resetOwnStyles = () => {
+			const own = G.ownStyles( clientId );
+			const defsA = ( wp.blocks.getBlockType( def.name ) || {} ).attributes || {};
+			const patch = {};
+			Object.keys( own ).forEach( ( k ) => {
+				const d = defsA[ k ] && defsA[ k ].default;
+				patch[ k ] = d === undefined ? undefined : JSON.parse( JSON.stringify( d ) );
+			} );
+			if ( 'states' in patch ) {
+				const keep = {};
+				Object.keys( a.states || {} ).forEach( ( st ) => snn.styleProps.isClassState( st ) && ( keep[ st ] = a.states[ st ] ) );
+				if ( Object.keys( keep ).length ) {
+					patch.states = keep;
+				}
+			}
+			closeStep();
+			set( patch );
+		};
+		const clip = snn.styleClipboard;
+		const canPaste = !! ( clip && clip.get() );
+		const selectorActions = clsNow
+			? [
+					{ label: __( 'Copy class name', 'snn' ), run: () => copyText( '.' + clsNow.name ) },
+					{ label: __( 'Copy styles', 'snn' ), run: () => G.copyStyles( clsNow.id ) },
+					{ label: __( 'Paste styles', 'snn' ), off: ! canPaste || clsNow.locked, run: () => {
+						closeStep();
+						G.pasteStyles( clsNow.id );
+					} },
+					{ label: sprintf( /* translators: %d: count */ _n( 'Move %d block style here', 'Move %d block styles here', ownCount, 'snn' ), ownCount ), off: ! ownCount || clsNow.locked, run: () => {
+						closeStep();
+						G.moveToClass( clientId, clsNow.id );
+					} },
+					{ label: __( 'Reset styles', 'snn' ), off: clsNow.locked, run: () => {
+						closeStep();
+						G.resetStyles( clsNow.id );
+					} },
+					{ label: __( 'Rename class', 'snn' ), off: clsNow.locked, run: () => setRenaming( 'class' ) },
+			  ]
+			: [
+					{ label: __( 'Copy CSS ID', 'snn' ), run: () => copyText( '#' + ( a.htmlId || '' ) ) },
+					{ label: __( 'Copy styles', 'snn' ), run: () => {
+						const out = {};
+						Object.keys( a ).forEach( ( k ) => clip.isStyleKey( k ) && ( out[ k ] = a[ k ] ) );
+						clip.set( out );
+					} },
+					{ label: __( 'Paste styles', 'snn' ), off: ! canPaste, run: () => {
+						closeStep();
+						set( clip.get() );
+					} },
+					{ label: __( 'Reset styles', 'snn' ), off: ! ownCount, run: resetOwnStyles },
+					{ label: __( 'Rename ID', 'snn' ), run: () => setRenaming( 'id' ) },
+			  ];
 		const header = h(
 			'div',
 			{ className: 'snn-head' },
@@ -760,6 +1016,28 @@
 			),
 			h( StateBar, {
 				id: a.htmlId,
+				target: h( SelectorTarget, {
+					id: a.htmlId,
+					ids: blockCls,
+					byId: gById,
+					all: gStore.classes,
+					active: clsNow ? clsNow.id : '',
+					onActivate: activateCls,
+					onAdd: ( id, activate ) => {
+						if ( blockCls.indexOf( id ) === -1 ) {
+							set( { globalClasses: blockCls.concat( [ id ] ) } );
+						}
+						if ( activate ) {
+							activateCls( id );
+						}
+					},
+					renaming,
+					onStartRename: setRenaming,
+					onRename: renameSelector,
+					onRenameEnd: () => setRenaming( '' ),
+				} ),
+				onClear: clsNow ? () => activateCls( '' ) : null,
+				actions: h( SelectorActions, { items: selectorActions } ),
 				state: stateNow,
 				used: noHover ? [] : usedStates( L ),
 				disabled: noHover,
@@ -801,33 +1079,11 @@
 					setStateOn( v );
 				},
 			} ),
-			h( ClassBar, {
+			h( ClassChips, {
 				ids: blockCls,
 				byId: gById,
-				all: gStore.classes,
 				active: clsNow ? clsNow.id : '',
-				onActivate: ( id ) => {
-					setClsOn( id );
-					if ( id ) {
-						setSub( null );
-						setTab( 'style' );
-					}
-				},
-				onAdd: ( id, activate ) => {
-					if ( blockCls.indexOf( id ) === -1 ) {
-						set( { globalClasses: blockCls.concat( [ id ] ) } );
-					}
-					if ( activate ) {
-						setClsOn( id );
-					}
-				},
-				ownCount: Object.keys( G.ownStyles( clientId ) ).length,
-				onMove: ( id ) => {
-					closeStep();
-					G.moveToClass( clientId, id );
-					setClsOn( id );
-					setTab( 'style' );
-				},
+				onActivate: activateCls,
 				onRemove: ( id ) => {
 					closeStep();
 					set( { globalClasses: blockCls.filter( ( x ) => x !== id ) } );
@@ -863,6 +1119,37 @@
 				? h( StyleRow, { key: row, a: sa, set: sset, device, k: row } )
 				: h( BoxModel, { key: row.box, a: sa, set: sset, device, box: row } );
 		};
+		// Search settings (Bricks's field at the panel foot): while it holds text, the Style tab shows every row that
+		// matches from all groups, under its group and section, in place of one group. The rows are the real controls.
+		const findQ = find.trim().toLowerCase();
+		const kebab = ( k ) => k.replace( /[A-Z]/g, ( m ) => '-' + m.toLowerCase() );
+		const ALIAS = { bg: 'background', radius: 'border-radius', colour: 'color', round: 'radius', space: 'margin padding gap spacing', spacing: 'margin padding gap', size: 'size width height', blend: 'mix-blend', anim: 'animation', z: 'z-index', layer: 'z-index' };
+		const terms = findQ ? findQ.split( /\s+/ ).map( ( w ) => ( w + ' ' + ( ALIAS[ w ] || '' ) ).trim().split( ' ' ) ) : [];
+		const rowText = ( row ) => {
+			if ( 'LAYOUT' === row ) {
+				return 'layout display flex grid direction wrap align justify columns rows column-gap row-gap gap order grow shrink basis';
+			}
+			if ( typeof row === 'string' ) {
+				return ( STYLE_LABEL[ row ] || row ) + ' ' + kebab( row );
+			}
+			return row.label + ' ' + row.box + ' ' + row.keys.map( kebab ).join( ' ' );
+		};
+		const found = ( text ) => terms.every( ( alts ) => alts.some( ( t ) => text.indexOf( t ) !== -1 ) );
+		const findResults = findQ
+			? pages
+					.filter( ( p ) => p.kind !== 'css' )
+					.reduce( ( out, p ) => {
+						p.sections.forEach( ( sec ) => {
+							const where = ( p.label + ' ' + sec.title ).toLowerCase();
+							const rows = sec.rows.filter( ( row ) => found( ( rowText( row ) + ' ' + where ).toLowerCase() ) );
+							if ( rows.length ) {
+								out.push( h( Group, { key: p.id + sec.title, title: p.label === sec.title ? sec.title : p.label + ' › ' + sec.title, tip: sec.tip }, rows.map( rowFor ) ) );
+							}
+						} );
+						return out;
+					}, [] )
+					.concat( found( 'css custom code' ) ? [ h( Group, { key: 'css', title: 'CSS' }, h( CssPane, { a: sa, set: sset, editor: data.cssEditor } ) ) ] : [] )
+			: null;
 		const stylePane = h(
 			'div',
 			{ className: 'snn-pane snn-style' },
@@ -879,29 +1166,30 @@
 						changed: groupChanged( sa, p ),
 						tip: 'style.' + p.id,
 					} ) ),
-					onChange: setStylePage,
+					onChange: ( v ) => {
+						setFind( '' );
+						setStylePage( v );
+					},
 				} )
 			),
 			h(
 				'div',
 				{ className: 'snn-page-head' },
-				h( 'span', Object.assign( { className: 'snn-page-title' }, tipAttr( 'style.' + page.id ) ), page.label ),
+				h( 'span', Object.assign( { className: 'snn-page-title' }, findQ ? {} : tipAttr( 'style.' + page.id ) ), findQ ? sprintf( /* translators: %s: search text */ __( 'Settings matching “%s”', 'snn' ), find.trim() ) : page.label ),
 				clsNow ? h( 'span', { className: 'snn-gc-badge' + ( clsNow.locked ? ' is-locked' : '' ) }, ( clsNow.locked ? '🔒 ' : '' ) + '.' + clsNow.name ) : null,
 				hovering ? h( 'span', { className: 'snn-hover-badge' }, sprintf( /* translators: %s: a state name, such as Hover */ __( '%s state', 'snn' ), stateLabel ) ) : null
 			),
-			clsNow
-				? h(
-						'p',
-						{ className: 'snn-hint snn-gc-hint' },
-						clsNow.locked
-							? __( 'This class is locked. Unlock it in Global Styles → Classes to change it.', 'snn' )
-							: sprintf( /* translators: %s: class name */ __( 'You are styling the class .%s: every block with this class changes. The block\'s own values still win.', 'snn' ), clsNow.name )
-				  )
+			clsNow && clsNow.locked
+				? h( 'p', { className: 'snn-hint snn-gc-hint' }, __( 'This class is locked. Unlock it in Global Styles → Classes to change it.', 'snn' ) )
 				: null,
 			h(
 				ContentRest,
 				{ hovering: !! ( clsNow && clsNow.locked ) },
-				page.kind === 'css'
+				findQ
+					? findResults.length
+						? findResults
+						: h( 'p', { className: 'snn-hint snn-find-none' }, __( 'No setting matches. Try another word, such as radius, shadow or gap.', 'snn' ) )
+					: page.kind === 'css'
 					? h( CssPane, { a: sa, set: sset, editor: data.cssEditor } )
 					: page.sections.map( ( s ) => h( Group, { key: s.title, title: s.title, tip: s.tip }, s.rows.map( rowFor ) ) )
 			)
@@ -937,10 +1225,35 @@
 
 		return h(
 			'div',
-			{ className: 'snn-panel' },
+			{ className: 'snn-panel' + ( clsNow ? ' is-cls' : '' ) },
 			header,
 			h( 'div', { className: 'snn-tabs', role: 'tablist' }, tabButton( 'default', __( 'Content', 'snn' ) ), tabButton( 'style', __( 'Style', 'snn' ) ) ),
-			tabNow === 'default' ? defaultPane : stylePane
+			tabNow === 'default' ? defaultPane : stylePane,
+			h(
+				'div',
+				{ className: 'snn-find' + ( findQ ? ' is-on' : '' ) },
+				h( 'input', {
+					type: 'search',
+					className: 'snn-find-input',
+					value: find,
+					spellCheck: false,
+					placeholder: __( 'Search settings', 'snn' ),
+					'aria-label': __( 'Search settings', 'snn' ),
+					onChange: ( e ) => {
+						setFind( e.target.value );
+						if ( e.target.value.trim() && tabNow !== 'style' ) {
+							setTab( 'style' );
+						}
+					},
+					onKeyDown: ( e ) => {
+						if ( e.key === 'Escape' && find ) {
+							e.preventDefault();
+							e.stopPropagation();
+							setFind( '' );
+						}
+					},
+				} )
+			)
 		);
 	}
 
