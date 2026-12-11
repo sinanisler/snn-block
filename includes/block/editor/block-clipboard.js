@@ -90,10 +90,13 @@
 		styles: {
 			copy: __( 'Copy styles', 'snn' ),
 			paste: __( 'Paste styles', 'snn' ),
-			read: ( attrs ) => {
+			// Only the values the block set: a value equal to the block type's default (a Div's display block, a
+			// Section's flex) is not copied, so pasting into a class or another block does not force the defaults on it.
+			read: ( attrs, defs ) => {
 				const out = {};
 				Object.keys( attrs ).forEach( ( key ) => {
-					if ( isStyleKey( key ) ) {
+					const d = defs && defs[ key ] ? defs[ key ].default : undefined;
+					if ( isStyleKey( key ) && JSON.stringify( attrs[ key ] ) !== JSON.stringify( d === undefined ? '' : d ) && JSON.stringify( attrs[ key ] ) !== JSON.stringify( d ) ) {
 						out[ key ] = clone( attrs[ key ] );
 					}
 				} );
@@ -141,7 +144,8 @@
 
 	/** Copy: stores one kind of the block on the clipboard. The other kinds stay as they are. */
 	function copyKind( kind, clientId ) {
-		writeClipboard( { ...readClipboard(), [ kind ]: KINDS[ kind ].read( attributesOf( clientId ) ) } );
+		const type = wp.blocks.getBlockType( wp.data.select( 'core/block-editor' ).getBlockName( clientId ) );
+		writeClipboard( { ...readClipboard(), [ kind ]: KINDS[ kind ].read( attributesOf( clientId ), ( type && type.attributes ) || {} ) } );
 	}
 
 	/** Paste: puts one kind of the clipboard on each of the blocks. Each block gets its own copy of the values. */
@@ -192,6 +196,7 @@
 		isStyleKey,
 		get: () => ( KINDS.styles.has( readClipboard() ) ? KINDS.styles.attributes( readClipboard() ) : null ),
 		set: ( styles ) => writeClipboard( { ...readClipboard(), styles: clone( styles ) } ),
+		copyBlock: ( clientId ) => copyKind( 'styles', clientId ),
 	};
 
 	wp.plugins.registerPlugin( 'snn-block-clipboard', {

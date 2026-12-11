@@ -414,8 +414,10 @@
 		const exact = all.some( ( c ) => c.name.toLowerCase() === q );
 		const canCreate = !! q && ! exact;
 		const canRenameId = !! newId && newId !== id;
-		// The items the keys move through: rename the ID, create a class, then the site's classes.
-		const items = ( canRenameId ? [ { rename: true } ] : [] ).concat( canCreate ? [ { create: true } ] : [] ).concat( others.slice( 0, 60 ) );
+		// The items the keys move through: rename the ID, then the site's classes that match, then create a class. A match
+		// comes before Create, so Enter on part of a name picks the class instead of making a near-duplicate.
+		const createItem = { create: true };
+		const items = ( canRenameId ? [ { rename: true } ] : [] ).concat( others.slice( 0, 60 ) ).concat( canCreate ? [ createItem ] : [] );
 		const close = () => {
 			setOpen( false );
 			setQuery( '' );
@@ -560,10 +562,10 @@
 										h( 'code', null, '#' + newId )
 								  )
 								: null,
-							canCreate
+							others.length ? null : canCreate
 								? h(
 										'button',
-										{ type: 'button', className: 'snn-pop-item snn-gc-item is-create' + ( hiOf( items[ canRenameId ? 1 : 0 ] ) ? ' is-hi' : '' ), onClick: () => choose( { create: true } ) },
+										{ type: 'button', className: 'snn-pop-item snn-gc-item is-create' + ( hiOf( createItem ) ? ' is-hi' : '' ), onClick: () => choose( createItem ) },
 										h( 'span', null, __( 'Create', 'snn' ) + ' ' ),
 										h( 'code', null, '.' + typed.replace( /^\./, '' ) )
 								  )
@@ -606,7 +608,15 @@
 														c.locked ? h( 'span', { className: 'snn-gc-lock', 'aria-label': __( 'Locked', 'snn' ) }, '🔒' ) : null
 													)
 											  )
-											: h( 'p', { className: 'snn-gc-empty' }, all.length ? __( 'No class matches.', 'snn' ) : __( 'No global classes yet. Type a name to create one.', 'snn' ) )
+											: h( 'p', { className: 'snn-gc-empty' }, all.length ? __( 'No class matches.', 'snn' ) : __( 'No global classes yet. Type a name to create one.', 'snn' ) ),
+										others.length ? canCreate
+								? h(
+										'button',
+										{ type: 'button', className: 'snn-pop-item snn-gc-item is-create' + ( hiOf( createItem ) ? ' is-hi' : '' ), onClick: () => choose( createItem ) },
+										h( 'span', null, __( 'Create', 'snn' ) + ' ' ),
+										h( 'code', null, '.' + typed.replace( /^\./, '' ) )
+								  )
+								: null : null
 								  )
 						)
 				  )
@@ -982,11 +992,7 @@
 			  ]
 			: [
 					{ label: __( 'Copy CSS ID', 'snn' ), run: () => copyText( '#' + ( a.htmlId || '' ) ) },
-					{ label: __( 'Copy styles', 'snn' ), run: () => {
-						const out = {};
-						Object.keys( a ).forEach( ( k ) => clip.isStyleKey( k ) && ( out[ k ] = a[ k ] ) );
-						clip.set( out );
-					} },
+					{ label: __( 'Copy styles', 'snn' ), off: ! ownCount, run: () => clip.copyBlock( clientId ) },
 					{ label: __( 'Paste styles', 'snn' ), off: ! canPaste, run: () => {
 						closeStep();
 						set( clip.get() );
