@@ -2332,3 +2332,36 @@
 .snn-panel .snn-find-none {
 	margin: 8px var(--snn-inset);
 }
+
+/* Parent navigation (backlog #3, ParentNav in panel.js): the ↑ before the block name and the chain of parents. */
+.snn-name-wrap {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+}
+.snn-parent-btn:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+.snn-parent-pop {
+	min-width: 200px;
+	padding: 4px 0;
+}
+.snn-parent-item {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	width: 100%;
+	text-align: left;
+}
+.snn-parent-item code {
+	padding: 0;
+	background: none;
+	color: #757575;
+	font-size: 10px;
+}
+.snn-parent-item.is-on {
+	color: var(--wp-admin-theme-color, #3858e9);
+	font-weight: 600;
+}

@@ -60,6 +60,10 @@ class SNN_Block_Editor_List_View {
 		$js = 'includes/block/editor/list-view-resize.js';
 		wp_enqueue_script( 'snn-list-view-resize', SNN_URL . $js, array( 'wp-data', 'wp-dom-ready', 'wp-i18n', 'wp-preferences' ), SNN_Block_Tools::version( $js ), true );
 		wp_set_script_translations( 'snn-list-view-resize', 'snn', SNN_PATH . 'languages' );
+
+		// Alt+↑ selects the parent; the List View opens on a selection and scrolls to it (backlog #3).
+		$nav = 'includes/block/editor/block-nav.js';
+		wp_enqueue_script( 'snn-block-nav', SNN_URL . $nav, array( 'wp-data', 'wp-dom-ready', 'wp-block-editor', 'wp-editor' ), SNN_Block_Tools::version( $nav ), true );
 	}
 
 	/**

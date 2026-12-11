@@ -387,6 +387,124 @@
 	}
 
 	/**
+	 * The ↑ button in the panel head (backlog #3): a click selects the parent block (Alt+↑ does the same, block-nav.js).
+	 * Holding it, or a right-click, opens the chain of parents (Section › Container › Div) to jump to any of them.
+	 */
+	function ParentNav( { clientId } ) {
+		const { usePopoverClose, usePopPlacement, inBody } = C;
+		const [ open, setOpen ] = useState( false );
+		const wrap = wp.element.useRef( null );
+		const pop = wp.element.useRef( null );
+		const timer = wp.element.useRef( 0 );
+		const held = wp.element.useRef( false );
+		usePopoverClose( open, [ wrap, pop ], () => setOpen( false ), pop );
+		usePopPlacement( open, wrap, pop );
+		const chain = wp.data.useSelect(
+			( select ) => {
+				const s = select( 'core/block-editor' );
+				return s.getBlockParents( clientId ).concat( [ clientId ] ).map( ( id ) => {
+					const type = wp.blocks.getBlockType( s.getBlockName( id ) );
+					const at = s.getBlockAttributes( id ) || {};
+					return { id, title: type ? type.title : s.getBlockName( id ), htmlId: at.htmlId || '' };
+				} );
+			},
+			[ clientId ]
+		);
+		const parent = chain.length > 1 ? chain[ chain.length - 2 ] : null;
+		// The menu opens under the pointer (on a hold, or on the right button's press): a click that ends that same press
+		// is not a choice.
+		const openedAt = wp.element.useRef( 0 );
+		const openMenu = () => {
+			openedAt.current = Date.now();
+			setOpen( true );
+		};
+		const go = ( id ) => {
+			if ( Date.now() - openedAt.current < 350 ) {
+				return;
+			}
+			setOpen( false );
+			wp.data.dispatch( 'core/block-editor' ).selectBlock( id );
+		};
+		const stop = () => window.clearTimeout( timer.current );
+		return h(
+			Fragment,
+			null,
+			h(
+				'button',
+				{
+					type: 'button',
+					ref: wrap,
+					className: 'snn-bt-head-btn snn-parent-btn' + ( open ? ' is-on' : '' ),
+					disabled: ! parent,
+					'aria-label': parent ? sprintf( /* translators: %s: block name */ __( 'Select the parent: %s', 'snn' ), parent.title ) : __( 'No parent block', 'snn' ),
+					'aria-haspopup': 'menu',
+					'aria-expanded': open ? 'true' : 'false',
+					title: parent ? sprintf( /* translators: %s: block name */ __( 'Select the parent: %s (Alt+↑). Hold or right-click for all parents.', 'snn' ), parent.title ) : __( 'No parent block', 'snn' ),
+					onPointerDown: ( e ) => {
+						if ( e.button !== 0 ) {
+							return;
+						}
+						held.current = false;
+						stop();
+						timer.current = window.setTimeout( () => {
+							held.current = true;
+							openMenu();
+						}, 400 );
+					},
+					onPointerUp: stop,
+					onPointerLeave: stop,
+					onClick: () => {
+						if ( held.current ) {
+							held.current = false;
+							return;
+						}
+						if ( parent ) {
+							go( parent.id );
+						}
+					},
+					onContextMenu: ( e ) => {
+						e.preventDefault();
+						openMenu();
+					},
+					onKeyDown: ( e ) => {
+						if ( e.key === 'ArrowDown' && parent ) {
+							e.preventDefault();
+							openMenu();
+							openedAt.current = 0;
+						}
+					},
+				},
+				h( 'svg', { viewBox: '0 0 16 16', width: 14, height: 14, 'aria-hidden': 'true', focusable: 'false' }, h( 'path', { d: 'M8 13V3M3.5 7.5 8 3l4.5 4.5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' } ) )
+			),
+			open
+				? inBody(
+						h(
+							'div',
+							{ className: 'snn-pop snn-panel snn-parent-pop', ref: pop, role: 'menu', 'aria-label': __( 'Parent blocks', 'snn' ) },
+							h( 'div', { className: 'snn-state-group' }, __( 'Parents', 'snn' ) ),
+							chain.map( ( b, i ) =>
+								h(
+									'button',
+									{
+										key: b.id,
+										type: 'button',
+										role: 'menuitem',
+										autoFocus: i === chain.length - 2,
+										className: 'snn-pop-item snn-parent-item' + ( b.id === clientId ? ' is-on' : '' ),
+										style: { paddingInlineStart: 8 + i * 10 + 'px' },
+										onClick: () => go( b.id ),
+									},
+									h( 'span', null, b.title ),
+									b.htmlId ? h( 'code', null, '#' + b.htmlId ) : null
+								)
+							)
+						)
+				  )
+				: null
+		);
+	}
+
+	/**
 	 * The target of the selector bar (Bricks's selector box is the model): the selector the Style values are written to,
 	 * #id (the block itself, the default) or .class (one of the block's global classes, in the class colour). A click
 	 * opens the picker: the block's ID, the block's classes and the site's classes. Typing finds or creates a class;
@@ -1006,7 +1124,7 @@
 			h(
 				'div',
 				{ className: 'snn-bt-name-row' },
-				h( 'div', { className: 'snn-name' }, def.title ),
+				h( 'div', { className: 'snn-name-wrap' }, h( ParentNav, { clientId } ), h( 'div', { className: 'snn-name' }, def.title ) ),
 				h( HeadIcons, {
 					conditions: conditions.length,
 					interactions: interactions.length,
