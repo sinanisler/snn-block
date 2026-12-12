@@ -71,6 +71,7 @@ class SNN_Block_Editor_Assets {
 			'snn-class-manager'       => 'includes/block/editor/class-manager.js',
 			'snn-panel-style-pages'   => 'includes/block/editor/panel/style-pages.js',
 			'snn-panel-panel'         => 'includes/block/editor/panel/panel.js',
+			'snn-view-toolbar'        => 'includes/block/editor/view-toolbar.js',
 		);
 		$blocks = array();
 		foreach ( array_keys( SNN_Blocks::folders() ) as $folder ) {

@@ -53,7 +53,7 @@
 		} );
 	}
 
-	function ViewSwitch( { a } = {} ) {
+	function ViewSwitch( { a, compact } = {} ) {
 		const current = useSelect( ( select ) => {
 			try {
 				return select( 'core/editor' ).getDeviceType();
@@ -63,7 +63,7 @@
 		}, [] );
 		return h(
 			'div',
-			{ className: 'snn-views', role: 'group', 'aria-label': __( 'View', 'snn' ) },
+			{ className: 'snn-views' + ( compact ? ' is-compact' : '' ), role: 'group', 'aria-label': __( 'View', 'snn' ) },
 			VIEWS.map( ( v ) =>
 				h(
 					'button',
@@ -71,6 +71,8 @@
 						key: v.value,
 						type: 'button',
 						'aria-pressed': ( current || 'Desktop' ) === v.value ? 'true' : 'false',
+						// Compact (the top bar): icons only, the name stays for screen readers.
+						'aria-label': compact ? v.title : undefined,
 						...tipAttr( 'view.' + v.value.toLowerCase() ),
 						onClick: () => {
 							try {
@@ -81,10 +83,35 @@
 						},
 					},
 					h( 'svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', focusable: 'false' }, viewIcon( v.value ) ),
-					v.label,
+					compact ? null : v.label,
 					v.value !== 'Desktop' && viewHasValues( a, v.value.toLowerCase() ) ? h( 'span', { className: 'snn-dot snn-view-dot', 'aria-label': __( 'Has values on this view', 'snn' ), role: 'img' } ) : null
 				)
 			)
+		);
+	}
+
+	/**
+	 * The panel's note of the view being edited: nothing on Desktop; on Tablet or Mobile one line with the view and its
+	 * width, so a value is not changed on a smaller view by mistake. The switch itself is in the top bar (view-toolbar.js).
+	 */
+	function ViewNote() {
+		const current = useSelect( ( select ) => {
+			try {
+				return select( 'core/editor' ).getDeviceType();
+			} catch ( e ) {
+				return 'Desktop';
+			}
+		}, [] );
+		const v = VIEWS.find( ( x ) => x.value === current );
+		if ( ! v || v.value === 'Desktop' ) {
+			return null;
+		}
+		return h(
+			'div',
+			{ className: 'snn-view-note is-' + v.value.toLowerCase() },
+			h( 'svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', focusable: 'false' }, viewIcon( v.value ) ),
+			h( 'span', null, h( 'strong', null, v.label ), ' · ' + sprintf( __( 'up to %d px', 'snn' ), BP[ v.value.toLowerCase() ] ) ),
+			h( 'button', { type: 'button', onClick: () => wp.data.dispatch( 'core/editor' ).setDeviceType( 'Desktop' ), 'aria-label': __( 'Back to Desktop', 'snn' ) }, '← ' + __( 'Desktop', 'snn' ) )
 		);
 	}
 
@@ -255,5 +282,5 @@
 	const ALL_VIEWS = [ 'Desktop', 'Tablet', 'Mobile' ];
 
 
-	Object.assign( snn.panel, { ViewSwitch, viewOwn, ViewValue, setHere, setMany, ALL_VIEWS } );
+	Object.assign( snn.panel, { ViewSwitch, ViewNote, viewOwn, ViewValue, setHere, setMany, ALL_VIEWS } );
 } )( window.wp );

@@ -14,7 +14,7 @@
 	const { Button } = wp.components;
 	const { create } = wp.richText;
 	const data = snn.data.controls || {};
-	const { BoxModel, CssPane, Glyph, LayoutFields, POST_TYPE_OPTIONS, QueryFields, STYLE_PAGES, STYLE_LABEL, StyleRow, ViewSwitch, changedQuery, groupChanged, options } = snn.panel;
+	const { BoxModel, CssPane, Glyph, LayoutFields, POST_TYPE_OPTIONS, QueryFields, STYLE_PAGES, STYLE_LABEL, StyleRow, ViewNote, changedQuery, groupChanged, options } = snn.panel;
 
 	/**
 	 * The place in the panel: the tab, the sub-panel (null, or conditions, interactions, animations) and the Style group.
@@ -1216,7 +1216,7 @@
 					}
 				},
 			} ),
-			h( ViewSwitch, { a: L } )
+			h( ViewNote )
 		);
 
 		// Content: the block's own pane, or the generic one. The advanced group comes after a pane of its own.
