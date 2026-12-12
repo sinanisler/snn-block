@@ -2403,22 +2403,29 @@
 	}
 }
 
-/* The panel's note of the view (Tablet / Mobile only; ViewNote in panel/view.js). */
+/* The panel's note of the view (Tablet / Mobile only; ViewNote in panel/view.js): one short line, never two. */
 .snn-view-note {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 5px 8px;
-	font-size: 12px;
+	gap: 5px;
+	height: 22px;
+	padding: 0 6px;
+	font-size: 11px;
+	line-height: 22px;
 	color: #1e1e1e;
+	white-space: nowrap;
 	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.08);
 	border-radius: 3px;
 }
 
+.snn-head > .snn-view-note {
+	margin-top: 4px;
+}
+
 .snn-view-note svg {
 	flex: 0 0 auto;
-	width: 14px;
-	height: 14px;
+	width: 12px;
+	height: 12px;
 	fill: none;
 	stroke: currentColor;
 	stroke-width: 1.4;
@@ -2427,18 +2434,21 @@
 .snn-view-note span {
 	flex: 1 1 auto;
 	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .snn-view-note button {
 	flex: 0 0 auto;
-	white-space: nowrap;
 	margin: 0;
 	padding: 0;
 	font: inherit;
-	font-size: 11px;
 	color: var(--wp-admin-theme-color, #3858e9);
 	background: none;
 	border: 0;
 	cursor: pointer;
+}
+
+.snn-view-note button:hover {
 	text-decoration: underline;
 }

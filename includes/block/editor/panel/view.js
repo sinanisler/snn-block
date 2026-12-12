@@ -110,7 +110,7 @@
 			'div',
 			{ className: 'snn-view-note is-' + v.value.toLowerCase() },
 			h( 'svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', focusable: 'false' }, viewIcon( v.value ) ),
-			h( 'span', null, h( 'strong', null, v.label ), ' · ' + sprintf( __( 'up to %d px', 'snn' ), BP[ v.value.toLowerCase() ] ) ),
+			h( 'span', null, h( 'strong', null, v.label ), ' · ≤ ' + BP[ v.value.toLowerCase() ] + 'px' ),
 			h( 'button', { type: 'button', onClick: () => wp.data.dispatch( 'core/editor' ).setDeviceType( 'Desktop' ), 'aria-label': __( 'Back to Desktop', 'snn' ) }, '← ' + __( 'Desktop', 'snn' ) )
 		);
 	}

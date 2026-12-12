@@ -33,6 +33,17 @@
 	host.className = 'snn-header-views';
 	let mounted = false;
 
+	// The tips close on a click (tooltips.js). Here the mouse stays on the button while the canvas changes width, so
+	// the tip of the view (its width, "up to 478 px") comes back once the canvas has settled.
+	host.addEventListener( 'click', ( e ) => {
+		const b = e.target.closest( 'button' );
+		setTimeout( () => {
+			if ( b && b.isConnected && b.matches( ':hover' ) ) {
+				b.dispatchEvent( new MouseEvent( 'mouseover', { bubbles: true } ) );
+			}
+		}, 450 );
+	} );
+
 	function place() {
 		const anchor = document.querySelector( ANCHOR );
 		if ( ! anchor || ! anchor.parentNode ) {
