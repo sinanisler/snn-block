@@ -1,1 +1,3 @@
-/* The look of the text block is set in its Style tab, not here. Nothing to add. */
+/* The look of the text block is set in its Style tab. Link to (a link inside the text): the link takes the text's
+   colour and decoration, so the Style tab of the Text block decides, not the site's link colour. */
+.wp-block-snn-text > a.snn-text-link { color: inherit; text-decoration: inherit; }

@@ -21,18 +21,25 @@ class SNN_Text_Block extends SNN_Block {
 			'tags'  => self::TAGS,
 			'icon'  => 'editor-paragraph',
 			'order' => 40,
+			// Link to (backlog #12): the Link group; with the a tag the whole element is the link, with any other tag
+			// the text is wrapped in an a inside it (a heading keeps its tag).
+			'supports' => array( 'link' => true ),
 		);
 	}
 
 	public static function attributes() {
 		return array(
-			'content' => array( 'type' => 'string', 'default' => '' ),
+			'content'       => array( 'type' => 'string', 'default' => '' ),
+			// Dynamic source (backlog #12): a dynamic tag such as {the_title} that replaces the text when set.
+			'dynamicSource' => array( 'type' => 'string', 'default' => '' ),
 		);
 	}
 
 	public static function clean( $raw ) {
+		$source = is_array( $raw ) && is_string( $raw['dynamicSource'] ?? null ) ? trim( $raw['dynamicSource'] ) : '';
 		return array(
-			'content' => is_array( $raw ) && is_string( $raw['content'] ?? null ) ? $raw['content'] : '',
+			'content'       => is_array( $raw ) && is_string( $raw['content'] ?? null ) ? $raw['content'] : '',
+			'dynamicSource' => substr( $source, 0, 300 ),
 		);
 	}
 
@@ -41,6 +48,19 @@ class SNN_Text_Block extends SNN_Block {
 	 * on). Tags such as {post_title} are filled in when the page is shown (dynamic-data.php, html mode).
 	 */
 	public static function render( array $a, array $dyn ) {
-		return wp_kses_post( SNN_Dynamic_Data::render( $a['content'], $dyn, 'html' ) );
+		$text = '' !== ( $a['dynamicSource'] ?? '' ) ? $a['dynamicSource'] : $a['content'];
+		$html = wp_kses_post( SNN_Dynamic_Data::render( $text, $dyn, 'html' ) );
+		// Link to: with a tag other than a, the text is wrapped in a link inside the element.
+		if ( 'a' !== ( $a['tagName'] ?? '' ) && '' !== ( $a['linkUrl'] ?? '' ) ) {
+			$link = SNN_Block_Link::element_attrs( $a, $dyn );
+			if ( $link ) {
+				$attrs = '';
+				foreach ( $link as $name => $value ) {
+					$attrs .= ' ' . $name . '="' . esc_attr( $value ) . '"';
+				}
+				$html = '<a class="snn-text-link"' . $attrs . '>' . $html . '</a>';
+			}
+		}
+		return $html;
 	}
 }

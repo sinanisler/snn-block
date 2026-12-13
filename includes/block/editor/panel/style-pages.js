@@ -194,10 +194,11 @@
 			label: __( 'Typography', 'snn' ),
 			glyph: 'typography',
 			sections: [
-				{ tip: 'sec.text', title: __( 'Text', 'snn' ), rows: [ 'color', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle' ] },
+				{ tip: 'sec.text', title: __( 'Text', 'snn' ), rows: [ 'color', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariationSettings' ] },
 				{ tip: 'sec.alignment', title: __( 'Alignment', 'snn' ), rows: [ 'textAlign', 'textTransform' ] },
 				{ tip: 'sec.textSpacing', title: __( 'Spacing', 'snn' ), rows: [ 'lineHeight', 'letterSpacing' ] },
-				{ tip: 'sec.more', title: __( 'More', 'snn' ), rows: [ 'textDecoration', 'textWrap', 'whiteSpace', 'textShadow' ] },
+				{ tip: 'sec.more', title: __( 'More', 'snn' ), rows: [ 'textDecoration', 'textWrap', 'whiteSpace' ] },
+				{ tip: 'sec.textShadow', title: __( 'Text shadow', 'snn' ), rows: [ 'textShadowX', 'textShadowY', 'textShadowBlur', 'textShadowColor', 'textShadow' ] },
 			],
 		},
 		{
@@ -206,7 +207,8 @@
 			glyph: 'background',
 			sections: [
 				{ tip: 'sec.colour', title: __( 'Colour', 'snn' ), rows: [ 'backgroundColor' ] },
-				{ tip: 'sec.image', title: __( 'Image', 'snn' ), rows: [ 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat' ] },
+				{ tip: 'sec.image', title: __( 'Image', 'snn' ), rows: [ 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat', 'backgroundAttachment', 'backgroundBlendMode' ] },
+				{ tip: 'sec.overlay', title: __( 'Overlay', 'snn' ), rows: [ 'overlayColor' ] },
 			],
 		},
 		{
@@ -313,8 +315,8 @@
 		width: __( 'Width', 'snn' ), minWidth: __( 'Min. width', 'snn' ), maxWidth: __( 'Max. width', 'snn' ), height: __( 'Height', 'snn' ), minHeight: __( 'Min. height', 'snn' ), maxHeight: __( 'Max. height', 'snn' ), aspectRatio: __( 'Aspect ratio', 'snn' ),
 		position: __( 'Position', 'snn' ), top: __( 'Top', 'snn' ), right: __( 'Right', 'snn' ), bottom: __( 'Bottom', 'snn' ), left: __( 'Left', 'snn' ), zIndex: __( 'Z-index', 'snn' ), scrollSnapAlign: __( 'Snap align', 'snn' ),
 		opacity: __( 'Opacity', 'snn' ), overflow: __( 'Overflow', 'snn' ), overflowX: __( 'Overflow X', 'snn' ), overflowY: __( 'Overflow Y', 'snn' ), visibility: __( 'Visibility', 'snn' ), cursor: __( 'Cursor', 'snn' ), isolation: __( 'Isolation', 'snn' ), mixBlendMode: __( 'Blend mode', 'snn' ), pointerEvents: __( 'Pointer events', 'snn' ), perspective: __( 'Perspective', 'snn' ), perspectiveOrigin: __( 'Perspective origin', 'snn' ),
-		color: __( 'Colour', 'snn' ), fontFamily: __( 'Font family', 'snn' ), fontSize: __( 'Font size', 'snn' ), fontWeight: __( 'Font weight', 'snn' ), fontStyle: __( 'Font style', 'snn' ), lineHeight: __( 'Line height', 'snn' ), letterSpacing: __( 'Letter spacing', 'snn' ), textAlign: __( 'Text align', 'snn' ), textTransform: __( 'Text transform', 'snn' ), textDecoration: __( 'Decoration', 'snn' ), textWrap: __( 'Text wrap', 'snn' ), whiteSpace: __( 'White space', 'snn' ), textShadow: __( 'Text shadow', 'snn' ),
-		backgroundColor: __( 'Colour', 'snn' ), backgroundImage: __( 'Image URL', 'snn' ), backgroundSize: __( 'Size', 'snn' ), backgroundPosition: __( 'Position', 'snn' ), backgroundRepeat: __( 'Repeat', 'snn' ),
+		color: __( 'Colour', 'snn' ), fontFamily: __( 'Font family', 'snn' ), fontSize: __( 'Font size', 'snn' ), fontWeight: __( 'Font weight', 'snn' ), fontStyle: __( 'Font style', 'snn' ), lineHeight: __( 'Line height', 'snn' ), letterSpacing: __( 'Letter spacing', 'snn' ), textAlign: __( 'Text align', 'snn' ), textTransform: __( 'Text transform', 'snn' ), textDecoration: __( 'Decoration', 'snn' ), textWrap: __( 'Text wrap', 'snn' ), whiteSpace: __( 'White space', 'snn' ), textShadow: __( 'Custom shadow', 'snn' ), textShadowX: __( 'Shadow x', 'snn' ), textShadowY: __( 'Shadow y', 'snn' ), textShadowBlur: __( 'Shadow blur', 'snn' ), textShadowColor: __( 'Shadow colour', 'snn' ), fontVariationSettings: __( 'Font axes', 'snn' ),
+		backgroundColor: __( 'Colour', 'snn' ), backgroundImage: __( 'Image URL', 'snn' ), backgroundSize: __( 'Size', 'snn' ), backgroundPosition: __( 'Position', 'snn' ), backgroundRepeat: __( 'Repeat', 'snn' ), backgroundAttachment: __( 'Attachment', 'snn' ), backgroundBlendMode: __( 'Blend mode', 'snn' ), overlayColor: __( 'Overlay colour', 'snn' ),
 		gradientApply: __( 'Apply to', 'snn' ), gradientType: __( 'Type', 'snn' ), gradientAngle: __( 'Angle', 'snn' ),
 		borderWidth: __( 'Border width', 'snn' ), borderTopWidth: __( 'Top width', 'snn' ), borderRightWidth: __( 'Right width', 'snn' ), borderBottomWidth: __( 'Bottom width', 'snn' ), borderLeftWidth: __( 'Left width', 'snn' ), borderStyle: __( 'Border style', 'snn' ), borderColor: __( 'Border colour', 'snn' ), borderRadius: __( 'Radius', 'snn' ),
 		boxShadowX: __( 'Shadow x', 'snn' ), boxShadowY: __( 'Shadow y', 'snn' ), boxShadowBlur: __( 'Shadow blur', 'snn' ), boxShadowSpread: __( 'Shadow spread', 'snn' ), boxShadowColor: __( 'Shadow colour', 'snn' ),
@@ -363,8 +365,66 @@
 		);
 	}
 
+	/** The focal point of the background image: a 3 by 3 grid of positions over the Position field (backlog #13). */
+	const FOCAL = [ 'left top', 'center top', 'right top', 'left center', 'center center', 'right center', 'left bottom', 'center bottom', 'right bottom' ];
+	function FocalRow( { a, set, device, label } ) {
+		const own = setHere( a, device, 'backgroundPosition' );
+		const now = own !== undefined ? String( own ) : String( inheritedValue( a, device, 'backgroundPosition' ).value || '' );
+		return h(
+			wp.element.Fragment,
+			null,
+			h( ViewValue, { a, set, device, k: 'backgroundPosition', label, placeholder: 'center center' } ),
+			h(
+				'div',
+				{ className: 'snn-focal', role: 'group', 'aria-label': __( 'Focal point', 'snn' ) },
+				FOCAL.map( ( pos ) =>
+					h( 'button', {
+						key: pos,
+						type: 'button',
+						className: 'snn-focal-dot' + ( now === pos ? ' is-on' : '' ),
+						title: pos,
+						'aria-label': pos,
+						'aria-pressed': now === pos ? 'true' : 'false',
+						onClick: () => {
+							closeStep();
+							setValue( a, set, device, 'backgroundPosition', now === pos ? '' : pos );
+						},
+					} )
+				)
+			)
+		);
+	}
+
+	/** The weights the chosen font has (its installed faces); null for the system font or a font that is not installed. */
+	function fontWeightsOf( a, device ) {
+		const own = setHere( a, device, 'fontFamily' );
+		const fam = own !== undefined ? String( own ) : String( inheritedValue( a, device, 'fontFamily' ).value || '' );
+		const m = /^var\(--font-([a-z0-9-]+)\)$/.exec( fam );
+		if ( ! m ) {
+			return null;
+		}
+		const font = ( snn.data.fontWeights || {} )[ m[ 1 ] ];
+		if ( ! Array.isArray( font ) || ! font.length ) {
+			return null;
+		}
+		// A variable font gives a range ("100 900"): every hundred inside it counts.
+		const out = [];
+		font.forEach( ( w ) => {
+			const r = String( w ).split( /\s+/ ).map( Number );
+			for ( let x = 100; x <= 900; x += 100 ) {
+				if ( r.length > 1 ? x >= r[ 0 ] && x <= r[ 1 ] : x === r[ 0 ] ) {
+					out.push( String( x ) );
+				}
+			}
+		} );
+		return out.length ? out : null;
+	}
+
 	function StyleRow( { a, set, device, k } ) {
 		const label = STYLE_LABEL[ k ] || k;
+		if ( k === 'backgroundPosition' ) {
+			return h( FocalRow, { a, set, device, label } );
+		}
 		if ( k === 'gradientStops' ) {
 			return h( GradientStops, { a, set, device } );
 		}
@@ -396,7 +456,15 @@
 		// A keyword, or a size that also takes keywords (background size: cover, contain, auto), is a choice.
 		// Every row has an options list (empty for the sizes), so the test is for a list with items.
 		if ( type === 'keyword' || ( spec && Array.isArray( spec[ 3 ] ) && spec[ 3 ].length > 0 ) ) {
-			const options = ( spec ? spec[ 3 ] : [] ).map( ( o ) => ( { value: o, label: o.charAt( 0 ).toUpperCase() + o.slice( 1 ) } ) );
+			let options = ( spec ? spec[ 3 ] : [] ).map( ( o ) => ( { value: o, label: o.charAt( 0 ).toUpperCase() + o.slice( 1 ) } ) );
+			// Font weight: only the weights the chosen font has (backlog #14); a weight already set stays in the list.
+			if ( k === 'fontWeight' ) {
+				const weights = fontWeightsOf( a, device );
+				const set_ = setHere( a, device, 'fontWeight' );
+				if ( weights ) {
+					options = options.filter( ( o ) => o.value === 'normal' || weights.indexOf( o.value ) !== -1 || o.value === String( set_ ) );
+				}
+			}
 			// The default is the CSS initial value: shown when nothing is written, and chosen on Desktop it clears the value.
 			const dflt = STYLE_INITIAL[ k ] !== undefined ? STYLE_INITIAL[ k ] : options[ 0 ].value;
 			if ( type === 'keywordlength' ) {

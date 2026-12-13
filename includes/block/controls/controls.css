@@ -2452,3 +2452,13 @@
 .snn-view-note button:hover {
 	text-decoration: underline;
 }
+
+/* Background focal point (backlog #13): 3 by 3 positions under the Position field. */
+.snn-focal { display: grid; grid-template-columns: repeat(3, 18px); gap: 4px; margin: -4px 0 10px calc(100% - 128px); width: max-content; padding: 4px; border: 1px solid #ddd; border-radius: 4px; }
+.snn-focal-dot { width: 18px; height: 18px; padding: 0; border: 1px solid #bbb; border-radius: 50%; background: #fff; cursor: pointer; }
+.snn-focal-dot:hover { border-color: var(--wp-admin-theme-color, #3858e9); }
+.snn-focal-dot.is-on { background: var(--wp-admin-theme-color, #3858e9); border-color: var(--wp-admin-theme-color, #3858e9); }
+
+/* The reason an ID or class rename was refused, visible under the field. */
+.snn-sel-rename { position: relative; }
+.snn-sel-rename-error { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; padding: 4px 8px; border-radius: 3px; background: #cc1818; color: #fff; font: 11px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }

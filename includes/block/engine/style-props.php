@@ -160,11 +160,23 @@ class SNN_Style_Props {
 		'textWrap'          => array( 'text-wrap', 'keyword', array( 'wrap', 'nowrap', 'balance', 'pretty', 'stable' ), array() ),
 		'whiteSpace'        => array( 'white-space', 'keyword', array( 'normal', 'nowrap', 'pre', 'pre-wrap', 'pre-line', 'break-spaces' ), array() ),
 		'textShadow'        => array( 'text-shadow', 'text', array(), array() ),
+		// Text shadow built from parts (composed, see text_shadow()): used when the raw Text shadow above is empty.
+		'textShadowX'       => array( null, 'length', array(), array() ),
+		'textShadowY'       => array( null, 'length', array(), array() ),
+		'textShadowBlur'    => array( null, 'size', array(), array() ),
+		'textShadowColor'   => array( null, 'color', array(), array() ),
+		// Variable font axes, as CSS writes them: "wght" 650, "wdth" 90.
+		'fontVariationSettings' => array( 'font-variation-settings', 'fvs', array(), array() ),
 		// Background
 		'backgroundImage'   => array( 'background-image', 'url', array(), array() ),
 		'backgroundSize'    => array( 'background-size', 'keywordlength', array( 'cover', 'contain', 'auto' ), array() ),
 		'backgroundPosition' => array( 'background-position', 'text', array(), array() ),
 		'backgroundRepeat'  => array( 'background-repeat', 'keyword', array( 'no-repeat', 'repeat', 'repeat-x', 'repeat-y', 'space', 'round' ), array() ),
+		// Fixed: the image stays while the page scrolls (parallax look).
+		'backgroundAttachment' => array( 'background-attachment', 'keyword', array( 'scroll', 'fixed', 'local' ), array() ),
+		'backgroundBlendMode'  => array( 'background-blend-mode', 'keyword', array( 'normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color', 'luminosity' ), array() ),
+		// Overlay colour: a ::before over the background, under the content (with a gradient overlay, the gradient sits on top of it).
+		'overlayColor'      => array( null, 'color', array(), array() ),
 		// Gradient (composed into background-image): where it applies, the type, the colour stops (a JSON list, the repeater)
 		// and the angle. The two colour fields from before the repeater are migrated into the stops (engine/migrations.php).
 		'gradientApply'     => array( null, 'keyword', array( 'background', 'overlay', 'text', 'mask' ), array() ),
@@ -308,6 +320,8 @@ class SNN_Style_Props {
 				return SNN_Style::color( $v );
 			case 'text':
 				return preg_match( '/^[A-Za-z0-9 .,()%#+\-*\/]{1,200}$/', $v ) ? $v : '';
+			case 'fvs':
+				return 'normal' === $v || self::is_var( $v ) || preg_match( '/^["\'][A-Za-z]{4}["\']\s+-?\d+(\.\d+)?(\s*,\s*["\'][A-Za-z]{4}["\']\s+-?\d+(\.\d+)?){0,7}$/', $v ) ? $v : '';
 			case 'family':
 				return preg_match( '/^[A-Za-z0-9 ,\'"\-]{1,120}$/', $v ) ? $v : '';
 			case 'url':
@@ -446,7 +460,7 @@ class SNN_Style_Props {
 				}
 			}
 		}
-		foreach ( array( self::box_shadow( $a ), self::transform( $a ), self::filter( $a ) ) as $composed ) {
+		foreach ( array( self::box_shadow( $a ), self::text_shadow( $a ), self::transform( $a ), self::filter( $a ) ) as $composed ) {
 			if ( '' !== $composed ) {
 				$out[] = $composed;
 			}
@@ -598,6 +612,26 @@ class SNN_Style_Props {
 		) );
 	}
 
+	/** text-shadow from its parts (x, y, blur, colour). Empty when no part is set, or when the raw Text shadow is set (it wins). */
+	private static function text_shadow( array $a ) {
+		if ( '' !== self::check( 'text', $a['textShadow'] ?? '' ) ) {
+			return '';
+		}
+		$x      = self::check( 'length', $a['textShadowX'] ?? '' );
+		$y      = self::check( 'length', $a['textShadowY'] ?? '' );
+		$blur   = self::check( 'size', $a['textShadowBlur'] ?? '' );
+		$colour = self::check( 'color', $a['textShadowColor'] ?? '' );
+		if ( '' === $x && '' === $y && '' === $blur && '' === $colour ) {
+			return '';
+		}
+		return 'text-shadow:' . implode( ' ', array(
+			'' === $x ? '0' : $x,
+			'' === $y ? '0' : $y,
+			'' === $blur ? '0' : $blur,
+			'' === $colour ? 'rgba(0,0,0,0.25)' : $colour,
+		) );
+	}
+
 	/** transform: translate, rotate, scale and skew, in that order. Empty when no part is set. */
 	private static function transform( array $a ) {
 		$parts = array();
@@ -733,11 +767,19 @@ class SNN_Style_Props {
 	 * and isolation (declarations()), so the ::before with z-index -1 sits in the block's own stacking context.
 	 */
 	public static function overlay( array $a ) {
-		$value = self::gradient_value( $a );
-		if ( '' === $value || 'overlay' !== ( $a['gradientApply'] ?? '' ) ) {
+		$value = 'overlay' === ( $a['gradientApply'] ?? '' ) ? self::gradient_value( $a ) : '';
+		$color = self::check( 'color', $a['overlayColor'] ?? '' );
+		if ( '' === $value && '' === $color ) {
 			return array();
 		}
-		return array( 'content:""', 'position:absolute', 'inset:0', 'z-index:-1', 'pointer-events:none', 'border-radius:inherit', 'background-image:' . $value );
+		$out = array( 'content:""', 'position:absolute', 'inset:0', 'z-index:-1', 'pointer-events:none', 'border-radius:inherit' );
+		if ( '' !== $color ) {
+			$out[] = 'background-color:' . $color;
+		}
+		if ( '' !== $value ) {
+			$out[] = 'background-image:' . $value;
+		}
+		return $out;
 	}
 
 	/** The gradient as a CSS image (linear or radial), or '' when it has no two colours. The stops come from the repeater. */

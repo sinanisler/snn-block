@@ -126,6 +126,8 @@
 				return COLOR_OK.test( v ) ? v : '';
 			case 'text':
 				return /^[A-Za-z0-9 .,()%#+\-*\/]{1,200}$/.test( v ) ? v : '';
+			case 'fvs':
+				return v === 'normal' || isVar( v ) || /^["'][A-Za-z]{4}["']\s+-?\d+(\.\d+)?(\s*,\s*["'][A-Za-z]{4}["']\s+-?\d+(\.\d+)?){0,7}$/.test( v ) ? v : '';
 			case 'family':
 				return /^[A-Za-z0-9 ,'"\-]{1,120}$/.test( v ) ? v : '';
 			case 'url':
@@ -228,6 +230,21 @@
 			return null;
 		}
 		return [ 'box-shadow', [ x || '0', y || '0', blur || '0', spread || '0', colour || 'rgba(0,0,0,0.25)' ].join( ' ' ) ];
+	}
+
+	/** text-shadow from its parts; null when none is set or the raw Text shadow is set (text_shadow() in PHP). */
+	function textShadow( a ) {
+		if ( check( 'text', a.textShadow ) ) {
+			return null;
+		}
+		const x = check( 'length', a.textShadowX );
+		const y = check( 'length', a.textShadowY );
+		const blur = check( 'size', a.textShadowBlur );
+		const colour = check( 'color', a.textShadowColor );
+		if ( ! x && ! y && ! blur && ! colour ) {
+			return null;
+		}
+		return [ 'text-shadow', [ x || '0', y || '0', blur || '0', colour || 'rgba(0,0,0,0.25)' ].join( ' ' ) ];
 	}
 
 	/** transform: translate, rotate, scale and skew, in that order. null when no part is set. */
@@ -385,11 +402,19 @@
 
 	/** The overlay's ::before declarations (Apply to: Overlay), as pairs. Empty when the block has no overlay. */
 	function overlay( a ) {
-		const value = gradientValue( a );
-		if ( ! value || a.gradientApply !== 'overlay' ) {
+		const value = a.gradientApply === 'overlay' ? gradientValue( a ) : '';
+		const color = check( 'color', a.overlayColor );
+		if ( ! value && ! color ) {
 			return [];
 		}
-		return [ [ 'content', '""' ], [ 'position', 'absolute' ], [ 'inset', '0' ], [ 'z-index', '-1' ], [ 'pointer-events', 'none' ], [ 'border-radius', 'inherit' ], [ 'background-image', value ] ];
+		const out = [ [ 'content', '""' ], [ 'position', 'absolute' ], [ 'inset', '0' ], [ 'z-index', '-1' ], [ 'pointer-events', 'none' ], [ 'border-radius', 'inherit' ] ];
+		if ( color ) {
+			out.push( [ 'background-color', color ] );
+		}
+		if ( value ) {
+			out.push( [ 'background-image', value ] );
+		}
+		return out;
 	}
 
 	/**
@@ -443,7 +468,7 @@
 				}
 			} );
 		} );
-		[ boxShadow( a ), transform( a ), filter( a ) ].forEach( ( d ) => {
+		[ boxShadow( a ), textShadow( a ), transform( a ), filter( a ) ].forEach( ( d ) => {
 			if ( d ) {
 				out.push( d );
 			}

@@ -261,6 +261,7 @@ class SNN_Block_Editor_Assets {
 			'animation'              => SNN_Animation::editor_data(),
 			'blockTools'             => SNN_Block_Tools::editor_data(),
 			'styleTable'             => SNN_Style_Props::for_editor(),
+			'fontWeights'            => self::font_weights(),
 			'icon'                   => array( 'listsUrl' => add_query_arg( 'ver', SNN_Block_Tools::version( $lists ), SNN_URL . $lists ) ),
 			'blocks'                 => (object) $block_data,
 			// The block definitions, read by the editor script before it registers the blocks.
@@ -341,5 +342,19 @@ class SNN_Block_Editor_Assets {
 			'items' => $fonts,
 		);
 		return $groups;
+	}
+
+	/** The weights of each installed font, by slug (the Font weight choice lists only these). */
+	private static function font_weights() {
+		$out   = array();
+		$fonts = get_option( 'snn_global_styles', array() )['fonts'] ?? array();
+		foreach ( is_array( $fonts ) ? $fonts : array() as $font ) {
+			$w = array();
+			foreach ( (array) ( $font['faces'] ?? array() ) as $face ) {
+				$w[] = (string) ( $face['weight'] ?? '' );
+			}
+			$out[ (string) ( $font['slug'] ?? '' ) ] = array_values( array_unique( array_filter( $w ) ) );
+		}
+		return (object) $out;
 	}
 }

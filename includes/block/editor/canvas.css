@@ -56,3 +56,6 @@
 .block-editor-block-list__layout .snn-canvas-sticky {
 	box-shadow: inset 0 2px 0 rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.6);
 }
+
+/* Text block with a dynamic source (backlog #12): the tag, not editable. */
+.snn-text-dynamic { display: inline-block; padding: 0 .3em; border: 1px dashed rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), .6); border-radius: 3px; font-family: monospace; font-size: .8em; }

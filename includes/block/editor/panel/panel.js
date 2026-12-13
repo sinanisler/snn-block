@@ -607,7 +607,9 @@
 						setError( '' );
 						onRenameEnd();
 					},
-				} )
+				} ),
+				// The reason a rename was refused, visible (not only as the field's title).
+				error ? h( 'span', { className: 'snn-sel-rename-error', role: 'alert' }, error ) : null
 			);
 		}
 
@@ -1066,7 +1068,48 @@
 				return __( 'Another block has this ID.', 'snn' );
 			}
 			closeStep();
-			set( { htmlId: v } );
+			// The references to the old ID (backlog: ID rename check): #old in the custom CSS, the interactions and the
+			// animations of every block on the page follow the rename, so nothing points to an ID that is gone.
+			const prev = a.htmlId;
+			let refs = 0;
+			const own = {};
+			if ( prev ) {
+				const re = new RegExp( '#' + prev.replace( /[-]/g, '\\-' ) + '(?![A-Za-z0-9_-])', 'g' );
+				const swap = ( value ) => {
+					if ( value === undefined || value === null || value === '' ) {
+						return undefined;
+					}
+					const text = typeof value === 'string' ? value : JSON.stringify( value );
+					const hits = text.match( re );
+					if ( ! hits ) {
+						return undefined;
+					}
+					refs += hits.length;
+					const out = text.replace( re, '#' + v );
+					return typeof value === 'string' ? out : JSON.parse( out );
+				};
+				be.getClientIdsWithDescendants().forEach( ( cid ) => {
+					const at = be.getBlockAttributes( cid ) || {};
+					const patch = {};
+					[ 'customCss', 'interactions', 'gsapTweens', 'gsapScroll' ].forEach( ( key ) => {
+						const next = swap( at[ key ] );
+						if ( next !== undefined ) {
+							patch[ key ] = next;
+						}
+					} );
+					if ( Object.keys( patch ).length ) {
+						if ( cid === clientId ) {
+							Object.assign( own, patch );
+						} else {
+							wp.data.dispatch( 'core/block-editor' ).updateBlockAttributes( [ cid ], patch );
+						}
+					}
+				} );
+			}
+			set( { ...own, htmlId: v } );
+			if ( refs ) {
+				wp.data.dispatch( 'core/notices' ).createNotice( 'info', sprintf( /* translators: 1: old ID, 2: new ID, 3: count */ __( 'ID renamed from #%1$s to #%2$s; %3$d reference(s) in custom CSS, interactions or animations were updated too.', 'snn' ), prev, v, refs ), { type: 'snackbar', id: 'snn-id-rename' } );
+			}
 			return '';
 		};
 		// The block's own style values back to the block's defaults; its class states stay (as moveToClass does).

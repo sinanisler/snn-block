@@ -89,4 +89,13 @@ return array(
 	'gradientAngle'   => array( '90', '' ),
 	'gradientStops'   => array( '[{"color":"#fff","stop":"0"},{"color":"#000","stop":"100"}]', '[{"color":"#fff"}]', 'not json', '' ),
 	'transitionDuration' => array( '300ms', '0.5s', 'bad', '' ),
+	'textShadow'      => array( '0 2px 4px #000', '' , '' ),
+	'textShadowX'     => array( '2', '-1px', '' ),
+	'textShadowY'     => array( '3', '' ),
+	'textShadowBlur'  => array( '6', 'bad', '' ),
+	'textShadowColor' => array( '#123', 'rgba(0,0,0,0.5)', '' ),
+	'fontVariationSettings' => array( '"wght" 650', "'wdth' 90, 'wght' 300", 'normal', '"wght" ; x', '' ),
+	'backgroundAttachment' => array( 'fixed', 'local', 'bogus', '' ),
+	'backgroundBlendMode'  => array( 'multiply', 'bogus', '' ),
+	'overlayColor'    => array( 'rgba(0,0,0,0.4)', 'var(--x)', 'nope', '' ),
 );

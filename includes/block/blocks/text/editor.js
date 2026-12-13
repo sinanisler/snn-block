@@ -116,6 +116,10 @@
 	 * the highlight, the image, the dynamic data and the variables) is filled into core's bar (see TextBarButtons).
 	 */
 	function TextCanvas( { a, set, rootProps } ) {
+		// A dynamic source replaces the text: the canvas shows the tag, not editable, until the source is cleared.
+		if ( a.dynamicSource ) {
+			return h( a.tagName || 'p', { ...( rootProps || {} ) }, h( 'span', { className: 'snn-text-dynamic' }, '⚡ ' + a.dynamicSource ) );
+		}
 		return h( RichText, {
 			...( rootProps || {} ),
 			tagName: a.tagName,
@@ -129,5 +133,35 @@
 		} );
 	}
 
-	snn.registerBlock( 'snn/text', { Canvas: TextCanvas } );
+	/**
+	 * The Content tab (backlog #12, as the Bricks text element): the HTML tag, the dynamic source (a tag that replaces
+	 * the text) and Link to (the Link group; with a tag other than a, the text is wrapped in a link).
+	 */
+	function TextPane( { a, set, pick, def, base, hovering } ) {
+		const { ContentRest: Rest, TagRow, isChanged } = snn.panel;
+		const { Group, Row, TextField } = C;
+		const { LinkGroup } = snn.linkFields;
+		return h(
+			'div',
+			{ className: 'snn-pane' },
+			h(
+				Group,
+				{ title: __( 'Text', 'snn' ) },
+				h( Rest, { hovering }, h( TagRow, { a, set: pick, def } ) ),
+				h(
+					Rest,
+					{ hovering },
+					h(
+						Row,
+						{ label: __( 'Dynamic source', 'snn' ), changed: isChanged( a, base, 'dynamicSource' ), tip: 'dynamicSource' },
+						h( TextField, { value: a.dynamicSource || '', label: __( 'Dynamic source', 'snn' ), placeholder: '{the_title}', dynamic: true, onChange: ( v ) => set( { dynamicSource: v } ) } )
+					)
+				),
+				a.dynamicSource ? h( 'p', { className: 'snn-hint' }, __( 'The dynamic source replaces the text on the page. Clear it to type text again.', 'snn' ) ) : null
+			),
+			h( Rest, { hovering }, h( LinkGroup, { a, set } ) )
+		);
+	}
+
+	snn.registerBlock( 'snn/text', { Canvas: TextCanvas, Pane: TextPane } );
 } )( window.wp );

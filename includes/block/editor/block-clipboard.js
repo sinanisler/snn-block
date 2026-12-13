@@ -142,6 +142,9 @@
 		},
 	};
 
+	/** The shortcut text shown beside Copy / Paste styles. */
+	const SHORT = /Mac|iPhone|iPad/.test( window.navigator.platform || '' ) ? '⇧⌘' : 'Ctrl+Shift+';
+
 	/** Copy: stores one kind of the block on the clipboard. The other kinds stay as they are. */
 	function copyKind( kind, clientId ) {
 		const type = wp.blocks.getBlockType( wp.data.select( 'core/block-editor' ).getBlockName( clientId ) );
@@ -176,10 +179,10 @@
 		const items = [];
 		Object.keys( KINDS ).forEach( ( kind ) => {
 			if ( source ) {
-				items.push( h( MenuItem, { key: 'copy-' + kind, onClick: () => { copyKind( kind, source ); close(); } }, KINDS[ kind ].copy ) );
+				items.push( h( MenuItem, { key: 'copy-' + kind, shortcut: kind === 'styles' ? SHORT + 'C' : undefined, onClick: () => { copyKind( kind, source ); close(); } }, KINDS[ kind ].copy ) );
 			}
 			if ( targets.length && KINDS[ kind ].has( clip ) ) {
-				items.push( h( MenuItem, { key: 'paste-' + kind, onClick: () => { paste( kind, targets ); close(); } }, KINDS[ kind ].paste ) );
+				items.push( h( MenuItem, { key: 'paste-' + kind, shortcut: kind === 'styles' ? SHORT + 'V' : undefined, onClick: () => { paste( kind, targets ); close(); } }, KINDS[ kind ].paste ) );
 			}
 		} );
 
@@ -198,6 +201,79 @@
 		set: ( styles ) => writeClipboard( { ...readClipboard(), styles: clone( styles ) } ),
 		copyBlock: ( clientId ) => copyKind( 'styles', clientId ),
 	};
+
+	/**
+	 * Keyboard (backlog #15, as Bricks): Ctrl+Shift+C copies the styles of the selected block, Ctrl+Shift+V pastes them on
+	 * the selected blocks (Cmd on a Mac). Not while typing in a field or in a text (there Ctrl+Shift+V is the browser's
+	 * paste as plain text). A snackbar says what happened.
+	 */
+	function typing( doc ) {
+		const el = doc && doc.activeElement;
+		if ( ! el ) {
+			return false;
+		}
+		const tag = el.tagName;
+		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+	}
+
+	function notify( text ) {
+		const n = wp.data.dispatch( 'core/notices' );
+		if ( n && n.createNotice ) {
+			n.createNotice( 'info', text, { type: 'snackbar', id: 'snn-style-clipboard', isDismissible: true } );
+		}
+	}
+
+	function onKey( e ) {
+		if ( ! ( e.ctrlKey || e.metaKey ) || ! e.shiftKey || e.altKey ) {
+			return;
+		}
+		const key = String( e.key || '' ).toLowerCase();
+		if ( key !== 'c' && key !== 'v' ) {
+			return;
+		}
+		if ( typing( e.target && e.target.ownerDocument ) ) {
+			return;
+		}
+		const sel = wp.data.select( 'core/block-editor' );
+		const ids = sel.getMultiSelectedBlockClientIds().length ? sel.getMultiSelectedBlockClientIds() : [ sel.getSelectedBlockClientId() ].filter( Boolean );
+		const ours = ids.filter( isOurs );
+		if ( ! ours.length ) {
+			return;
+		}
+		e.preventDefault();
+		e.stopPropagation();
+		if ( key === 'c' ) {
+			copyKind( 'styles', ours[ 0 ] );
+			notify( __( 'Styles copied.', 'snn' ) );
+			return;
+		}
+		if ( ! KINDS.styles.has( readClipboard() ) ) {
+			notify( __( 'No styles to paste: copy a block\'s styles first (Ctrl+Shift+C).', 'snn' ) );
+			return;
+		}
+		paste( 'styles', ours );
+		notify( ours.length > 1 ? __( 'Styles pasted on the selected blocks.', 'snn' ) : __( 'Styles pasted.', 'snn' ) );
+	}
+
+	const seenDocs = new WeakSet();
+	function listen( doc ) {
+		if ( doc && ! seenDocs.has( doc ) ) {
+			seenDocs.add( doc );
+			doc.addEventListener( 'keydown', onKey, true );
+		}
+	}
+
+	wp.domReady( () => {
+		listen( document );
+		const watchCanvas = () => {
+			const frame = document.querySelector( 'iframe[name="editor-canvas"]' );
+			if ( frame && frame.contentDocument && frame.contentDocument.readyState !== 'loading' ) {
+				listen( frame.contentDocument );
+			}
+		};
+		watchCanvas();
+		new window.MutationObserver( watchCanvas ).observe( document.body, { childList: true, subtree: true } );
+	} );
 
 	wp.plugins.registerPlugin( 'snn-block-clipboard', {
 		render: function () {
