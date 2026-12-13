@@ -2462,3 +2462,15 @@
 /* The reason an ID or class rename was refused, visible under the field. */
 .snn-sel-rename { position: relative; }
 .snn-sel-rename-error { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; padding: 4px 8px; border-radius: 3px; background: #cc1818; color: #fff; font: 11px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+
+/* Image fields: a preview of the chosen image under the field, as wide as the field. */
+.snn-img-preview { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+.snn-img-preview.is-inherited { opacity: .55; }
+.snn-img-thumb { display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; overflow: hidden; border: 1px solid #ddd; border-radius: 4px; cursor: pointer;
+	background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 10px 10px; }
+.snn-img-thumb:hover, .snn-img-thumb:focus-visible { border-color: var(--wp-admin-theme-color, #3858e9); outline: none; }
+.snn-img-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.snn-img-broken { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 11px; color: #cc1818; }
+.snn-img-meta { display: flex; gap: 6px; min-width: 0; font-size: 11px; line-height: 1.4; }
+.snn-img-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #50575e; }
+.snn-img-note { flex: 0 0 auto; color: #757575; }

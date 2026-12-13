@@ -29,6 +29,7 @@ Order agreed with the owner: fixes 1, 2, 4 → readability 5–8 → navigation 
 | 17 | Hover and other states | next to the class chip (not tested) | Research pass first | **Researched** 13 Dec: states-research-2026-12-13.md (what exists, Bricks, gaps). Next: custom child selector + canvas state preview, then ::before/::after. |
 | 18 | Grid editing on the canvas | none | later | skipped |
 | 21 | ID rename leaves stale references; refused rename only in the field title | – | Update references; visible error | **Done** 13 Dec: renaming an ID rewrites `#old` in the custom CSS, interactions and animations of every block on the page (snackbar with the count); the refusal reason shows as a red line under the field. |
+| 22 | Image URL fields show only url(...) text | thumbnail of the image | Preview under every media field | **Done** 13 Dec (owner request): ImagePreview in controls.js (TextField media): thumbnail as wide as the field + file name, click = media library, inherited images faded with "Inherited", dynamic tag resolved via the preview, broken address shows "Image not found". |
 | 19 | Arrow keys to step values | typed units yes; arrows not tested | ↑/↓, Shift ×10 | **Already built** (TextField onKeyDown, styleProps.step). |
 
 Screenshots of the 8 Dec Bricks pass were taken in the session (builder start, heading Content, Style rail Layout and

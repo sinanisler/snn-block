@@ -682,6 +682,46 @@
 	 * lightning opens the dynamic data list; the field then keeps the tag as typed and shows
 	 * what it resolves to under the field. swatch: a colour field, with its colour at the start.
 	 */
+	/** The address inside an image value: url(...) or a plain https:// or / address. '' for anything else. */
+	function imageAddress( value ) {
+		const v = String( value || '' ).trim();
+		const m = /^url\(\s*["']?([^"'()\s]+)["']?\s*\)$/.exec( v );
+		const src = m ? m[ 1 ] : v;
+		return /^(https?:\/\/|\/)[^\s"'<>]+$/.test( src ) ? src : '';
+	}
+
+	/**
+	 * The preview of an image field: a thumbnail of the chosen image, so the author sees what is set. Click it to choose
+	 * another from the media library (the row's Reset clears it). An inherited image (Tablet, Mobile, a class) shows faded. A value
+	 * that is a dynamic tag shows its filled-in image when the preview gives one.
+	 */
+	function ImagePreview( { value, resolved, inherited, onPick, onClear } ) {
+		const own = imageAddress( value ) || imageAddress( resolved );
+		const src = own || imageAddress( inherited );
+		const [ broken, setBroken ] = useState( false );
+		useEffect( () => setBroken( false ), [ src ] );
+		if ( ! src ) {
+			return null;
+		}
+		const name = decodeURIComponent( src.split( '/' ).pop().split( '?' )[ 0 ] || '' );
+		return h(
+			'div',
+			{ className: 'snn-img-preview' + ( own ? '' : ' is-inherited' ) },
+			h(
+				'button',
+				{ type: 'button', className: 'snn-img-thumb', onClick: onPick, title: __( 'Choose another image', 'snn' ), 'aria-label': __( 'Choose another image', 'snn' ) },
+				broken ? h( 'span', { className: 'snn-img-broken' }, __( 'Image not found', 'snn' ) ) : h( 'img', { src, alt: '', loading: 'lazy', onError: () => setBroken( true ) } )
+			),
+			h(
+				'div',
+				{ className: 'snn-img-meta' },
+				h( 'span', { className: 'snn-img-name', title: src }, name ),
+				own ? null : h( 'span', { className: 'snn-img-note' }, __( 'Inherited', 'snn' ) ),
+				own && onClear ? h( 'button', { type: 'button', className: 'snn-img-clear', onClick: onClear }, __( 'Remove', 'snn' ) ) : null
+			)
+		);
+	}
+
 	function TextField( { value, onChange, label, placeholder, variables, kind, inputMode, unit, swatch, tip, media, type, dynamic } ) {
 		// The dynamic data button (⚡) only where a tag can make sense: text, links, colours and images. A size or another
 		// CSS value (a style table type: length, number, keyword) has none, as in Bricks. dynamic: true or false forces it.
@@ -778,7 +818,8 @@
 				)
 					: null
 			),
-			preview ? h( 'div', { className: 'snn-preview', ...tipAttr( 'preview' ) }, '→ ' + preview ) : null,
+			media ? h( ImagePreview, { value: current, resolved: preview, inherited: placeholder, onPick: () => pickMedia( onChange ) } ) : null,
+			preview && ! ( media && imageAddress( preview ) ) ? h( 'div', { className: 'snn-preview', ...tipAttr( 'preview' ) }, '→ ' + preview ) : null,
 			picker === 'tags' ? inBody( h( TagPicker, { onPick: insert, onClose: () => setPicker( null ), popRef: pop } ) ) : null,
 			picker === 'vars'
 				? inBody(
