@@ -405,7 +405,7 @@ class SNN_Global_Classes {
 		$out    = SNN_Style::clean_state( $value );
 		$states = array();
 		foreach ( SNN_Style::clean_states( $value['states'] ?? array() ) as $id => $state ) {
-			if ( ! SNN_Style::is_class_state( $id ) ) {
+			if ( ! SNN_Style::is_custom_state( $id ) ) {
 				$states[ $id ] = $state;
 			}
 		}

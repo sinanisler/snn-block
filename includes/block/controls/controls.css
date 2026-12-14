@@ -2474,3 +2474,13 @@
 .snn-img-meta { display: flex; gap: 6px; min-width: 0; font-size: 11px; line-height: 1.4; }
 .snn-img-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #50575e; }
 .snn-img-note { flex: 0 0 auto; color: #757575; }
+
+/* Selector states (#17): the selector preview when the text is not allowed, the Content field, the state notes. */
+.snn-class-form__sel.is-bad { color: #b32d2e; background: rgba(179, 45, 46, 0.07); }
+.snn-state-content { display: grid; gap: 4px; padding: 8px 12px 4px; }
+.snn-state-warn, .snn-state-tip { margin: 6px 12px 0; padding: 6px 8px; border-radius: 4px; font-size: 12px; line-height: 1.4; }
+.snn-state-warn { background: rgba(219, 166, 23, 0.12); }
+.snn-state-tip { background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07); }
+.snn-link-btn { padding: 0; border: 0; background: none; color: var(--wp-admin-theme-color, #3858e9); text-decoration: underline; cursor: pointer; font: inherit; }
+.snn-state-pop { max-height: min(72vh, 600px); overflow-y: auto; overscroll-behavior: contain; }
+.snn-state-sel.is-alone { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

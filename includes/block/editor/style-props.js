@@ -580,10 +580,82 @@
 	const isClassState = ( id ) => typeof id === 'string' && id.indexOf( CLASS_PREFIX ) === 0;
 	const className = ( id ) => ( isClassState( id ) && CLASS_NAME_OK.test( id.slice( CLASS_PREFIX.length ) ) ? id.slice( CLASS_PREFIX.length ) : '' );
 
-	/** The editor's class that holds a state on in the canvas: snn-force-hover, snn-force-class-is-open. */
+	/**
+	 * Selector states ('sel:& > svg', 'sel:&::after'): the same rules as sel_state_text() and the rest in style.php.
+	 * '&' is the block; only known pseudo-classes and pseudo-elements, no comma, braces, ; @ < or \.
+	 */
+	const SEL_PREFIX = 'sel:';
+	const SEL_PSEUDO_CLASSES = [ 'hover', 'focus', 'focus-visible', 'focus-within', 'active', 'visited', 'link', 'checked', 'disabled', 'enabled', 'required', 'optional', 'invalid', 'valid', 'placeholder-shown', 'empty', 'target', 'open', 'first-child', 'last-child', 'only-child', 'nth-child', 'nth-last-child', 'first-of-type', 'last-of-type', 'only-of-type', 'nth-of-type', 'nth-last-of-type', 'not', 'is', 'where', 'has' ];
+	const SEL_PSEUDO_ELEMENTS = [ 'before', 'after', 'placeholder', 'selection', 'marker', 'first-letter', 'first-line' ];
+	const isSelState = ( id ) => typeof id === 'string' && id.indexOf( SEL_PREFIX ) === 0;
+	const isCustomState = ( id ) => isClassState( id ) || isSelState( id );
+
+	/** A selector state's text, normalised ('& > svg'), or '' when it is not allowed. */
+	function selState( value ) {
+		let v = String( value || '' ).replace( /\s+/g, ' ' ).trim();
+		if ( ! v ) {
+			return '';
+		}
+		if ( v[ 0 ] !== '&' ) {
+			v = /^[:\[.#]/.test( v ) ? '&' + v : '& ' + v;
+		}
+		v = v.replace( /^&\s*([>+~])\s*/, '& $1 ' );
+		if ( v.length > 120 || v === '&' || ! /^&(?:$|[\s>+~.#:\[])[a-zA-Z0-9_\-\s>+~.#:()\[\]="'*^$|]*$/.test( v ) ) {
+			return '';
+		}
+		let depth = 0;
+		let square = 0;
+		for ( const ch of v ) {
+			depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+			square += ch === '[' ? 1 : ch === ']' ? -1 : 0;
+			if ( depth < 0 || square < 0 ) {
+				return '';
+			}
+		}
+		if ( depth || square || ( v.split( '"' ).length - 1 ) % 2 || ( v.split( "'" ).length - 1 ) % 2 ) {
+			return '';
+		}
+		const re = /(::?)([a-zA-Z-]+)/g;
+		let m;
+		while ( ( m = re.exec( v ) ) ) {
+			const name = m[ 2 ].toLowerCase();
+			if ( m[ 1 ] === '::' ) {
+				if ( SEL_PSEUDO_ELEMENTS.indexOf( name ) === -1 || m.index + m[ 0 ].length !== v.length ) {
+					return '';
+				}
+			} else if ( SEL_PSEUDO_CLASSES.indexOf( name ) === -1 ) {
+				return '';
+			}
+		}
+		return v;
+	}
+	const selText = ( id ) => ( isSelState( id ) ? selState( id.slice( SEL_PREFIX.length ) ) : '' );
+	const pseudoElement = ( text ) => ( /::([a-z-]+)$/.exec( String( text || '' ) ) || [] )[ 1 ] || '';
+	/** True when the selector styles another element than the block (a child or a pseudo-element). */
+	function targetsOther( text ) {
+		const flat = String( text || '' ).replace( /\([^()]*\)|\[[^\]]*\]/g, '' ).replace( /\([^()]*\)/g, '' ).replace( /^&/, '' );
+		return /::|[\s>+~]/.test( flat.trim() === flat ? flat : ' ' );
+	}
+	/** The Content of a ::before/::after state as a CSS string (content_value() in style.php). */
+	function contentValue( text ) {
+		const t = String( text === undefined || text === null ? '' : text ).replace( /[\x00-\x1F\x7F]/g, ' ' ).slice( 0, 200 );
+		return '"' + t.replace( /\\/g, '\\\\' ).replace( /"/g, '\\"' ).replace( /</g, '\\3c ' ) + '"';
+	}
+
+	/** The editor's class that holds a state on in the canvas: snn-force-hover, snn-force-class-is-open, snn-force-sel-1x2k. */
 	function forceClass( id ) {
+		if ( isSelState( id ) ) {
+			let hash = 0;
+			for ( const ch of String( id ) ) {
+				hash = ( hash * 31 + ch.charCodeAt( 0 ) ) | 0;
+			}
+			return 'snn-force-sel-' + ( hash >>> 0 ).toString( 36 );
+		}
 		return 'snn-force-' + String( id ).replace( ':', '-' );
 	}
+
+	/** The interaction pseudo-classes a held-on preview leaves out, so the state shows without the pointer on it. */
+	const LIVE_PSEUDO = /:(?:hover|focus-visible|focus-within|focus|active|visited)(?![\w-])/g;
 
 	/**
 	 * The selector of a state for a block class (written as it is given, e.g. 'x.x'): the element state's pseudo-class, or
@@ -593,6 +665,10 @@
 		const pseudoOf = ( snn.data && snn.data.states ) || { hover: ':hover' };
 		if ( pseudoOf[ id ] ) {
 			return '.' + cls + pseudoOf[ id ];
+		}
+		if ( isSelState( id ) ) {
+			const text = selText( id );
+			return text ? '.' + cls + text.slice( 1 ) : '';
 		}
 		const name = className( id );
 		if ( ! name ) {
@@ -605,7 +681,8 @@
 	/** Every state id of a block, in the order the rules are printed: the element states, then its class states. */
 	function stateIds( a ) {
 		const pseudoOf = ( snn.data && snn.data.states ) || { hover: ':hover' };
-		return Object.keys( pseudoOf ).concat( Object.keys( ( a && a.states ) || {} ).filter( ( id ) => className( id ) ) );
+		const own = Object.keys( ( a && a.states ) || {} );
+		return Object.keys( pseudoOf ).concat( own.filter( ( id ) => className( id ) ), own.filter( ( id ) => selText( id ) ) );
 	}
 
 	function stateValues( a, id ) {
@@ -625,6 +702,16 @@
 			return '';
 		}
 		const hs = stateValues( a, state );
+		const text = selText( state );
+		const pseudo = text ? pseudoElement( text ) : '';
+		const content = pseudo === 'before' || pseudo === 'after';
+		if ( pseudo === 'before' && overlay( a ).length ) {
+			return '';
+		}
+		// A child or pseudo-element starts from nothing, as in state_rules().
+		if ( text && targetsOther( text ) ) {
+			a = {};
+		}
 		const base = cleanLevel( hs.base );
 		const tab = cleanLevel( hs.tablet );
 		const mob = cleanLevel( hs.mobile );
@@ -642,8 +729,17 @@
 			mobile: Object.assign( {}, lower.mobile, mob ),
 		};
 		// Compared in full on every level (view mode), as state_rules() does: a state may turn a hidden block back to block.
-		const [ decls, before ] = hoverParts( lower[ level ], hovered[ level ], true );
-		const pick = ( pseudo ) => ( forced ? sel + pseudo + ',.' + cls + '.' + forceClass( state ) + pseudo : sel + pseudo );
+		let [ decls, before ] = hoverParts( lower[ level ], hovered[ level ], true );
+		if ( text ) {
+			before = '';
+			if ( content ) {
+				decls = 'content:' + contentValue( hs.content ) + ( decls ? ';' + decls : '' );
+			}
+		}
+		// The held-on copy: the block with the editor's class; a selector state keeps its child or pseudo-element and drops
+		// the pointer pseudo-classes, so it shows while the panel holds it.
+		const held = text ? '.' + cls + '.' + forceClass( state ) + text.slice( 1 ).replace( LIVE_PSEUDO, '' ) : '';
+		const pick = ( p ) => ( forced ? sel + p + ',' + ( held || '.' + cls + '.' + forceClass( state ) + p ) : sel + p );
 		let out = '';
 		if ( decls ) {
 			out += pick( '' ) + '{' + decls + '}';
@@ -654,5 +750,5 @@
 		return out;
 	}
 
-	snn.styleProps = { check, declarations, camel, overlay, styleObject, gridWord, displayOf, step, hoverRules, stateValues, cleanLevel, stateSelector, stateIds, isClassState, className, forceClass, CLASS_NAME_OK };
+	snn.styleProps = { check, declarations, camel, overlay, styleObject, gridWord, displayOf, step, hoverRules, stateValues, cleanLevel, stateSelector, stateIds, isClassState, className, forceClass, CLASS_NAME_OK, isSelState, isCustomState, selState, selText, pseudoElement, targetsOther, SEL_PREFIX };
 } )( typeof window !== 'undefined' ? window : globalThis );

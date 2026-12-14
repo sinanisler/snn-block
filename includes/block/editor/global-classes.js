@@ -312,7 +312,8 @@
 	 * Styles between blocks and classes: copy, paste, reset, move (the clipboard is block-clipboard.js's)
 	 * ---------------------------------------------------------------- */
 
-	const isClassState = ( k ) => k.indexOf( 'class:' ) === 0;
+	// Class and selector states are the block's own: a class keeps neither.
+	const isClassState = ( k ) => k.indexOf( 'class:' ) === 0 || k.indexOf( 'sel:' ) === 0;
 	const same = ( x, y ) => JSON.stringify( x === undefined ? null : x ) === JSON.stringify( y === undefined ? null : y );
 	const isEmpty = ( v ) => v === undefined || v === null || v === '' || ( typeof v === 'object' && ! Object.keys( v ).length );
 
