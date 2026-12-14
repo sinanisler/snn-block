@@ -271,6 +271,9 @@ class SNN_Blocks {
 			'gsapTweens'       => array( 'type' => 'array', 'default' => array() ),
 			'gsapScroll'       => array( 'type' => 'object', 'default' => array() ),
 			'customCss'        => array( 'type' => 'string', 'default' => '' ),
+			// The custom CSS of the Tablet and Mobile views: printed in the view's media query (SNN_Style::block_css()).
+			'customCssTablet'  => array( 'type' => 'string', 'default' => '' ),
+			'customCssMobile'  => array( 'type' => 'string', 'default' => '' ),
 			'customAttributes' => array( 'type' => 'array', 'default' => array() ),
 			// The engine version the attributes were written in; 1 (the default) means before versions. See migrations.php.
 			SNN_Block_Migrations::KEY => array( 'type' => 'integer', 'default' => 1 ),
@@ -348,6 +351,8 @@ class SNN_Blocks {
 		$out['gsapTweens']       = SNN_Animation::clean_tweens( $out['gsapTweens'] );
 		$out['gsapScroll']       = SNN_Animation::clean_scroll( $out['gsapScroll'] );
 		$out['customCss']        = SNN_Style::clean_css( $out['customCss'] );
+		$out['customCssTablet']  = SNN_Style::clean_css( $out['customCssTablet'] );
+		$out['customCssMobile']  = SNN_Style::clean_css( $out['customCssMobile'] );
 		$out['customAttributes'] = self::clean_attributes( $out['customAttributes'] );
 		$out['responsive']       = SNN_Style::clean_responsive( $out['responsive'] );
 		$out['states']           = SNN_Style::clean_states( $out['states'] );

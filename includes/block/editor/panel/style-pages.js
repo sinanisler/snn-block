@@ -496,7 +496,7 @@ function pageKeys( page ) {
 	/** True when a Style group holds a value on any view, so its rail icon shows a dot. The CSS group counts its text. */
 	function groupChanged( a, page ) {
 		if ( page.kind === 'css' ) {
-			return !! a.customCss;
+			return !! ( a.customCss || a.customCssTablet || a.customCssMobile );
 		}
 		return pageKeys( page ).some( ( k ) => ALL_VIEWS.some( ( d ) => setHere( a, d, k ) !== undefined ) );
 	}

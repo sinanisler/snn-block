@@ -72,6 +72,7 @@ class SNN_Block_Editor_Assets {
 			'snn-panel-style-pages'   => 'includes/block/editor/panel/style-pages.js',
 			'snn-panel-panel'         => 'includes/block/editor/panel/panel.js',
 			'snn-view-toolbar'        => 'includes/block/editor/view-toolbar.js',
+			'snn-css-drawer'          => 'includes/block/editor/css-drawer.js',
 		);
 		$blocks = array();
 		foreach ( array_keys( SNN_Blocks::folders() ) as $folder ) {
@@ -117,7 +118,8 @@ class SNN_Block_Editor_Assets {
 		wp_enqueue_media();
 		// The CSS group of the Style tab is a code editor, as in the code snippets. False when the user has syntax
 		// highlighting off: the group then shows a plain textarea.
-		$css_editor = wp_enqueue_code_editor( array( 'type' => 'text/css' ) );
+		// lint on: WordPress then loads CSSLint; css-editor.js sets its own lint (it reads %root% as a class).
+		$css_editor = wp_enqueue_code_editor( array( 'type' => 'text/css', 'codemirror' => array( 'lint' => true ) ) );
 
 		$previous = '';
 		foreach ( self::styles() as $handle => $file ) {

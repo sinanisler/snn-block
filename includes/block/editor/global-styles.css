@@ -1185,3 +1185,6 @@
 @media (max-width: 900px) {
 	.snn-cm-body { grid-template-columns: 1fr; }
 }
+
+/* The class's custom CSS in the code editor (snn.panel.codeEditor): highlighting, variables, lint */
+.snn-cm-css + .CodeMirror { height: 220px; border: 1px solid #dcdcde; border-radius: 2px; font: 12px/1.5 Menlo, Consolas, monospace; resize: vertical; overflow: hidden; }

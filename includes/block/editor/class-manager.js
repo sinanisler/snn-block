@@ -596,6 +596,24 @@
 				nameInput.addEventListener( 'blur', rename );
 				const cssBox = el( 'textarea', { class: 'snn-cm-css', rows: 8, spellcheck: 'false', 'aria-label': __( 'Custom CSS of the class', 'snn' ), placeholder: '%root% {\n  \n}\n%root% > * { }', disabled: c.locked, value: ( c.style && c.style.css ) || '' } );
 				cssBox.addEventListener( 'change', () => G().writer( c )( { customCss: cssBox.value } ) );
+				// The same code editor as the Style tab's CSS group (highlighting, variables, %root% Tab, lint). It writes
+				// when it loses focus, as the textarea did: a write redraws the manager.
+				if ( ! c.locked && snn.panel && snn.panel.codeEditor ) {
+					window.requestAnimationFrame( () => {
+						if ( ! cssBox.isConnected ) {
+							return;
+						}
+						let typed = null;
+						const ed = snn.panel.codeEditor( cssBox, snn.data.controls && snn.data.controls.cssEditor, ( v ) => ( typed = v ) );
+						if ( ed ) {
+							ed.on( 'blur', () => {
+								if ( typed !== null && typed !== ( ( c.style && c.style.css ) || '' ) ) {
+									G().writer( c )( { customCss: typed } );
+								}
+							} );
+						}
+					} );
+				}
 				const pages = ui.usage && ui.usage[ c.id ] ? ui.usage[ c.id ] : [];
 				parts.push(
 					el( 'label', { class: 'snn-cm-label', text: __( 'Name', 'snn' ) } ),

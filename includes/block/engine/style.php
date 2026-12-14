@@ -13,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class SNN_Style {
 
+	/** The longest custom CSS text a block, class or state keeps (characters). */
+	const CSS_MAX = 20000;
+
 	/** The layout choices: the table's option lists (style-props.php). */
 	const DISPLAYS       = SNN_Style_Props::DISPLAYS;
 	const FLEX_DIRECTION = SNN_Style_Props::FLEX_DIRECTION;
@@ -668,11 +671,11 @@ class SNN_Style {
 	 * ---------------------------------------------------------------- */
 
 	/**
-	 * Custom CSS: text of up to 4000 characters. Markup that would end the style element, and imports, are removed.
-	 * The rules use %root% for the block.
+	 * Custom CSS: text of up to CSS_MAX characters. Markup that would end the style element, and imports, are removed.
+	 * The rules use %root% for the block. The editor shows a counter and warns before the limit (css-editor.js).
 	 */
 	public static function clean_css( $value ) {
-		$value = is_string( $value ) ? substr( $value, 0, 4000 ) : '';
+		$value = is_string( $value ) ? substr( $value, 0, self::CSS_MAX ) : '';
 		// Removed until nothing is left to remove: one pass would leave the tag that </st</style>yle> closes up into.
 		do {
 			$before = $value;
@@ -707,5 +710,21 @@ class SNN_Style {
 	 */
 	public static function custom_css_text( $css ) {
 		return is_string( $css ) ? self::clean_css( $css ) : '';
+	}
+
+	/**
+	 * A block's whole custom CSS: the Desktop text, then the Tablet and Mobile texts each in the media query of its view
+	 * (the Global Styles breakpoints). Each text is cleaned on its own. The editor's copy is blockCss() in css-editor.js.
+	 */
+	public static function block_css( array $a ) {
+		$css   = self::custom_css_text( $a['customCss'] ?? '' );
+		$views = self::view_widths();
+		foreach ( array( 'tablet' => 'customCssTablet', 'mobile' => 'customCssMobile' ) as $view => $key ) {
+			$text = self::custom_css_text( $a[ $key ] ?? '' );
+			if ( '' !== $text && ! empty( $views[ $view ] ) ) {
+				$css .= ( '' !== $css ? "\n" : '' ) . '@media (max-width:' . (int) $views[ $view ] . 'px){' . $text . '}';
+			}
+		}
+		return $css;
 	}
 }

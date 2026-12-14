@@ -257,7 +257,7 @@
 				}
 				// The custom CSS as the front end prints it, scoped to this block: the class goes on the element, the
 				// rules in a style element (inside the element for a block with children, before it for the others).
-				const cssText = cleanCss( a.customCss );
+				const cssText = snn.panel.blockCss( a );
 				const cssScoped = cssText ? cssScope( cssText ) : '';
 				const cssRules = cssScoped ? h( 'style', null, scopeCss( cssText, '.' + cssScoped ) ) : null;
 				// The overlay (Apply to: Overlay) is the ::before of the block's element, as on the front end.

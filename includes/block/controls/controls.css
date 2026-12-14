@@ -2484,3 +2484,226 @@
 .snn-link-btn { padding: 0; border: 0; background: none; color: var(--wp-admin-theme-color, #3858e9); text-decoration: underline; cursor: pointer; font: inherit; }
 .snn-state-pop { max-height: min(72vh, 600px); overflow-y: auto; overscroll-behavior: contain; }
 .snn-state-sel.is-alone { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ------------------------------------------------------------------
+ * The CSS group's tools (selector list, → Controls, ⤢), counter and note
+ * ---------------------------------------------------------------- */
+.snn-css-tools {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	min-width: 0;
+}
+.snn-css-tools .snn-css-selector {
+	flex: 1 1 auto;
+	min-width: 0;
+	width: auto;
+}
+.snn-css-tools-label {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-size: 12px;
+	font-weight: 600;
+	color: #1e1e1e;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.snn-css-btn {
+	flex: 0 0 auto;
+	height: 30px;
+	min-width: 30px;
+	padding: 0 8px;
+	border: 1px solid #c3c4c7;
+	border-radius: 2px;
+	background: #fff;
+	color: #1e1e1e;
+	font-size: 12px;
+	line-height: 1;
+	cursor: pointer;
+}
+.snn-css-btn:hover,
+.snn-css-btn:focus-visible {
+	border-color: var(--wp-admin-theme-color, #3858e9);
+	color: var(--wp-admin-theme-color, #3858e9);
+}
+.snn-css-expand {
+	font-size: 16px;
+	padding: 0;
+}
+.snn-css-note {
+	font-size: 11px;
+	line-height: 1.4;
+	padding: 4px 6px;
+	border-radius: 2px;
+	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.08);
+	color: #1e1e1e;
+}
+.snn-css-foot {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+.snn-css-foot .snn-css-hint {
+	margin-top: 0;
+}
+.snn-css-count {
+	flex: 0 0 auto;
+	font-size: 11px;
+	color: #646970;
+	font-variant-numeric: tabular-nums;
+}
+.snn-css-count.is-near {
+	color: #9a6700;
+	font-weight: 600;
+}
+.snn-css-count.is-over {
+	color: #b42318;
+	font-weight: 700;
+}
+/* The sidebar's editor: its bottom edge drags taller */
+.snn-css-editor:not(.is-fill) .CodeMirror {
+	resize: vertical;
+	overflow: hidden;
+	height: 260px;
+}
+.snn-css-editor .CodeMirror-lint-markers {
+	width: 12px;
+}
+
+/* ------------------------------------------------------------------
+ * The code drawer (editor/css-drawer.js): docked under the canvas, or full screen
+ * ---------------------------------------------------------------- */
+.snn-drawer {
+	position: fixed;
+	z-index: 100000;
+	display: flex;
+	flex-direction: column;
+	background: #1e1e1e;
+	color: #e0e0e0;
+	box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.18);
+	font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.snn-drawer.is-full {
+	inset: 0;
+}
+.snn-drawer-grip {
+	position: absolute;
+	top: -4px;
+	left: 0;
+	right: 0;
+	height: 8px;
+	cursor: ns-resize;
+	z-index: 2;
+}
+.snn-drawer-grip::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	top: 2px;
+	width: 40px;
+	height: 3px;
+	margin-left: -20px;
+	border-radius: 3px;
+	background: #6b6b6b;
+}
+.snn-drawer-bar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+	background: #2b2b2b;
+	border-bottom: 1px solid #3a3a3a;
+	flex: 0 0 auto;
+	min-width: 0;
+	overflow-x: auto;
+}
+.snn-drawer-title {
+	font-size: 12px;
+	letter-spacing: 0.04em;
+	color: #fff;
+}
+.snn-drawer-tabs,
+.snn-drawer-views {
+	display: flex;
+	gap: 2px;
+	flex: 0 0 auto;
+}
+.snn-drawer-tab,
+.snn-drawer-view,
+.snn-drawer-btn {
+	border: 1px solid transparent;
+	border-radius: 3px;
+	background: transparent;
+	color: #c8c8c8;
+	font-size: 12px;
+	line-height: 1;
+	padding: 6px 9px;
+	cursor: pointer;
+	white-space: nowrap;
+	max-width: 260px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.snn-drawer-tab:hover,
+.snn-drawer-view:hover,
+.snn-drawer-btn:hover {
+	color: #fff;
+	background: #3a3a3a;
+}
+.snn-drawer-tab.is-on,
+.snn-drawer-view.is-on {
+	color: #fff;
+	background: var(--wp-admin-theme-color, #3858e9);
+}
+.snn-drawer-views {
+	border: 1px solid #444;
+	border-radius: 4px;
+	padding: 1px;
+}
+.snn-drawer-btn {
+	font-size: 14px;
+	min-width: 30px;
+}
+.snn-drawer-space {
+	flex: 1 1 auto;
+}
+.snn-drawer-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	padding: 8px 10px 6px;
+	background: #fff;
+	color: #1e1e1e;
+}
+.snn-drawer-empty {
+	margin: auto;
+	color: #646970;
+	font-size: 13px;
+}
+.snn-css-editor.is-fill {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.snn-css-editor.is-fill .snn-css-field {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.snn-css-editor.is-fill .CodeMirror,
+.snn-css-editor.is-fill .CodeMirror-scroll {
+	height: 100%;
+	min-height: 0;
+	font-size: 13px;
+}
+.snn-css-editor.is-fill .snn-css-tools .snn-css-selector {
+	flex: 0 1 240px;
+}
+/* The autocomplete list over the drawer */
+.CodeMirror-hints {
+	z-index: 100010;
+}
+.CodeMirror-lint-tooltip {
+	z-index: 100010;
+}

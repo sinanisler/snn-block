@@ -7,7 +7,7 @@
 	const C = snn.controls;
 	const I = snn.layoutIcons;
 	const { createElement: h, useEffect, useRef } = wp.element;
-	const { __ } = wp.i18n;
+	const { __, sprintf } = wp.i18n;
 	const { create, insert } = wp.richText;
 	const { VARIABLE_GROUPS, options } = snn.panel;
 
@@ -24,9 +24,12 @@
 	/** What an empty CSS editor starts with: the block's own selector, with the caret inside the rule. */
 	const CSS_STARTER = '%root% {\n\t\n}';
 
-		/** The custom CSS as the front end prints it (clean_css in layout-blocks.php): no style or script tags, comments or imports, 4000 characters at most. */
+		/** The longest custom CSS text that is kept (SNN_Style::CSS_MAX in style.php). */
+		const CSS_MAX = 20000;
+
+		/** The custom CSS as the front end prints it (clean_css in style.php): no style or script tags or imports, CSS_MAX characters at most. */
 		function cleanCss( value ) {
-			let css = String( value || '' ).slice( 0, 4000 );
+			let css = String( value || '' ).slice( 0, CSS_MAX );
 			let before;
 			// Removed until nothing is left to remove, then any < that could open a tag becomes its CSS escape (as the PHP does).
 			do {
@@ -141,90 +144,201 @@
 			return { list, from: at.from, to: closes ? { line: at.cur.line, ch: at.cur.ch + 1 } : at.cur };
 		}
 
+	/** The widths of the Tablet and Mobile views (the Global Styles breakpoints). */
+	const BP = () => snn.data.breakpoints || { tablet: 991, mobile: 478 };
+
+	/** The attribute that holds the custom CSS of each view (SNN_Style::block_css()). */
+	const VIEW_KEY = { Desktop: 'customCss', Tablet: 'customCssTablet', Mobile: 'customCssMobile' };
+
 	/**
-	 * The block's CSS in the code editor the code snippets use (wp.codeEditor, CodeMirror). An empty editor starts
-	 * with %root% { }. Typing r and pressing Tab writes %root%. The selector list writes a rule at the caret.
-	 * Each change is saved as the block's customCss. Without the code editor (syntax highlighting off in the user's
-	 * profile) it is a plain textarea.
+	 * A block's whole custom CSS: Desktop, then Tablet and Mobile each in its media query. The same text as
+	 * SNN_Style::block_css() in style.php: keep the two in step.
 	 */
-	function CssEditor( { value, onChange, editor, label } ) {
+	function blockCss( a ) {
+		let css = cleanCss( a.customCss );
+		const bp = BP();
+		[ [ 'tablet', 'customCssTablet' ], [ 'mobile', 'customCssMobile' ] ].forEach( ( [ view, key ] ) => {
+			const text = cleanCss( a[ key ] );
+			if ( text && bp[ view ] ) {
+				css += ( css ? '\n' : '' ) + '@media (max-width:' + parseInt( bp[ view ], 10 ) + 'px){' + text + '}';
+			}
+		} );
+		return css;
+	}
+
+	/**
+	 * CSSLint for the editor. %root% is not CSS, so it is read as a class of the same length (.root_): the markers stay
+	 * on the right columns. The rules are the ones WordPress gives the code editor (settings.csslint).
+	 */
+	function lintOption( editor ) {
+		const CM = window.wp && wp.CodeMirror;
+		const base = CM && CM.lint && CM.lint.css;
+		if ( ! base || ! window.CSSLint ) {
+			return false;
+		}
+		return {
+			getAnnotations: ( text, options ) => base( text.replace( /%root%/g, '.root_' ), options ),
+			options: Object.assign( {}, ( editor && editor.csslint ) || {} ),
+		};
+	}
+
+	/**
+	 * A textarea made into the code editor: wp.codeEditor with the variable autocomplete, the %root% Tab shortcut and
+	 * lint. onChange gets the text after each change by the author. Returns the CodeMirror, or null without the code
+	 * editor (syntax highlighting off in the user's profile).
+	 */
+	function codeEditor( node, editor, onChange ) {
+		if ( ! node || ! editor || ! window.wp || ! wp.codeEditor ) {
+			return null;
+		}
+		const ed = wp.codeEditor.initialize( node, editor ).codemirror;
+		// The autocomplete: cssHint (variables in a value, then the keywords). Typing - or ( in a value opens it as well.
+		ed.setOption( 'hintOptions', Object.assign( {}, ed.getOption( 'hintOptions' ) || {}, { hint: cssHint, completeSingle: false } ) );
+		ed.setOption( 'lint', lintOption( editor ) );
+		ed.setOption( 'lineWrapping', true );
+		ed.on( 'inputRead', ( c, change ) => {
+			const typed = change.text.join( '' );
+			if ( change.origin === '+input' && ( typed === '-' || typed === '(' ) && cssValueAt( c ).inValue ) {
+				c.showHint( { completeSingle: false } );
+			}
+		} );
+		ed.on( 'change', ( c, change ) => {
+			if ( change.origin !== 'setValue' ) {
+				onChange( c.getValue() );
+			}
+		} );
+		// Tab after a lone r (at the start of a word) writes the block's selector. Any other Tab indents.
+		ed.setOption(
+			'extraKeys',
+			Object.assign( {}, ed.getOption( 'extraKeys' ) || {}, {
+				Tab: ( c ) => {
+					// A completion left open by the r (no list shows for it) would reopen on the new text: close it first.
+					if ( c.state.completionActive ) {
+						c.state.completionActive.close();
+					}
+					const at = c.getCursor();
+					if ( /(^|[\s{};,>+~(])r$/.test( c.getLine( at.line ).slice( 0, at.ch ) ) ) {
+						c.replaceRange( '%root%', { line: at.line, ch: at.ch - 1 }, at );
+					} else {
+						c.execCommand( 'defaultTab' );
+					}
+				},
+			} )
+		);
+		return ed;
+	}
+
+	/**
+	 * Moves the declarations of the plain %root% { } rules into the Style controls: each property that a control writes
+	 * (a row of the style table with that CSS property and no composer) and whose value the control takes. The rest stays
+	 * as CSS; an emptied rule is removed. Returns { css, attrs, moved: [ property … ] }.
+	 */
+	function moveToControls( css ) {
+		const rows = ( snn.data && snn.data.styleTable ) || [];
+		const byProp = {};
+		rows.forEach( ( row ) => {
+			const rule = row[ 4 ] || {};
+			if ( row[ 1 ] && ! rule.compose && ! byProp[ row[ 1 ] ] ) {
+				byProp[ row[ 1 ] ] = row;
+			}
+		} );
+		const attrs = {};
+		const moved = [];
+		// Only top-level rules whose whole selector is %root% (not inside @media, not %root%:hover).
+		let depth = 0;
+		let out = '';
+		const re = /%root%\s*\{([^{}]*)\}/g;
+		let last = 0;
+		let m;
+		while ( ( m = re.exec( css ) ) ) {
+			const before = css.slice( last, m.index );
+			for ( let i = 0; i < before.length; i++ ) {
+				depth += before[ i ] === '{' ? 1 : before[ i ] === '}' ? -1 : 0;
+			}
+			const lead = css.slice( 0, m.index ).replace( /\s+$/, '' );
+			const startsRule = ! lead || /[{};]$/.test( lead );
+			out += before;
+			last = re.lastIndex;
+			if ( depth !== 0 || ! startsRule ) {
+				out += m[ 0 ];
+				continue;
+			}
+			const keep = [];
+			m[ 1 ].split( ';' ).forEach( ( decl ) => {
+				const d = decl.trim();
+				if ( ! d ) {
+					return;
+				}
+				const colon = d.indexOf( ':' );
+				const prop = d.slice( 0, colon ).trim().toLowerCase();
+				const value = d.slice( colon + 1 ).trim();
+				const row = colon > 0 && ! /!important/i.test( value ) ? byProp[ prop ] : null;
+				const ok = row ? snn.styleProps.check( row[ 2 ], value, row[ 3 ] || [] ) : '';
+				if ( row && ok && attrs[ row[ 0 ] ] === undefined ) {
+					attrs[ row[ 0 ] ] = ok;
+					moved.push( prop );
+				} else {
+					keep.push( '\t' + d + ';' );
+				}
+			} );
+			if ( keep.length ) {
+				out += '%root% {\n' + keep.join( '\n' ) + '\n}';
+			}
+		}
+		out += css.slice( last );
+		return { css: out.replace( /\n{3,}/g, '\n\n' ).trim(), attrs, moved };
+	}
+
+	/**
+	 * The code editor with its tools: the selector list, Move to controls and Expand, and a counter under the text.
+	 * An empty editor starts with %root% { } (with starter). A value set from outside (another block, an undo) reaches the
+	 * open editor too. fill: the editor takes the height of its box (the drawer).
+	 */
+	function CssEditor( { value, onChange, editor, label, starter = true, fill = false, onMove, onExpand, expandLabel, note } ) {
 		const area = useRef( null );
 		const cm = useRef( null );
 		const latest = useRef( onChange );
-		const quiet = useRef( false );
 		latest.current = onChange;
 		const useCode = !! ( editor && window.wp && wp.codeEditor );
+		const text = value || '';
 
 		useEffect( () => {
-			const node = area.current;
-			if ( ! useCode || ! node ) {
+			if ( ! useCode || ! area.current ) {
 				return undefined;
 			}
-			node.value = value || '';
-			const ed = wp.codeEditor.initialize( node, editor ).codemirror;
-			// The autocomplete: cssHint (variables in a value, then the keywords). Typing - or ( in a value opens it as well.
-			ed.setOption( 'hintOptions', Object.assign( {}, ed.getOption( 'hintOptions' ) || {}, { hint: cssHint, completeSingle: false } ) );
-			ed.on( 'inputRead', ( c, change ) => {
-				const typed = change.text.join( '' );
-				if ( change.origin === '+input' && ( typed === '-' || typed === '(' ) && cssValueAt( c ).inValue ) {
-					c.showHint( { completeSingle: false } );
-				}
-			} );
+			area.current.value = text;
+			const ed = codeEditor( area.current, editor, ( v ) => latest.current( v ) );
 			cm.current = ed;
-			if ( ! ed.getValue() ) {
+			if ( fill ) {
+				ed.setSize( null, '100%' );
+			}
+			if ( ! ed.getValue() && starter ) {
 				// The selector is there to write in. Nothing is saved until the author types.
-				quiet.current = true;
 				ed.setValue( CSS_STARTER );
-				quiet.current = false;
 				ed.setCursor( { line: 1, ch: 1 } );
 			}
-			ed.on( 'change', () => {
-				if ( ! quiet.current ) {
-					latest.current( ed.getValue() );
-				}
-			} );
-			// Tab after a lone r (at the start of a word) writes the block's selector. Any other Tab indents.
-			ed.setOption(
-				'extraKeys',
-				Object.assign( {}, ed.getOption( 'extraKeys' ) || {}, {
-					Tab: ( c ) => {
-						// A completion left open by the r (no list shows for it) would reopen on the new text: close it first.
-						if ( c.state.completionActive ) {
-							c.state.completionActive.close();
-						}
-						const at = c.getCursor();
-						if ( /(^|[\s{};,>+~(])r$/.test( c.getLine( at.line ).slice( 0, at.ch ) ) ) {
-							c.replaceRange( '%root%', { line: at.line, ch: at.ch - 1 }, at );
-						} else {
-							c.execCommand( 'defaultTab' );
-						}
-					},
-				} )
-			);
 			return () => {
 				cm.current = null;
 				ed.toTextArea();
 			};
 		}, [] );
 
-		// A value set from outside (another block selected, a copy, an undo) reaches the open editor too. An empty value
-		// shows the selector again, as on opening. Clearing the text by hand is not changed here: it is already empty.
 		useEffect( () => {
 			const ed = cm.current;
-			if ( ! ed || ( value || '' ) === ed.getValue() ) {
+			if ( ! ed || text === ed.getValue() || ( ! text && starter && ed.getValue() === CSS_STARTER ) ) {
 				return;
 			}
-			quiet.current = true;
-			ed.setValue( value || CSS_STARTER );
-			quiet.current = false;
-			if ( ! value ) {
+			const at = ed.getCursor();
+			ed.setValue( text || ( starter ? CSS_STARTER : '' ) );
+			if ( text ) {
+				ed.setCursor( at );
+			} else if ( starter ) {
 				ed.setCursor( { line: 1, ch: 1 } );
 			}
-		}, [ value ] );
+		}, [ text ] );
 
 		// Writes a rule at the caret: the selector, a brace pair and an empty middle line with the caret on it.
-		// A rule starts on its own line: text before the caret on the same line gets a line break first.
-		const insert = ( rule ) => {
+		const insertRule = ( rule ) => {
 			const ed = cm.current;
 			if ( ed ) {
 				const at = ed.getCursor();
@@ -245,50 +359,115 @@
 		};
 
 		const field = useCode
-			? h( 'textarea', { ref: area, className: 'snn-input snn-css', rows: 12, spellCheck: false, defaultValue: value || '', 'aria-label': label } )
+			? h( 'textarea', { ref: area, className: 'snn-input snn-css', rows: 12, spellCheck: false, defaultValue: text, 'aria-label': label } )
 			: h( 'textarea', {
 					ref: area,
 					className: 'snn-input snn-css',
 					rows: 12,
 					spellCheck: false,
-					value: value || '',
-					placeholder: CSS_STARTER,
+					value: text,
+					placeholder: starter ? CSS_STARTER : '',
 					'aria-label': label,
 					onChange: ( e ) => latest.current( e.target.value ),
 			  } );
 
+		const count = text.length;
+		const level = count > CSS_MAX ? 'is-over' : count > CSS_MAX * 0.9 ? 'is-near' : '';
+
 		return h(
 			'div',
-			{ className: 'snn-css-editor' },
+			{ className: 'snn-css-editor' + ( fill ? ' is-fill' : '' ) },
 			h(
-				'select',
-				{
-					className: 'snn-select snn-css-selector',
-					value: '',
-					'aria-label': __( 'Insert a selector', 'snn' ),
-					onChange: ( e ) => {
-						if ( e.target.value ) {
-							insert( e.target.value + ' {\n\t\n}' );
-						}
-					},
-				},
-				h( 'option', { value: '' }, __( 'Insert a selector', 'snn' ) ),
-				CSS_SELECTORS.map( ( o ) => h( 'option', { key: o.value, value: o.value }, o.label ) )
+				'div',
+				{ className: 'snn-css-tools' },
+				starter
+					? h(
+							'select',
+							{
+								className: 'snn-select snn-css-selector',
+								value: '',
+								'aria-label': __( 'Insert a selector', 'snn' ),
+								onChange: ( e ) => e.target.value && insertRule( e.target.value + ' {\n\t\n}' ),
+							},
+							h( 'option', { value: '' }, __( 'Insert a selector', 'snn' ) ),
+							CSS_SELECTORS.map( ( o ) => h( 'option', { key: o.value, value: o.value }, o.label ) )
+					  )
+					: h( 'span', { className: 'snn-css-tools-label' }, label ),
+				onMove
+					? h( 'button', { type: 'button', className: 'snn-css-btn', onClick: onMove, title: __( 'Move the declarations of %root% { } that a Style control can hold into those controls', 'snn' ) }, __( '→ Controls', 'snn' ) )
+					: null,
+				onExpand
+					? h( 'button', { type: 'button', className: 'snn-css-btn snn-css-expand', onClick: onExpand, 'aria-label': expandLabel || __( 'Open in the code drawer (Ctrl+Shift+E)', 'snn' ), title: expandLabel || __( 'Open in the code drawer (Ctrl+Shift+E)', 'snn' ) }, '⤢' )
+					: null
 			),
-			field,
-			h( 'span', { className: 'snn-css-hint' }, __( 'Use %root% for this block. Type r and press Tab to insert it. Scripts and imports are removed.', 'snn' ) )
+			note ? h( 'span', { className: 'snn-css-note' }, note ) : null,
+			h( 'div', { className: 'snn-css-field' }, field ),
+			h(
+				'div',
+				{ className: 'snn-css-foot' },
+				h( 'span', { className: 'snn-css-hint' }, starter ? __( 'Use %root% for this block. Type r and press Tab to insert it.', 'snn' ) : __( 'Plain CSS, printed as written.', 'snn' ) ),
+				h(
+					'span',
+					{ className: 'snn-css-count ' + level, title: __( 'Characters used of the limit. Text past the limit is not saved.', 'snn' ) },
+					count.toLocaleString() + ' / ' + CSS_MAX.toLocaleString()
+				)
+			)
 		);
 	}
 
-	/** The CSS group's page: the code editor. */
-	function CssPane( { a, set, editor } ) {
+	/** The view the editor shows (Desktop, Tablet or Mobile). */
+	function useDevice() {
+		return wp.data.useSelect( ( select ) => ( select( 'core/editor' ).getDeviceType ? select( 'core/editor' ).getDeviceType() : 'Desktop' ) || 'Desktop', [] );
+	}
+
+	/**
+	 * The CSS group's page. On the block itself (views: true) each view has its own text: Tablet and Mobile are printed
+	 * in their media query, as every other value of those views. A class or a state has one text: in Tablet or Mobile a
+	 * note says to write the media query by hand. The pane hands its text to the code drawer too (snn.cssDrawer).
+	 */
+	function CssPane( { a, set, editor, views = false, scope = '' } ) {
+		const device = useDevice();
+		const viewOn = views && device !== 'Desktop';
+		const key = viewOn ? VIEW_KEY[ device ] : 'customCss';
+		const value = a[ key ] || '';
+		const onChange = ( v ) => set( { [ key ]: v } );
+		const width = viewOn ? BP()[ device.toLowerCase() ] : 0;
+		const label = ( scope || __( 'Block', 'snn' ) ) + ( viewOn ? ' · ' + device + ' (≤' + width + 'px)' : views ? ' · Desktop' : '' );
+		const onMove =
+			key === 'customCss'
+				? () => {
+						const r = moveToControls( value );
+						if ( ! r.moved.length ) {
+							wp.data.dispatch( 'core/notices' ).createNotice( 'info', __( 'Nothing to move: no declaration of a plain %root% { } rule matches a Style control.', 'snn' ), { type: 'snackbar', id: 'snn-css-move' } );
+							return;
+						}
+						set( Object.assign( {}, r.attrs, { customCss: r.css } ) );
+						wp.data.dispatch( 'core/notices' ).createNotice( 'info', sprintf( /* translators: %s: CSS properties */ __( 'Moved to the Style controls: %s', 'snn' ), r.moved.join( ', ' ) ), { type: 'snackbar', id: 'snn-css-move' } );
+				  }
+				: null;
+		const note = ! views && device !== 'Desktop' ? sprintf( /* translators: %s: view name */ __( 'This text is for every view. For %s only, write a @media (max-width: …) rule.', 'snn' ), device ) : viewOn ? sprintf( /* translators: 1: view, 2: width */ __( '%1$s CSS: printed inside @media (max-width: %2$dpx).', 'snn' ), device, width ) : '';
+
+		const binding = { id: label, value, onChange, label, editor, views, onMove, note };
+		useEffect( () => {
+			snn.cssDrawer && snn.cssDrawer.bind( binding );
+		} );
+		useEffect( () => () => snn.cssDrawer && snn.cssDrawer.unbind( binding.id ), [ label ] );
+
 		return h(
 			'div',
 			{ className: 'snn-css-pane' },
-			h( CssEditor, { value: a.customCss || '', onChange: ( v ) => set( { customCss: v } ), editor, label: __( 'Custom CSS', 'snn' ) } )
+			h( CssEditor, {
+				key,
+				value,
+				onChange,
+				editor,
+				label,
+				onMove,
+				note,
+				onExpand: () => snn.cssDrawer && snn.cssDrawer.open( 'block' ),
+			} )
 		);
 	}
 
-
-	Object.assign( snn.panel, { CssPane, cleanCss, cssScope, scopeCss } );
+	Object.assign( snn.panel, { CssPane, CssEditor, cleanCss, cssScope, scopeCss, blockCss, codeEditor, moveToControls, CSS_MAX } );
 } )( window.wp );

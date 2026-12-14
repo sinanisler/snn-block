@@ -294,7 +294,7 @@ class SNN_Block_Render {
 			$extra['id'] = $id;
 		}
 		// Custom CSS: %root% is the block. The block gets a class of its own, so the rule reaches only this block.
-		$custom_css = SNN_Style::custom_css_text( $a['customCss'] );
+		$custom_css = SNN_Style::block_css( $a );
 		if ( '' !== $custom_css ) {
 			$custom_class    = 'snn-c-' . substr( md5( $custom_css ), 0, 10 );
 			$extra['class'] .= ' ' . $custom_class;

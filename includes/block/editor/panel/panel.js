@@ -1321,7 +1321,7 @@
 				be.getClientIdsWithDescendants().forEach( ( cid ) => {
 					const at = be.getBlockAttributes( cid ) || {};
 					const patch = {};
-					[ 'customCss', 'interactions', 'gsapTweens', 'gsapScroll' ].forEach( ( key ) => {
+					[ 'customCss', 'customCssTablet', 'customCssMobile', 'interactions', 'gsapTweens', 'gsapScroll' ].forEach( ( key ) => {
 						const next = swap( at[ key ] );
 						if ( next !== undefined ) {
 							patch[ key ] = next;
@@ -1577,7 +1577,7 @@
 						} );
 						return out;
 					}, [] )
-					.concat( found( 'css custom code' ) ? [ h( Group, { key: 'css', title: 'CSS' }, h( CssPane, { a: sa, set: sset, editor: data.cssEditor } ) ) ] : [] )
+					.concat( found( 'css custom code' ) ? [ h( Group, { key: 'css', title: 'CSS' }, h( CssPane, { a: sa, set: sset, editor: data.cssEditor, views: ! clsNow && ! hovering, scope: clsNow ? '.' + clsNow.name : hovering ? stateLabel : '' } ) ) ] : [] )
 			: null;
 		const stylePane = h(
 			'div',
@@ -1620,7 +1620,7 @@
 						? findResults
 						: h( 'p', { className: 'snn-hint snn-find-none' }, __( 'No setting matches. Try another word, such as radius, shadow or gap.', 'snn' ) )
 					: page.kind === 'css'
-					? h( CssPane, { a: sa, set: sset, editor: data.cssEditor } )
+					? h( CssPane, { a: sa, set: sset, editor: data.cssEditor, views: ! clsNow && ! hovering, scope: clsNow ? '.' + clsNow.name : hovering ? stateLabel : '' } )
 					: page.sections.map( ( s ) => h( Group, { key: s.title, title: s.title, tip: s.tip }, s.rows.map( rowFor ) ) )
 			)
 		);
