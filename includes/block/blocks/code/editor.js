@@ -49,7 +49,14 @@
 		return h(
 			'div',
 			{ className: 'snn-code-area' },
-			h( 'div', { className: 'snn-code-label' }, label ),
+			h(
+				'div',
+				{ className: 'snn-code-label' },
+				h( 'span', null, label ),
+				snn.cssDrawer
+					? h( 'button', { type: 'button', className: 'snn-css-btn snn-css-expand snn-code-expand', onClick: () => snn.cssDrawer.open( 'code-' + mode ), title: __( 'Open in the code drawer (Ctrl+Shift+E)', 'snn' ), 'aria-label': label + ': ' + __( 'open in the code drawer', 'snn' ) }, '⤢' )
+					: null
+			),
 			useCode
 				? h( 'textarea', { ref: area, 'aria-label': label, defaultValue: value || '' } )
 				: h( 'textarea', { className: 'snn-code-plain', 'aria-label': label, spellCheck: false, value: value || '', onChange: ( e ) => onChange( e.target.value ) } )

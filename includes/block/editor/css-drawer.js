@@ -6,6 +6,8 @@
  *           The group hands its text in with snn.cssDrawer.bind(); the drawer writes through the same setter.
  *   Page    The page's CSS (post meta _snn_page_css, saved with the post; features/custom-css.php).
  *   Global  The site's CSS (option snn_global_css, the core root/site entity, saved with Save).
+ *   HTML / CSS / JS  With a Code block selected: its three code fields (code, cssCode, jsCode), each in the editor
+ *           WordPress gives that language (snn.data.blocks.code.editors). The ⤢ of each field opens its tab.
  *
  * The view buttons set the editor's view (Desktop, Tablet, Mobile), as the top bar does: the Block tab then edits that
  * view's CSS. Page and global CSS are drawn into the canvas while they are edited.
@@ -33,6 +35,10 @@
 		},
 		close() {
 			state.open = false;
+			// A binding the drawer was opened for (a class of the Class Manager) ends with the drawer.
+			if ( state.binding && state.binding.sticky ) {
+				state.binding = null;
+			}
 			emit();
 		},
 		toggle( tab ) {
@@ -43,13 +49,17 @@
 			}
 		},
 		bind( binding ) {
+			// While the drawer edits a class from the Class Manager, the Style tab's CSS group does not take it over.
+			if ( state.open && state.binding && state.binding.sticky && ! binding.sticky ) {
+				return;
+			}
 			state.binding = binding;
 			if ( state.open ) {
 				emit();
 			}
 		},
 		unbind( id ) {
-			if ( state.binding && state.binding.id === id ) {
+			if ( state.binding && state.binding.id === id && ! state.binding.sticky ) {
 				state.binding = null;
 				if ( state.open ) {
 					emit();
@@ -128,6 +138,13 @@
 		const r = col.getBoundingClientRect();
 		return { left: Math.max( 0, r.left ), right: Math.max( 0, window.innerWidth - r.right ), bottom: Math.max( 0, window.innerHeight - r.bottom ), max: r.height };
 	}
+
+	/** The Code block's fields, as drawer tabs. */
+	const CODE_FIELDS = [
+		{ tab: 'code-html', key: 'code', mode: 'html', label: 'HTML', hint: __( 'Printed as written, inside the block.', 'snn' ) },
+		{ tab: 'code-css', key: 'cssCode', mode: 'css', label: 'CSS', hint: __( 'Plain CSS for the code, printed as written.', 'snn' ) },
+		{ tab: 'code-js', key: 'jsCode', mode: 'js', label: 'JS', hint: __( 'Runs on the front end only.', 'snn' ) },
+	];
 
 	const VIEWS = [
 		{ value: 'Desktop', label: __( 'Desktop', 'snn' ) },
@@ -259,25 +276,44 @@
 				note: '',
 			};
 		}
+		const isCode = !! ( block && block.name === 'snn/code' );
 		const tabs = [
 			{ id: 'block', label: b ? b.label : __( 'Block', 'snn' ) },
 			{ id: 'page', label: __( 'Page', 'snn' ) },
 			{ id: 'global', label: __( 'Global', 'snn' ) },
-		];
+		].concat( isCode ? CODE_FIELDS.map( ( f ) => ( { id: f.tab, label: f.label, code: true } ) ) : [] );
 		const tab = s.tab;
+		const codeField = CODE_FIELDS.find( ( f ) => f.tab === tab );
 		const editor = ( snn.data && snn.data.controls && snn.data.controls.cssEditor ) || null;
 
 		let body;
-		if ( tab === 'block' ) {
+		if ( codeField ) {
+			const codeEditors = ( ( snn.data.blocks || {} ).code || {} ).editors || {};
+			body = isCode
+				? h( snn.panel.CssEditor, {
+						key: 'code:' + block.clientId + ':' + codeField.key,
+						value: block.attributes[ codeField.key ] || '',
+						onChange: ( v ) => updateBlockAttributes( block.clientId, { [ codeField.key ]: v } ),
+						editor: codeEditors[ codeField.mode ] || null,
+						label: __( 'Code block', 'snn' ) + ' · ' + codeField.label,
+						starter: false,
+						lang: codeField.mode,
+						hint: codeField.hint,
+						max: 0,
+						fill: true,
+				  } )
+				: h( 'p', { className: 'snn-drawer-empty' }, __( 'Select a Code block: its HTML, CSS and JavaScript show here.', 'snn' ) );
+		} else if ( tab === 'block' ) {
 			body = b
 				? h( snn.panel.CssEditor, {
 						key: 'block:' + b.id,
-						value: b.value,
+						value: typeof b.read === 'function' ? b.read() : b.value,
 						onChange: ( v ) => ( state.binding || b ).onChange( v ),
 						editor,
 						label: b.label,
 						onMove: b.onMove,
 						note: b.note,
+						hint: b.hint,
 						fill: true,
 				  } )
 				: h( 'p', { className: 'snn-drawer-empty' }, __( 'Select a block and open Style → CSS: its CSS shows here.', 'snn' ) );
@@ -331,7 +367,7 @@
 									type: 'button',
 									role: 'tab',
 									'aria-selected': tab === t.id,
-									className: 'snn-drawer-tab' + ( tab === t.id ? ' is-on' : '' ),
+									className: 'snn-drawer-tab' + ( t.code ? ' is-code' : '' ) + ( tab === t.id ? ' is-on' : '' ),
 									onClick: () => snn.cssDrawer.open( t.id ),
 								},
 								t.label

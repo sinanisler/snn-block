@@ -187,24 +187,28 @@
 	 * lint. onChange gets the text after each change by the author. Returns the CodeMirror, or null without the code
 	 * editor (syntax highlighting off in the user's profile).
 	 */
-	function codeEditor( node, editor, onChange ) {
+	function codeEditor( node, editor, onChange, css = true ) {
 		if ( ! node || ! editor || ! window.wp || ! wp.codeEditor ) {
 			return null;
 		}
 		const ed = wp.codeEditor.initialize( node, editor ).codemirror;
+		ed.setOption( 'lineWrapping', true );
+		ed.on( 'change', ( c, change ) => {
+			if ( change.origin !== 'setValue' ) {
+				onChange( c.getValue() );
+			}
+		} );
+		// HTML and JavaScript (the Code block): WordPress's own hints and lint for that language, nothing of ours.
+		if ( ! css ) {
+			return ed;
+		}
 		// The autocomplete: cssHint (variables in a value, then the keywords). Typing - or ( in a value opens it as well.
 		ed.setOption( 'hintOptions', Object.assign( {}, ed.getOption( 'hintOptions' ) || {}, { hint: cssHint, completeSingle: false } ) );
 		ed.setOption( 'lint', lintOption( editor ) );
-		ed.setOption( 'lineWrapping', true );
 		ed.on( 'inputRead', ( c, change ) => {
 			const typed = change.text.join( '' );
 			if ( change.origin === '+input' && ( typed === '-' || typed === '(' ) && cssValueAt( c ).inValue ) {
 				c.showHint( { completeSingle: false } );
-			}
-		} );
-		ed.on( 'change', ( c, change ) => {
-			if ( change.origin !== 'setValue' ) {
-				onChange( c.getValue() );
 			}
 		} );
 		// Tab after a lone r (at the start of a word) writes the block's selector. Any other Tab indents.
@@ -294,7 +298,7 @@
 	 * An empty editor starts with %root% { } (with starter). A value set from outside (another block, an undo) reaches the
 	 * open editor too. fill: the editor takes the height of its box (the drawer).
 	 */
-	function CssEditor( { value, onChange, editor, label, starter = true, fill = false, onMove, onExpand, expandLabel, note } ) {
+	function CssEditor( { value, onChange, editor, label, starter = true, fill = false, onMove, onExpand, expandLabel, note, lang = 'css', hint, max = CSS_MAX } ) {
 		const area = useRef( null );
 		const cm = useRef( null );
 		const latest = useRef( onChange );
@@ -307,7 +311,7 @@
 				return undefined;
 			}
 			area.current.value = text;
-			const ed = codeEditor( area.current, editor, ( v ) => latest.current( v ) );
+			const ed = codeEditor( area.current, editor, ( v ) => latest.current( v ), lang === 'css' );
 			cm.current = ed;
 			if ( fill ) {
 				ed.setSize( null, '100%' );
@@ -372,7 +376,7 @@
 			  } );
 
 		const count = text.length;
-		const level = count > CSS_MAX ? 'is-over' : count > CSS_MAX * 0.9 ? 'is-near' : '';
+		const level = max && count > max ? 'is-over' : max && count > max * 0.9 ? 'is-near' : '';
 
 		return h(
 			'div',
@@ -405,11 +409,11 @@
 			h(
 				'div',
 				{ className: 'snn-css-foot' },
-				h( 'span', { className: 'snn-css-hint' }, starter ? __( 'Use %root% for this block. Type r and press Tab to insert it.', 'snn' ) : __( 'Plain CSS, printed as written.', 'snn' ) ),
+				h( 'span', { className: 'snn-css-hint' }, hint || ( starter ? __( 'Use %root% for this block. Type r and press Tab to insert it.', 'snn' ) : __( 'Plain CSS, printed as written.', 'snn' ) ) ),
 				h(
 					'span',
-					{ className: 'snn-css-count ' + level, title: __( 'Characters used of the limit. Text past the limit is not saved.', 'snn' ) },
-					count.toLocaleString() + ' / ' + CSS_MAX.toLocaleString()
+					{ className: 'snn-css-count ' + level, title: max ? __( 'Characters used of the limit. Text past the limit is not saved.', 'snn' ) : __( 'Characters', 'snn' ) },
+					max ? count.toLocaleString() + ' / ' + max.toLocaleString() : count.toLocaleString()
 				)
 			)
 		);

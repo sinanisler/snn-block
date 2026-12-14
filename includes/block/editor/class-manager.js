@@ -619,7 +619,28 @@
 					el( 'label', { class: 'snn-cm-label', text: __( 'Name', 'snn' ) } ),
 					nameInput,
 					nameError,
-					el( 'label', { class: 'snn-cm-label', text: __( 'Custom CSS', 'snn' ) } ),
+					el( 'div', { class: 'snn-cm-label-row' }, [
+						el( 'label', { class: 'snn-cm-label', text: __( 'Custom CSS', 'snn' ) } ),
+						// ⤢ opens the class's CSS in the code drawer (wide, or full screen), the same editor as a block's.
+						! c.locked && snn.cssDrawer ? el( 'button', { type: 'button', class: 'snn-css-btn snn-css-expand snn-cm-expand', title: __( 'Open in the code drawer', 'snn' ), 'aria-label': __( 'Open the class CSS in the code drawer', 'snn' ), text: '⤢', on: { click: () => {
+							snn.cssDrawer.bind( {
+								id: 'class:' + c.id,
+								read: () => {
+									const now = ( ( G().current().classes ) || [] ).find( ( x ) => x.id === c.id );
+									return ( now && now.style && now.style.css ) || '';
+								},
+								value: ( c.style && c.style.css ) || '',
+								onChange: ( v ) => G().writer( c )( { customCss: v } ),
+								label: '.' + c.name,
+								views: false,
+								onMove: null,
+								note: __( 'Class CSS: %root% is the class. For one view only, write a @media (max-width: …) rule.', 'snn' ),
+								hint: __( 'Use %root% for this class. Type r and press Tab to insert it.', 'snn' ),
+								sticky: true,
+							} );
+							snn.cssDrawer.open( 'block' );
+						} } } ) : null,
+					] ),
 					cssBox,
 					el( 'p', { class: 'snn-cm-hint', text: __( '%root% is the class. The other values are set in a block’s Style tab with the class active.', 'snn' ) } ),
 					el( 'label', { class: 'snn-cm-label', text: __( 'CSS (desktop)', 'snn' ) } ),
