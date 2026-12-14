@@ -51,6 +51,57 @@ class SNN_Global_Styles {
 		// (enqueue_block_assets runs for both and prints into the canvas iframe unchanged).
 		add_action( 'enqueue_block_assets', array( __CLASS__, 'enqueue_site_css' ), 1 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_site_css' ), 1 );
+		// One Save: the values are a site setting too, so the block editor edits them as the core root/site entity and
+		// its own Save stores them with the post (see register_setting()).
+		add_action( 'init', array( __CLASS__, 'register_setting' ) );
+		add_action( 'rest_api_init', array( __CLASS__, 'register_setting' ) );
+		add_filter( 'rest_pre_get_setting', array( __CLASS__, 'rest_get_setting' ), 10, 3 );
+		add_filter( 'rest_pre_update_setting', array( __CLASS__, 'rest_update_setting' ), 10, 4 );
+	}
+
+	/**
+	 * The values as a site setting in the REST API (/wp/v2/settings, the editor's root/site entity). Read: get_values()
+	 * (with the editor switches). Write: save(), the same path as the modal's own route, so the values are cleaned, the
+	 * switches go to their option and the font list stays as installed. The settings route needs manage_options; a user
+	 * without it uses the modal's own Save (snn/v1/global-styles).
+	 */
+	public static function register_setting() {
+		static $done = false;
+		if ( $done ) {
+			return;
+		}
+		$done = true;
+		register_setting(
+			'snn',
+			self::OPTION,
+			array(
+				'type'         => 'object',
+				'label'        => __( 'Global styles', 'snn' ),
+				'description'  => __( 'Colours, variables, fonts and block defaults of the SNN Block theme.', 'snn' ),
+				'default'      => array(),
+				'show_in_rest' => array(
+					'schema' => array(
+						'type'                 => 'object',
+						'additionalProperties' => true,
+					),
+				),
+			)
+		);
+	}
+
+	public static function rest_get_setting( $result, $name, $args ) {
+		return self::OPTION === $name ? self::get_values() : $result;
+	}
+
+	public static function rest_update_setting( $result, $name, $value, $args ) {
+		if ( self::OPTION !== $name ) {
+			return $result;
+		}
+		if ( ! self::can_edit() ) {
+			return false;
+		}
+		self::save( is_array( $value ) ? $value : array() );
+		return true;
 	}
 
 	public static function can_edit() {
@@ -457,7 +508,14 @@ class SNN_Global_Styles {
 	}
 
 	/** The root font size: the base size of the site, set on the html element too (rem units follow it). */
-	public static function root_size() {
+	public static function root_size( $post_id = 0 ) {
+		// A page's own base size wins, as on the front end (page-styles.php front_styles() prints html{font-size}).
+		if ( $post_id > 0 ) {
+			$page = SNN_Page_Styles::get( (int) $post_id );
+			if ( ! empty( $page['base_size'] ) ) {
+				return (string) $page['base_size'];
+			}
+		}
 		$values = self::get_values();
 		return (string) ( $values['blocks']['site']['base_size'] ?? '' );
 	}
@@ -865,7 +923,8 @@ class SNN_Global_Styles {
 		$declarations = $page_values ? SNN_Page_Styles::declarations( $page_values ) : '';
 		return array(
 			'css'         => self::site_css( $values ),
-			'rootSize'    => (string) ( $values['blocks']['site']['base_size'] ?? '' ),
+			// The page's own base size wins over the site's, as on the front end.
+			'rootSize'    => (string) ( ! empty( $page_values['base_size'] ) ? $page_values['base_size'] : ( $values['blocks']['site']['base_size'] ?? '' ) ),
 			'pageCss'     => '' !== $declarations ? ':root body.editor-styles-wrapper{' . $declarations . '}' : '',
 			'variables'   => SNN_Block_Editor_Assets::variables( $values ),
 			'breakpoints' => self::breakpoints_from( $values['breakpoints'] ?? null ),
@@ -1136,7 +1195,7 @@ class SNN_Global_Styles {
 				'maxColors' => self::MAX_COLORS,
 				'maxVariables' => self::MAX_VARIABLES,
 				'maxFonts'  => self::MAX_FONTS,
-				'rootSize'  => self::root_size(),
+				'rootSize'  => self::root_size( (int) get_the_ID() ),
 				'subsets'   => self::SUBSETS,
 				'inEditor'  => (bool) $in_editor,
 				'i18n'      => array(
@@ -1150,6 +1209,12 @@ class SNN_Global_Styles {
 					'savedEditor'      => __( 'Saved. The editor is up to date.', 'snn' ),
 					'savedReload'      => __( 'Saved. Reload the editor to apply the core blocks switch.', 'snn' ),
 					'peek'             => __( 'Peek at the page', 'snn' ),
+					'done'             => __( 'Done', 'snn' ),
+					'entityHint'       => __( 'Changes show on the page at once. Save the page to keep them.', 'snn' ),
+					'backupFound'      => __( 'Unsaved Global styles changes from your last visit were kept in this browser.', 'snn' ),
+					'backupRestore'    => __( 'Restore them', 'snn' ),
+					'backupDiscard'    => __( 'Discard', 'snn' ),
+					'backupRestored'   => __( 'Global styles changes restored. Save the page to keep them.', 'snn' ),
 					'peekBack'         => __( 'Back to the styles', 'snn' ),
 					'reload'           => __( 'Reload', 'snn' ),
 					'reloadDirty'      => __( 'You have unsaved changes in this post. Save the post first, or reload and lose them?', 'snn' ),

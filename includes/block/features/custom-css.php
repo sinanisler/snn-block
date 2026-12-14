@@ -42,6 +42,8 @@ class SNN_Custom_Css {
 					'single'            => true,
 					'default'           => '',
 					'show_in_rest'      => true,
+					// Revisions and autosaves keep the page CSS with the content.
+					'revisions_enabled' => post_type_supports( $type, 'revisions' ),
 					'sanitize_callback' => array( __CLASS__, 'clean' ),
 					'auth_callback'     => function ( $allowed, $meta_key, $post_id ) {
 						return current_user_can( 'edit_post', $post_id );

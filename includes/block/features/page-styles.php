@@ -34,6 +34,39 @@ class SNN_Page_Styles {
 		add_action( 'wp_head', array( __CLASS__, 'front_styles' ), 20 );
 		add_filter( 'block_editor_settings_all', array( __CLASS__, 'editor_styles' ), 10, 2 );
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
+		add_action( 'init', array( __CLASS__, 'register_meta' ), 20 );
+	}
+
+	/**
+	 * The page styles as post meta in the REST API, so the block editor edits them with the post (editPost meta) and its
+	 * Save stores them; revisions and autosaves keep them too (revisions_enabled). Only users who can edit the post.
+	 */
+	public static function register_meta() {
+		foreach ( get_post_types( array( 'show_in_rest' => true ), 'names' ) as $type ) {
+			if ( ! post_type_supports( $type, 'custom-fields' ) && ! in_array( $type, array( 'post', 'page' ), true ) ) {
+				continue;
+			}
+			register_post_meta(
+				$type,
+				self::META,
+				array(
+					'type'              => 'object',
+					'single'            => true,
+					'default'           => array(),
+					'revisions_enabled' => post_type_supports( $type, 'revisions' ),
+					'show_in_rest'      => array(
+						'schema' => array(
+							'type'                 => 'object',
+							'additionalProperties' => array( 'type' => 'string' ),
+						),
+					),
+					'sanitize_callback' => array( __CLASS__, 'sanitize' ),
+					'auth_callback'     => function ( $allowed, $meta_key, $post_id ) {
+						return current_user_can( 'edit_post', $post_id );
+					},
+				)
+			);
+		}
 	}
 
 	/* ------------------------------------------------------------------

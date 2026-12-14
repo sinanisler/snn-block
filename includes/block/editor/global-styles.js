@@ -1520,7 +1520,7 @@
 		state.draft.fonts = clone( fonts );
 		state.saved.fonts = clone( fonts );
 		showTab( state.tab );
-		setStatus( message, 'ok', inEditor() );
+		setStatus( message, 'ok' );
 	}
 
 	function removeFont( slug ) {
@@ -1761,6 +1761,265 @@
 		}
 	}
 
+	/* ------------------------------------------------------------------
+	 * One Save: in the block editor the values are edits of the editor's own records
+	 * ---------------------------------------------------------------- */
+
+	/*
+	 * In the block editor the modal does not save. The global values are an edit of the core root/site entity (the site
+	 * setting snn_global_styles, global-styles.php register_setting()) and the page styles an edit of the post's meta
+	 * (_snn_page_styles). The editor's Save stores them with the post, in its "Are you ready to save?" list when the site
+	 * changed. Done keeps the edits, Cancel puts back what the modal found, and undo / redo work as for any edit.
+	 * Without access to the site setting (no manage_options) and on wp-admin screens, the modal keeps its own Save.
+	 *
+	 * The canvas follows the edits (watchEntity): any change of the edited values, from the modal, undo, redo, a restore,
+	 * is previewed (live() on the server) and drawn. WordPress autosave saves the post only, and publishing site-wide
+	 * styles on its own would change the live site, so unsaved global edits are kept in this browser instead (as core
+	 * keeps a local backup of the post) and offered back when the editor opens again.
+	 */
+	function siteValues() {
+		try {
+			var record = window.wp.data.select( 'core' ).getEditedEntityRecord( 'root', 'site' );
+			var v = record && record.snn_global_styles;
+			return v && typeof v === 'object' && ! Array.isArray( v ) ? v : null;
+		} catch ( error ) {
+			return null;
+		}
+	}
+
+	function savedSiteValues() {
+		try {
+			var record = window.wp.data.select( 'core' ).getEntityRecord( 'root', 'site' );
+			return record && record.snn_global_styles ? record.snn_global_styles : null;
+		} catch ( error ) {
+			return null;
+		}
+	}
+
+	function postPageStyles() {
+		try {
+			var meta = window.wp.data.select( 'core/editor' ).getEditedPostAttribute( 'meta' );
+			if ( ! meta || ! Object.prototype.hasOwnProperty.call( meta, '_snn_page_styles' ) ) {
+				return null; // Not registered for this post type: the page styles use their own route.
+			}
+			var v = meta._snn_page_styles;
+			// No page styles yet comes back as an empty list (PHP's empty array): the same as an empty object.
+			return v && typeof v === 'object' && ! Array.isArray( v ) ? v : {};
+		} catch ( error ) {
+			return null;
+		}
+	}
+
+	function siteEdited() {
+		try {
+			var edits = window.wp.data.select( 'core' ).getEntityRecordEdits( 'root', 'site' );
+			return !! ( edits && edits.snn_global_styles !== undefined );
+		} catch ( error ) {
+			return false;
+		}
+	}
+
+	function pageEdited() {
+		try {
+			var edits = window.wp.data.select( 'core/editor' ).getPostEdits();
+			return !! ( edits && edits.meta && edits.meta._snn_page_styles !== undefined );
+		} catch ( error ) {
+			return false;
+		}
+	}
+
+	function editSite( values ) {
+		window.wp.data.dispatch( 'core' ).editEntityRecord( 'root', 'site', undefined, { snn_global_styles: values } );
+	}
+
+	function editPage( values ) {
+		window.wp.data.dispatch( 'core/editor' ).editPost( { meta: { _snn_page_styles: values } } );
+	}
+
+	// While the modal is open: a changed draft becomes the edit of the site (and of the post's page styles).
+	function syncTick() {
+		if ( ! state || ! state.draft || ! state.entity ) {
+			return;
+		}
+		// The site and the page are edited each only when they changed, so one change makes one edit (and one undo step).
+		var siteKey = JSON.stringify( globalValues( state.draft ) );
+		if ( siteKey !== state.syncSite ) {
+			state.syncSite = siteKey;
+			editSite( globalValues( state.draft ) );
+		}
+		if ( state.pageId && state.pageMeta ) {
+			var pageKey = JSON.stringify( pageValues( state.draft.page ) );
+			if ( pageKey !== state.syncPage ) {
+				state.syncPage = pageKey;
+				editPage( pageValues( state.draft.page ) );
+			}
+		}
+	}
+
+	var BACKUP_KEY = 'snn-gs-backup:' + window.location.host;
+	var watch = { key: null, timer: null, started: false, backupChecked: false, wroteBackup: false };
+
+	function readBackup() {
+		try {
+			return JSON.parse( window.localStorage.getItem( BACKUP_KEY ) || 'null' );
+		} catch ( error ) {
+			return null;
+		}
+	}
+
+	function writeBackup( data ) {
+		try {
+			if ( data ) {
+				window.localStorage.setItem( BACKUP_KEY, JSON.stringify( data ) );
+			} else {
+				window.localStorage.removeItem( BACKUP_KEY );
+			}
+		} catch ( error ) {
+			// Storage full or blocked: no backup, the edits still work.
+		}
+	}
+
+	function currentPostId() {
+		try {
+			return window.wp.data.select( 'core/editor' ).getCurrentPostId();
+		} catch ( error ) {
+			return null;
+		}
+	}
+
+	// A backup from an earlier visit that differs from what is saved: a notice offers it back (core does the same for posts).
+	function offerBackup() {
+		watch.backupChecked = true;
+		var backup = readBackup();
+		var saved = savedSiteValues();
+		if ( ! backup || ! backup.values || ! saved || siteEdited() ) {
+			return;
+		}
+		if ( JSON.stringify( prepare( backup.values ) ) === JSON.stringify( prepare( saved ) ) ) {
+			writeBackup( null );
+			return;
+		}
+		var notices = window.wp.data.dispatch( 'core/notices' );
+		notices.createNotice( 'warning', t.backupFound, {
+			id: 'snn-gs-backup',
+			isDismissible: true,
+			actions: [
+				{
+					label: t.backupRestore,
+					onClick: function () {
+						editSite( backup.values );
+						if ( backup.page && backup.post === currentPostId() ) {
+							editPage( backup.page );
+						}
+						notices.removeNotice( 'snn-gs-backup' );
+						notices.createNotice( 'info', t.backupRestored, { type: 'snackbar', id: 'snn-gs-backup-done' } );
+					},
+				},
+				{
+					label: t.backupDiscard,
+					onClick: function () {
+						writeBackup( null );
+						notices.removeNotice( 'snn-gs-backup' );
+					},
+				},
+			],
+		} );
+	}
+
+	function watchTick() {
+		var values = siteValues();
+		if ( ! values ) {
+			return; // The site record is not loaded (or not allowed): nothing to follow.
+		}
+		if ( ! watch.backupChecked ) {
+			offerBackup();
+		}
+		var page = postPageStyles();
+		var key = JSON.stringify( [ values, page ] );
+		// The backup: kept while there are unsaved global edits, removed once they are saved or undone.
+		var dirty = siteEdited() || pageEdited();
+		if ( dirty ) {
+			writeBackup( { values: values, page: pageEdited() ? page : null, post: currentPostId(), time: Date.now() } );
+			watch.wroteBackup = true;
+		} else if ( watch.wroteBackup ) {
+			writeBackup( null );
+			watch.wroteBackup = false;
+		}
+		if ( watch.key === null ) {
+			watch.key = key; // The page was drawn with these.
+			return;
+		}
+		if ( key === watch.key ) {
+			return;
+		}
+		watch.key = key;
+		var post = currentPostId();
+		api( { url: cfg.restUrl + '/preview', method: 'POST', data: { values: values, page: page || {}, post: post || 0 } } ).then( function ( data ) {
+			if ( key === watch.key ) {
+				applyLive( data, true );
+			}
+		} );
+	}
+
+	function watchEntity() {
+		if ( watch.started || ! inEditor() || ! window.wp || ! window.wp.data || ! window.wp.data.subscribe ) {
+			return;
+		}
+		watch.started = true;
+		var wasSaving = false;
+		window.wp.data.subscribe( function () {
+			window.clearTimeout( watch.timer );
+			watch.timer = window.setTimeout( watchTick, 200 );
+			// One Save: Publish and Update ask in core's "Are you ready to save?" list, where the site edits can be left out.
+			// Save draft saves the post only, so on a draft the unsaved site edits (Global styles, classes, global CSS) are
+			// saved here with it. Never on an autosave.
+			var editor = window.wp.data.select( 'core/editor' );
+			var saving = !! ( editor && editor.isSavingPost && editor.isSavingPost() );
+			var status = saving ? editor.getEditedPostAttribute( 'status' ) : '';
+			var draftSave = [ 'draft', 'auto-draft', 'pending' ].indexOf( status ) !== -1 && ! editor.isPublishingPost();
+			if ( saving && ! wasSaving && draftSave && ! editor.isAutosavingPost() && siteEdited() ) {
+				window.wp.data.dispatch( 'core' ).saveEditedEntityRecord( 'root', 'site' );
+			}
+			wasSaving = saving;
+		} );
+		// Load the site record once, so the edits, the backup and the preview have it.
+		try {
+			window.wp.data.resolveSelect( 'core' ).getEntityRecord( 'root', 'site' ).then( watchTick, function () {} );
+		} catch ( error ) {
+			// Older editor: the first store change loads it.
+		}
+	}
+
+	function finishEntity() {
+		syncTick();
+		stopSync();
+		closeNow();
+	}
+
+	function cancelEntity() {
+		var changed = draftKey() !== state.openKey;
+		if ( changed && ! window.confirm( t.discard ) ) {
+			return;
+		}
+		stopSync();
+		if ( changed ) {
+			if ( JSON.stringify( globalValues( state.draft ) ) !== state.openSite ) {
+				editSite( state.openRaw );
+			}
+			if ( state.pageId && state.pageMeta && JSON.stringify( pageValues( state.draft.page ) ) !== state.openPage ) {
+				editPage( state.openPageRaw );
+			}
+		}
+		if ( classManager() ) {
+			classManager().revert();
+		}
+		closeNow();
+	}
+
+	function stopSync() {
+		window.clearInterval( state && state.syncLoop );
+	}
+
 	function isDirty() {
 		return !! ( state && state.draft && JSON.stringify( state.draft ) !== JSON.stringify( state.saved ) ) || !! ( classManager() && classManager().dirty() );
 	}
@@ -1781,6 +2040,11 @@
 	}
 
 	function requestClose() {
+		// In the block editor closing keeps the edits (they are saved with the page): the same as Done.
+		if ( state && state.entity ) {
+			finishEntity();
+			return;
+		}
 		if ( isDirty() && ! window.confirm( t.discard ) ) {
 			return;
 		}
@@ -1817,6 +2081,14 @@
 
 	function save() {
 		var errors = validate( state.draft );
+		if ( state && state.entity ) {
+			if ( errors.length ) {
+				setStatus( errors[ 0 ] + ( errors.length > 1 ? ' (+' + ( errors.length - 1 ) + ')' : '' ), 'error' );
+				return;
+			}
+			finishEntity();
+			return;
+		}
 		if ( errors.length ) {
 			setStatus( errors[ 0 ] + ( errors.length > 1 ? ' (+' + ( errors.length - 1 ) + ')' : '' ), 'error' );
 			return;
@@ -1943,7 +2215,11 @@
 				] ),
 				el( 'div', { class: 'snn-gs-foot-right' }, [
 					inEditor() ? el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-peek', 'aria-pressed': 'false', text: t.peek, on: { click: togglePeek } } ) : null,
-					el( 'button', { type: 'button', class: 'snn-gs-button', text: t.cancel, on: { click: function () {
+					el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-cancel', text: t.cancel, on: { click: function () {
+						if ( state && state.entity ) {
+							cancelEntity();
+							return;
+						}
 						requestClose();
 					} } } ),
 					el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-primary', text: t.save, on: { click: save } } ),
@@ -1988,6 +2264,7 @@
 			opener: document.activeElement,
 			pageId: currentPageId(),
 			pageError: false,
+			entity: false,
 		};
 		if ( classManager() ) {
 			classManager().snapshot();
@@ -1995,18 +2272,50 @@
 		overlay = buildShell();
 		document.body.appendChild( overlay );
 		setStatus( t.loading, '' );
-		api( { method: 'GET' } ).then( function ( response ) {
-			state.draft = prepare( response.values );
-			state.saved = prepare( response.values );
-			return loadPage().then( function ( page ) {
-				state.draft.page = clone( page );
-				state.saved.page = clone( page );
+		// In the block editor: the site record (edits included), so the modal opens on the unsaved values too.
+		var site = Promise.resolve( null );
+		if ( inEditor() && window.wp.data && window.wp.data.resolveSelect ) {
+			site = window.wp.data.resolveSelect( 'core' ).getEntityRecord( 'root', 'site' ).then( function () {
+				return siteValues();
+			}, function () {
+				return null;
 			} );
-		} ).then( function () {
+		}
+		Promise.all( [ api( { method: 'GET' } ), site ] ).then( function ( both ) {
+			var response = both[ 0 ];
+			var edited = both[ 1 ];
+			state.entity = !! edited;
+			state.draft = prepare( edited || response.values );
+			state.saved = prepare( edited || response.values );
+			if ( state.entity ) {
+				state.openRaw = clone( edited );
+				var meta = postPageStyles();
+				state.pageMeta = !! ( state.pageId && meta !== null );
+				state.openPageRaw = clone( meta || {} );
+				return state.pageMeta ? pageValues( meta ) : loadPage();
+			}
+			return loadPage();
+		} ).then( function ( page ) {
+			state.draft.page = clone( page );
+			state.saved.page = clone( page );
 			renderTabs();
 			showTab( state.tab );
-			setStatus( '', '' );
-			startPreview();
+			if ( state.entity ) {
+				var done = overlay.querySelector( '.snn-gs-foot .snn-gs-primary' );
+				if ( done ) {
+					done.textContent = t.done;
+				}
+				state.openKey = draftKey();
+				state.syncSite = JSON.stringify( globalValues( state.draft ) );
+				state.syncPage = JSON.stringify( pageValues( state.draft.page ) );
+				state.openSite = state.syncSite;
+				state.openPage = state.syncPage;
+				state.syncLoop = window.setInterval( syncTick, 250 );
+				setStatus( t.entityHint, '' );
+			} else {
+				setStatus( '', '' );
+				startPreview();
+			}
 			var first = overlay && overlay.querySelector( '.snn-gs-tab[aria-selected="true"]' );
 			if ( first ) {
 				first.focus();
@@ -2113,6 +2422,7 @@
 
 	registerToolbarButton();
 	watchCanvas();
+	watchEntity();
 
 	document.addEventListener( 'click', function ( event ) {
 		var link = event.target && event.target.closest ? event.target.closest( '#wp-admin-bar-snn-global-styles a' ) : null;
