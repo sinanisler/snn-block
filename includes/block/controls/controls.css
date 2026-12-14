@@ -2581,20 +2581,22 @@
 	z-index: 160000;
 	display: flex;
 	flex-direction: column;
-	background: #1e1e1e;
-	color: #e0e0e0;
-	box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.18);
+	background: #fff;
+	color: #1e1e1e;
+	border-top: 1px solid #e0e0e0;
 	font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 .snn-drawer.is-full {
 	inset: 0;
+	border-top: 0;
 }
+/* The top edge: drag up or down to change the height (remembered) */
 .snn-drawer-grip {
 	position: absolute;
-	top: -4px;
+	top: -5px;
 	left: 0;
 	right: 0;
-	height: 8px;
+	height: 10px;
 	cursor: ns-resize;
 	z-index: 2;
 }
@@ -2602,20 +2604,23 @@
 	content: "";
 	position: absolute;
 	left: 50%;
-	top: 2px;
-	width: 40px;
-	height: 3px;
-	margin-left: -20px;
-	border-radius: 3px;
-	background: #6b6b6b;
+	top: 3px;
+	width: 44px;
+	height: 4px;
+	margin-left: -22px;
+	border-radius: 4px;
+	background: #c3c4c7;
+}
+.snn-drawer-grip:hover::after {
+	background: var(--wp-admin-theme-color, #3858e9);
 }
 .snn-drawer-bar {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	padding: 6px 10px;
-	background: #2b2b2b;
-	border-bottom: 1px solid #3a3a3a;
+	background: #fff;
+	border-bottom: 1px solid #f0f0f0;
 	flex: 0 0 auto;
 	min-width: 0;
 	overflow-x: auto;
@@ -2623,7 +2628,7 @@
 .snn-drawer-title {
 	font-size: 12px;
 	letter-spacing: 0.04em;
-	color: #fff;
+	color: #1e1e1e;
 }
 .snn-drawer-tabs,
 .snn-drawer-views {
@@ -2635,9 +2640,9 @@
 .snn-drawer-view,
 .snn-drawer-btn {
 	border: 1px solid transparent;
-	border-radius: 3px;
+	border-radius: 2px;
 	background: transparent;
-	color: #c8c8c8;
+	color: #50575e;
 	font-size: 12px;
 	line-height: 1;
 	padding: 6px 9px;
@@ -2650,8 +2655,8 @@
 .snn-drawer-tab:hover,
 .snn-drawer-view:hover,
 .snn-drawer-btn:hover {
-	color: #fff;
-	background: #3a3a3a;
+	color: var(--wp-admin-theme-color, #3858e9);
+	background: #f0f0f0;
 }
 .snn-drawer-tab.is-on,
 .snn-drawer-view.is-on {
@@ -2659,8 +2664,8 @@
 	background: var(--wp-admin-theme-color, #3858e9);
 }
 .snn-drawer-views {
-	border: 1px solid #444;
-	border-radius: 4px;
+	border: 1px solid #e0e0e0;
+	border-radius: 2px;
 	padding: 1px;
 }
 .snn-drawer-btn {
@@ -2675,7 +2680,7 @@
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	padding: 8px 10px 6px;
+	padding: 6px 10px 6px;
 	background: #fff;
 	color: #1e1e1e;
 }
@@ -2715,7 +2720,7 @@
 .snn-drawer-tab.is-code:first-of-type,
 .snn-drawer-tab:not(.is-code) + .snn-drawer-tab.is-code {
 	margin-left: 10px;
-	box-shadow: -6px 0 0 -5px #555;
+	box-shadow: -6px 0 0 -5px #c3c4c7;
 }
 
 /* Class Manager: the Custom CSS label with its ⤢ */
