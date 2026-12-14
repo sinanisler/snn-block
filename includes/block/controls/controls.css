@@ -2577,8 +2577,7 @@
  * ---------------------------------------------------------------- */
 .snn-drawer {
 	position: fixed;
-	/* Above the Global styles modal (100000), so a class can be edited from the Class Manager */
-	z-index: 160000;
+	z-index: 100000;
 	display: flex;
 	flex-direction: column;
 	background: #fff;
@@ -2708,10 +2707,10 @@
 }
 /* The autocomplete list over the drawer */
 .CodeMirror-hints {
-	z-index: 160010;
+	z-index: 100010;
 }
 .CodeMirror-lint-tooltip {
-	z-index: 160010;
+	z-index: 100010;
 }
 /* The Code block's tabs in the drawer, set apart from Block / Page / Global */
 .snn-drawer-tab.is-code {
@@ -2721,15 +2720,4 @@
 .snn-drawer-tab:not(.is-code) + .snn-drawer-tab.is-code {
 	margin-left: 10px;
 	box-shadow: -6px 0 0 -5px #c3c4c7;
-}
-
-/* Class Manager: the Custom CSS label with its ⤢ */
-.snn-cm-label-row {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-}
-.snn-cm-expand {
-	height: 26px;
-	min-width: 26px;
 }

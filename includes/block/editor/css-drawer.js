@@ -35,10 +35,6 @@
 		},
 		close() {
 			state.open = false;
-			// A binding the drawer was opened for (a class of the Class Manager) ends with the drawer.
-			if ( state.binding && state.binding.sticky ) {
-				state.binding = null;
-			}
 			emit();
 		},
 		toggle( tab ) {
@@ -49,17 +45,13 @@
 			}
 		},
 		bind( binding ) {
-			// While the drawer edits a class from the Class Manager, the Style tab's CSS group does not take it over.
-			if ( state.open && state.binding && state.binding.sticky && ! binding.sticky ) {
-				return;
-			}
 			state.binding = binding;
 			if ( state.open ) {
 				emit();
 			}
 		},
 		unbind( id ) {
-			if ( state.binding && state.binding.id === id && ! state.binding.sticky ) {
+			if ( state.binding && state.binding.id === id ) {
 				state.binding = null;
 				if ( state.open ) {
 					emit();
