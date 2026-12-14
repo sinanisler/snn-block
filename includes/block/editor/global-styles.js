@@ -1601,17 +1601,18 @@
 	 */
 	var live = { last: '', timer: null, loop: null, saved: null, busy: false };
 
+	// The documents that show the page: the canvas iframe. The editor's own page is left alone, so the base size never
+	// scales the WordPress interface. Without an iframe (an old canvas), the canvas is the page itself.
 	function liveDocs() {
-		var docs = [ document ];
 		var frame = document.querySelector( 'iframe[name="editor-canvas"]' );
 		try {
 			if ( frame && frame.contentDocument ) {
-				docs.push( frame.contentDocument );
+				return [ frame.contentDocument ];
 			}
 		} catch ( error ) {
-			// Not reachable: the page alone.
+			return [];
 		}
-		return docs;
+		return frame ? [] : [ document ];
 	}
 
 	function replaceInPlace( target, source ) {
