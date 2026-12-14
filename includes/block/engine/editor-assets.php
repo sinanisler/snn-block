@@ -290,8 +290,8 @@ class SNN_Block_Editor_Assets {
 	 * The variables the V button offers, from Global Styles: colours and sizes, as plain variables (--black, --size-20).
 	 * Each group has a kind, 'color' or 'size', so the picker can show the groups of the field's kind first (see controls.js).
 	 */
-	public static function variables() {
-		$v      = SNN_Global_Styles::get_values();
+	public static function variables( $v = null ) {
+		$v      = is_array( $v ) ? $v : SNN_Global_Styles::get_values();
 		$colors = array();
 		foreach ( $v['colors'] as $c ) {
 			$colors[] = array(
@@ -347,9 +347,9 @@ class SNN_Block_Editor_Assets {
 	}
 
 	/** The weights of each installed font, by slug (the Font weight choice lists only these). */
-	private static function font_weights() {
+	public static function font_weights( $fonts = null ) {
 		$out   = array();
-		$fonts = get_option( 'snn_global_styles', array() )['fonts'] ?? array();
+		$fonts = is_array( $fonts ) ? $fonts : ( get_option( 'snn_global_styles', array() )['fonts'] ?? array() );
 		foreach ( is_array( $fonts ) ? $fonts : array() as $font ) {
 			$w = array();
 			foreach ( (array) ( $font['faces'] ?? array() ) as $face ) {

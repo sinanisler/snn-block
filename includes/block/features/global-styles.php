@@ -788,6 +788,18 @@ class SNN_Global_Styles {
 		);
 		register_rest_route(
 			self::REST_NS,
+			self::REST_ROUTE . '/preview',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'rest_preview' ),
+				'permission_callback' => array( __CLASS__, 'can_edit' ),
+				'args'                => array(
+					'values' => array( 'type' => 'object', 'required' => true ),
+				),
+			)
+		);
+		register_rest_route(
+			self::REST_NS,
 			self::REST_ROUTE . '/fonts',
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
@@ -817,7 +829,49 @@ class SNN_Global_Styles {
 
 	public static function rest_save( WP_REST_Request $request ) {
 		self::save( $request->get_param( 'values' ) );
-		return rest_ensure_response( self::payload() );
+		$out         = self::payload();
+		$out['live'] = self::live( $out['values'], (int) $request->get_param( 'post' ) );
+		return rest_ensure_response( $out );
+	}
+
+	/**
+	 * POST snn/v1/global-styles/preview: what the editor shows for a set of values, without saving them. The modal sends
+	 * its draft while it is edited and the editor draws it (see live()). The values are cleaned as a save cleans them;
+	 * the fonts are the installed ones.
+	 */
+	public static function rest_preview( WP_REST_Request $request ) {
+		$values           = self::sanitize( (array) $request->get_param( 'values' ) );
+		$values['editor'] = SNN_Block_Editor_Settings::values();
+		$page             = $request->get_param( 'page' );
+		return rest_ensure_response( self::live( $values, (int) $request->get_param( 'post' ), is_array( $page ) ? $page : null ) );
+	}
+
+	/**
+	 * Everything the open editor needs to show a set of values without a reload: the design stylesheet (css), the page
+	 * styles of the post being edited (pageCss, a rule on the canvas body), the V picker's variables, the view widths
+	 * and the weights of each installed font. The editor swaps these in place (applyLive() in editor/global-styles.js).
+	 *
+	 * @param array      $values  Cleaned global values.
+	 * @param int        $post_id The post being edited, for its page styles (0: none).
+	 * @param array|null $page    Page style values to use instead of the stored ones (a draft).
+	 */
+	public static function live( array $values, $post_id = 0, $page = null ) {
+		$page_values = null;
+		if ( null !== $page ) {
+			$page_values = SNN_Page_Styles::sanitize( $page );
+		} elseif ( $post_id > 0 ) {
+			$page_values = SNN_Page_Styles::get( $post_id );
+		}
+		$declarations = $page_values ? SNN_Page_Styles::declarations( $page_values ) : '';
+		return array(
+			'css'         => self::site_css( $values ),
+			'rootSize'    => (string) ( $values['blocks']['site']['base_size'] ?? '' ),
+			'pageCss'     => '' !== $declarations ? ':root body.editor-styles-wrapper{' . $declarations . '}' : '',
+			'variables'   => SNN_Block_Editor_Assets::variables( $values ),
+			'breakpoints' => self::breakpoints_from( $values['breakpoints'] ?? null ),
+			'fontWeights' => SNN_Block_Editor_Assets::font_weights( $values['fonts'] ?? array() ),
+			'editor'      => $values['editor'] ?? array(),
+		);
 	}
 
 	public static function rest_install_font( WP_REST_Request $request ) {
@@ -1093,7 +1147,10 @@ class SNN_Global_Styles {
 					'save'             => __( 'Save', 'snn' ),
 					'saving'           => __( 'Saving…', 'snn' ),
 					'saved'            => __( 'Saved.', 'snn' ),
-					'savedEditor'      => __( 'Saved. Reload the editor to update the canvas and the colour pickers.', 'snn' ),
+					'savedEditor'      => __( 'Saved. The editor is up to date.', 'snn' ),
+					'savedReload'      => __( 'Saved. Reload the editor to apply the core blocks switch.', 'snn' ),
+					'peek'             => __( 'Peek at the page', 'snn' ),
+					'peekBack'         => __( 'Back to the styles', 'snn' ),
 					'reload'           => __( 'Reload', 'snn' ),
 					'reloadDirty'      => __( 'You have unsaved changes in this post. Save the post first, or reload and lose them?', 'snn' ),
 					'cancel'           => __( 'Cancel', 'snn' ),

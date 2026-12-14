@@ -1188,3 +1188,28 @@
 
 /* The class's custom CSS in the code editor (snn.panel.codeEditor): highlighting, variables, lint */
 .snn-cm-css + .CodeMirror { height: 220px; border: 1px solid #dcdcde; border-radius: 2px; font: 12px/1.5 Menlo, Consolas, monospace; resize: vertical; overflow: hidden; }
+
+/* Peek: the modal shrinks to its footer bar at the bottom; the page shows with the draft drawn on it (live preview). */
+.snn-gs-overlay {
+	transition: background-color 0.2s ease;
+}
+.snn-gs-overlay.is-peek {
+	background: transparent;
+	pointer-events: none;
+	align-items: flex-end;
+}
+.snn-gs-overlay.is-peek .snn-gs-modal {
+	pointer-events: auto;
+	height: auto;
+	border: 1px solid #e0e0e0;
+	box-shadow: none;
+}
+.snn-gs-overlay.is-peek .snn-gs-head,
+.snn-gs-overlay.is-peek .snn-gs-tabs,
+.snn-gs-overlay.is-peek .snn-gs-body {
+	display: none;
+}
+.snn-gs-peek[aria-pressed="true"] {
+	border-color: var(--wp-admin-theme-color, #3858e9);
+	color: var(--wp-admin-theme-color, #3858e9);
+}

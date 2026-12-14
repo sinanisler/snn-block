@@ -1585,11 +1585,188 @@
 		} );
 	}
 
+	/* ------------------------------------------------------------------
+	 * Live: the editor follows the values without a reload
+	 * ---------------------------------------------------------------- */
+
+	/*
+	 * The server builds, from a set of values, what the editor shows (live() in global-styles.php): the design stylesheet,
+	 * the page styles of this post, the V picker's variables, the view widths and the font weights. applyLive() swaps them
+	 * in: the stylesheet text in every document that has it (the canvas iframe and the page), the page styles in the
+	 * editor settings, and the shared lists in place (every script holds the same array and objects, so the panel's
+	 * pickers, the view buttons and the font weights read the new ones at their next draw).
+	 *
+	 * While the modal is open, its draft is previewed the same way (previewTick), so Peek shows the page as it would be.
+	 * Cancel puts the saved look back; Save makes the draft the new saved look.
+	 */
+	var live = { last: '', timer: null, loop: null, saved: null, busy: false };
+
+	function liveDocs() {
+		var docs = [ document ];
+		var frame = document.querySelector( 'iframe[name="editor-canvas"]' );
+		try {
+			if ( frame && frame.contentDocument ) {
+				docs.push( frame.contentDocument );
+			}
+		} catch ( error ) {
+			// Not reachable: the page alone.
+		}
+		return docs;
+	}
+
+	function replaceInPlace( target, source ) {
+		if ( ! target || ! source ) {
+			return;
+		}
+		if ( Array.isArray( target ) ) {
+			target.splice.apply( target, [ 0, target.length ].concat( source ) );
+			return;
+		}
+		Object.keys( target ).forEach( function ( key ) {
+			delete target[ key ];
+		} );
+		Object.assign( target, source );
+	}
+
+	function applyLive( data, withData ) {
+		if ( ! data || ! inEditor() ) {
+			return;
+		}
+		liveDocs().forEach( function ( doc ) {
+			var sheet = doc.getElementById( 'snn-global-inline-css' );
+			if ( sheet && typeof data.css === 'string' ) {
+				sheet.textContent = data.css;
+			}
+			var root = doc.getElementById( 'snn-root-size' );
+			if ( root ) {
+				root.textContent = data.rootSize ? 'html{font-size:' + data.rootSize + '}' : '';
+			}
+		} );
+		// The page styles: a style of the editor settings (page-styles.php editor_styles()), replaced.
+		try {
+			var be = window.wp.data.select( 'core/block-editor' );
+			var styles = ( be.getSettings().styles || [] ).filter( function ( style ) {
+				return style.__unstableType !== 'snn-page-styles';
+			} );
+			if ( data.pageCss ) {
+				styles.push( { css: data.pageCss, __unstableType: 'snn-page-styles', isGlobalStyles: false } );
+			}
+			window.wp.data.dispatch( 'core/block-editor' ).updateSettings( { styles: styles } );
+		} catch ( error ) {
+			// No block editor store here (the Site Editor home): the stylesheet alone.
+		}
+		if ( ! withData || ! window.snn || ! window.snn.data ) {
+			return;
+		}
+		var d = window.snn.data;
+		replaceInPlace( d.controls && d.controls.variables, data.variables );
+		replaceInPlace( d.breakpoints, data.breakpoints );
+		replaceInPlace( d.fontWeights, data.fontWeights );
+		// The panel draws again with the new lists: select the selected block once more.
+		try {
+			var id = window.wp.data.select( 'core/block-editor' ).getSelectedBlockClientId();
+			if ( id ) {
+				window.wp.data.dispatch( 'core/block-editor' ).selectBlock( id );
+			}
+		} catch ( error ) {
+			// Nothing selected.
+		}
+	}
+
+	/* The editor switches that apply at once: the top toolbar and full screen (preferences). */
+	function applySwitches( editor ) {
+		if ( ! editor || ! window.wp || ! window.wp.data ) {
+			return;
+		}
+		try {
+			var prefs = window.wp.data.dispatch( 'core/preferences' );
+			prefs.set( 'core', 'fixedToolbar', !! editor.enable_top_toolbar );
+			if ( editor.disable_fullscreen ) {
+				prefs.set( 'core/edit-post', 'fullscreenMode', false );
+			}
+		} catch ( error ) {
+			// No preferences store.
+		}
+	}
+
+	function draftKey() {
+		return state && state.draft ? JSON.stringify( [ globalValues( state.draft ), state.pageId ? pageValues( state.draft.page ) : null ] ) : '';
+	}
+
+	function preview( values, page ) {
+		var data = { values: values, post: state && state.pageId ? state.pageId : 0 };
+		if ( page ) {
+			data.page = page;
+		}
+		return api( { url: cfg.restUrl + '/preview', method: 'POST', data: data } );
+	}
+
+	// Every 300 ms while the modal is open: a changed draft is sent for a preview, one request at a time.
+	function previewTick() {
+		if ( ! state || ! state.draft || live.busy ) {
+			return;
+		}
+		var key = draftKey();
+		if ( key === live.last ) {
+			return;
+		}
+		live.last = key;
+		live.busy = true;
+		preview( globalValues( state.draft ), state.pageId ? pageValues( state.draft.page ) : null ).then( function ( data ) {
+			live.busy = false;
+			if ( state && key === live.last ) {
+				applyLive( data, false );
+			}
+		} ).catch( function () {
+			live.busy = false;
+		} );
+	}
+
+	function startPreview() {
+		if ( ! inEditor() ) {
+			return;
+		}
+		live.last = draftKey(); // The saved look is on the page already.
+		live.saved = null;
+		window.clearInterval( live.loop );
+		live.loop = window.setInterval( previewTick, 300 );
+	}
+
+	// Closing: stop previewing. Without a save the saved look comes back (the draft may have been previewed).
+	function stopPreview( saved ) {
+		window.clearInterval( live.loop );
+		live.loop = null;
+		if ( ! inEditor() || ! state || ! state.saved ) {
+			return;
+		}
+		if ( ! saved && live.last !== JSON.stringify( [ globalValues( state.saved ), state.pageId ? pageValues( state.saved.page ) : null ] ) ) {
+			preview( globalValues( state.saved ), state.pageId ? pageValues( state.saved.page ) : null ).then( function ( data ) {
+				applyLive( data, false );
+			} );
+		}
+	}
+
+	/* Peek: the modal steps aside so the page shows, with the draft drawn on it. */
+	function togglePeek() {
+		if ( ! overlay ) {
+			return;
+		}
+		var on = ! overlay.classList.contains( 'is-peek' );
+		overlay.classList.toggle( 'is-peek', on );
+		var button = overlay.querySelector( '.snn-gs-peek' );
+		if ( button ) {
+			button.textContent = on ? t.peekBack : t.peek;
+			button.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+		}
+	}
+
 	function isDirty() {
 		return !! ( state && state.draft && JSON.stringify( state.draft ) !== JSON.stringify( state.saved ) ) || !! ( classManager() && classManager().dirty() );
 	}
 
 	function closeNow() {
+		window.clearInterval( live.loop );
+		live.loop = null;
 		if ( ! overlay ) {
 			return;
 		}
@@ -1606,10 +1783,11 @@
 		if ( isDirty() && ! window.confirm( t.discard ) ) {
 			return;
 		}
-		// Cancel puts the classes back as the window found them.
+		// Cancel puts the classes back as the window found them, and the saved look on the page.
 		if ( classManager() ) {
 			classManager().revert();
 		}
+		stopPreview( false );
 		closeNow();
 	}
 
@@ -1644,7 +1822,8 @@
 		}
 		setStatus( t.saving, '' );
 		var page = pageValues( state.draft.page );
-		api( { method: 'POST', data: { values: globalValues( state.draft ) } } ).then( function ( response ) {
+		var before = state.saved && state.saved.editor ? state.saved.editor : {};
+		api( { method: 'POST', data: { values: globalValues( state.draft ), post: state.pageId || 0 } } ).then( function ( response ) {
 			if ( ! state.pageId ) {
 				return { global: response, page: page };
 			}
@@ -1663,7 +1842,22 @@
 			state.saved.page = clone( result.page );
 			showTab( state.tab ); // Redraw, so the fields and the colour list work on the new draft.
 			if ( inEditor() ) {
-				setStatus( t.savedEditor, 'ok', true );
+				// The editor takes the saved values at once: stylesheet, page styles, pickers, view widths, switches.
+				// The page styles were saved after the global values: their CSS is built again with them.
+				var after = result.global.values.editor || {};
+				live.last = draftKey();
+				preview( globalValues( state.saved ), state.pageId ? pageValues( state.saved.page ) : null ).then( function ( data ) {
+					applyLive( data, true );
+				} ).catch( function () {
+					applyLive( result.global.live, true );
+				} );
+				applySwitches( after );
+				// The core blocks switch changes which blocks are registered: that one still needs a reload.
+				if ( !! after.disable_core_blocks !== !! before.disable_core_blocks ) {
+					setStatus( t.savedReload, 'ok', true );
+				} else {
+					setStatus( t.savedEditor, 'ok' );
+				}
 			} else {
 				setStatus( t.saved, 'ok' );
 			}
@@ -1747,6 +1941,7 @@
 					el( 'p', { class: 'snn-gs-status', role: 'status', 'aria-live': 'polite' } ),
 				] ),
 				el( 'div', { class: 'snn-gs-foot-right' }, [
+					inEditor() ? el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-peek', 'aria-pressed': 'false', text: t.peek, on: { click: togglePeek } } ) : null,
 					el( 'button', { type: 'button', class: 'snn-gs-button', text: t.cancel, on: { click: function () {
 						requestClose();
 					} } } ),
@@ -1757,7 +1952,7 @@
 		var root = el( 'div', { class: 'snn-gs-overlay' }, [ dialog ] );
 		root.addEventListener( 'keydown', onKeydown );
 		root.addEventListener( 'mousedown', function ( event ) {
-			if ( event.target === root ) {
+			if ( event.target === root && ! root.classList.contains( 'is-peek' ) ) {
 				requestClose();
 			}
 		} );
@@ -1810,6 +2005,7 @@
 			renderTabs();
 			showTab( state.tab );
 			setStatus( '', '' );
+			startPreview();
 			var first = overlay && overlay.querySelector( '.snn-gs-tab[aria-selected="true"]' );
 			if ( first ) {
 				first.focus();
