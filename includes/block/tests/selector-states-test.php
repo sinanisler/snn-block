@@ -29,22 +29,34 @@ function check( $name, $ok, $detail = '' ) {
 
 // 1. Selectors: allowed ones normalised, the rest refused.
 $cases = array(
-	'& > svg'           => '& > svg',
-	'&>svg'             => '& > svg',
-	'svg'               => '& svg',
-	':hover'            => '&:hover',
-	'&::after'          => '&::after',
-	':not(:last-child)' => '&:not(:last-child)',
-	'& [type="text"]'   => '& [type="text"]',
-	'&::before::after'  => '',
-	'& a, & b'          => '',
-	'&a'                => '',
-	'&:evil'            => '',
-	'&::after{'         => '',
-	'&:hover;x'         => '',
-	'& < b'             => '',
-	'&'                 => '',
-	'&:not(.a'          => '',
+	'& > svg'                  => '& > svg',
+	'&>svg'                    => '& > svg',
+	'svg'                      => '& svg',
+	':hover'                   => '&:hover',
+	'&::after'                 => '&::after',
+	':not(:last-child)'        => '&:not(:last-child)',
+	'& [type="text"]'          => '& [type="text"]',
+	':user-invalid'            => '&:user-invalid',
+	'&::file-selector-button'  => '&::file-selector-button',
+	'&::part(x)'               => '&::part(x)',
+	'& a, b'                   => '& a, & b',
+	'& a,&:hover'              => '& a, &:hover',
+	':is(.a, .b)'              => '&:is(.a, .b)',
+	'&[data-x="a,b"]'          => '&[data-x="a,b"]',
+	'&::before::after'         => '',
+	'&::after x'               => '',
+	'& a,'                     => '',
+	'&a'                       => '',
+	'&:has(& a)'               => '',
+	'&::after{'                => '',
+	'& a /*'                   => '',
+	'&:hover;x'                => '',
+	'& < b'                    => '',
+	'& a\\b'                 => '',
+	'& a @media'               => '',
+	'&'                        => '',
+	'&:not(.a'                 => '',
+	"& [x='a]"                 => '',
 );
 foreach ( $cases as $in => $want ) {
 	$got = SNN_Style::sel_state_text( $in );
@@ -61,6 +73,7 @@ $a = array(
 		'sel:&:nth-child(3n)' => array( 'base' => array( 'color' => '#0000ff', 'paddingTop' => '20px' ) ),
 		'sel:&::before'       => array(),
 		'sel:bad{'            => array( 'base' => array( 'color' => '#000000' ) ),
+		'sel:& b, :focus'     => array( 'base' => array( 'color' => '#00ff00' ) ),
 	),
 );
 $a['states'] = SNN_Style::clean_states( $a['states'] );
@@ -78,6 +91,12 @@ $o = array( 'overlayColor' => '#000000', 'states' => SNN_Style::clean_states( ar
 $css = SNN_Style::all_state_rules( $o, array() );
 check( 'before skipped with overlay', false === strpos( $css, '.%CLASS%::before{content' ), $css );
 check( 'after drawn with overlay', false !== strpos( $css, '.%CLASS%::after{content:""}' ), $css );
+
+// 3b. Comma parts are each scoped; ::before, ::after together take the Content.
+$c   = array( 'states' => SNN_Style::clean_states( array( 'sel:& a, &:hover' => array( 'base' => array( 'color' => '#ff0000' ) ), 'sel:&::before, &::after' => array( 'content' => 'x' ) ) ) );
+$css = SNN_Style::all_state_rules( $c, array() );
+check( 'comma parts scoped', false !== strpos( $css, '.%CLASS% a,.%CLASS%:hover{color:#ff0000}' ), $css );
+check( 'before+after content', false !== strpos( $css, '.%CLASS%::before,.%CLASS%::after{content:"x"}' ), $css );
 
 // 4. Tablet value of a child.
 $t   = array( 'states' => SNN_Style::clean_states( array( 'sel:& a' => array( 'tablet' => array( 'color' => '#00ff00' ) ) ) ) );

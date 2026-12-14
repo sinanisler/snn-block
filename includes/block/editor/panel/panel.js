@@ -146,9 +146,14 @@
 		const [ label, setLabel ] = useState( initial ? initial.label : '' );
 		const [ error, setError ] = useState( '' );
 		const clean = snn.styleProps.selState( text );
+		const known = clean && snn.styleProps.selSupported( clean );
 		const save = () => {
 			if ( ! clean ) {
-				setError( __( 'Use a selector with & for this block, such as & > svg, & a or &:nth-child(3n). No commas or braces; only common pseudo-classes and ::before, ::after, ::placeholder, ::selection, ::marker.', 'snn' ) );
+				setError( __( 'Use a selector with & for this block, such as & > svg, & a or &:nth-child(3n). Each comma part is scoped to the block; braces, ; @ < / and \\ are not allowed, and a pseudo-element must come last.', 'snn' ) );
+				return;
+			}
+			if ( ! known ) {
+				setError( __( 'This browser does not know that selector. Check the spelling (for example :nth-child(2n), ::after).', 'snn' ) );
 				return;
 			}
 			if ( taken.indexOf( clean ) !== -1 && ( ! initial || initial.text !== clean ) ) {
@@ -190,7 +195,7 @@
 					} }, c )
 				)
 			),
-			h( 'code', { className: 'snn-class-form__sel' + ( text && ! clean ? ' is-bad' : '' ) }, clean ? clean.replace( /^&/, 'this-block' ) : text ? __( 'Not a selector this field takes', 'snn' ) : 'this-block > svg' ),
+			h( 'code', { className: 'snn-class-form__sel' + ( text && ! known ? ' is-bad' : '' ) }, clean ? clean.replace( /&/g, 'this-block' ) + ( known ? '' : '  ✕ ' + __( 'unknown to the browser', 'snn' ) ) : text ? __( 'Not a selector this field takes', 'snn' ) : 'this-block > svg' ),
 			h( 'label', { className: 'snn-class-form__label' }, __( 'Label (optional)', 'snn' ) ),
 			h( 'input', { type: 'text', className: 'snn-class-form__input', value: label, placeholder: __( 'Icon', 'snn' ), onChange: ( e ) => setLabel( e.target.value ) } ),
 			error ? h( 'p', { className: 'snn-class-form__error', role: 'alert' }, error ) : null,
@@ -211,9 +216,8 @@
 	function StateExtras( { a, L, set, Lset, stateNow, selNow, onPick } ) {
 		const sp = snn.styleProps;
 		const hs = sp.stateValues( a, stateNow );
-		const pseudo = selNow ? sp.pseudoElement( selNow.text ) : '';
 		const out = [];
-		if ( pseudo === 'before' || pseudo === 'after' ) {
+		if ( selNow && sp.allBeforeAfter( selNow.text ) ) {
 			out.push(
 				h(
 					'div',
@@ -234,7 +238,7 @@
 				)
 			);
 		}
-		if ( pseudo === 'before' && sp.overlay( a ).length ) {
+		if ( selNow && sp.hasBefore( selNow.text ) && sp.overlay( a ).length ) {
 			const afterId = sp.SEL_PREFIX + '&::after';
 			out.push(
 				h(
@@ -242,7 +246,7 @@
 					{ key: 'overlay', className: 'snn-hint snn-state-warn', role: 'status' },
 					__( 'This block has an overlay, and the overlay is its ::before, so this state is not drawn. Use ::after instead.', 'snn' ),
 					' ',
-					( a.states || {} )[ afterId ] ? null : h( 'button', { type: 'button', className: 'snn-link-btn', onClick: () => {
+					( a.states || {} )[ afterId ] || selNow.text !== '&::before' ? null : h( 'button', { type: 'button', className: 'snn-link-btn', onClick: () => {
 						const states = {};
 						Object.keys( a.states || {} ).forEach( ( k ) => {
 							states[ k === stateNow ? afterId : k ] = a.states[ k ];

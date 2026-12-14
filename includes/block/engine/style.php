@@ -293,14 +293,14 @@ class SNN_Style {
 	 * (& > svg, & a), a typed pseudo-class (&:nth-child(3n), &:not(:last-child), &:checked) and a pseudo-element
 	 * (&::before, &::after, &::placeholder, &::selection, &::marker). Kept under 'sel:<selector>', after the class states:
 	 * states = array( 'sel:&::after' => array( 'label' => '', 'content' => '→', 'base' => ..., 'css' => ... ) ).
-	 * Only the pseudo-classes and pseudo-elements below are accepted; no comma, braces, ; @ < or \.
+	 * Any selector is accepted as long as it stays one scoped rule: every comma part starts with & (one is added when it
+	 * is missing), and there is no { } ; @ < \ / or line break, brackets and quotes close, and a pseudo-element only ends a
+	 * part. Whether the browser knows it is checked in the editor (CSS.supports); an unknown one simply matches nothing.
 	 * ::before/::after get the Content field (written as a CSS string, default ""). The overlay is the block's ::before,
 	 * so a &::before state is not printed while the block has an overlay (the panel says so: use ::after).
 	 */
 	const SEL_STATE_PREFIX = 'sel:';
 	const MAX_SEL_STATES   = 12;
-	const SEL_PSEUDO_CLASSES = array( 'hover', 'focus', 'focus-visible', 'focus-within', 'active', 'visited', 'link', 'checked', 'disabled', 'enabled', 'required', 'optional', 'invalid', 'valid', 'placeholder-shown', 'empty', 'target', 'open', 'first-child', 'last-child', 'only-child', 'nth-child', 'nth-last-child', 'first-of-type', 'last-of-type', 'only-of-type', 'nth-of-type', 'nth-last-of-type', 'not', 'is', 'where', 'has' );
-	const SEL_PSEUDO_ELEMENTS = array( 'before', 'after', 'placeholder', 'selection', 'marker', 'first-letter', 'first-line' );
 
 	/** True when a state id is a selector state ('sel:& > svg'). */
 	public static function is_sel_state( $id ) {
@@ -313,62 +313,131 @@ class SNN_Style {
 	}
 
 	/**
-	 * A selector state's selector, normalised ('& > svg', '&::after'), or '' when it is not allowed. A selector typed
-	 * without & gets one: ':hover' → '&:hover', 'svg' → '& svg'. The editor's copy is selState() in style-props.js.
+	 * A selector state's selector, normalised ('& > svg', '&::after', '& a, &:hover'), or '' when it is not allowed (see
+	 * above). A part typed without & gets one: ':hover' → '&:hover', 'svg' → '& svg'. The editor's copy is selState().
 	 */
 	public static function sel_state_text( $value ) {
 		$v = is_string( $value ) ? trim( preg_replace( '/\s+/', ' ', $value ) ) : '';
-		if ( '' === $v ) {
+		if ( '' === $v || strlen( $v ) > 300 || preg_match( '#[{};@<\\\\/\x00-\x1F\x7F]#', $v ) ) {
 			return '';
 		}
-		if ( '&' !== $v[0] ) {
-			$v = ( ':' === $v[0] || '[' === $v[0] || '.' === $v[0] || '#' === $v[0] ) ? '&' . $v : '& ' . $v;
-		}
-		$v = preg_replace( '/^&\s*([>+~])\s*/', '& $1 ', $v );
-		if ( strlen( $v ) > 120 || '&' === $v || ! preg_match( '/^&(?:$|[\s>+~.#:\[])[a-zA-Z0-9_\-\s>+~.#:()\[\]="\'*^$|]*$/', $v ) ) {
+		$parts = self::sel_split( $v );
+		if ( ! $parts ) {
 			return '';
 		}
-		// Brackets and quotes must close.
-		$depth = 0;
+		$out = array();
+		foreach ( $parts as $part ) {
+			$part = trim( $part );
+			if ( '' === $part ) {
+				return '';
+			}
+			if ( '&' !== $part[0] ) {
+				$part = ( ':' === $part[0] || '[' === $part[0] || '.' === $part[0] || '#' === $part[0] ) ? '&' . $part : '& ' . $part;
+			}
+			$part = preg_replace( '/^&\s*([>+~])\s*/', '& $1 ', $part );
+			// & only at the start, followed by a combinator, a class, an id, a pseudo or an attribute (not '&a').
+			if ( '&' === $part || false !== strpos( $part, '&', 1 ) || ! preg_match( '/^&[\s>+~.#:\[]/', $part ) ) {
+				return '';
+			}
+			// A pseudo-element only at the end of its part.
+			if ( preg_match( '/::[a-zA-Z-]+(?=.)/', $part ) && ! preg_match( '/::[a-zA-Z-]+(\([^()]*\))?$/', $part ) ) {
+				return '';
+			}
+			if ( substr_count( $part, '::' ) > 1 ) {
+				return '';
+			}
+			$out[] = $part;
+		}
+		return implode( ', ', $out );
+	}
+
+	/** The comma parts of a selector at the top level, or array() when a bracket or quote does not close. */
+	public static function sel_split( $v ) {
+		$parts = array();
+		$cur   = '';
+		$round = 0;
 		$square = 0;
-		foreach ( str_split( $v ) as $ch ) {
-			$depth  += '(' === $ch ? 1 : ( ')' === $ch ? -1 : 0 );
-			$square += '[' === $ch ? 1 : ( ']' === $ch ? -1 : 0 );
-			if ( $depth < 0 || $square < 0 ) {
-				return '';
+		$quote = '';
+		foreach ( str_split( (string) $v ) as $ch ) {
+			if ( $quote ) {
+				$quote = $ch === $quote ? '' : $quote;
+			} elseif ( '"' === $ch || "'" === $ch ) {
+				$quote = $ch;
+			} elseif ( '(' === $ch ) {
+				++$round;
+			} elseif ( ')' === $ch ) {
+				--$round;
+			} elseif ( '[' === $ch ) {
+				++$square;
+			} elseif ( ']' === $ch ) {
+				--$square;
+			} elseif ( ',' === $ch && ! $round && ! $square ) {
+				$parts[] = $cur;
+				$cur     = '';
+				continue;
 			}
-		}
-		if ( $depth || $square || substr_count( $v, '"' ) % 2 || substr_count( $v, "'" ) % 2 ) {
-			return '';
-		}
-		// Every pseudo is one we know; a pseudo-element only at the end.
-		preg_match_all( '/(::?)([a-zA-Z-]+)/', $v, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE );
-		foreach ( $m as $hit ) {
-			$name = strtolower( $hit[2][0] );
-			if ( '::' === $hit[1][0] ) {
-				if ( ! in_array( $name, self::SEL_PSEUDO_ELEMENTS, true ) || $hit[0][1] + strlen( $hit[0][0] ) !== strlen( $v ) ) {
-					return '';
-				}
-			} elseif ( ! in_array( $name, self::SEL_PSEUDO_CLASSES, true ) ) {
-				return '';
+			if ( $round < 0 || $square < 0 ) {
+				return array();
 			}
+			$cur .= $ch;
 		}
-		return $v;
+		if ( $quote || $round || $square ) {
+			return array();
+		}
+		$parts[] = $cur;
+		return $parts;
 	}
 
 	/**
-	 * True when a state's selector styles another element than the block: a combinator after the block (& > svg, & a)
-	 * or a pseudo-element (&::after). A pseudo-class on the block itself (&:nth-child(3n)) is the block.
+	 * True when a state's selector styles another element than the block in any of its parts: a combinator after the
+	 * block (& > svg, & a) or a pseudo-element (&::after). A pseudo-class on the block itself (&:nth-child(3n)) is the block.
 	 */
 	public static function sel_targets_other( $selector ) {
-		$flat = preg_replace( '/\([^()]*\)|\[[^\]]*\]/', '', (string) $selector );
-		$flat = preg_replace( '/\([^()]*\)/', '', $flat );
-		return (bool) preg_match( '/::|[\s>+~]/', trim( $flat ) );
+		foreach ( self::sel_split( $selector ) as $part ) {
+			$flat = preg_replace( '/"[^"]*"|\'[^\']*\'/', '', $part );
+			do {
+				$prev = $flat;
+				$flat = preg_replace( '/\([^()]*\)|\[[^\[\]]*\]/', '', $flat );
+			} while ( $flat !== $prev );
+			if ( preg_match( '/::|[\s>+~]/', trim( $flat ) ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
-	/** The pseudo-element a selector state ends in ('before', 'after' ...), or ''. */
+	/** The pseudo-element every part of a selector ends in ('before', 'after' ...), or '' when they differ or have none. */
 	public static function sel_pseudo_element( $text ) {
-		return preg_match( '/::([a-z-]+)$/', (string) $text, $m ) ? $m[1] : '';
+		$found = null;
+		foreach ( self::sel_split( (string) $text ) as $part ) {
+			$el = preg_match( '/::([a-zA-Z-]+)$/', trim( $part ), $m ) ? strtolower( $m[1] ) : '';
+			if ( null !== $found && $found !== $el ) {
+				return '';
+			}
+			$found = $el;
+		}
+		return (string) $found;
+	}
+
+	/** True when every part of a selector ends in ::before or ::after (they take the Content field). */
+	public static function sel_all_before_after( $text ) {
+		$parts = self::sel_split( (string) $text );
+		foreach ( $parts as $part ) {
+			if ( ! preg_match( '/::(before|after)$/i', trim( $part ) ) ) {
+				return false;
+			}
+		}
+		return (bool) $parts;
+	}
+
+	/** True when any part of a selector ends in ::before (the overlay's place). */
+	public static function sel_has_before( $text ) {
+		foreach ( self::sel_split( (string) $text ) as $part ) {
+			if ( preg_match( '/::before$/i', trim( $part ) ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** The Content of a ::before/::after state as a CSS string: " and \ escaped, < as \3c, no line breaks. */
@@ -387,7 +456,14 @@ class SNN_Style {
 		}
 		if ( self::is_sel_state( $id ) ) {
 			$text = self::sel_state_text( substr( $id, strlen( self::SEL_STATE_PREFIX ) ) );
-			return '' === $text ? '' : '.%CLASS%' . substr( $text, 1 );
+			if ( '' === $text ) {
+				return '';
+			}
+			$sel = array();
+			foreach ( self::sel_split( $text ) as $part ) {
+				$sel[] = '.%CLASS%' . substr( trim( $part ), 1 );
+			}
+			return implode( ',', $sel );
 		}
 		if ( ! self::is_class_state( $id ) ) {
 			return '';
@@ -449,7 +525,7 @@ class SNN_Style {
 			}
 			$label = is_scalar( $raw['label'] ?? null ) ? mb_substr( sanitize_text_field( (string) $raw['label'] ), 0, 60 ) : '';
 			$keep  = array( 'label' => $label );
-			if ( in_array( self::sel_pseudo_element( $text ), array( 'before', 'after' ), true ) && is_scalar( $raw['content'] ?? null ) ) {
+			if ( self::sel_all_before_after( $text ) && is_scalar( $raw['content'] ?? null ) ) {
 				$keep['content'] = mb_substr( preg_replace( '/[\x00-\x1F\x7F]/', ' ', (string) $raw['content'] ), 0, 200 );
 			}
 			$out[ self::SEL_STATE_PREFIX . $text ] = array_merge( $keep, self::clean_state( $raw ) );
@@ -501,9 +577,9 @@ class SNN_Style {
 		$hover  = '' === $sel ? array() : self::clean_state( $raw );
 		// A pseudo-element state: ::before/::after are drawn with their Content (default ""), even with no other value.
 		$pseudo  = self::is_sel_state( $id ) ? self::sel_pseudo_element( $sel ) : '';
-		$content = in_array( $pseudo, array( 'before', 'after' ), true );
+		$content = in_array( $pseudo, array( 'before', 'after' ), true ) || ( self::is_sel_state( $id ) && self::sel_all_before_after( $sel ) );
 		// The overlay is the block's ::before: a ::before state is not printed while the block has one.
-		if ( 'before' === $pseudo && SNN_Style_Props::overlay( $a ) ) {
+		if ( self::is_sel_state( $id ) && self::sel_has_before( $sel ) && SNN_Style_Props::overlay( $a ) ) {
 			return '';
 		}
 		if ( ! $hover && ! $content ) {
@@ -537,7 +613,7 @@ class SNN_Style {
 		foreach ( $levels as $level ) {
 			list( $view, $normal, $hovered, $is_view ) = $level;
 			list( $decls, $before ) = self::hover_parts( $normal, $hovered, $dyn, $is_view );
-			if ( $pseudo ) {
+			if ( self::is_sel_state( $id ) ) {
 				// A pseudo-element has no ::before of its own (the overlay part belongs to the block).
 				$before = '';
 				if ( $content && null === $view ) {

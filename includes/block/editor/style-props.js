@@ -581,60 +581,127 @@
 	const className = ( id ) => ( isClassState( id ) && CLASS_NAME_OK.test( id.slice( CLASS_PREFIX.length ) ) ? id.slice( CLASS_PREFIX.length ) : '' );
 
 	/**
-	 * Selector states ('sel:& > svg', 'sel:&::after'): the same rules as sel_state_text() and the rest in style.php.
-	 * '&' is the block; only known pseudo-classes and pseudo-elements, no comma, braces, ; @ < or \.
+	 * Selector states ('sel:& > svg', 'sel:&::after', 'sel:& a, &:hover'): the same rules as sel_state_text() and the
+	 * rest in style.php. Any selector that stays one scoped rule: every comma part starts with &, no { } ; @ < \ / or line
+	 * break, brackets and quotes close, a pseudo-element only ends a part. selSupported() adds the browser's own check.
 	 */
 	const SEL_PREFIX = 'sel:';
-	const SEL_PSEUDO_CLASSES = [ 'hover', 'focus', 'focus-visible', 'focus-within', 'active', 'visited', 'link', 'checked', 'disabled', 'enabled', 'required', 'optional', 'invalid', 'valid', 'placeholder-shown', 'empty', 'target', 'open', 'first-child', 'last-child', 'only-child', 'nth-child', 'nth-last-child', 'first-of-type', 'last-of-type', 'only-of-type', 'nth-of-type', 'nth-last-of-type', 'not', 'is', 'where', 'has' ];
-	const SEL_PSEUDO_ELEMENTS = [ 'before', 'after', 'placeholder', 'selection', 'marker', 'first-letter', 'first-line' ];
 	const isSelState = ( id ) => typeof id === 'string' && id.indexOf( SEL_PREFIX ) === 0;
 	const isCustomState = ( id ) => isClassState( id ) || isSelState( id );
 
-	/** A selector state's text, normalised ('& > svg'), or '' when it is not allowed. */
-	function selState( value ) {
-		let v = String( value || '' ).replace( /\s+/g, ' ' ).trim();
-		if ( ! v ) {
-			return '';
-		}
-		if ( v[ 0 ] !== '&' ) {
-			v = /^[:\[.#]/.test( v ) ? '&' + v : '& ' + v;
-		}
-		v = v.replace( /^&\s*([>+~])\s*/, '& $1 ' );
-		if ( v.length > 120 || v === '&' || ! /^&(?:$|[\s>+~.#:\[])[a-zA-Z0-9_\-\s>+~.#:()\[\]="'*^$|]*$/.test( v ) ) {
-			return '';
-		}
-		let depth = 0;
+	/** The comma parts of a selector at the top level, or [] when a bracket or quote does not close. */
+	function selSplit( v ) {
+		const parts = [];
+		let cur = '';
+		let round = 0;
 		let square = 0;
-		for ( const ch of v ) {
-			depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
-			square += ch === '[' ? 1 : ch === ']' ? -1 : 0;
-			if ( depth < 0 || square < 0 ) {
-				return '';
+		let quote = '';
+		for ( const ch of String( v ) ) {
+			if ( quote ) {
+				quote = ch === quote ? '' : quote;
+			} else if ( ch === '"' || ch === "'" ) {
+				quote = ch;
+			} else if ( ch === '(' ) {
+				round++;
+			} else if ( ch === ')' ) {
+				round--;
+			} else if ( ch === '[' ) {
+				square++;
+			} else if ( ch === ']' ) {
+				square--;
+			} else if ( ch === ',' && ! round && ! square ) {
+				parts.push( cur );
+				cur = '';
+				continue;
 			}
+			if ( round < 0 || square < 0 ) {
+				return [];
+			}
+			cur += ch;
 		}
-		if ( depth || square || ( v.split( '"' ).length - 1 ) % 2 || ( v.split( "'" ).length - 1 ) % 2 ) {
+		if ( quote || round || square ) {
+			return [];
+		}
+		parts.push( cur );
+		return parts;
+	}
+
+	/** A selector state's text, normalised ('& > svg', '& a, &:hover'), or '' when it is not allowed. */
+	function selState( value ) {
+		const v = String( value || '' ).replace( /\s+/g, ' ' ).trim();
+		if ( ! v || v.length > 300 || /[{};@<\\/\x00-\x1F\x7F]/.test( v ) ) {
 			return '';
 		}
-		const re = /(::?)([a-zA-Z-]+)/g;
-		let m;
-		while ( ( m = re.exec( v ) ) ) {
-			const name = m[ 2 ].toLowerCase();
-			if ( m[ 1 ] === '::' ) {
-				if ( SEL_PSEUDO_ELEMENTS.indexOf( name ) === -1 || m.index + m[ 0 ].length !== v.length ) {
-					return '';
-				}
-			} else if ( SEL_PSEUDO_CLASSES.indexOf( name ) === -1 ) {
+		const parts = selSplit( v );
+		if ( ! parts.length ) {
+			return '';
+		}
+		const out = [];
+		for ( let part of parts ) {
+			part = part.trim();
+			if ( ! part ) {
 				return '';
 			}
+			if ( part[ 0 ] !== '&' ) {
+				part = /^[:\[.#]/.test( part ) ? '&' + part : '& ' + part;
+			}
+			part = part.replace( /^&\s*([>+~])\s*/, '& $1 ' );
+			if ( part === '&' || part.indexOf( '&', 1 ) !== -1 || ! /^&[\s>+~.#:\[]/.test( part ) ) {
+				return '';
+			}
+			if ( /::[a-zA-Z-]+(?=.)/.test( part ) && ! /::[a-zA-Z-]+(\([^()]*\))?$/.test( part ) ) {
+				return '';
+			}
+			if ( part.split( '::' ).length > 2 ) {
+				return '';
+			}
+			out.push( part );
 		}
-		return v;
+		return out.join( ', ' );
+	}
+
+	/** True when the browser knows every comma part of the selector (CSS.supports takes one part at a time); true where it cannot tell (no CSS.supports). */
+	function selSupported( text ) {
+		const t = selState( text );
+		if ( ! t ) {
+			return false;
+		}
+		try {
+			return ! window.CSS || ! window.CSS.supports ? true : selSplit( t ).every( ( part ) => window.CSS.supports( 'selector(' + part.trim().replace( /^&/, '.snn-x' ) + ')' ) );
+		} catch ( e ) {
+			return true;
+		}
 	}
 	const selText = ( id ) => ( isSelState( id ) ? selState( id.slice( SEL_PREFIX.length ) ) : '' );
-	const pseudoElement = ( text ) => ( /::([a-z-]+)$/.exec( String( text || '' ) ) || [] )[ 1 ] || '';
-	/** True when the selector styles another element than the block (a child or a pseudo-element). */
+	/** The pseudo-element every part ends in, or '' when they differ or have none. */
+	function pseudoElement( text ) {
+		let found = null;
+		for ( const part of selSplit( text || '' ) ) {
+			const el = ( ( /::([a-zA-Z-]+)$/.exec( part.trim() ) || [] )[ 1 ] || '' ).toLowerCase();
+			if ( found !== null && found !== el ) {
+				return '';
+			}
+			found = el;
+		}
+		return found || '';
+	}
+	const allBeforeAfter = ( text ) => {
+		const parts = selSplit( text || '' );
+		return parts.length > 0 && parts.every( ( p ) => /::(before|after)$/i.test( p.trim() ) );
+	};
+	const hasBefore = ( text ) => selSplit( text || '' ).some( ( p ) => /::before$/i.test( p.trim() ) );
+	/** True when any part styles another element than the block (a child or a pseudo-element). */
 	function targetsOther( text ) {
-		const flat = String( text || '' ).replace( /\([^()]*\)|\[[^\]]*\]/g, '' ).replace( /\([^()]*\)/g, '' ).replace( /^&/, '' );
-		return /::|[\s>+~]/.test( flat.trim() === flat ? flat : ' ' );
+		return selSplit( text || '' ).some( ( part ) => {
+			let flat = part.replace( /"[^"]*"|'[^']*'/g, '' );
+			let prev;
+			do {
+				prev = flat;
+				flat = flat.replace( /\([^()]*\)|\[[^\[\]]*\]/g, '' );
+			} while ( flat !== prev );
+			flat = flat.trim();
+			return /::|[\s>+~]/.test( flat );
+		} );
 	}
 	/** The Content of a ::before/::after state as a CSS string (content_value() in style.php). */
 	function contentValue( text ) {
@@ -668,7 +735,7 @@
 		}
 		if ( isSelState( id ) ) {
 			const text = selText( id );
-			return text ? '.' + cls + text.slice( 1 ) : '';
+			return text ? selSplit( text ).map( ( p ) => '.' + cls + p.trim().slice( 1 ) ).join( ',' ) : '';
 		}
 		const name = className( id );
 		if ( ! name ) {
@@ -703,9 +770,8 @@
 		}
 		const hs = stateValues( a, state );
 		const text = selText( state );
-		const pseudo = text ? pseudoElement( text ) : '';
-		const content = pseudo === 'before' || pseudo === 'after';
-		if ( pseudo === 'before' && overlay( a ).length ) {
+		const content = !! text && allBeforeAfter( text );
+		if ( text && hasBefore( text ) && overlay( a ).length ) {
 			return '';
 		}
 		// A child or pseudo-element starts from nothing, as in state_rules().
@@ -738,7 +804,7 @@
 		}
 		// The held-on copy: the block with the editor's class; a selector state keeps its child or pseudo-element and drops
 		// the pointer pseudo-classes, so it shows while the panel holds it.
-		const held = text ? '.' + cls + '.' + forceClass( state ) + text.slice( 1 ).replace( LIVE_PSEUDO, '' ) : '';
+		const held = text ? selSplit( text ).map( ( p ) => '.' + cls + '.' + forceClass( state ) + p.trim().slice( 1 ).replace( LIVE_PSEUDO, '' ) ).join( ',' ) : '';
 		const pick = ( p ) => ( forced ? sel + p + ',' + ( held || '.' + cls + '.' + forceClass( state ) + p ) : sel + p );
 		let out = '';
 		if ( decls ) {
@@ -750,5 +816,5 @@
 		return out;
 	}
 
-	snn.styleProps = { check, declarations, camel, overlay, styleObject, gridWord, displayOf, step, hoverRules, stateValues, cleanLevel, stateSelector, stateIds, isClassState, className, forceClass, CLASS_NAME_OK, isSelState, isCustomState, selState, selText, pseudoElement, targetsOther, SEL_PREFIX };
+	snn.styleProps = { check, declarations, camel, overlay, styleObject, gridWord, displayOf, step, hoverRules, stateValues, cleanLevel, stateSelector, stateIds, isClassState, className, forceClass, CLASS_NAME_OK, isSelState, isCustomState, selState, selText, selSplit, selSupported, pseudoElement, allBeforeAfter, hasBefore, targetsOther, SEL_PREFIX };
 } )( typeof window !== 'undefined' ? window : globalThis );

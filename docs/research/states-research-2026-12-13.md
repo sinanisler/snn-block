@@ -2,7 +2,7 @@
 
 What SNN Block already has, what Bricks offers, and what to build next.
 
-**Status 14 Dec 2026: all six gaps built** (owner approved all). Decision taken: the overlay stays on ::before; a user ::before state is not printed while the block has an overlay (the panel says so and offers Move to ::after). Gap 5 (canvas preview) already existed (snn-force-* classes); it now covers selector states too. Selector states are block-only for now; on global classes = later, owner's call.
+**Status 14 Dec 2026: all six gaps built** (owner approved all). Later the same day (owner): no name whitelist; any valid selector, guarded structurally (each comma part scoped to &, no { } ; @ < \ /), and the editor checks it with CSS.supports. Decision taken: the overlay stays on ::before; a user ::before state is not printed while the block has an overlay (the panel says so and offers Move to ::after). Gap 5 (canvas preview) already existed (snn-force-* classes); it now covers selector states too. Selector states are block-only for now; on global classes = later, owner's call.
 
 ## What SNN Block has today
 
