@@ -4,7 +4,8 @@
  * no link), Link, and Icon with its position, gap, space between, size and colour. Bricks' Size, Style, Circle and
  * Outline come from its theme styles; here the Style tab does that job.
  *
- * The look a new button starts with is style.css in this folder (every rule in :where(), so any Style setting wins).
+ * The look a new button starts with is STARTER: values written on the block, so each one can be changed or cleared.
+ * style.css in this folder holds no look, only the browser reset of the button tag and the icon's gap.
  * The editor's canvas (editor.js) draws the same button: keep the two in step.
  */
 
@@ -18,6 +19,22 @@ class SNN_Button_Block extends SNN_Block {
 	const TAGS = array( 'span', 'button', 'div', 'a' );
 
 	const ICON_POSITION = array( 'right', 'left' );
+
+	/** What a new button starts with (the inserter), and what a button from before version 3 gets where it set nothing. */
+	const STARTER = array(
+		'alignItems'      => 'center',
+		'justifyContent'  => 'center',
+		'iconGap'         => '0.5em',
+		'paddingTop'      => '0.75em',
+		'paddingRight'    => '1.5em',
+		'paddingBottom'   => '0.75em',
+		'paddingLeft'     => '1.5em',
+		'backgroundColor' => '#000000',
+		'color'           => '#ffffff',
+		'lineHeight'      => '1.2',
+		'textDecoration'  => 'none',
+		'cursor'          => 'pointer',
+	);
 
 	public static function definition() {
 		return array(
@@ -33,9 +50,35 @@ class SNN_Button_Block extends SNN_Block {
 				'display'       => 'inline-flex',
 				'flexDirection' => 'row',
 			),
+			'starter'  => self::STARTER,
+			'look'     => self::STARTER, // for migrate in editor.js: the filter on starter must not reach old buttons
 			// The Link group (SNN_Block_Link): the registry adds its attributes and cleans them.
 			'supports' => array( 'link' => true ),
 		);
+	}
+
+	/**
+	 * Version 3: the look left style.css and became values of the block. An older button gets each value it had from the
+	 * stylesheet and did not set itself, so it looks as before. Not a button with the snn-plain class (it had no look), nor
+	 * one with a global class (the stylesheet was weaker than the class, a value of the block is stronger).
+	 * The editor's copy is migrate in editor.js.
+	 */
+	public static function migrate( array $raw, $from ) {
+		$classes = preg_split( '/\s+/', is_string( $raw['cssClasses'] ?? null ) ? $raw['cssClasses'] : '' );
+		if ( $from >= 3 || in_array( 'snn-plain', $classes, true ) || ! empty( $raw['globalClasses'] ) ) {
+			return $raw;
+		}
+		$look = self::STARTER;
+		// The stylesheet had border: 0, so a style without a width drew no border.
+		if ( '' !== (string) ( $raw['borderStyle'] ?? '' ) ) {
+			$look['borderWidth'] = '0';
+		}
+		foreach ( $look as $key => $value ) {
+			if ( ! isset( $raw[ $key ] ) || '' === $raw[ $key ] ) {
+				$raw[ $key ] = $value;
+			}
+		}
+		return $raw;
 	}
 
 	public static function attributes() {

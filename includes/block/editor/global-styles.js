@@ -1665,6 +1665,9 @@
 		replaceInPlace( d.controls && d.controls.variables, data.variables );
 		replaceInPlace( d.breakpoints, data.breakpoints );
 		replaceInPlace( d.fontWeights, data.fontWeights );
+		if ( window.snn.starters ) {
+			window.snn.starters.refresh( data.blocks );
+		}
 		// The panel draws again with the new lists: select the selected block once more.
 		try {
 			var id = window.wp.data.select( 'core/block-editor' ).getSelectedBlockClientId();

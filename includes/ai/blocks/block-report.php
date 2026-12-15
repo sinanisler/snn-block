@@ -323,7 +323,7 @@ function snn_block_schema() {
             'Image: imageUrl (or imageId for the media library) and imageAlt.',
             'Code: any HTML, CSS and JavaScript, printed as written (noWrapper: true prints it without an element around it). Needs unfiltered_html.',
             'Every block has htmlId (its CSS ID) and cssClasses (space-separated classes). Other attributes go in customAttributes: [{ "name": "data-x", "value": "1" }].',
-            'A Button with the class snn-plain has no starting look (black with white text): the page CSS draws it.',
+            'No block has a look in a stylesheet. Write the values you want on the block (a Section: paddingTop and so on; a Container: width, maxWidth, gap; a Button: backgroundColor, color, the paddings) with snnVersion: ' . SNN_Block_Migrations::VERSION . '. A Button without snnVersion gets black with white text where it sets nothing, unless it has the class snn-plain.',
             'Blocks with inner blocks save only their inner blocks between the comments. The others are self-closing comments.',
         ),
     );

@@ -124,6 +124,7 @@
 	/** The steps of each version, in order (the same as SNN_Block_Migrations::steps()). */
 	const STEPS = {
 		2: [ hoverIntoStates, gradientPairIntoStops ],
+		// 3: the Button's look moved onto the block (migrate in blocks/button/editor.js).
 	};
 
 	/** The attributes in the current shape, with the current version. The block's own migrate (snn.registerBlock) runs last. */

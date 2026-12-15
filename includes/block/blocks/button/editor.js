@@ -61,7 +61,7 @@
 									h( Select, { value: a.iconPosition, options: POSITION_OPTIONS, label: __( 'Position', 'snn' ), onChange: ( v ) => pick( { iconPosition: v } ) } )
 								)
 							),
-							h( V, { key: 'gap', a: sa, set: sset, device, k: 'iconGap', label: __( 'Gap', 'snn' ), unit: ' px', kind: 'size', placeholder: '0.5em' } ),
+							h( V, { key: 'gap', a: sa, set: sset, device, k: 'iconGap', label: __( 'Gap', 'snn' ), unit: ' px', kind: 'size', placeholder: '0' } ),
 							h(
 								Rest,
 								{ key: 'space', hovering },
@@ -107,5 +107,25 @@
 		);
 	}
 
-	snn.registerBlock( 'snn/button', { Pane, Canvas } );
+	/** Version 3: the look that was in style.css becomes values of the block (the copy of migrate() in block.php). */
+	function migrate( a, from ) {
+		const classes = String( a.cssClasses || '' ).split( /\s+/ );
+		if ( from >= 3 || classes.indexOf( 'snn-plain' ) !== -1 || ( Array.isArray( a.globalClasses ) && a.globalClasses.length ) ) {
+			return a;
+		}
+		const def = ( snn.data.definitions || [] ).find( ( d ) => d.name === 'snn/button' );
+		const look = { ...( ( def && def.look ) || {} ) };
+		if ( a.borderStyle ) {
+			look.borderWidth = '0';
+		}
+		const out = { ...a };
+		Object.keys( look ).forEach( ( k ) => {
+			if ( out[ k ] === undefined || out[ k ] === null || out[ k ] === '' ) {
+				out[ k ] = look[ k ];
+			}
+		} );
+		return out;
+	}
+
+	snn.registerBlock( 'snn/button', { Pane, Canvas, migrate } );
 } )( window.wp );

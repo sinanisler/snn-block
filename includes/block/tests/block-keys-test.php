@@ -58,7 +58,8 @@ foreach ( SNN_Blocks::definitions() as $name => $def ) {
 	$html = render_block(
 		array(
 			'blockName'    => $name,
-			'attrs'        => array(),
+			// In the current version: an older Button gets its former look as values (SNN_Button_Block::migrate()).
+			'attrs'        => array( SNN_Block_Migrations::KEY => SNN_Block_Migrations::VERSION ),
 			'innerBlocks'  => array(),
 			'innerHTML'    => '',
 			'innerContent' => array(),

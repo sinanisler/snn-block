@@ -233,10 +233,12 @@
 				let weakRule = null;
 				let weakClass = '';
 				if ( gNames.length ) {
-					const dflt = snn.styleProps.styleObject( effectiveValues( layoutDefaults( def.name ), device ), { view: false } );
+					// The starter values (starters.js) are weak too: a class wins over a starter nobody changed.
+					const weakDefaults = snn.styleProps.styleObject( effectiveValues( layoutDefaults( def.name ), device ), { view: false } );
+					const dflt = snn.styleProps.styleObject( effectiveValues( { ...layoutDefaults( def.name ), ...snn.starters.all( def ) }, device ), { view: false } );
 					const weak = {};
 					Object.keys( ownStyle ).forEach( ( k ) => {
-						if ( dflt[ k ] !== undefined && String( dflt[ k ] ) === String( ownStyle[ k ] ) ) {
+						if ( [ dflt, weakDefaults ].some( ( d ) => d[ k ] !== undefined && String( d[ k ] ) === String( ownStyle[ k ] ) ) ) {
 							weak[ k ] = ownStyle[ k ];
 							delete ownStyle[ k ];
 						}
@@ -355,4 +357,6 @@
 
 	// One block for each definition in the registry (PHP order, see SNN_Blocks::definitions()).
 	defs.forEach( ( def ) => registerLayout( def ) );
+	// What a new block from the inserter starts with.
+	snn.starters.register();
 } )( window.wp );

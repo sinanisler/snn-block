@@ -115,8 +115,21 @@ class SNN_Blocks {
 			'template'      => array(),
 			'templateLock'  => false,
 			'provides'      => array(),
+			// What a new block starts with (see SNN_Block::definition()).
+			'starter'         => array(),
+			'starterChildren' => array(),
+			'starterGlobal'   => array(),
 			'context'       => array(),
 		);
+		/**
+		 * The starter values of one block, for a child theme or plugin: add, change or return an empty array for none.
+		 *
+		 * @param array  $starter attribute => value.
+		 * @param string $name    The block's name, such as snn/section.
+		 */
+		$def['starter']         = (array) apply_filters( 'snn/block_starter', (array) $def['starter'], $def['name'] );
+		$def['starterChildren'] = array_values( array_filter( (array) $def['starterChildren'], 'is_string' ) );
+		$def['starterGlobal']   = (array) $def['starterGlobal'];
 		$def['parent']   = array_values( array_filter( (array) $def['parent'], 'is_string' ) );
 		$def['ancestor'] = array_values( array_filter( (array) $def['ancestor'], 'is_string' ) );
 		if ( null !== $def['allowedBlocks'] ) {

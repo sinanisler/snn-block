@@ -32,6 +32,8 @@ class SNN_Icon_Block extends SNN_Block {
 				'display'       => 'inline-flex',
 				'flexDirection' => 'row',
 			),
+			// A new icon: large enough to see and click (1em, the text size, is tiny).
+			'starter'  => array( 'iconSize' => '40px' ),
 			// The Link group (SNN_Block_Link): the registry adds its attributes and cleans them.
 			'supports' => array( 'link' => true ),
 		);

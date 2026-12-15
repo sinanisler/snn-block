@@ -82,6 +82,7 @@ class SNN_Block_Editor_Assets {
 			}
 		}
 		$after = array(
+			'snn-starters'              => 'includes/block/editor/starters.js',
 			'snn-layout-blocks'         => 'includes/block/editor/register.js',
 			'snn-block-clipboard'       => 'includes/block/editor/block-clipboard.js',
 			'snn-featured-image-search' => 'includes/block/editor/featured-image-search.js',
@@ -264,6 +265,8 @@ class SNN_Block_Editor_Assets {
 			'blockTools'             => SNN_Block_Tools::editor_data(),
 			'styleTable'             => SNN_Style_Props::for_editor(),
 			'fontWeights'            => self::font_weights(),
+			// What Global styles sets per block type: the starter values step aside for it (editor/starters.js).
+			'globalBlocks'           => (object) SNN_Global_Styles::get_values()['blocks'],
 			'icon'                   => array( 'listsUrl' => add_query_arg( 'ver', SNN_Block_Tools::version( $lists ), SNN_URL . $lists ) ),
 			'blocks'                 => (object) $block_data,
 			// The block definitions, read by the editor script before it registers the blocks.

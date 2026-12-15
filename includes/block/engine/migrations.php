@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class SNN_Block_Migrations {
 
 	/** The engine version of the attribute shape. */
-	const VERSION = 2;
+	const VERSION = 3;
 
 	/** The attribute that holds a block's version. */
 	const KEY = 'snnVersion';
@@ -35,6 +35,7 @@ class SNN_Block_Migrations {
 	public static function steps() {
 		return array(
 			2 => array( 'hover_into_states', 'gradient_pair_into_stops' ),
+			// 3: the Button's look moved from its style.css onto the block (SNN_Button_Block::migrate()).
 		);
 	}
 

@@ -1,32 +1,20 @@
 /*
- * The look a new Button starts with: black with white text, the text and the icon centred in a row. Every rule is in
- * :where(), which counts for nothing, so a value set in the block's Style tab or in a class always wins.
- * A button with the snn-plain class (the HTML converter gives it to every button it makes) has no starting look: the
- * design's own CSS draws it.
+ * The Button has no look here. What a new button starts with (colours, padding, centring) is written on the block itself
+ * (STARTER in block.php), so it can be changed or cleared in the panel. Do not add a look to this file.
+ *
+ * Only two things are here, in :where(), which counts for nothing:
+ * the icon's gap, read from the block's Icon gap value, and the reset of the button tag, so that a button, a span and a
+ * link look the same with nothing set. The snn-plain class (from the HTML converter) leaves both to the design's CSS.
  */
-/* In the editor the button is .snn-button-root (editor.js in this folder), and it is also the block element (block-editor-block-list__block). */
-:where(.wp-block-snn-button:not(.block-editor-block-list__block):not(.snn-plain)),
-:where(.snn-button-root:not(.snn-plain)) {
-	align-items: center;
-	justify-content: center;
-	gap: var(--snn-icon-gap, 0.5em);
-	padding: 0.75em 1.5em;
-	border: 0;
-	background-color: #000;
-	color: #fff;
-	font: inherit;
-	line-height: 1.2;
-	text-decoration: none;
-	cursor: pointer;
+:where(.wp-block-snn-button:not(.snn-plain)) {
+	gap: var(--snn-icon-gap);
 }
 
-/*
- * A button with a link is an a: the site's link colour rule (a:where(...)) counts as one tag, and it can come after
- * this sheet (it does in the editor). html a counts as two tags, so this rule wins over it, and a class rule of the
- * Style tab (one class) still wins over this one.
- */
-html a:where(.wp-block-snn-button:not(.block-editor-block-list__block):not(.snn-plain)),
-html a:where(.snn-button-root:not(.snn-plain)) {
-	color: #fff;
-	text-decoration: none;
+:where(button.wp-block-snn-button:not(.snn-plain)) {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	color: inherit;
 }

@@ -335,6 +335,7 @@ class SNN_Block_Render {
 
 	/**
 	 * The declarations a block of this type writes with nothing set (its defaults: a Section's display flex, column, nowrap),
+	 * and its starter values (what a new block gets from the inserter), so a class wins over a starter nobody changed,
 	 * as a set: "property:value" => true. Kept per block type for the request.
 	 */
 	private static function default_declarations( $name, array $dyn ) {
@@ -347,6 +348,12 @@ class SNN_Block_Render {
 			$class = SNN_Blocks::definition( $name )['class'];
 			$own   = (array) call_user_func( array( $class, 'element' ), $defaults, $dyn );
 			$decls = array_merge( array_filter( (array) ( $own['style'] ?? array() ) ), SNN_Style_Props::declarations( $defaults, $dyn, false ) );
+			$def   = SNN_Blocks::definition( $name );
+			$start = $def['starter'];
+			foreach ( $def['starterGlobal'] as $swap ) {
+				$start += $swap['add'] ?? array();
+			}
+			$decls = array_merge( $decls, SNN_Style_Props::declarations( array_merge( $defaults, $start ), $dyn, false ) );
 			$cache[ $name ] = array_fill_keys( $decls, true );
 		}
 		return $cache[ $name ];

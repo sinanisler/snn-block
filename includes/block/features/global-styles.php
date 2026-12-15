@@ -1088,6 +1088,7 @@ class SNN_Global_Styles {
 			'variables'   => SNN_Block_Editor_Assets::variables( $values ),
 			'breakpoints' => self::breakpoints_from( $values['breakpoints'] ?? null ),
 			'fontWeights' => SNN_Block_Editor_Assets::font_weights( $values['fonts'] ?? array() ),
+			'blocks'      => (object) ( $values['blocks'] ?? array() ),
 			'editor'      => $values['editor'] ?? array(),
 		);
 	}

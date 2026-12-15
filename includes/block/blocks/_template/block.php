@@ -8,7 +8,7 @@
  * The files of a block folder, by fixed name:
  *   block.php   this class (definition, attributes, clean, element, render)
  *   editor.js   the editor side: its Content tab (Pane) and its canvas (Canvas). Never loaded for visitors.
- *   style.css   the look, on the front end and on the editor's canvas
+ *   style.css   what the block needs to work (no look: see starter), on the front end and on the editor's canvas
  *   front.js    optional: front-end behaviour, only when uses_front() returns true
  *   editor.css  optional: editor-only styling
  *
@@ -49,6 +49,9 @@ class SNN_Template_Block extends SNN_Block {
 				'link'     => false,               // true: the element can be an a with a URL (the Link group)
 				'hover'    => true,                // false: no H button (no hover state for the Style values)
 			),
+			// Optional: what a new block from the inserter starts with, written on the block (never in style.css):
+			// 'starter'         => array( 'gap' => '20px' ),
+			// 'starterChildren' => array( 'snn/text' ),
 			// Optional nesting and context (SNN_Block::definition() lists them all), for example a tab inside tabs:
 			// 'parent'        => array( 'snn/tabs' ),           // may sit only directly in these
 			// 'ancestor'      => array(),                       // must sit somewhere inside one of these

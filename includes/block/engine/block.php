@@ -26,6 +26,14 @@ abstract class SNN_Block {
 	 *   supports  children (inner blocks), loop (a query loop), link (the a tag with the Link group),
 	 *             style (true for every Style group, or a list of group names), hover (the H button, default true)
 	 *
+	 * Starter values (optional): what a NEW block from the inserter starts with. They are written on the block as its own
+	 * values, never in a stylesheet: each one shows in the panel and can be changed or cleared, and a global class wins
+	 * over one that was not changed. Saved blocks, code and AI markup never get them.
+	 *   starter          attribute => value, such as array( 'gap' => '20px' )
+	 *   starterChildren  the blocks put inside a new one, by name, each with its own starter: array( 'snn/container' )
+	 *   starterGlobal    when Global styles sets a field for this block type, the starter steps aside for it:
+	 *                    field => array( 'drop' => attributes left out, 'add' => attributes written instead )
+	 *
 	 * Nesting (each is optional; WordPress enforces them in the editor):
 	 *   parent         the blocks this one may sit directly in, such as array( 'snn/tabs' ). Empty: anywhere.
 	 *   ancestor       the blocks this one must sit somewhere inside. Empty: anywhere.

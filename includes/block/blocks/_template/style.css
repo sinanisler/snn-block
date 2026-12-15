@@ -6,6 +6,6 @@
  * The block's element has the class wp-block-snn-<name> (for example wp-block-snn-template).
  */
 :where(.wp-block-snn-template) {
-	/* The look a new block starts with. Keep it small: the panel and the page's own CSS set the rest. */
+	/* Only what the block needs to work. No look here: what a new block starts with is 'starter' in block.php. */
 	font: inherit;
 }
