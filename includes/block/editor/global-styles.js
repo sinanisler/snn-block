@@ -245,6 +245,7 @@
 			showTab( errors[ 0 ].tab );
 		}
 		setStatus( errors[ 0 ].text + ( errors.length > 1 ? ' (+' + ( errors.length - 1 ) + ')' : '' ), 'error' );
+		state.errorShown = true;
 		var field = overlay.querySelector( '.snn-gs-body input.is-invalid, .snn-gs-body .is-invalid input' );
 		if ( field ) {
 			field.focus();
@@ -2413,6 +2414,13 @@
 		] );
 		var root = el( 'div', { class: 'snn-gs-overlay' }, [ dialog ] );
 		root.addEventListener( 'keydown', onKeydown );
+		// The reason Done was stopped goes once every value is right again.
+		root.addEventListener( 'input', function () {
+			if ( state && state.errorShown && ! root.querySelector( '.snn-gs-hex.is-invalid' ) && ! validate( state.draft ).length ) {
+				state.errorShown = false;
+				setStatus( state.entity ? t.entityHint : '', '' );
+			}
+		} );
 		root.addEventListener( 'mousedown', function ( event ) {
 			if ( event.target === root && ! root.classList.contains( 'is-peek' ) ) {
 				requestClose();
