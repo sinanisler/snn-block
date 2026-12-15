@@ -10,7 +10,7 @@ function snn_register_install_font_ability() {
         'snn/install-font',
         array(
             'label'       => __( 'Install Font', 'snn' ),
-            'description' => __( 'Installs a font family on this site, self-hosted. source "google" downloads the family from Google Fonts for the given weights, styles and subsets (for example Syne with weights 600, 700, 800). source "files" installs font files sent as base64 or https URLs (WOFF2, WOFF, TTF or OTF), with the weight and style each file is. The family then appears in Appearance > Editor > Typography, and its font faces are printed on the front end. Set add_to_palette to false to keep it out of the editor palette.', 'snn' ),
+            'description' => __( 'Installs a font family on this site, self-hosted (no requests to Google from the page). source "google" downloads the family from Google Fonts for the given weights, styles and subsets (for example Syne with weights 600, 700, 800). source "files" installs font files sent as base64 or https URLs (WOFF2, WOFF, TTF or OTF), with the weight and style each file is. The font is saved in the SNN global styles (Global styles > Typography > Font library): it appears in every font menu, its @font-face rules print on the front end and in the editor, and it gets the CSS variable var(--font-{slug}). Installing a family that is already installed adds the new faces to it. At most 12 families.', 'snn' ),
             'category'    => 'content',
             'input_schema' => array(
                 'type'       => 'object',
@@ -35,7 +35,6 @@ function snn_register_install_font_ability() {
                             ),
                         ),
                     ),
-                    'add_to_palette' => array( 'type' => 'boolean', 'default' => true, 'description' => 'Add the family to the editor font palette (default true).' ),
                 ),
             ),
             'output_schema' => array(
@@ -43,9 +42,8 @@ function snn_register_install_font_ability() {
                 'properties' => array(
                     'family'         => array( 'type' => 'string' ),
                     'slug'           => array( 'type' => 'string' ),
-                    'font_family_id' => array( 'type' => 'integer' ),
+                    'variable'       => array( 'type' => 'string' ),
                     'faces'          => array( 'type' => 'array' ),
-                    'palette'        => array( 'type' => 'boolean' ),
                 ),
             ),
             'execute_callback' => function( $input ) {
@@ -109,7 +107,7 @@ function snn_register_install_font_ability() {
                     return new WP_Error( 'no_faces', 'No font files to install.' );
                 }
 
-                return snn_font_install( $family, $faces, (bool) ( $input['add_to_palette'] ?? true ) );
+                return snn_font_install( $family, $faces );
             },
             'permission_callback' => function() {
                 return current_user_can( 'edit_theme_options' );

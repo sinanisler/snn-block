@@ -42,6 +42,16 @@ class SNN_Global_Styles {
 	/** Google Fonts subsets the font routes accept. */
 	const SUBSETS = array( 'latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'greek', 'greek-ext', 'vietnamese' );
 
+	/** The @font-face formats a stored face can have (from its file: WOFF2, WOFF, TrueType, OpenType). */
+	const FORMATS = array( 'woff2', 'woff', 'truetype', 'opentype' );
+
+	/** The format of a stored font file, from its extension. */
+	public static function format_from_src( $src ) {
+		$ext = strtolower( pathinfo( (string) wp_parse_url( (string) $src, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
+		$map = array( 'woff2' => 'woff2', 'woff' => 'woff', 'ttf' => 'truetype', 'otf' => 'opentype' );
+		return $map[ $ext ] ?? 'woff2';
+	}
+
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
 		add_action( 'enqueue_block_editor_assets', array( __CLASS__, 'enqueue_editor' ) );
@@ -469,11 +479,16 @@ class SNN_Global_Styles {
 				if ( ! preg_match( '/^[1-9]00$/', $weight ) || 0 !== strpos( $src, $dirs['url'] ) || ! preg_match( '/^[A-Za-z0-9._\-\/:%]+$/', $src ) ) {
 					continue;
 				}
+				$format = (string) ( $face['format'] ?? '' );
+				if ( ! in_array( $format, self::FORMATS, true ) ) {
+					$format = self::format_from_src( $src );
+				}
 				$faces[] = array(
 					'weight'        => $weight,
-					'style'         => 'normal',
+					'style'         => 'italic' === ( $face['style'] ?? '' ) ? 'italic' : 'normal',
 					'subset'        => sanitize_key( (string) ( $face['subset'] ?? '' ) ),
 					'src'           => $src,
+					'format'        => $format,
 					'unicode_range' => preg_match( '/^U\+[0-9A-Fa-f?]+(-[0-9A-Fa-f?]+)?(,\s*U\+[0-9A-Fa-f?]+(-[0-9A-Fa-f?]+)?)*$/', $range ) ? $range : '',
 				);
 			}
@@ -535,22 +550,21 @@ class SNN_Global_Styles {
 	/**
 	 * Download a Google Font to this site and add it to the list.
 	 *
+	 * @param string   $family  Family name as on Google Fonts.
+	 * @param string[] $weights 100 to 900.
+	 * @param string[] $subsets Google Fonts subsets.
+	 * @param string[] $styles  normal and/or italic (default normal).
+	 * @param bool     $merge   When the family is installed already, add these faces to it instead of failing.
 	 * @return array|WP_Error The saved values.
 	 */
-	public static function install_font( $family, $weights, $subsets ) {
+	public static function install_font( $family, $weights, $subsets, $styles = array( 'normal' ), $merge = false ) {
 		$family = trim( preg_replace( '/\s+/', ' ', (string) $family ) );
 		if ( ! preg_match( self::FAMILY_RE, $family ) ) {
 			return new WP_Error( 'snn_font_name', __( 'Use the family name as on Google Fonts, with letters, digits and spaces only, for example Inter or Playfair Display.', 'snn' ), array( 'status' => 400 ) );
 		}
-		$slug   = sanitize_title( $family );
-		$values = self::get_values();
-		foreach ( $values['fonts'] as $font ) {
-			if ( $font['slug'] === $slug ) {
-				return new WP_Error( 'snn_font_exists', __( 'This font is already installed.', 'snn' ), array( 'status' => 409 ) );
-			}
-		}
-		if ( count( $values['fonts'] ) >= self::MAX_FONTS ) {
-			return new WP_Error( 'snn_font_limit', __( 'Remove a font before adding another.', 'snn' ), array( 'status' => 400 ) );
+		$check = self::can_install( $family, $merge );
+		if ( is_wp_error( $check ) ) {
+			return $check;
 		}
 
 		$weights = array_values( array_unique( array_filter( array_map( function ( $w ) {
@@ -564,10 +578,14 @@ class SNN_Global_Styles {
 		if ( ! $subsets ) {
 			$subsets = array( 'latin' );
 		}
+		$styles = array_values( array_intersect( array( 'normal', 'italic' ), (array) $styles ) );
+		if ( ! $styles ) {
+			$styles = array( 'normal' );
+		}
 
 		// Google Fonts sometimes answers with no faces for a moment. One retry after a second.
 		for ( $try = 0; $try < 2; $try++ ) {
-			$faces = snn_font_google_faces( $family, $weights, array( 'normal' ), $subsets );
+			$faces = snn_font_google_faces( $family, $weights, $styles, $subsets );
 			$empty = is_wp_error( $faces ) ? 'google_fonts_empty' === $faces->get_error_code() : ! $faces;
 			if ( ! $empty ) {
 				break;
@@ -583,38 +601,179 @@ class SNN_Global_Styles {
 			return new WP_Error( 'snn_font_none', __( 'Google Fonts has no files for these weights and subsets.', 'snn' ), array( 'status' => 404 ) );
 		}
 
-		$stored  = array();
-		$written = array();
+		$prepared = array();
 		foreach ( $faces as $face ) {
 			$bytes = snn_font_download( $face['url'] );
+			if ( is_wp_error( $bytes ) ) {
+				return $bytes;
+			}
+			$prepared[] = array(
+				'bytes'         => $bytes,
+				'weight'        => $face['weight'],
+				'style'         => $face['style'],
+				'subset'        => $face['subset'],
+				'unicode_range' => $face['unicode_range'],
+			);
+		}
+		return self::install_font_files( $family, $prepared, $merge );
+	}
+
+	/**
+	 * Install font files that are already in memory (from Google, an https URL or base64) and add them to the list. The
+	 * one write path for fonts: the modal's route, the MCP abilities and the VPS tools all end here.
+	 *
+	 * @param string $family Family name.
+	 * @param array  $faces  List of { bytes, weight, style, unicode_range, subset? }.
+	 * @param bool   $merge  Add to an installed family (a face with the same weight, style and range is replaced).
+	 * @return array|WP_Error The saved values.
+	 */
+	public static function install_font_files( $family, array $faces, $merge = false ) {
+		$family = trim( preg_replace( '/\s+/', ' ', (string) $family ) );
+		if ( ! preg_match( self::FAMILY_RE, $family ) ) {
+			return new WP_Error( 'snn_font_name', __( 'A family name uses letters, digits and spaces only, and starts with a letter.', 'snn' ), array( 'status' => 400 ) );
+		}
+		$check = self::can_install( $family, $merge );
+		if ( is_wp_error( $check ) ) {
+			return $check;
+		}
+		$slug    = sanitize_title( $family );
+		$stored  = array();
+		$written = array();
+		foreach ( $faces as $i => $face ) {
+			$weight = (string) ( $face['weight'] ?? '400' );
+			$style  = 'italic' === ( $face['style'] ?? '' ) ? 'italic' : 'normal';
+			if ( ! preg_match( '/^[1-9]00$/', $weight ) ) {
+				self::delete_font_files( $written );
+				return new WP_Error( 'snn_font_weights', sprintf( 'Weight "%s" is not a number from 100 to 900 in steps of 100.', $weight ), array( 'status' => 400 ) );
+			}
+			$bytes = snn_font_check_bytes( $face['bytes'] ?? '' );
 			if ( is_wp_error( $bytes ) ) {
 				self::delete_font_files( $written );
 				return $bytes;
 			}
-			$file = $slug . '-' . $face['weight'] . '-' . $face['subset'] . '.' . snn_font_extension( $bytes );
-			$url  = snn_font_store( $bytes, $file );
+			$subset = sanitize_key( (string) ( $face['subset'] ?? '' ) );
+			$label  = '' !== $subset ? $subset : 'f' . ( $i + 1 );
+			$url    = snn_font_store( $bytes, $slug . '-' . $weight . ( 'italic' === $style ? '-italic' : '' ) . '-' . $label . '.' . snn_font_extension( $bytes ) );
 			if ( is_wp_error( $url ) ) {
 				self::delete_font_files( $written );
 				return $url;
 			}
 			$written[] = $url;
 			$stored[]  = array(
-				'weight'        => $face['weight'],
-				'style'         => 'normal',
-				'subset'        => $face['subset'],
+				'weight'        => $weight,
+				'style'         => $style,
+				'subset'        => $subset,
 				'src'           => $url,
-				'unicode_range' => $face['unicode_range'],
+				'format'        => snn_font_format( $bytes ),
+				'unicode_range' => (string) ( $face['unicode_range'] ?? '' ),
 			);
 		}
-
-		$values['fonts'][] = array( 'name' => $family, 'slug' => $slug, 'faces' => $stored );
-		$clean             = self::sanitize( $values, true );
-		if ( ! in_array( $slug, array_column( $clean['fonts'], 'slug' ), true ) ) {
+		if ( ! $stored ) {
+			return new WP_Error( 'snn_font_none', __( 'No font files to install.', 'snn' ), array( 'status' => 400 ) );
+		}
+		$result = self::add_font( $family, $stored );
+		if ( is_wp_error( $result ) ) {
 			self::delete_font_files( $written );
+		}
+		return $result;
+	}
+
+	/**
+	 * Add faces whose files are already in the font directory to the list. An installed family keeps its other faces; a
+	 * face with the same weight, style and range is replaced (its old file is deleted).
+	 *
+	 * @param array $faces List of { weight, style, subset, src, format, unicode_range }.
+	 * @return array|WP_Error The saved values.
+	 */
+	public static function add_font( $family, array $faces ) {
+		$family = trim( preg_replace( '/\s+/', ' ', (string) $family ) );
+		$slug   = sanitize_title( $family );
+		$values = self::get_values();
+		$key    = function ( $face ) {
+			return ( $face['weight'] ?? '' ) . '|' . ( $face['style'] ?? 'normal' ) . '|' . ( $face['unicode_range'] ?? '' );
+		};
+		$merged   = array();
+		$replaced = array();
+		$index    = null;
+		foreach ( $values['fonts'] as $i => $font ) {
+			if ( $font['slug'] === $slug ) {
+				$index = $i;
+				foreach ( $font['faces'] as $face ) {
+					$merged[ $key( $face ) ] = $face;
+				}
+			}
+		}
+		foreach ( $faces as $face ) {
+			$k = $key( $face );
+			if ( isset( $merged[ $k ] ) && $merged[ $k ]['src'] !== $face['src'] ) {
+				$replaced[] = $merged[ $k ]['src'];
+			}
+			$merged[ $k ] = $face;
+		}
+		$entry = array( 'name' => null === $index ? $family : $values['fonts'][ $index ]['name'], 'slug' => $slug, 'faces' => array_values( $merged ) );
+		if ( null === $index ) {
+			$values['fonts'][] = $entry;
+		} else {
+			$values['fonts'][ $index ] = $entry;
+		}
+		$clean = self::sanitize( $values, true );
+		$saved = null;
+		foreach ( $clean['fonts'] as $font ) {
+			if ( $font['slug'] === $slug ) {
+				$saved = $font;
+			}
+		}
+		if ( null === $saved || count( $saved['faces'] ) < count( $entry['faces'] ) ) {
 			return new WP_Error( 'snn_font_invalid', __( 'The font files could not be saved.', 'snn' ), array( 'status' => 500 ) );
 		}
 		self::write( $clean );
+		self::delete_font_files( $replaced );
 		return $clean;
+	}
+
+	/** Whether a family can be installed: new and under the limit, or installed already and $merge is on. */
+	private static function can_install( $family, $merge ) {
+		$slug   = sanitize_title( $family );
+		$values = self::get_values();
+		if ( in_array( $slug, array_column( $values['fonts'], 'slug' ), true ) ) {
+			return $merge ? true : new WP_Error( 'snn_font_exists', __( 'This font is already installed.', 'snn' ), array( 'status' => 409 ) );
+		}
+		if ( count( $values['fonts'] ) >= self::MAX_FONTS ) {
+			return new WP_Error( 'snn_font_limit', __( 'Remove a font before adding another.', 'snn' ), array( 'status' => 400 ) );
+		}
+		return true;
+	}
+
+	/**
+	 * Change some of the values and save them: objects merge key by key, lists and plain values replace. The fonts are
+	 * not changed here (use install_font(), add_font(), remove_font()), so their files always match the list.
+	 *
+	 * @return array The saved values.
+	 */
+	public static function patch( array $partial ) {
+		unset( $partial['fonts'], $partial['sizes'] );
+		$values = self::merge( self::get_values(), $partial );
+		// A heading sent as a plain size stops being fluid, unless its fluid settings are sent too; otherwise the stored
+		// clamp would win over the new size.
+		foreach ( array_keys( (array) ( $partial['typography']['headings'] ?? array() ) ) as $tag ) {
+			$path = 'typography.headings.' . $tag;
+			if ( ! isset( $partial['fluid'][ $path ] ) ) {
+				unset( $values['fluid'][ $path ] );
+			}
+		}
+		return self::save( $values );
+	}
+
+	/** Objects merge key by key; lists (and anything else) replace. */
+	public static function merge( array $current, array $patch ) {
+		foreach ( $patch as $key => $value ) {
+			if ( is_array( $value ) && isset( $current[ $key ] ) && is_array( $current[ $key ] ) && ! array_is_list( $value ) && ! array_is_list( $current[ $key ] ) ) {
+				$current[ $key ] = self::merge( $current[ $key ], $value );
+			} else {
+				$current[ $key ] = $value;
+			}
+		}
+		return $current;
 	}
 
 	/** Remove a font from the list and delete its files. Block defaults that used it fall back. */
@@ -710,7 +869,7 @@ class SNN_Global_Styles {
 		foreach ( $v['fonts'] as $font ) {
 			foreach ( $font['faces'] as $face ) {
 				$css .= '@font-face{font-family:"' . $font['name'] . '";font-style:' . $face['style'] . ';font-weight:' . $face['weight']
-					. ';font-display:swap;src:url("' . esc_url_raw( $face['src'] ) . '") format("woff2")'
+					. ';font-display:swap;src:url("' . esc_url_raw( $face['src'] ) . '") format("' . ( $face['format'] ?? 'woff2' ) . '")'
 					. ( '' !== (string) $face['unicode_range'] ? ';unicode-range:' . $face['unicode_range'] : '' ) . '}';
 			}
 		}
@@ -934,7 +1093,7 @@ class SNN_Global_Styles {
 	}
 
 	public static function rest_install_font( WP_REST_Request $request ) {
-		$result = self::install_font( $request->get_param( 'family' ), (array) $request->get_param( 'weights' ), (array) $request->get_param( 'subsets' ) );
+		$result = self::install_font( $request->get_param( 'family' ), (array) $request->get_param( 'weights' ), (array) $request->get_param( 'subsets' ), (array) $request->get_param( 'styles' ) );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}

@@ -1210,7 +1210,9 @@
 				el( 'span', { class: 'snn-gs-font-name', text: font.name } ),
 				el( 'code', { class: 'snn-gs-row-code', text: 'var(--font-' + font.slug + ')' } ),
 				el( 'span', { class: 'snn-gs-font-sample', style: 'font-family:' + fontStack( font ), text: t.preview } ),
-				el( 'span', { class: 'snn-gs-row-meta', text: weights.join( ' · ' ) } ),
+				el( 'span', { class: 'snn-gs-row-meta', text: weights.join( ' · ' ) + ( font.faces.some( function ( face ) {
+					return face.style === 'italic';
+				} ) ? ' · ' + t.italic : '' ) } ),
 				removeButton( font.name, function () {
 					removeFont( font.slug );
 				} ),

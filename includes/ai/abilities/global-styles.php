@@ -1,8 +1,10 @@
 <?php
 /**
  * Global Styles Abilities
- * Registers snn/get-global-styles and snn/update-global-styles: the site's theme.json
- * customizations (palette, typography, spacing, styles) and the Additional CSS.
+ * Registers snn/get-global-styles and snn/update-global-styles: the SNN global styles (the snn_global_styles
+ * option: colours, variables, fonts, heading sizes, breakpoints, block defaults, editor switches) and the global
+ * CSS (the snn_global_css option). The theme has no theme.json and core's style system is off, so these abilities
+ * never touch the wp_global_styles post or the Additional CSS.
  */
 
 add_action( 'wp_abilities_api_init', 'snn_register_global_styles_abilities' );
@@ -11,7 +13,7 @@ function snn_register_global_styles_abilities() {
         'snn/get-global-styles',
         array(
             'label'       => __( 'Get Global Styles', 'snn' ),
-            'description' => __( 'Returns the site-wide style customizations: the user settings and styles (theme.json), the installed font families, the palette colors, and the Additional CSS. Read it before changing global styles with snn/update-global-styles.', 'snn' ),
+            'description' => __( 'Returns the SNN global styles: colours (each is the CSS variable --{slug}), variables (any CSS value, --{name}, in categories, optionally fluid), installed fonts (var(--font-{slug})), heading sizes, breakpoints, block defaults (blocks.{key}.{field}, values are colour slugs, font slugs, variable names or weights) and editor switches, plus the global CSS. Read it before changing anything with snn/update-global-styles, and send back the same shape.', 'snn' ),
             'category'    => 'content',
             'input_schema' => array(
                 'type'       => 'object',
@@ -20,23 +22,32 @@ function snn_register_global_styles_abilities() {
             'output_schema' => array(
                 'type'       => 'object',
                 'properties' => array(
-                    'settings'    => array( 'type' => 'object' ),
-                    'styles'      => array( 'type' => 'object' ),
-                    'custom_css'  => array( 'type' => 'string' ),
-                    'font_families' => array( 'type' => 'array' ),
+                    'values'     => array( 'type' => 'object' ),
+                    'global_css' => array( 'type' => 'string' ),
+                    'fields'     => array( 'type' => 'object' ),
+                    'limits'     => array( 'type' => 'object' ),
                 ),
             ),
             'execute_callback' => function( $input ) {
-                $data = snn_global_styles_read();
-                $fonts = array();
-                foreach ( $data['settings']['typography']['fontFamilies']['custom'] ?? array() as $entry ) {
-                    $fonts[] = array( 'name' => $entry['name'] ?? '', 'slug' => $entry['slug'] ?? '', 'faces' => count( $entry['fontFace'] ?? array() ) );
+                $values = SNN_Global_Styles::get_values();
+                unset( $values['sizes'] ); // A read-only copy of the variables.
+                // Which field of which block default takes which kind of value.
+                $fields = array();
+                foreach ( SNN_Block_Defaults::entries() as $key => $entry ) {
+                    $fields[ $key ] = array();
+                    foreach ( $entry['fields'] as $name ) {
+                        $fields[ $key ][ $name ] = SNN_Block_Defaults::fields()[ $name ]['type'] ?? 'length';
+                    }
                 }
                 return array(
-                    'settings'      => (object) $data['settings'],
-                    'styles'        => (object) $data['styles'],
-                    'custom_css'    => (string) wp_get_custom_css(),
-                    'font_families' => $fonts,
+                    'values'     => $values,
+                    'global_css' => (string) get_option( SNN_Custom_CSS::OPTION, '' ),
+                    'fields'     => $fields,
+                    'limits'     => array(
+                        'colors'    => SNN_Global_Styles::MAX_COLORS,
+                        'variables' => SNN_Global_Styles::MAX_VARIABLES,
+                        'fonts'     => SNN_Global_Styles::MAX_FONTS,
+                    ),
                 );
             },
             'permission_callback' => function() {
@@ -55,55 +66,67 @@ function snn_register_global_styles_abilities() {
         'snn/update-global-styles',
         array(
             'label'       => __( 'Update Global Styles', 'snn' ),
-            'description' => __( 'Changes the site-wide styles. settings and styles are merged into the user theme.json: objects merge key by key, lists and values are replaced. custom_css replaces the Additional CSS (site-wide CSS). remove_fonts takes font slugs to remove from the editor palette. Call snn/get-global-styles first to see the current values. Example settings: {"color":{"palette":[{"slug":"ink","color":"#06060a","name":"Ink"}]}}, {"typography":{"fontFamilies":{"custom":[...]}}}, {"spacing":{"blockGap":"24px"}}.', 'snn' ),
+            'description' => __( 'Changes the SNN global styles. Send only what changes, in the shape snn/get-global-styles returns: objects merge key by key, lists replace as a whole (send the full colours or variables list). colors: [{"slug":"ink","color":"#06060a"}]. variables: [{"name":"space-m","value":"1.5rem","category":"Spacing"}] or fluid {"name":"text-xl","fluid":{"min":24,"max":40,"minVp":390,"maxVp":1440}}. typography: {"headings":{"h1":"3rem"}}. blocks: {"site":{"base_size":"16px"},"elements.link":{...}}. breakpoints: {"tablet":991,"mobile":478}. global_css replaces the site-wide CSS. remove_fonts takes font slugs and deletes their files. Fonts are added with snn/install-font. Invalid values fall back to their defaults; the saved values are returned.', 'snn' ),
             'category'    => 'content',
             'input_schema' => array(
                 'type'       => 'object',
                 'properties' => array(
-                    'settings'    => array( 'type' => 'object', 'description' => 'theme.json settings to merge (color, typography, spacing, layout, ...).' ),
-                    'styles'      => array( 'type' => 'object', 'description' => 'theme.json styles to merge (color, typography, elements, blocks, ...).' ),
-                    'custom_css'  => array( 'type' => 'string', 'description' => 'Site-wide CSS (Additional CSS). Replaces the current value.' ),
-                    'remove_fonts' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Font slugs to remove from the editor palette.' ),
+                    'colors'       => array( 'type' => 'array', 'description' => 'The whole palette: [{slug, color (hex)}].' ),
+                    'variables'    => array( 'type' => 'array', 'description' => 'The whole variables list: [{name, value, category, fluid?}].' ),
+                    'categories'   => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Variable categories, in order.' ),
+                    'typography'   => array( 'type' => 'object', 'description' => '{headings: {h1..h6: length}}' ),
+                    'fluid'        => array( 'type' => 'object', 'description' => 'Fluid heading sizes: {"typography.headings.h1": {min, max, minVp, maxVp}}.' ),
+                    'breakpoints'  => array( 'type' => 'object', 'description' => '{tablet, mobile} in px.' ),
+                    'blocks'       => array( 'type' => 'object', 'description' => 'Block defaults: {key: {field: value}}. Empty string = inherit.' ),
+                    'editor'       => array( 'type' => 'object', 'description' => 'Editor switches: disable_core_blocks, enable_top_toolbar, disable_fullscreen.' ),
+                    'global_css'   => array( 'type' => 'string', 'description' => 'Site-wide CSS. Replaces the current value.' ),
+                    'remove_fonts' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Font slugs to uninstall (files are deleted).' ),
                 ),
             ),
             'output_schema' => array(
                 'type'       => 'object',
                 'properties' => array(
-                    'updated'    => array( 'type' => 'boolean' ),
-                    'custom_css' => array( 'type' => 'boolean' ),
+                    'updated'       => array( 'type' => 'boolean' ),
+                    'global_css'    => array( 'type' => 'boolean' ),
+                    'removed_fonts' => array( 'type' => 'array' ),
+                    'values'        => array( 'type' => 'object' ),
                 ),
             ),
             'execute_callback' => function( $input ) {
-                $data = snn_global_styles_read();
+                $input = is_array( $input ) ? $input : array();
 
-                if ( isset( $input['settings'] ) && is_array( $input['settings'] ) ) {
-                    $data['settings'] = snn_global_styles_merge( $data['settings'], $input['settings'] );
-                }
-                if ( isset( $input['styles'] ) && is_array( $input['styles'] ) ) {
-                    $data['styles'] = snn_global_styles_merge( $data['styles'], $input['styles'] );
-                }
-                if ( ! empty( $input['remove_fonts'] ) ) {
-                    $remove = array_map( 'sanitize_title', (array) $input['remove_fonts'] );
-                    $list   = $data['settings']['typography']['fontFamilies']['custom'] ?? array();
-                    $data['settings']['typography']['fontFamilies']['custom'] = array_values( array_filter( (array) $list, function ( $entry ) use ( $remove ) {
-                        return ! in_array( $entry['slug'] ?? '', $remove, true );
-                    } ) );
+                // The old theme.json shape does nothing on this theme: say so instead of saving nothing.
+                $legacy = array_intersect( array_keys( $input ), array( 'settings', 'styles', 'custom_css' ) );
+                if ( $legacy ) {
+                    return new WP_Error( 'snn_theme_json_shape', sprintf( 'This theme has no theme.json; "%s" is not used. Send colors, variables, typography, blocks, breakpoints or global_css instead (see snn/get-global-styles).', implode( '", "', $legacy ) ) );
                 }
 
-                $saved = snn_global_styles_write( $data );
-                if ( is_wp_error( $saved ) ) {
-                    return $saved;
+                $keys    = array( 'colors', 'variables', 'categories', 'typography', 'fluid', 'breakpoints', 'blocks', 'editor' );
+                $partial = array_intersect_key( $input, array_flip( $keys ) );
+                $values  = $partial ? SNN_Global_Styles::patch( $partial ) : null;
+
+                $removed = array();
+                foreach ( (array) ( $input['remove_fonts'] ?? array() ) as $slug ) {
+                    $result = SNN_Global_Styles::remove_font( sanitize_title( (string) $slug ) );
+                    if ( is_wp_error( $result ) ) {
+                        return $result;
+                    }
+                    $removed[] = sanitize_title( (string) $slug );
                 }
 
                 $css_saved = false;
-                if ( isset( $input['custom_css'] ) ) {
-                    $result    = wp_update_custom_css_post( (string) $input['custom_css'] );
-                    $css_saved = ! is_wp_error( $result );
+                if ( isset( $input['global_css'] ) ) {
+                    update_option( SNN_Custom_CSS::OPTION, SNN_Custom_CSS::clean( (string) $input['global_css'] ) );
+                    $css_saved = true;
                 }
 
+                $values = SNN_Global_Styles::get_values();
+                unset( $values['sizes'] );
                 return array(
-                    'updated'    => true,
-                    'custom_css' => $css_saved,
+                    'updated'       => (bool) $partial || (bool) $removed || $css_saved,
+                    'global_css'    => $css_saved,
+                    'removed_fonts' => $removed,
+                    'values'        => $values,
                 );
             },
             'permission_callback' => function() {
@@ -117,19 +140,4 @@ function snn_register_global_styles_abilities() {
             ),
         )
     );
-}
-
-/**
- * Merge theme.json fragments: objects merge key by key, anything else is replaced.
- * A list (a numeric array) is replaced as a whole.
- */
-function snn_global_styles_merge( array $current, array $patch ) {
-    foreach ( $patch as $key => $value ) {
-        if ( is_array( $value ) && isset( $current[ $key ] ) && is_array( $current[ $key ] ) && ! array_is_list( $value ) && ! array_is_list( $current[ $key ] ) ) {
-            $current[ $key ] = snn_global_styles_merge( $current[ $key ], $value );
-        } else {
-            $current[ $key ] = $value;
-        }
-    }
-    return $current;
 }

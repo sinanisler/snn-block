@@ -140,5 +140,6 @@ function snn_font_store( $bytes, $filename ) {
 
 
 function snn_font_extension( $bytes ) {
-    return snn_font_format( $bytes ) === 'woff2' ? 'woff2' : ( snn_font_format( $bytes ) === 'woff' ? 'woff' : 'ttf' );
+    $ext = array( 'woff2' => 'woff2', 'woff' => 'woff', 'opentype' => 'otf' );
+    return $ext[ snn_font_format( $bytes ) ] ?? 'ttf';
 }
