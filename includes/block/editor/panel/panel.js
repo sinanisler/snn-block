@@ -14,7 +14,7 @@
 	const { Button } = wp.components;
 	const { create } = wp.richText;
 	const data = snn.data.controls || {};
-	const { BoxModel, CssPane, Glyph, LayoutFields, POST_TYPE_OPTIONS, QueryFields, STYLE_PAGES, STYLE_LABEL, StyleRow, ViewNote, changedQuery, groupChanged, options } = snn.panel;
+	const { BoxModel, CssPane, Glyph, LayoutFields, POST_TYPE_OPTIONS, QueryFields, STYLE_PAGES, STYLE_LABEL, StyleRow, ViewNote, changedQuery, globalLayer, groupChanged, options } = snn.panel;
 
 	/**
 	 * The place in the panel: the tab, the sub-panel (null, or conditions, interactions, animations) and the Style group.
@@ -1200,7 +1200,8 @@
 		// The block's own values read its classes' values as their inheritance (controls.js classValue): an empty field shows
 		// what a class gives it, grey. Only read: writes go through set, which never sees __classes.
 		const clsLayers = clsNow ? [] : blockCls.filter( ( id ) => gById[ id ] ).map( ( id ) => ( { name: gById[ id ].name, layer: G.layer( gById[ id ] ) } ) );
-		const L = clsNow ? G.layer( clsNow ) : clsLayers.length ? { ...a, __classes: clsLayers } : a;
+		// Under the classes: what Global styles gives this block (view.js globalLayer), read the same way.
+		const L = clsNow ? G.layer( clsNow ) : { ...a, __classes: clsLayers, __globals: globalLayer( def.name, a ) };
 		const Lset = clsNow ? ( clsNow.locked ? () => {} : G.writer( clsNow ) ) : set;
 		// The states are for the Style values. A block with supports.hover false has none (its states button is not shown).
 		const noHover = def.supports && def.supports.hover === false;
@@ -1212,6 +1213,11 @@
 		// What the Style values are read and written as: the state's layer while a state is on, else the layer itself.
 		const sa = hovering ? stateLayer( L, stateNow ) : L;
 		const sset = hovering ? stateWriter( L, Lset, stateNow ) : Lset;
+		// What the block type starts with: not a change, so no dot on the Style groups. A class or a state starts empty.
+		const typeDefaults = {};
+		if ( ! clsNow && ! hovering ) {
+			Object.entries( ( wp.blocks.getBlockType( def.name ) || {} ).attributes || {} ).forEach( ( [ k, spec ] ) => ( typeDefaults[ k ] = spec.default ) );
+		}
 		const classNow = snn.styleProps.isClassState( stateNow ) ? classStates( a ).find( ( c ) => c.id === stateNow ) : null;
 		const selNow = snn.styleProps.isSelState( stateNow ) ? { text: snn.styleProps.selText( stateNow ), label: snn.styleProps.stateValues( a, stateNow ).label || '' } : null;
 		const stateLabel = hovering ? ( classNow ? classNow.label || '.' + classNow.name : selNow ? selNow.label || selNow.text : STATE_NAMES[ stateNow ] || stateSelectors()[ stateNow ] ) : '';
@@ -1592,7 +1598,7 @@
 						value: p.id,
 						label: p.label,
 						glyph: p.text ? h( 'span', { className: 'snn-glyph-text', 'aria-hidden': 'true' }, p.text ) : h( Glyph, { name: p.glyph } ),
-						changed: groupChanged( sa, p ),
+						changed: groupChanged( sa, p, typeDefaults ),
 						tip: 'style.' + p.id,
 					} ) ),
 					onChange: ( v ) => {

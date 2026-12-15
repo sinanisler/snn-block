@@ -146,7 +146,11 @@
 	function ViewValue( { a, set, device, k, label, unit, kind, options, placeholder, dflt = '', fallback, clearDefault, media, variables, inputMode, tip, pick, store } ) {
 			// The tooltip key: the setting's own key, unless the row names another (the template is a grid column setting).
 			const key = tip || k;
-		const own = viewOwn( a, device, k, dflt );
+		// A class or Global styles can give the value under the block's own. The CSS default is then a real choice (Normal
+		// over a global weight of 800): it is stored and shows as the block's value.
+		const under = clearDefault && device === 'Desktop' && ! a.__inherit ? inheritedValue( { ...a, [ k ]: '' }, device, k ).value : '';
+		const clears = clearDefault && ( under === undefined || under === '' || under === dflt );
+		const own = viewOwn( a, device, k, clearDefault && ! clears ? undefined : dflt );
 		const inherited = inheritedValue( a, device, k );
 		const value = own !== undefined ? own : inherited.value;
 		// A discrete change (a choice, a switch, an icon) is one undo step of its own; a typed change joins the run of typing in its field.
@@ -159,7 +163,7 @@
 			setValue( a, set, device, k, v );
 		};
 		// clearDefault (the Style rows): on Desktop, choosing the CSS default stores nothing, so no dot shows and nothing is written.
-		const choose = ( v ) => change( clearDefault && device === 'Desktop' && v === dflt ? '' : v );
+		const choose = ( v ) => change( clears && device === 'Desktop' && v === dflt ? '' : v );
 		const groups = variables === undefined ? VARIABLE_GROUPS : variables;
 		// The table's type of the setting: the arrow keys do not step a non-negative setting under zero (controls.js NON_NEGATIVE).
 		const spec = tableSpec( k );
@@ -240,6 +244,39 @@
 		);
 	}
 
+	/**
+	 * What Global styles gives a block, as style values (key => CSS value), for the empty fields of the panel. Only rules
+	 * that match the element itself: its block type, and for a heading the heading styles and the size of its level. The
+	 * order is the stylesheet's (SNN_Global_Styles::site_css()): a later rule wins. What the element takes from its
+	 * parents (the site's text colour) is not here, since a parent can change it.
+	 */
+	const GLOBAL_KEYS = {
+		color_text: [ 'color' ], color_background: [ 'backgroundColor' ], font: [ 'fontFamily' ], size: [ 'fontSize' ], weight: [ 'fontWeight' ], line_height: [ 'lineHeight' ],
+		padding: [ 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft' ], block_gap: [ 'gap', 'columnGap', 'rowGap' ], max_width: [ 'maxWidth' ],
+	};
+	const GLOBAL_VAR = { color_text: '--', color_background: '--', size: '--', font: '--font-' };
+	function globalLayer( name, a ) {
+		const all = snn.data.globalBlocks || {};
+		const heading = /^h[1-6]$/.test( a.tagName || '' );
+		const out = {};
+		[ heading ? 'heading' : '', a.tagName === 'p' ? 'core/paragraph' : '', name ].forEach( ( key ) => {
+			Object.entries( ( key && all[ key ] ) || {} ).forEach( ( [ field, value ] ) => {
+				if ( value !== '' && value !== undefined && value !== null && GLOBAL_KEYS[ field ] ) {
+					GLOBAL_KEYS[ field ].forEach( ( k ) => ( out[ k ] = GLOBAL_VAR[ field ] ? 'var(' + GLOBAL_VAR[ field ] + value + ')' : String( value ) ) );
+				}
+			} );
+		} );
+		if ( heading && ( snn.data.globalHeadings || {} )[ a.tagName ] ) {
+			out.fontSize = snn.data.globalHeadings[ a.tagName ];
+		}
+		// The block's own Gap covers the global gap, for the columns and the rows too.
+		if ( a.gap ) {
+			delete out.columnGap;
+			delete out.rowGap;
+		}
+		return out;
+	}
+
 	const VIEW_KEY = { Tablet: 'tablet', Mobile: 'mobile' };
 
 	/** The value a view sets for itself. On Desktop that is the base value. Undefined when it sets none. */
@@ -282,5 +319,5 @@
 	const ALL_VIEWS = [ 'Desktop', 'Tablet', 'Mobile' ];
 
 
-	Object.assign( snn.panel, { ViewSwitch, ViewNote, viewOwn, ViewValue, setHere, setMany, ALL_VIEWS } );
+	Object.assign( snn.panel, { ViewSwitch, ViewNote, viewOwn, ViewValue, globalLayer, setHere, setMany, ALL_VIEWS } );
 } )( window.wp );

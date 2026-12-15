@@ -197,6 +197,11 @@
 	outline-offset: 0;
 }
 
+/* A wrong value stays red while it is being typed. */
+.snn-gs-overlay .snn-gs-body input.is-invalid:focus {
+	outline-color: #d63638;
+}
+
 .snn-gs-hint {
 	margin: 4px 0 0;
 	font-size: 12px;
@@ -713,6 +718,7 @@
 	min-width: 0;
 	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
+.snn-gs-field input.is-invalid,
 .snn-gs-var-value.is-invalid,
 .snn-gs-fluid-cells.is-invalid input {
 	border-color: #d63638;

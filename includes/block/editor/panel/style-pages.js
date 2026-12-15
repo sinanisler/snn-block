@@ -341,6 +341,9 @@
 	 * The default of a choice: what the front end draws with nothing written. The background size default is cover (an
 	 * image with no size is drawn at cover, see style-props.php declarations()); the repeat default is repeat.
 	 */
+	/** What a size field shows when nothing sets it, where that is not 0 (the CSS initial value). */
+	const STYLE_EMPTY = { width: 'auto', height: 'auto', maxWidth: 'none', maxHeight: 'none', top: 'auto', right: 'auto', bottom: 'auto', left: 'auto', fontSize: '' };
+
 	const STYLE_INITIAL = { backgroundSize: 'cover', backgroundRepeat: 'repeat' };
 
 	/** The rows the table's types decide: a select for keywords, a colour field, a size field, or a plain field. */
@@ -465,6 +468,10 @@
 					options = options.filter( ( o ) => o.value === 'normal' || weights.indexOf( o.value ) !== -1 || o.value === String( set_ ) );
 				}
 			}
+			// No animation is a choice of its own: the presets have no empty one, so the list would show its first preset.
+			if ( k === 'animationName' ) {
+				options = [ { value: '', label: __( 'None', 'snn' ) } ].concat( options );
+			}
 			// The default is the CSS initial value: shown when nothing is written, and chosen on Desktop it clears the value.
 			const dflt = STYLE_INITIAL[ k ] !== undefined ? STYLE_INITIAL[ k ] : options[ 0 ].value;
 			if ( type === 'keywordlength' ) {
@@ -476,7 +483,7 @@
 			return h( ViewValue, { a, set, device, k, label, kind: 'color' } );
 		}
 		if ( STYLE_SIZE.indexOf( type ) !== -1 || type === 'size' ) {
-			return h( ViewValue, { a, set, device, k, label, unit: ' px', kind: 'size', placeholder: '0' } );
+			return h( ViewValue, { a, set, device, k, label, unit: ' px', kind: 'size', placeholder: STYLE_EMPTY[ k ] === undefined ? '0' : STYLE_EMPTY[ k ] } );
 		}
 		// An image address (background image): the media library button sits in its field.
 		if ( type === 'url' ) {
@@ -493,12 +500,18 @@ function pageKeys( page ) {
 		return page.sections.reduce( ( all, s ) => all.concat( s.rows.reduce( ( ks, r ) => ks.concat( 'LAYOUT' === r ? LAYOUT_KEYS : typeof r === 'string' ? [ r ] : r.keys ), [] ) ), [] );
 	}
 
-	/** True when a Style group holds a value on any view, so its rail icon shows a dot. The CSS group counts its text. */
-	function groupChanged( a, page ) {
+	/**
+	 * True when a Style group holds a value on any view, so its rail icon shows a dot. The CSS group counts its text.
+	 * defaults: what the block type starts with (display, direction …), which is not a change. Empty for a class or a state.
+	 */
+	function groupChanged( a, page, defaults = {} ) {
 		if ( page.kind === 'css' ) {
 			return !! ( a.customCss || a.customCssTablet || a.customCssMobile );
 		}
-		return pageKeys( page ).some( ( k ) => ALL_VIEWS.some( ( d ) => setHere( a, d, k ) !== undefined ) );
+		return pageKeys( page ).some( ( k ) => ALL_VIEWS.some( ( d ) => {
+			const v = setHere( a, d, k );
+			return v !== undefined && ! ( d === 'Desktop' && defaults[ k ] !== undefined && String( v ) === String( defaults[ k ] ) );
+		} ) );
 	}
 
 	/**
@@ -574,7 +587,7 @@ function pageKeys( page ) {
 					const inherited = inheritedValue( a, device, k );
 					return h(
 						'div',
-						{ key: k, className: 'snn-box-cell snn-box-' + BOX_AREA[ i ] },
+						{ key: k, className: 'snn-box-cell snn-box-' + BOX_AREA[ i ], title: own === undefined && inherited.from === 'Global styles' ? __( 'From Global styles', 'snn' ) : undefined },
 						own !== undefined ? h( 'span', { className: 'snn-box-mark', 'aria-hidden': 'true' }, h( Dot ) ) : null,
 						h( TextField, {
 							label: box.label + ' ' + SIDE_LABEL[ i ], tip: k, type: tableSpec( k ).type,

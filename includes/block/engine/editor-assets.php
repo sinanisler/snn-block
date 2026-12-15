@@ -267,6 +267,7 @@ class SNN_Block_Editor_Assets {
 			'fontWeights'            => self::font_weights(),
 			// What Global styles sets per block type: the starter values step aside for it (editor/starters.js).
 			'globalBlocks'           => (object) SNN_Global_Styles::get_values()['blocks'],
+			'globalHeadings'         => (object) SNN_Global_Styles::get_values()['typography']['headings'],
 			'icon'                   => array( 'listsUrl' => add_query_arg( 'ver', SNN_Block_Tools::version( $lists ), SNN_URL . $lists ) ),
 			'blocks'                 => (object) $block_data,
 			// The block definitions, read by the editor script before it registers the blocks.

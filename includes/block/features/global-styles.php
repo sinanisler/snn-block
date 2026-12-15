@@ -1089,6 +1089,7 @@ class SNN_Global_Styles {
 			'breakpoints' => self::breakpoints_from( $values['breakpoints'] ?? null ),
 			'fontWeights' => SNN_Block_Editor_Assets::font_weights( $values['fonts'] ?? array() ),
 			'blocks'      => (object) ( $values['blocks'] ?? array() ),
+			'headings'    => (object) ( $values['typography']['headings'] ?? array() ),
 			'editor'      => $values['editor'] ?? array(),
 		);
 	}
@@ -1382,6 +1383,9 @@ class SNN_Global_Styles {
 					'classes'          => __( 'Classes', 'snn' ),
 					'reset'            => __( 'Reset to defaults', 'snn' ),
 					'resetDone'        => __( 'Defaults loaded. Save to apply them.', 'snn' ),
+					'resetDoneEditor'  => __( 'Defaults loaded. Save the page to keep them, or Cancel to go back.', 'snn' ),
+					/* translators: 1: number of variables, 2: number of colours */
+					'resetAsk'         => __( 'Reset Global styles to the theme defaults? This replaces your %1$d variables, %2$d colours, heading sizes, block styles and site styles on all tabs. Page styles, classes and installed fonts stay.', 'snn' ),
 					'loading'          => __( 'Loading…', 'snn' ),
 					'error'            => __( 'Could not save. Try again.', 'snn' ),
 					'loadError'        => __( 'Could not load the global styles.', 'snn' ),
@@ -1454,7 +1458,8 @@ class SNN_Global_Styles {
 					'paletteHint'      => __( 'Each colour is a variable named by its name, for example --black. It is used in every colour field, on the front end and in the editor.', 'snn' ),
 					'nameNeeded'       => __( 'Every colour needs a name.', 'snn' ),
 					'lengthError'      => __( 'Use a number with a unit, for example 1rem, 16px or 0.', 'snn' ),
-					'lineError'        => __( 'Line height must be between 0.8 and 3.', 'snn' ),
+					/* translators: 1: lowest number, 2: highest number */
+					'rangeError'       => __( 'Use a number from %1$s to %2$s.', 'snn' ),
 					'fontsHint'        => __( 'Google Fonts with open licences can be downloaded here. The files are saved on this site, so the page never asks Google for them. Every font then appears in the font menu of every block.', 'snn' ),
 					'noFonts'          => __( 'No Google Fonts installed yet.', 'snn' ),
 					'fontFamily'       => __( 'Family name', 'snn' ),

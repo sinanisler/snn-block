@@ -143,38 +143,59 @@
 	 * Validation (the server sanitises too; this tells the user what is wrong)
 	 * ---------------------------------------------------------------- */
 
+	/** What is wrong with one field's value, or ''. The same check marks the field while typing and stops Done and Save. */
+	function fieldError( field, raw, draft ) {
+		var value = String( raw === null || raw === undefined ? '' : raw ).trim().toLowerCase();
+		if ( value === '' && field.optional ) {
+			return '';
+		}
+		if ( field.type === 'length' || ( field.type === 'size' && ! draft.fluid[ field.path ] ) ) {
+			return LENGTH_RE.test( value ) ? '' : t.lengthError;
+		}
+		if ( field.type === 'number' ) {
+			var n = value.replace( ',', '.' );
+			if ( ! /^\d+(\.\d+)?$/.test( n ) || parseFloat( n ) < field.min || parseFloat( n ) > field.max ) {
+				return String( t.rangeError ).replace( '%1$s', field.min ).replace( '%2$s', field.max );
+			}
+		}
+		return '';
+	}
+
+	/** Every field of a tab's groups, the cards inside a group included. */
+	function fieldsOf( groups ) {
+		return ( groups || [] ).reduce( function ( all, group ) {
+			return all.concat( group.fields || [], fieldsOf( group.groups ) );
+		}, [] );
+	}
+
+	/** The errors of a draft: { text, tab }, tab being the page of the window that holds the field. */
 	function validate( draft ) {
 		var errors = [];
+		function add( tab, text ) {
+			errors.push( { tab: tab, text: text } );
+		}
 		if ( ! draft.colors.length || draft.colors.some( function ( c ) {
 			return ! String( c.slug || '' ).trim();
 		} ) ) {
-			errors.push( t.nameNeeded );
+			add( 'colors', t.nameNeeded );
 		}
 		schema.forEach( function ( tab ) {
-			( tab.groups || [] ).forEach( function ( group ) {
-				( group.fields || [] ).forEach( function ( field ) {
-					var raw = getPath( draft, field.path );
-					var value = String( raw === null || raw === undefined ? '' : raw ).trim().toLowerCase();
-					if ( value === '' && field.optional ) {
-						return;
-					}
-					if ( ( field.type === 'length' || ( field.type === 'size' && ! draft.fluid[ field.path ] ) ) && ! LENGTH_RE.test( value ) ) {
-						errors.push( field.label + ': ' + t.lengthError );
-					} else if ( field.type === 'number' ) {
-						var n = parseFloat( value.replace( ',', '.' ) );
-						if ( isNaN( n ) || n < field.min || n > field.max ) {
-							errors.push( field.label + ': ' + t.lineError );
-						}
-					}
-				} );
+			if ( tab.page && ! ( state && state.pageId ) ) {
+				return; // No page open: its fields are not shown.
+			}
+			fieldsOf( tab.groups ).forEach( function ( field ) {
+				var why = fieldError( field, getPath( draft, field.path ), draft );
+				if ( why ) {
+					add( tab.id, field.label + ': ' + why );
+				}
 			} );
 		} );
 		// Heading sizes: a length unless fluid.
 		[ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ].forEach( function ( tag ) {
 			var key = 'typography.headings.' + tag;
 			var value = String( getPath( draft, key ) || '' ).trim().toLowerCase();
-			if ( ! draft.fluid[ key ] && ! LENGTH_RE.test( value ) ) {
-				errors.push( tag.toUpperCase() + ': ' + t.lengthError );
+			if ( draft.fluid[ key ] ? ! fluidValid( draft.fluid[ key ] ) : ! LENGTH_RE.test( value ) ) {
+				add( 'typography', tag.toUpperCase() + ': ' + ( draft.fluid[ key ] ? t.fluidError : t.lengthError ) );
 			}
 		} );
 		// Variables: a valid, unused name, and a CSS value (or valid fluid settings).
@@ -184,19 +205,51 @@
 		} );
 		draft.variables.forEach( function ( v ) {
 			if ( ! VAR_NAME_RE.test( v.name ) || seen[ v.name ] ) {
-				errors.push( '--' + v.name + ': ' + ( seen[ v.name ] ? t.varNameTaken : t.varNameError ) );
+				add( 'variables', '--' + v.name + ': ' + ( seen[ v.name ] ? t.varNameTaken : t.varNameError ) );
 			}
 			seen[ v.name ] = true;
 			if ( v.fluid ? ! fluidValid( v.fluid ) : ! cssValueOk( v.value ) ) {
-				errors.push( '--' + v.name + ': ' + ( v.fluid ? t.fluidError : t.varValueError ) );
+				add( 'variables', '--' + v.name + ': ' + ( v.fluid ? t.fluidError : t.varValueError ) );
 			}
 		} );
-		if ( Object.keys( draft.fluid ).some( function ( key ) {
-			return ! fluidValid( draft.fluid[ key ] );
-		} ) ) {
-			errors.push( t.fluidError );
-		}
 		return errors;
+	}
+
+	/** Marks a field red with the reason as its title, or takes the mark away. */
+	function markInvalid( input, why ) {
+		input.classList.toggle( 'is-invalid', !! why );
+		if ( why ) {
+			input.setAttribute( 'aria-invalid', 'true' );
+			input.title = why;
+		} else {
+			input.removeAttribute( 'aria-invalid' );
+			input.removeAttribute( 'title' );
+		}
+	}
+
+	/**
+	 * Before Done, Save and every other way of closing that keeps the edits: false when a value is wrong. The window then
+	 * stays open on the tab of the first one, with the field focused and the reason in the footer.
+	 */
+	function checkDraft() {
+		var errors = validate( state.draft );
+		// A colour code that is not one never reaches the draft (the last good colour stays), so it is read from its field.
+		var hex = overlay.querySelector( '.snn-gs-hex.is-invalid' );
+		if ( hex ) {
+			errors.unshift( { tab: state.tab, text: t.hexError } );
+		}
+		if ( ! errors.length ) {
+			return true;
+		}
+		if ( errors[ 0 ].tab !== state.tab ) {
+			showTab( errors[ 0 ].tab );
+		}
+		setStatus( errors[ 0 ].text + ( errors.length > 1 ? ' (+' + ( errors.length - 1 ) + ')' : '' ), 'error' );
+		var field = overlay.querySelector( '.snn-gs-body input.is-invalid, .snn-gs-body .is-invalid input' );
+		if ( field ) {
+			field.focus();
+		}
+		return false;
 	}
 
 	/* ------------------------------------------------------------------
@@ -297,6 +350,7 @@
 			disabled: fluid ? true : null,
 			on: { input: function ( event ) {
 				setPath( state.draft, key, event.target.value );
+				markInvalid( input, LENGTH_RE.test( event.target.value.trim().toLowerCase() ) ? '' : t.lengthError );
 			} },
 		} );
 		var toggle = el( 'input', {
@@ -555,11 +609,15 @@
 			if ( /^#[0-9a-fA-F]{6}$/.test( event.target.value ) ) {
 				c.color = event.target.value.toLowerCase();
 				picker.value = c.color;
+				markInvalid( hex, '' );
+			} else {
+				markInvalid( hex, t.hexError );
 			}
 		} );
 		var picker = el( 'input', { type: 'color', class: 'snn-gs-swatch-in', value: c.color, title: t.colourValue, 'aria-label': t.colourValue, on: { input: function ( event ) {
 			c.color = event.target.value;
 			hex.value = c.color;
+			markInvalid( hex, '' );
 		} } } );
 		return el( 'div', { class: 'snn-gs-var is-colour' }, [
 			el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
@@ -1032,6 +1090,14 @@
 			} );
 		}
 
+		if ( field.type !== 'select' ) {
+			var mark = function () {
+				markInvalid( input, fieldError( field, input.value, state.draft ) );
+			};
+			input.addEventListener( 'input', mark );
+			mark();
+		}
+
 		if ( swatch ) {
 			paint( current );
 			input = el( 'div', { class: 'snn-gs-select-swatch' }, [ swatch, input ] );
@@ -1389,9 +1455,10 @@
 			} else {
 				cell = cellInput( { class: 'snn-gs-var-value', value: holder.value, placeholder: '2rem', 'aria-label': tag.toUpperCase() }, function ( event ) {
 					holder.value = event.target.value;
-					event.target.classList.toggle( 'is-invalid', ! LENGTH_RE.test( holder.value.trim().toLowerCase() ) );
+					markInvalid( event.target, LENGTH_RE.test( holder.value.trim().toLowerCase() ) ? '' : t.lengthError );
 					apply();
 				} );
+				markInvalid( cell, LENGTH_RE.test( String( holder.value || '' ).trim().toLowerCase() ) ? '' : t.lengthError );
 			}
 			var toggle = el( 'button', {
 				type: 'button',
@@ -1567,6 +1634,11 @@
 		var body = overlay.querySelector( '.snn-gs-body' );
 		body.innerHTML = '';
 		body.appendChild( renderPanel( id ) );
+		// Reset puts the global values back, not the page styles or the classes: it is not offered on their tabs.
+		var tab = schema.filter( function ( item ) {
+			return item.id === id;
+		} )[ 0 ];
+		overlay.querySelector( '.snn-gs-reset' ).hidden = ! tab || !! tab.page;
 	}
 
 	function renderTabs() {
@@ -1665,6 +1737,9 @@
 		replaceInPlace( d.controls && d.controls.variables, data.variables );
 		replaceInPlace( d.breakpoints, data.breakpoints );
 		replaceInPlace( d.fontWeights, data.fontWeights );
+		// What the block panel shows in its empty fields (panel/view.js globalLayer).
+		replaceInPlace( d.globalBlocks, data.blocks );
+		replaceInPlace( d.globalHeadings, data.headings );
 		if ( window.snn.starters ) {
 			window.snn.starters.refresh( data.blocks );
 		}
@@ -1841,9 +1916,107 @@
 		window.wp.data.dispatch( 'core/editor' ).editPost( { meta: { _snn_page_styles: values } } );
 	}
 
+	/** A key of some values that does not depend on the order of their keys (the store can return an equal object). */
+	function valueKey( value ) {
+		return JSON.stringify( value, function ( key, v ) {
+			if ( ! v || typeof v !== 'object' || Array.isArray( v ) ) {
+				return v;
+			}
+			return Object.keys( v ).sort().reduce( function ( out, k ) {
+				out[ k ] = v[ k ];
+				return out;
+			}, {} );
+		} );
+	}
+
+	function siteKeyNow() {
+		var values = siteValues();
+		return values ? valueKey( prepare( values ) ) : null;
+	}
+
+	function pageKeyNow() {
+		return valueKey( pageValues( postPageStyles() ) );
+	}
+
+	/** Draws the open tab again, with the scroll and the focused field (and its cursor) where they were. */
+	function redrawTab() {
+		if ( state.tab === 'classes' ) {
+			return; // The Class Manager follows its own store.
+		}
+		var body = overlay.querySelector( '.snn-gs-body' );
+		var list = function () {
+			return Array.prototype.slice.call( body.querySelectorAll( 'input, select, button' ) );
+		};
+		var active = document.activeElement;
+		var at = list().indexOf( active );
+		var top = body.scrollTop;
+		var caret = null;
+		try {
+			caret = at !== -1 ? active.selectionStart : null;
+		} catch ( error ) {
+			caret = null;
+		}
+		showTab( state.tab );
+		body.scrollTop = top;
+		var next = at !== -1 ? list()[ at ] : null;
+		if ( next ) {
+			next.focus( { preventScroll: true } );
+			if ( typeof caret === 'number' ) {
+				try {
+					next.setSelectionRange( caret, caret );
+				} catch ( error ) {
+					// Not a text field.
+				}
+			}
+		}
+	}
+
+	/**
+	 * Undo, redo or a save changed the stored values while the modal is open: the draft takes them and the tab is drawn
+	 * again. Without this the fields keep the undone value and the next edit writes it back.
+	 */
+	function followStore() {
+		var changed = false;
+		var siteKey = siteKeyNow();
+		if ( siteKey !== null && siteKey !== state.storeSite ) {
+			var keep = { fonts: state.draft.fonts, page: state.draft.page }; // Fonts are saved when installed: undo does not remove them.
+			state.storeSite = siteKey;
+			state.draft = prepare( siteValues() );
+			state.draft.fonts = keep.fonts;
+			state.draft.page = keep.page;
+			state.syncSite = JSON.stringify( globalValues( state.draft ) );
+			changed = true;
+		}
+		if ( state.pageId && state.pageMeta ) {
+			var pageKey = pageKeyNow();
+			if ( pageKey !== state.storePage ) {
+				state.storePage = pageKey;
+				state.draft.page = pageValues( postPageStyles() );
+				state.syncPage = JSON.stringify( pageValues( state.draft.page ) );
+				changed = true;
+			}
+		}
+		if ( changed ) {
+			redrawTab();
+			setStatus( t.entityHint, '' );
+		}
+		return changed;
+	}
+
 	// While the modal is open: a changed draft becomes the edit of the site (and of the post's page styles).
 	function syncTick() {
 		if ( ! state || ! state.draft || ! state.entity ) {
+			return;
+		}
+		if ( followStore() ) {
+			return;
+		}
+		// A value that is wrong, or half typed, stays in its field: the page keeps the last good one.
+		if ( draftKey() !== state.checkedKey ) {
+			state.checkedKey = draftKey();
+			state.draftOk = ! validate( state.draft ).length;
+		}
+		if ( ! state.draftOk ) {
 			return;
 		}
 		// The site and the page are edited each only when they changed, so one change makes one edit (and one undo step).
@@ -1851,12 +2024,14 @@
 		if ( siteKey !== state.syncSite ) {
 			state.syncSite = siteKey;
 			editSite( globalValues( state.draft ) );
+			state.storeSite = siteKeyNow();
 		}
 		if ( state.pageId && state.pageMeta ) {
 			var pageKey = JSON.stringify( pageValues( state.draft.page ) );
 			if ( pageKey !== state.syncPage ) {
 				state.syncPage = pageKey;
 				editPage( pageValues( state.draft.page ) );
+				state.storePage = pageKeyNow();
 			}
 		}
 	}
@@ -1996,6 +2171,13 @@
 	}
 
 	function finishEntity() {
+		if ( ! state.draft ) {
+			closeNow(); // Closed while it was still loading.
+			return;
+		}
+		if ( ! checkDraft() ) {
+			return; // Cancel still closes, without the edits.
+		}
 		syncTick();
 		stopSync();
 		closeNow();
@@ -2075,27 +2257,25 @@
 	}
 
 	function resetDraft() {
+		// It replaces the values of every tab, so it says what goes first.
+		if ( ! window.confirm( String( t.resetAsk ).replace( '%1$d', state.draft.variables.length ).replace( '%2$d', state.draft.colors.length ) ) ) {
+			return;
+		}
 		var fonts = state.draft.fonts; // Installed fonts are not defaults: they stay.
 		var page = state.draft.page; // The page styles are not global defaults: they stay too.
 		state.draft = prepare( cfg.defaults );
 		state.draft.fonts = fonts;
 		state.draft.page = page;
 		showTab( state.tab );
-		setStatus( t.resetDone, '' );
+		setStatus( state.entity ? t.resetDoneEditor : t.resetDone, '' );
 	}
 
 	function save() {
-		var errors = validate( state.draft );
 		if ( state && state.entity ) {
-			if ( errors.length ) {
-				setStatus( errors[ 0 ] + ( errors.length > 1 ? ' (+' + ( errors.length - 1 ) + ')' : '' ), 'error' );
-				return;
-			}
 			finishEntity();
 			return;
 		}
-		if ( errors.length ) {
-			setStatus( errors[ 0 ] + ( errors.length > 1 ? ' (+' + ( errors.length - 1 ) + ')' : '' ), 'error' );
+		if ( ! checkDraft() ) {
 			return;
 		}
 		setStatus( t.saving, '' );
@@ -2145,7 +2325,7 @@
 	}
 
 	function tabKeys( event ) {
-		var ids = schema.map( function ( tab ) {
+		var ids = tabs().map( function ( tab ) {
 			return tab.id;
 		} );
 		var index = ids.indexOf( state.tab );
@@ -2215,7 +2395,7 @@
 			el( 'div', { class: 'snn-gs-body' } ),
 			el( 'footer', { class: 'snn-gs-foot' }, [
 				el( 'div', { class: 'snn-gs-foot-left' }, [
-					el( 'button', { type: 'button', class: 'snn-gs-link', text: t.reset, on: { click: resetDraft } } ),
+					el( 'button', { type: 'button', class: 'snn-gs-link snn-gs-reset', text: t.reset, on: { click: resetDraft } } ),
 					el( 'p', { class: 'snn-gs-status', role: 'status', 'aria-live': 'polite' } ),
 				] ),
 				el( 'div', { class: 'snn-gs-foot-right' }, [
@@ -2315,6 +2495,8 @@
 				state.syncPage = JSON.stringify( pageValues( state.draft.page ) );
 				state.openSite = state.syncSite;
 				state.openPage = state.syncPage;
+				state.storeSite = siteKeyNow();
+				state.storePage = pageKeyNow();
 				state.syncLoop = window.setInterval( syncTick, 250 );
 				setStatus( t.entityHint, '' );
 			} else {

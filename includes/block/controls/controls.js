@@ -733,7 +733,8 @@
 		const current = value || '';
 		// The unit tag (px, %, deg) shows while the value is empty or still a plain number. Once a unit or a
 		// function is typed (50%, 10vw, calc(...)), the tag goes, so it never names a unit the value does not use.
-		const showUnit = !! unit && /^[\s+\-.\d]*$/.test( String( current ) );
+		// An inherited value shown in grey counts too: 1200px has its unit already.
+		const showUnit = !! unit && /^[\s+\-.\d]*$/.test( String( current || placeholder || '' ) );
 		const preview = usePreview( current );
 		usePopoverClose( picker !== null, [ wrap, pop ], () => setPicker( null ), pop );
 		usePopPlacement( picker !== null, wrap, pop );
@@ -931,7 +932,7 @@
 			),
 			h(
 				'div',
-				{ className: 'snn-row-control snn-view-control' },
+				{ className: 'snn-row-control snn-view-control', title: ! own && from === 'Global styles' ? __( 'From Global styles', 'snn' ) : undefined },
 				children,
 				own && onReset ? h( 'button', { type: 'button', className: 'snn-reset', onClick: onReset, ...tipAttr( 'reset' ) }, __( 'Reset', 'snn' ) ) : null
 			)
@@ -971,6 +972,10 @@
 			const fromClass = classValue( src, device, key );
 			if ( fromClass ) {
 				return fromClass;
+			}
+			// What Global styles gives this block (panel/view.js globalLayer): weaker than a class, so it comes last.
+			if ( src.__globals && src.__globals[ key ] ) {
+				return { value: src.__globals[ key ], from: 'Global styles' };
 			}
 		}
 		return { value: base, from: 'Desktop' };
