@@ -1798,6 +1798,7 @@
 		( group.groups || [] ).forEach( function ( child ) {
 			children.push( groupNode( child ) );
 		} );
+		var title = group.set && currentSet() ? t.styleSite.replace( '%s', currentSet().name ) : group.title;
 		var note = null; // Notes are hover titles on the group title (compact layout).
 		if ( group.collapsible ) {
 			// Cards are always open: one compact box each, no accordion.
@@ -1806,7 +1807,7 @@
 			].concat( children ) );
 		}
 		return el( 'section', { class: 'snn-gs-group' }, [
-			el( 'h3', { class: 'snn-gs-group-title', text: group.title, title: group.note || null } ),
+			el( 'h3', { class: 'snn-gs-group-title', text: title, title: group.note || null } ),
 		].concat( children ) );
 	}
 
@@ -1907,22 +1908,17 @@
 	function styleBar() {
 		var set = currentSet();
 		var sets = state.draft.sets;
-		var select = el( 'select', { class: 'snn-gs-style-select', 'aria-label': t.styleLabel, on: { change: function ( event ) {
-			chooseSet( event.target.value );
-			showTab( state.tab );
-		} } }, [ el( 'option', { value: '', text: t.styleDefault } ) ].concat( sets.map( function ( s ) {
-			return el( 'option', { value: s.id, text: s.name + ( s.on ? '' : ' (' + t.styleOff + ')' ), selected: set === s ? true : null } );
-		} ) ) );
 		var bar = el( 'div', { class: 'snn-gs-style-bar' }, [
-			el( 'span', { class: 'snn-gs-style-label', text: t.styleLabel } ),
-			select,
-			el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-small', text: '+ ' + t.styleAdd, disabled: sets.length >= cond.max ? true : null, on: { click: function () {
-				addSet();
-				showTab( state.tab );
-				var name = overlay.querySelector( '.snn-gs-style-name' );
-				name.focus();
-				name.select();
-			} } } ),
+			el( 'span', { class: 'snn-gs-style-label', text: t.styleEdit } ),
+			el( 'div', { class: 'snn-gs-style-pills', role: 'group', 'aria-label': t.styleEdit }, stylePills().concat( [
+				el( 'button', { type: 'button', class: 'snn-gs-style-add', text: '+ ' + t.styleAdd, disabled: sets.length >= cond.max ? true : null, on: { click: function () {
+					addSet();
+					showTab( state.tab );
+					var name = overlay.querySelector( '.snn-gs-style-name' );
+					name.focus();
+					name.select();
+				} } } ),
+			] ) ),
 		] );
 		if ( ! set ) {
 			return el( 'section', { class: 'snn-gs-style' }, [ bar ] );
@@ -1930,7 +1926,8 @@
 		var name = el( 'input', { type: 'text', class: 'snn-gs-style-name', value: set.name, maxlength: 60, 'aria-label': t.styleName, on: {
 			input: function ( event ) {
 				set.name = event.target.value.trim() || t.styleNew;
-				select.options[ select.selectedIndex ].textContent = set.name + ( set.on ? '' : ' (' + t.styleOff + ')' );
+				bar.querySelector( '.snn-gs-style-pill.is-on .snn-gs-style-pill-name' ).textContent = set.name;
+				drawEditing();
 			},
 		} } );
 		var onBox = el( 'input', { type: 'checkbox', checked: set.on ? true : null, on: { change: function ( event ) {
@@ -1967,6 +1964,96 @@
 			el( 'p', { class: 'snn-gs-hint snn-gs-style-note', text: styleNote( set ) } ),
 			el( 'p', { class: 'snn-gs-hint', text: t.styleHint } ),
 		] );
+	}
+
+	/** One button per style, the default first. The one being edited is filled; a dot marks the styles this page has. */
+	function stylePills() {
+		return [ null ].concat( state.draft.sets ).map( function ( s ) {
+			var id = s ? s.id : '';
+			var on = state.set === id;
+			var here = ! s || ( state.matched || [] ).indexOf( id ) !== -1;
+			var known = state.pageId && state.matched;
+			var off = s && ! s.on;
+			return el( 'button', {
+				type: 'button',
+				class: 'snn-gs-style-pill' + ( on ? ' is-on' : '' ) + ( off ? ' is-off' : '' ),
+				'data-style': id,
+				'aria-pressed': on ? 'true' : 'false',
+				title: off ? t.styleOffNote : known ? here ? t.styleHere : t.styleNotHereShort : null,
+				on: { click: function () {
+					if ( state.set !== id ) {
+						chooseSet( id );
+						showTab( state.tab );
+						overlay.querySelector( '.snn-gs-style-pill.is-on' ).focus();
+					}
+				} },
+			}, [
+				known && here && ! off ? el( 'span', { class: 'snn-gs-style-dot', 'aria-hidden': 'true' } ) : null,
+				el( 'span', { class: 'snn-gs-style-pill-name', text: s ? s.name : t.styleDefault } ),
+				off ? el( 'span', { class: 'snn-gs-style-pill-off', text: t.styleOff } ) : null,
+			] );
+		} );
+	}
+
+	/** How many values the style sets on a tab. */
+	function setCount( set, tabId ) {
+		if ( tabId === 'typography' ) {
+			return Object.keys( set.typography.headings ).filter( function ( tag ) {
+				return set.typography.headings[ tag ];
+			} ).length;
+		}
+		return Object.keys( set.blocks ).reduce( function ( n, key ) {
+			var mine = ( key.indexOf( '/' ) !== -1 ? 'blocks' : 'global' ) === tabId;
+			return n + ( mine ? Object.keys( set.blocks[ key ] || {} ).filter( function ( name ) {
+				return set.blocks[ key ][ name ] !== '';
+			} ).length : 0 );
+		}, 0 );
+	}
+
+	/**
+	 * What is being edited, said all the time: beside the title (and in the bar of Peek), and by the colour of the window,
+	 * which changes while a conditional style is open. On the tabs every style shares, it says so. The tabs count the
+	 * values the open style sets.
+	 */
+	function drawEditing() {
+		var set = currentSet();
+		var styled = STYLE_TABS.indexOf( state.tab ) !== -1;
+		var page = state.tab === 'page';
+		var title = '';
+		if ( page ) {
+			try {
+				title = window.wp.data.select( 'core/editor' ).getEditedPostAttribute( 'title' ) || '';
+			} catch ( error ) {
+				title = '';
+			}
+		}
+		overlay.classList.toggle( 'is-style', !! set && styled );
+		Array.prototype.forEach.call( overlay.querySelectorAll( '.snn-gs-editing' ), function ( chip ) {
+			chip.innerHTML = '';
+			if ( styled ) {
+				chip.appendChild( document.createTextNode( t.editing + ' ' ) );
+				chip.appendChild( el( 'strong', { text: set ? set.name : t.styleDefault } ) );
+			} else if ( page ) {
+				chip.appendChild( document.createTextNode( t.editingPage + ( title ? ' ' : '' ) ) );
+				chip.appendChild( el( 'strong', { text: title } ) );
+			} else {
+				chip.appendChild( document.createTextNode( t.editingShared ) );
+			}
+		} );
+		STYLE_TABS.forEach( function ( id ) {
+			var tab = overlay.querySelector( '#snn-gs-tab-' + id );
+			var n = set ? setCount( set, id ) : 0;
+			var badge = tab && tab.querySelector( '.snn-gs-tab-count' );
+			if ( badge && ! n ) {
+				badge.remove();
+			} else if ( tab && n ) {
+				if ( ! badge ) {
+					badge = tab.appendChild( el( 'span', { class: 'snn-gs-tab-count' } ) );
+				}
+				badge.textContent = String( n );
+				badge.title = t.styleCount.replace( '%1$s', set.name ).replace( '%2$d', n );
+			}
+		} );
 	}
 
 	/** Whether the style applies to the page open in the editor, in words. */
@@ -2195,8 +2282,26 @@
 		if ( note && currentSet() ) {
 			note.textContent = styleNote( currentSet() );
 		}
-		if ( state.tab === 'page' && was !== JSON.stringify( data.matched ) ) {
+		if ( was === JSON.stringify( data.matched ) ) {
+			return;
+		}
+		if ( state.tab === 'page' ) {
 			redrawTab();
+			return;
+		}
+		// The dots of the style buttons, without touching the field being typed in.
+		var pills = overlay && overlay.querySelector( '.snn-gs-style-pills' );
+		if ( pills ) {
+			var held = pills.contains( document.activeElement ) ? document.activeElement.getAttribute( 'data-style' ) : null;
+			Array.prototype.forEach.call( pills.querySelectorAll( '.snn-gs-style-pill' ), function ( old ) {
+				old.remove();
+			} );
+			stylePills().reverse().forEach( function ( pill ) {
+				pills.insertBefore( pill, pills.firstChild );
+				if ( held !== null && pill.getAttribute( 'data-style' ) === held ) {
+					pill.focus();
+				}
+			} );
 		}
 	}
 
@@ -2258,6 +2363,7 @@
 		var tab = schema.filter( function ( item ) {
 			return item.id === id;
 		} )[ 0 ];
+		drawEditing();
 		overlay.querySelector( '.snn-gs-reset' ).hidden = ! tab || !! tab.page || ( !! currentSet() && STYLE_TABS.indexOf( id ) !== -1 );
 	}
 
@@ -3021,6 +3127,7 @@
 				state.historyKey = key;
 				state.future = [];
 				state.undone = 0;
+				drawEditing();
 			}
 			drawHistory();
 		}, 400 );
@@ -3098,6 +3205,7 @@
 			el( 'header', { class: 'snn-gs-head' }, [
 				el( 'div', {}, [
 					el( 'h2', { id: 'snn-gs-title', text: t.title } ),
+					el( 'p', { class: 'snn-gs-editing' } ),
 				] ),
 				el( 'div', { class: 'snn-gs-head-tools' }, [
 					historyButton( 'snn-gs-undo', t.undo, 'M9 7 4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-2', true ),
@@ -3109,6 +3217,7 @@
 			el( 'div', { class: 'snn-gs-body' } ),
 			el( 'footer', { class: 'snn-gs-foot' }, [
 				el( 'div', { class: 'snn-gs-foot-left' }, [
+					el( 'p', { class: 'snn-gs-editing' } ), // Shown while the window is folded away (Peek).
 					el( 'button', { type: 'button', class: 'snn-gs-link snn-gs-reset', text: t.reset, on: { click: resetDraft } } ),
 					el( 'p', { class: 'snn-gs-status', role: 'status', 'aria-live': 'polite' } ),
 				] ),

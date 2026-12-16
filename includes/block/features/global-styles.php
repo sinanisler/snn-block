@@ -1470,8 +1470,16 @@ class SNN_Global_Styles {
 					'pageStyleNew'     => __( 'New style for this page', 'snn' ),
 					'pageStyleHint'    => __( 'A style can also change links, headings and blocks, on this page only or wherever its conditions match.', 'snn' ),
 					'pageStylesOn'     => __( 'Styles on this page', 'snn' ),
-					'styleLabel'       => __( 'Style', 'snn' ),
-					'styleDefault'     => __( 'Default: the whole site', 'snn' ),
+					'styleEdit'        => __( 'Edit style', 'snn' ),
+					'editing'          => __( 'Editing:', 'snn' ),
+					'editingPage'      => __( 'Editing this page only:', 'snn' ),
+					'editingShared'    => __( 'Shared by the whole site and every style', 'snn' ),
+					/* translators: 1: style name, 2: count */
+					'styleCount'       => __( '%1$s sets %2$d values here', 'snn' ),
+					/* translators: %s: style name */
+					'styleSite'        => __( 'Site styles of %s', 'snn' ),
+					'styleNotHereShort' => __( 'Does not apply to this page.', 'snn' ),
+					'styleDefault'     => __( 'Default (whole site)', 'snn' ),
 					'styleAdd'         => __( 'New conditional style', 'snn' ),
 					'styleNew'         => __( 'New style', 'snn' ),
 					'styleName'        => __( 'Name', 'snn' ),
