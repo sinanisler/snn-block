@@ -2721,3 +2721,100 @@
 	margin-left: 10px;
 	box-shadow: -6px 0 0 -5px #c3c4c7;
 }
+
+/* ------------------------------------------------------------------
+ * Panel polish, 16 Dec 2026 (UI audit, points 16 to 34)
+ * ---------------------------------------------------------------- */
+
+/* Group titles keep a distance from the line above and from their rows. */
+.snn-group { padding: 14px 0 10px; }
+.snn-group-head { margin-bottom: 8px; }
+.snn-group.is-untitled { padding-top: 8px; }
+.snn-page-head + .snn-content-rest > .snn-group.is-untitled:first-child { border-top: 0; }
+
+/* V, dynamic data and media: 24 by 24px to click; the sign in them stays small. */
+.snn-tool,
+.snn-tool-media { right: 1px; width: 24px; height: 24px; }
+.snn-tool-vars { right: 26px; }
+.snn-tool-media { right: 51px; }
+.snn-input-wrap .snn-input { padding-right: 28px; }
+.snn-input-wrap.has-vars .snn-input { padding-right: 53px; }
+.snn-input-wrap.has-unit .snn-input { padding-right: 46px; }
+.snn-input-wrap.has-vars.has-unit .snn-input { padding-right: 71px; }
+.snn-input-wrap.has-media .snn-input { padding-right: 78px; }
+.snn-input-wrap.has-media.has-unit .snn-input { padding-right: 96px; }
+.snn-unit { right: 28px; }
+.snn-input-wrap.has-vars .snn-unit { right: 53px; }
+.snn-input-wrap.has-media.has-vars .snn-unit { right: 78px; }
+.snn-input-wrap.no-dyn .snn-input { padding-right: 6px; }
+.snn-input-wrap.no-dyn.has-vars .snn-input { padding-right: 28px; }
+.snn-input-wrap.no-dyn.has-unit .snn-input { padding-right: 24px; }
+.snn-input-wrap.no-dyn.has-vars.has-unit .snn-input { padding-right: 46px; }
+.snn-input-wrap.no-dyn .snn-tool-vars { right: 1px; }
+.snn-input-wrap.no-dyn .snn-tool-media { right: 26px; }
+.snn-input-wrap.no-dyn .snn-unit { right: 6px; }
+.snn-input-wrap.no-dyn.has-vars .snn-unit { right: 28px; }
+.snn-input-wrap.no-dyn.has-media.has-vars .snn-unit { right: 53px; }
+.snn-tool-text { font-size: 11px; }
+
+/* Six icons or more take the whole row, under their label, so each is wide enough to click. */
+.snn-row:has(.snn-seg.is-many) { grid-template-columns: minmax(0, 1fr); row-gap: 3px; padding-top: 4px; padding-bottom: 4px; }
+
+/* Small buttons of the header and the boxes. */
+.snn-state-clear,
+.snn-sel-more,
+.snn-box-link { width: 24px; height: 24px; }
+.snn-reset { min-height: 24px; font-size: 11px; }
+.snn-view-control > .snn-reset { margin: -2px 0; }
+
+/* The badge of a state has the state's colour, as the selector bar has. */
+.snn-panel .snn-hover-badge { border-color: #d26a0a; background: #d26a0a; color: #fff; }
+
+/* Focal point: clear of the field above it. */
+.snn-focal { grid-template-columns: repeat(3, 24px); gap: 2px; margin: 6px var(--snn-inset) 10px auto; }
+.snn-focal-dot { position: relative; width: 24px; height: 24px; border: 0; background: none; }
+.snn-focal-dot::before { content: ""; position: absolute; inset: 5px; border: 1px solid #8c8f94; border-radius: 50%; background: #fff; }
+.snn-focal-dot:hover::before { border-color: var(--wp-admin-theme-color, #3858e9); }
+.snn-focal-dot.is-on { background: none; }
+.snn-focal-dot.is-on::before { border-color: var(--wp-admin-theme-color, #3858e9); background: var(--wp-admin-theme-color, #3858e9); }
+.snn-focal-dot:focus-visible { outline: 2px solid var(--wp-admin-theme-color, #3858e9); outline-offset: -2px; }
+
+/* A text button under rows lines up with the fields. */
+.snn-more-rows { min-height: 24px; margin: 0 var(--snn-inset) 4px auto; font-size: 12px; }
+
+/* Colour stops: the label on top, then one row a stop: colour, position, handle, remove. */
+.snn-row:has(.snn-stops) { grid-template-columns: minmax(0, 1fr); row-gap: 4px; padding-top: 4px; padding-bottom: 6px; }
+.snn-row:has(.snn-stops):hover { background: none; }
+.snn-stop { grid-template-columns: minmax(0, 1fr) 62px 24px auto; }
+.snn-stop > :nth-child(1),
+.snn-stop > :nth-child(2),
+.snn-stop > .snn-stop-grip,
+.snn-stop > .snn-stop-remove { grid-row: 1; grid-column: auto; }
+.snn-stop-grip,
+.snn-stop-remove { width: 24px; height: 24px; }
+.snn-stop-add { align-self: flex-start; min-height: 26px; }
+
+/* Corners: where they are on the block. */
+.snn-box-grid.is-corners { grid-template-areas: "tl tr" "bl br"; }
+.snn-box-tl { grid-area: tl; }
+.snn-box-tr { grid-area: tr; }
+.snn-box-br { grid-area: br; }
+.snn-box-bl { grid-area: bl; }
+.snn-box { padding-top: 4px; padding-bottom: 8px; }
+
+/* The colour popover: the site's colours, the code beside the picker, the opacity. */
+.snn-swatch-pop { max-height: none; }
+.snn-swatch-site { display: flex; flex-wrap: wrap; gap: 4px; max-height: 112px; overflow-y: auto; padding: 2px; }
+.snn-swatch-pick { width: 24px; height: 24px; margin: 0; padding: 0; border: 1px solid rgba(0, 0, 0, 0.2); border-radius: 3px; cursor: pointer; }
+.snn-swatch-pick:hover { border-color: #1e1e1e; }
+.snn-swatch-pick.is-on { box-shadow: 0 0 0 1px #fff, 0 0 0 2px var(--wp-admin-theme-color, #3858e9); }
+.snn-swatch-pick:focus-visible { outline: 2px solid var(--wp-admin-theme-color, #3858e9); outline-offset: 1px; }
+.snn-swatch-code { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px; align-items: center; }
+.snn-swatch-pop .snn-swatch-input { height: 28px; border: 1px solid #e5e5e5; border-radius: 3px; background: #fff; padding: 2px; }
+.snn-swatch-input::-webkit-color-swatch-wrapper { padding: 0; }
+.snn-swatch-input::-webkit-color-swatch { border: 0; border-radius: 2px; }
+.snn-swatch-pop .snn-input { height: 28px; font-family: Consolas, Menlo, monospace; }
+.snn-swatch-pop .snn-input.is-invalid { border-color: #d63638; }
+.snn-swatch-range { accent-color: var(--wp-admin-theme-color, #3858e9); }
+
+.snn-page-head { padding: 12px var(--snn-inset) 8px; }

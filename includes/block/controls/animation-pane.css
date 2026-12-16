@@ -489,3 +489,23 @@
 	gap: 4px;
 	width: 100%;
 }
+
+/* The pane's texts and paired fields keep the same inset as the rows around them (the dock has its own). */
+.snn-anp .snn-anp-hint,
+.snn-anp .snn-anp-grid,
+.snn-anp .snn-anp-devices,
+.snn-anp .snn-anp-add-prop,
+.snn-anp .snn-anp-two {
+	margin-right: var(--snn-inset);
+	margin-left: var(--snn-inset);
+}
+
+.snn-anp .snn-anp-curve {
+	width: calc(100% - 2 * var(--snn-inset));
+	margin: 4px var(--snn-inset);
+}
+
+.snn-anp .snn-anp-danger {
+	margin-left: var(--snn-inset);
+	min-height: 24px;
+}

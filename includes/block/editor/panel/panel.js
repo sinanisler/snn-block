@@ -1103,7 +1103,7 @@
 	 * The Content tab of a block without its own pane: its element (the tag), its link (the a tag), its layout (only the
 	 * layout blocks that hold children: Section, Container, Div) and its query loop (only the blocks that offer one).
 	 */
-	function GenericPane( { a, set, def, parent, device, base, layoutA, layoutSet, hovering, stateLabel } ) {
+	function GenericPane( { a, set, def, parent, device, base, layoutA, layoutSet, hovering, stateLabel, onAllLayout } ) {
 		const [ openQuery, setOpenQuery ] = useState( false );
 		const q = a.query;
 		const setQ = ( patch ) => set( { query: { ...q, ...patch } } );
@@ -1114,7 +1114,8 @@
 			? h(
 					Group,
 					{ title: __( 'Layout', 'snn' ), tip: 'group.layout' },
-					h( LayoutFields, { a: layoutA || a, set: layoutSet || set, base, device, parent } )
+					h( LayoutFields, { a: layoutA || a, set: layoutSet || set, base, device, parent, brief: true } ),
+					h( 'button', { type: 'button', className: 'snn-more-rows', onClick: onAllLayout }, __( 'All layout settings', 'snn' ) + ' →' )
 			  )
 			: null;
 		return h(
@@ -1540,7 +1541,11 @@
 		const own = parts && parts.Pane ? h( parts.Pane, { a, set, pick, def, device, parent, base, clientId, context, styleA: sa, styleSet: sset, hovering } ) : null;
 		const defaultPane = own
 			? h( Fragment, null, hovering ? h( 'p', { className: 'snn-hint' }, sprintf( /* translators: %s: a state name, such as Hover */ __( 'The %s state is on: the style settings here change it. The other settings are not part of it, so they are off until you go back to Normal.', 'snn' ), stateLabel ) ) : null, own, h( 'div', { className: 'snn-pane' }, h( AdvancedGroup, { a, set } ) ) )
-			: h( GenericPane, { a, set, def, parent, device, base, layoutA: sa, layoutSet: sset, hovering, stateLabel } );
+			: h( GenericPane, { a, set, def, parent, device, base, layoutA: sa, layoutSet: sset, hovering, stateLabel, onAllLayout: () => {
+				setFind( '' );
+				setStylePage( 'layout' );
+				setTab( 'style' );
+			} } );
 
 		// Style: one group at a time, chosen on the rail of icons (as Bricks does). The group's sections follow, one
 		// under another. Every value is per view: a view shows the value it sets, or the one it inherits.
@@ -1627,7 +1632,7 @@
 						: h( 'p', { className: 'snn-hint snn-find-none' }, __( 'No setting matches. Try another word, such as radius, shadow or gap.', 'snn' ) )
 					: page.kind === 'css'
 					? h( CssPane, { a: sa, set: sset, editor: data.cssEditor, views: ! clsNow && ! hovering, scope: clsNow ? '.' + clsNow.name : hovering ? stateLabel : '' } )
-					: page.sections.map( ( s ) => h( Group, { key: s.title, title: s.title, tip: s.tip }, s.rows.map( rowFor ) ) )
+					: page.sections.map( ( s ) => h( Group, { key: s.title, title: s.title === page.label ? '' : s.title, tip: s.tip }, s.rows.map( rowFor ) ) )
 			)
 		);
 

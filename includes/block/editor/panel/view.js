@@ -253,8 +253,9 @@
 	const GLOBAL_KEYS = {
 		color_text: [ 'color' ], color_background: [ 'backgroundColor' ], font: [ 'fontFamily' ], size: [ 'fontSize' ], weight: [ 'fontWeight' ], line_height: [ 'lineHeight' ],
 		padding: [ 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft' ], block_gap: [ 'gap', 'columnGap', 'rowGap' ], max_width: [ 'maxWidth' ],
+		radius: [ 'borderRadius' ], icon_color: [ 'iconColor' ], icon_size: [ 'iconSize' ],
 	};
-	const GLOBAL_VAR = { color_text: '--', color_background: '--', size: '--', font: '--font-' };
+	const GLOBAL_VAR = { color_text: '--', color_background: '--', icon_color: '--', font: '--font-' };
 	function globalLayer( name, a ) {
 		const all = snn.data.globalBlocks || {};
 		const heading = /^h[1-6]$/.test( a.tagName || '' );
@@ -262,6 +263,12 @@
 		[ heading ? 'heading' : '', a.tagName === 'p' ? 'core/paragraph' : '', name ].forEach( ( key ) => {
 			Object.entries( ( key && all[ key ] ) || {} ).forEach( ( [ field, value ] ) => {
 				if ( value !== '' && value !== undefined && value !== null && GLOBAL_KEYS[ field ] ) {
+					if ( field === 'padding' ) {
+						// One to four values, as CSS reads them: top, right, bottom, left.
+						const p = String( value ).split( /\s+(?![^(]*\))/ );
+						[ p[ 0 ], p[ 1 ] || p[ 0 ], p[ 2 ] || p[ 0 ], p[ 3 ] || p[ 1 ] || p[ 0 ] ].forEach( ( v, i ) => ( out[ GLOBAL_KEYS.padding[ i ] ] = v ) );
+						return;
+					}
 					GLOBAL_KEYS[ field ].forEach( ( k ) => ( out[ k ] = GLOBAL_VAR[ field ] ? 'var(' + GLOBAL_VAR[ field ] + value + ')' : String( value ) ) );
 				}
 			} );

@@ -185,7 +185,7 @@
 	function Segmented( { value, options, onChange, label, tip } ) {
 		return h(
 			'div',
-			{ className: 'snn-seg', role: 'group', 'aria-label': label },
+			{ className: 'snn-seg' + ( options.length > 5 ? ' is-many' : '' ), role: 'group', 'aria-label': label },
 			options.map( ( o ) =>
 				h(
 					'button',
@@ -552,6 +552,7 @@
 		// The colour the picker moved to that the block has not shown yet. Null when the block's colour is shown.
 		const [ picked, setPicked ] = useState( null );
 		const [ open, setOpen ] = useState( false );
+		const [ typed, setTyped ] = useState( null ); // The text of the code field while it is being typed.
 		const shown = picked !== null ? picked : stored;
 		const { hex, alpha } = splitColour( shown );
 		const button = useRef( null );
@@ -592,6 +593,7 @@
 		// closing writes the final colour. The native picker's change event writes it too.
 		const close = () => {
 			setOpen( false );
+			setTyped( null );
 			flush();
 		};
 		usePopoverClose( open, [ field, pop ], close, pop );
@@ -616,6 +618,18 @@
 		useEffect( () => () => flush(), [] );
 
 		const face = shown || 'transparent';
+		// The site's colours: a click stores the variable, so the block follows the colour when it changes.
+		const site = ( variables || [] ).filter( ( g ) => g.kind === 'color' ).reduce( ( all, g ) => all.concat( g.items ), [] );
+		const current = String( value || '' ).trim();
+		const choose = ( next ) => {
+			pending.current = null;
+			flush();
+			setPicked( null );
+			setTyped( null );
+			onChange( next );
+			close();
+		};
+		const typedOk = typed === null || typed.trim() === '' || ! snn.styleProps || snn.styleProps.check( 'color', typed ) !== '';
 		return h(
 			Fragment,
 			null,
@@ -646,14 +660,65 @@
 						h(
 							'div',
 							{ className: 'snn-pop snn-panel snn-swatch-pop', ref: pop, role: 'dialog', 'aria-label': label },
-							h( 'input', {
-								ref: input,
-								type: 'color',
-								className: 'snn-swatch-input',
-								value: hex,
-								'aria-label': label,
-								onChange: ( e ) => move( composeColour( e.target.value, alpha ) ),
-							} ),
+							site.length
+								? h(
+										'div',
+										{ className: 'snn-swatch-site', role: 'group', 'aria-label': __( 'Site colours', 'snn' ) },
+										site.map( ( c ) =>
+											h( 'button', {
+												key: c.value,
+												type: 'button',
+												className: 'snn-swatch-pick' + ( current === c.value ? ' is-on' : '' ),
+												style: { background: c.color },
+												'aria-label': c.label,
+												'aria-pressed': current === c.value ? 'true' : 'false',
+												'data-snn-tip-name': '--' + c.label,
+												'data-snn-tip-text': c.color,
+												onClick: () => choose( c.value ),
+											} )
+										)
+								  )
+								: null,
+							h(
+								'div',
+								{ className: 'snn-swatch-code' },
+								h( 'input', {
+									ref: input,
+									type: 'color',
+									className: 'snn-swatch-input',
+									value: hex,
+									title: __( 'Open the colour picker', 'snn' ),
+									'aria-label': __( 'Open the colour picker', 'snn' ),
+									onChange: ( e ) => {
+										setTyped( null );
+										move( composeColour( e.target.value, alpha ) );
+									},
+								} ),
+								h( 'input', {
+									type: 'text',
+									className: 'snn-input' + ( typedOk ? '' : ' is-invalid' ),
+									value: typed !== null ? typed : shown ? composeColour( hex, alpha ) : '',
+									placeholder: '#7c5cff',
+									spellCheck: false,
+									'aria-label': __( 'Colour code', 'snn' ),
+									'aria-invalid': typedOk ? undefined : 'true',
+									onChange: ( e ) => {
+										const text = e.target.value;
+										setTyped( text );
+										const ok = snn.styleProps ? snn.styleProps.check( 'color', text ) : '';
+										if ( ok ) {
+											move( ok );
+										}
+									},
+									onBlur: () => setTyped( null ),
+									onKeyDown: ( e ) => {
+										if ( e.key === 'Enter' && typedOk ) {
+											e.preventDefault();
+											close();
+										}
+									},
+								} )
+							),
 							h(
 								'label',
 								{ className: 'snn-swatch-alpha' },
@@ -666,11 +731,13 @@
 									value: alpha,
 									className: 'snn-swatch-range',
 									'aria-label': __( 'Opacity', 'snn' ),
-									onChange: ( e ) => move( composeColour( hex, Number( e.target.value ) ) ),
+									onChange: ( e ) => {
+										setTyped( null );
+										move( composeColour( hex, Number( e.target.value ) ) );
+									},
 								} ),
 								h( 'span', { className: 'snn-swatch-value' }, alpha + '%' )
-							),
-							h( 'div', { className: 'snn-swatch-text' }, composeColour( hex, alpha ) )
+							)
 						)
 				  )
 				: null
@@ -846,8 +913,8 @@
 	function Group( { title, note, children, tip } ) {
 		return h(
 			'div',
-			{ className: 'snn-group' },
-			h(
+			{ className: 'snn-group' + ( title ? '' : ' is-untitled' ) },
+			title && h(
 				'div',
 				{ className: 'snn-group-head' },
 				h( 'span', Object.assign( { className: 'snn-group-title' }, tipAttr( tip ) ), title ),

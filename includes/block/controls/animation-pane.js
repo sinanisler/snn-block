@@ -1283,7 +1283,8 @@
 				h( 'p', { className: 'snn-anp-hint' }, __( 'Shown below the canvas. Close it here or with its × button.', 'snn' ) ),
 				dock
 			),
-			h( Accordion, { title: __( 'Scroll Trigger', 'snn' ), open: open.scroll, changed: scrollChanged, tip: 'scroll.on', onToggle: ( v ) => setOpen( { scroll: v } ) }, scrollBody )
+			// Only with an animation to trigger (or with settings left from one, so they can be changed back).
+			( tweens.length > 0 || scrollChanged ) && h( Accordion, { title: __( 'Scroll Trigger', 'snn' ), open: open.scroll, changed: scrollChanged, tip: 'scroll.on', onToggle: ( v ) => setOpen( { scroll: v } ) }, scrollBody )
 		);
 	}
 

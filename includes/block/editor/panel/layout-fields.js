@@ -160,7 +160,10 @@
 	 * view shows (effectiveValues), so a Tablet that is block shows no flex rows. Align self sits under Align: it acts on
 	 * the parent's cross axis, so its pictures turn with the parent's direction.
 	 */
-	function LayoutFields( { a, set, base, device, parent } ) {
+	/** The rows the Content tab shows: the rest is in Style › Layout, so no row is shown twice without need. */
+	const BRIEF = [ 'display', 'direction', 'columns' ];
+
+	function LayoutFields( { a, set, base, device, parent, brief } ) {
 		const shown = effectiveValues( a, device );
 		const flexDirection = shown.flexDirection || 'row';
 		const flex = shown.display === 'flex' || shown.display === 'inline-flex';
@@ -273,6 +276,10 @@
 			);
 		}
 		rows.push( v( 'order', 'order', { label: __( 'Order', 'snn' ), placeholder: '0', inputMode: 'numeric' } ) );
+
+		if ( brief ) {
+			return h( Fragment, null, rows.filter( ( row ) => BRIEF.indexOf( row.key ) !== -1 ), box ? v( 'gap', 'gap', { label: __( 'Gap', 'snn' ), unit: ' px', kind: 'size', placeholder: '0' } ) : null );
+		}
 
 		return h( Fragment, null, rows );
 	}

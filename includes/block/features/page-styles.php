@@ -89,7 +89,7 @@ class SNN_Page_Styles {
 		$refs   = array(
 			'colors' => array_column( $global['colors'], 'slug' ),
 			'fonts'  => array_merge( array( 'system' ), array_column( $global['fonts'], 'slug' ) ),
-			'sizes'  => array(),
+			'sizes'  => array_keys( $global['sizes'] ),
 		);
 		$fields = SNN_Block_Defaults::fields();
 		$out    = array();

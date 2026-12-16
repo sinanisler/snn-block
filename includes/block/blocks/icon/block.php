@@ -34,6 +34,7 @@ class SNN_Icon_Block extends SNN_Block {
 			),
 			// A new icon: large enough to see and click (1em, the text size, is tiny).
 			'starter'  => array( 'iconSize' => '40px' ),
+			'starterGlobal' => array( 'icon_size' => array( 'drop' => array( 'iconSize' ) ) ),
 			// The Link group (SNN_Block_Link): the registry adds its attributes and cleans them.
 			'supports' => array( 'link' => true ),
 		);

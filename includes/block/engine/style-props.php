@@ -195,6 +195,11 @@ class SNN_Style_Props {
 		'borderStyle'       => array( 'border-style', 'keyword', array( 'none', 'solid', 'dashed', 'dotted', 'double' ), array() ),
 		'borderColor'       => array( 'border-color', 'color', array(), array() ),
 		'borderRadius'      => array( 'border-radius', 'size', array(), array() ),
+		// One corner: written after Radius, so a corner wins over it.
+		'borderTopLeftRadius'     => array( 'border-top-left-radius', 'size', array(), array() ),
+		'borderTopRightRadius'    => array( 'border-top-right-radius', 'size', array(), array() ),
+		'borderBottomRightRadius' => array( 'border-bottom-right-radius', 'size', array(), array() ),
+		'borderBottomLeftRadius'  => array( 'border-bottom-left-radius', 'size', array(), array() ),
 		// Box shadow (composed): x, y, blur, spread and colour
 		'boxShadowX'        => array( null, 'length', array(), array() ),
 		'boxShadowY'        => array( null, 'length', array(), array() ),
@@ -315,6 +320,10 @@ class SNN_Style_Props {
 			case 'ratio':
 				return 'auto' === $v || preg_match( '/^\d+(\.\d+)?(\s*\/\s*\d+(\.\d+)?)?$/', $v ) || self::is_var( $v ) ? $v : '';
 			case 'time':
+				// A plain number is seconds, as the field's unit says.
+				if ( preg_match( '/^(\d+(\.\d+)?|\.\d+)$/', $v ) ) {
+					return $v . 's';
+				}
 				return preg_match( '/^\d+(\.\d+)?m?s$/', $v ) || self::is_var( $v ) ? $v : '';
 			case 'color':
 				return SNN_Style::color( $v );

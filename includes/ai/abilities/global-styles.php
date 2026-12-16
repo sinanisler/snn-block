@@ -13,7 +13,7 @@ function snn_register_global_styles_abilities() {
         'snn/get-global-styles',
         array(
             'label'       => __( 'Get Global Styles', 'snn' ),
-            'description' => __( 'Returns the SNN global styles: colours (each is the CSS variable --{slug}), variables (any CSS value, --{name}, in categories, optionally fluid), installed fonts (var(--font-{slug})), heading sizes, breakpoints, block defaults (blocks.{key}.{field}, values are colour slugs, font slugs, variable names or weights) and editor switches, plus the global CSS. Read it before changing anything with snn/update-global-styles, and send back the same shape.', 'snn' ),
+            'description' => __( 'Returns the SNN global styles: colours (each is the CSS variable --{slug}), variables (any CSS value, --{name}, in categories, optionally fluid), installed fonts (var(--font-{slug})), heading sizes, breakpoints, block defaults (blocks.{key}.{field}, values are colour slugs, font slugs, weights, or lengths such as 24px or var(--size-30)), conditional styles (sets: each has a name, on, conditions and only the values it changes; they are laid over the default where a condition matches) and editor switches, plus the global CSS. Read it before changing anything with snn/update-global-styles, and send back the same shape.', 'snn' ),
             'category'    => 'content',
             'input_schema' => array(
                 'type'       => 'object',
@@ -66,7 +66,7 @@ function snn_register_global_styles_abilities() {
         'snn/update-global-styles',
         array(
             'label'       => __( 'Update Global Styles', 'snn' ),
-            'description' => __( 'Changes the SNN global styles. Send only what changes, in the shape snn/get-global-styles returns: objects merge key by key, lists replace as a whole (send the full colours or variables list). colors: [{"slug":"ink","color":"#06060a"}]. variables: [{"name":"space-m","value":"1.5rem","category":"Spacing"}] or fluid {"name":"text-xl","fluid":{"min":24,"max":40,"minVp":390,"maxVp":1440}}. typography: {"headings":{"h1":"3rem"}}. blocks: {"site":{"base_size":"16px"},"elements.link":{...}}. breakpoints: {"tablet":991,"mobile":478}. global_css replaces the site-wide CSS. remove_fonts takes font slugs and deletes their files. Fonts are added with snn/install-font. Invalid values fall back to their defaults; the saved values are returned.', 'snn' ),
+            'description' => __( 'Changes the SNN global styles. Send only what changes, in the shape snn/get-global-styles returns: objects merge key by key, lists replace as a whole (send the full colours or variables list). colors: [{"slug":"ink","color":"#06060a"}]. variables: [{"name":"space-m","value":"1.5rem","category":"Spacing"}] or fluid {"name":"text-xl","fluid":{"min":24,"max":40,"minVp":390,"maxVp":1440}}. typography: {"headings":{"h1":"3rem"}}. blocks: {"site":{"base_size":"16px"},"elements.link":{...}}. breakpoints: {"tablet":991,"mobile":478}. sets (the whole list of conditional styles): [{"name":"Shop","conditions":[{"type":"ids","values":["12"],"children":true,"exclude":false}],"blocks":{"site":{"color_background":"ink"}}}]. global_css replaces the site-wide CSS. remove_fonts takes font slugs and deletes their files. Fonts are added with snn/install-font. Invalid values fall back to their defaults; the saved values are returned.', 'snn' ),
             'category'    => 'content',
             'input_schema' => array(
                 'type'       => 'object',
@@ -78,6 +78,7 @@ function snn_register_global_styles_abilities() {
                     'fluid'        => array( 'type' => 'object', 'description' => 'Fluid heading sizes: {"typography.headings.h1": {min, max, minVp, maxVp}}.' ),
                     'breakpoints'  => array( 'type' => 'object', 'description' => '{tablet, mobile} in px.' ),
                     'blocks'       => array( 'type' => 'object', 'description' => 'Block defaults: {key: {field: value}}. Empty string = inherit.' ),
+                    'sets'         => array( 'type' => 'array', 'description' => 'The whole list of conditional styles: [{id?, name, on, conditions: [{type, values, children, exclude}], blocks, typography, fluid}]. Types: any, front, blog, search, 404, ids (post IDs), singular (post types), terms and term_archive (taxonomy:term_id), archive (author, date, type:{post_type}, tax:{taxonomy}). Keep the id of a style you change.' ),
                     'editor'       => array( 'type' => 'object', 'description' => 'Editor switches: disable_core_blocks, enable_top_toolbar, disable_fullscreen.' ),
                     'global_css'   => array( 'type' => 'string', 'description' => 'Site-wide CSS. Replaces the current value.' ),
                     'remove_fonts' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Font slugs to uninstall (files are deleted).' ),
@@ -101,7 +102,7 @@ function snn_register_global_styles_abilities() {
                     return new WP_Error( 'snn_theme_json_shape', sprintf( 'This theme has no theme.json; "%s" is not used. Send colors, variables, typography, blocks, breakpoints or global_css instead (see snn/get-global-styles).', implode( '", "', $legacy ) ) );
                 }
 
-                $keys    = array( 'colors', 'variables', 'categories', 'typography', 'fluid', 'breakpoints', 'blocks', 'editor' );
+                $keys    = array( 'colors', 'variables', 'categories', 'typography', 'fluid', 'breakpoints', 'blocks', 'sets', 'editor' );
                 $partial = array_intersect_key( $input, array_flip( $keys ) );
                 $values  = $partial ? SNN_Global_Styles::patch( $partial ) : null;
 

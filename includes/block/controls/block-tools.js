@@ -56,7 +56,8 @@
 				h( 'path', { key: 'b', d: 'M2.5 8.2 8 10.9l5.5-2.7' } ),
 				h( 'path', { key: 'c', d: 'M2.5 11.1 8 13.8l5.5-2.7' } ),
 			],
-			interactions: [ h( 'path', { key: 'a', d: 'M4.5 2.5v9.9l2.5-2.3 1.8 3.7 1.7-.8-1.8-3.6h3.4z' } ) ],
+			// A bolt: something happens. (The cursor is the States button's.)
+			interactions: [ h( 'path', { key: 'a', d: 'M9.2 1.8 3.6 9h3.9l-.7 5.2L12.4 7H8.5z' } ) ],
 			// Two sparkles: the GSAP animations
 			animations: [
 				h( 'path', { key: 'a', d: 'M6 2.5Q6.6 5.6 9.5 6.25Q6.6 6.9 6 10Q5.4 6.9 2.5 6.25Q5.4 5.6 6 2.5Z' } ),

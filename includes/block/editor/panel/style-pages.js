@@ -171,6 +171,15 @@
 
 	const BOX_PADDING = { box: 'padding', label: __( 'Padding', 'snn' ), keys: [ 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft' ] };
 
+	// The border's widths and the corners: the same box. all: the property that sets the four at once (the CSS shorthand).
+	const BOX_BORDER = { box: 'borderWidth', all: 'borderWidth', label: __( 'Border width', 'snn' ), keys: [ 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth' ] };
+
+	const BOX_RADIUS = { box: 'borderRadius', all: 'borderRadius', corners: true, label: __( 'Radius', 'snn' ), keys: [ 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius' ] };
+
+	const CORNER_LABEL = [ __( 'Top left', 'snn' ), __( 'Top right', 'snn' ), __( 'Bottom right', 'snn' ), __( 'Bottom left', 'snn' ) ];
+
+	const CORNER_AREA = [ 'tl', 'tr', 'br', 'bl' ];
+
 	const SIDE_LABEL = [ __( 'Top', 'snn' ), __( 'Right', 'snn' ), __( 'Bottom', 'snn' ), __( 'Left', 'snn' ) ];
 
 	// Where each side sits in the box (layout-blocks.js BoxModel, controls.css .snn-box-grid): the same order as SIDE_LABEL.
@@ -224,7 +233,7 @@
 			label: __( 'Border', 'snn' ),
 			glyph: 'border',
 			sections: [
-				{ tip: 'sec.border', title: __( 'Border', 'snn' ), rows: [ 'borderWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderStyle', 'borderColor', 'borderRadius' ] },
+				{ tip: 'sec.border', title: __( 'Border', 'snn' ), rows: [ BOX_BORDER, 'borderStyle', 'borderColor', BOX_RADIUS ] },
 				{ tip: 'sec.shadow', title: __( 'Box shadow', 'snn' ), rows: [ 'boxShadowX', 'boxShadowY', 'boxShadowBlur', 'boxShadowSpread', 'boxShadowColor' ] },
 			],
 		},
@@ -243,6 +252,13 @@
 			sections: [
 				{ tip: 'sec.filter', title: __( 'Filter', 'snn' ), rows: [ 'filterBlur', 'filterBrightness', 'filterContrast', 'filterGrayscale', 'filterHueRotate', 'filterInvert', 'filterSaturate', 'filterSepia' ] },
 				{ tip: 'sec.backdrop', title: __( 'Backdrop filter', 'snn' ), rows: [ 'backdropBlur', 'backdropSaturate', 'backdropBrightness' ] },
+			],
+		},
+		{
+			id: 'motion',
+			label: __( 'Motion', 'snn' ),
+			glyph: 'motion',
+			sections: [
 				{ tip: 'sec.transition', title: __( 'Transition', 'snn' ), rows: [ 'transitionProperty', 'transitionDuration', 'transitionTiming', 'transitionDelay' ] },
 				{ tip: 'sec.animation', title: __( 'Animation', 'snn' ), rows: [ 'animationName', 'animationDuration', 'animationDelay', 'animationTiming', 'animationIterations', 'animationDirection', 'animationFill', 'animationPlayState' ] },
 			],
@@ -265,6 +281,7 @@
 		border: [ { d: 'M2.5 2.5h11v11h-11z', dash: true } ],
 		transform: [ 'M2.5 8h11', 'M5.5 5.5 3 8l2.5 2.5', 'M10.5 5.5 13 8l-2.5 2.5' ],
 		filters: [ 'M2.5 3h11l-4.3 5.5v4l-2.4-1.5v-2.5z' ],
+		motion: [ 'M2 5.5h4', 'M1.5 8h3', 'M2 10.5h4', 'M10 4.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z' ],
 		link: [ 'M6.5 9.5a2.5 2.5 0 0 0 3.5 0l2-2a2.5 2.5 0 0 0-3.5-3.5l-.7.7', 'M9.5 6.5a2.5 2.5 0 0 0-3.5 0l-2 2a2.5 2.5 0 0 0 3.5 3.5l.7-.7' ],
 		alignLeft: [ 'M2 3.5h11', 'M2 6.5h7', 'M2 9.5h9', 'M2 12.5h6' ],
 		alignCenter: [ 'M2.5 3.5h11', 'M4.5 6.5h7', 'M3 9.5h10', 'M5 12.5h6' ],
@@ -314,19 +331,19 @@
 		paddingTop: __( 'Padding top', 'snn' ), paddingBottom: __( 'Padding bottom', 'snn' ), paddingLeft: __( 'Padding left', 'snn' ), paddingRight: __( 'Padding right', 'snn' ), gap: __( 'Gap', 'snn' ),
 		width: __( 'Width', 'snn' ), minWidth: __( 'Min. width', 'snn' ), maxWidth: __( 'Max. width', 'snn' ), height: __( 'Height', 'snn' ), minHeight: __( 'Min. height', 'snn' ), maxHeight: __( 'Max. height', 'snn' ), aspectRatio: __( 'Aspect ratio', 'snn' ),
 		position: __( 'Position', 'snn' ), top: __( 'Top', 'snn' ), right: __( 'Right', 'snn' ), bottom: __( 'Bottom', 'snn' ), left: __( 'Left', 'snn' ), zIndex: __( 'Z-index', 'snn' ), scrollSnapAlign: __( 'Snap align', 'snn' ),
-		opacity: __( 'Opacity', 'snn' ), overflow: __( 'Overflow', 'snn' ), overflowX: __( 'Overflow X', 'snn' ), overflowY: __( 'Overflow Y', 'snn' ), visibility: __( 'Visibility', 'snn' ), cursor: __( 'Cursor', 'snn' ), isolation: __( 'Isolation', 'snn' ), mixBlendMode: __( 'Blend mode', 'snn' ), pointerEvents: __( 'Pointer events', 'snn' ), perspective: __( 'Perspective', 'snn' ), perspectiveOrigin: __( 'Perspective origin', 'snn' ),
+		opacity: __( 'Opacity', 'snn' ), overflow: __( 'Overflow', 'snn' ), overflowX: __( 'Overflow X', 'snn' ), overflowY: __( 'Overflow Y', 'snn' ), visibility: __( 'Visibility', 'snn' ), cursor: __( 'Cursor', 'snn' ), isolation: __( 'Isolation', 'snn' ), mixBlendMode: __( 'Blend mode', 'snn' ), pointerEvents: __( 'Pointer events', 'snn' ), perspective: __( 'Perspective', 'snn' ), perspectiveOrigin: __( 'Origin', 'snn' ),
 		color: __( 'Colour', 'snn' ), fontFamily: __( 'Font family', 'snn' ), fontSize: __( 'Font size', 'snn' ), fontWeight: __( 'Font weight', 'snn' ), fontStyle: __( 'Font style', 'snn' ), lineHeight: __( 'Line height', 'snn' ), letterSpacing: __( 'Letter spacing', 'snn' ), textAlign: __( 'Text align', 'snn' ), textTransform: __( 'Text transform', 'snn' ), textDecoration: __( 'Decoration', 'snn' ), textWrap: __( 'Text wrap', 'snn' ), whiteSpace: __( 'White space', 'snn' ), textShadow: __( 'Custom shadow', 'snn' ), textShadowX: __( 'Shadow x', 'snn' ), textShadowY: __( 'Shadow y', 'snn' ), textShadowBlur: __( 'Shadow blur', 'snn' ), textShadowColor: __( 'Shadow colour', 'snn' ), fontVariationSettings: __( 'Font axes', 'snn' ),
 		backgroundColor: __( 'Colour', 'snn' ), backgroundImage: __( 'Image URL', 'snn' ), backgroundSize: __( 'Size', 'snn' ), backgroundPosition: __( 'Position', 'snn' ), backgroundRepeat: __( 'Repeat', 'snn' ), backgroundAttachment: __( 'Attachment', 'snn' ), backgroundBlendMode: __( 'Blend mode', 'snn' ), overlayColor: __( 'Overlay colour', 'snn' ),
 		gradientApply: __( 'Apply to', 'snn' ), gradientType: __( 'Type', 'snn' ), gradientAngle: __( 'Angle', 'snn' ),
 		borderWidth: __( 'Border width', 'snn' ), borderTopWidth: __( 'Top width', 'snn' ), borderRightWidth: __( 'Right width', 'snn' ), borderBottomWidth: __( 'Bottom width', 'snn' ), borderLeftWidth: __( 'Left width', 'snn' ), borderStyle: __( 'Border style', 'snn' ), borderColor: __( 'Border colour', 'snn' ), borderRadius: __( 'Radius', 'snn' ),
 		boxShadowX: __( 'Shadow x', 'snn' ), boxShadowY: __( 'Shadow y', 'snn' ), boxShadowBlur: __( 'Shadow blur', 'snn' ), boxShadowSpread: __( 'Shadow spread', 'snn' ), boxShadowColor: __( 'Shadow colour', 'snn' ),
 		transformOrigin: __( 'Origin', 'snn' ), translateX: __( 'Move x', 'snn' ), translateY: __( 'Move y', 'snn' ), rotate: __( 'Rotate', 'snn' ), scale: __( 'Scale', 'snn' ), skewX: __( 'Skew x', 'snn' ), skewY: __( 'Skew y', 'snn' ),
-		filterBlur: __( 'Blur', 'snn' ), filterBrightness: __( 'Brightness', 'snn' ), filterContrast: __( 'Contrast', 'snn' ), filterGrayscale: __( 'Grayscale', 'snn' ), filterHueRotate: __( 'Hue rotate', 'snn' ), filterInvert: __( 'Invert', 'snn' ), filterSaturate: __( 'Saturate', 'snn' ), filterSepia: __( 'Sepia', 'snn' ), backdropBlur: __( 'Blur', 'snn' ), backdropSaturate: __( 'Saturate', 'snn' ), backdropBrightness: __( 'Brightness', 'snn' ), gradientPosition: __( 'Shape and position', 'snn' ), scrollSnapType: __( 'Snap type', 'snn' ), scrollbarWidth: __( 'Scroll bar', 'snn' ),
+		filterBlur: __( 'Blur', 'snn' ), filterBrightness: __( 'Brightness', 'snn' ), filterContrast: __( 'Contrast', 'snn' ), filterGrayscale: __( 'Grayscale', 'snn' ), filterHueRotate: __( 'Hue rotate', 'snn' ), filterInvert: __( 'Invert', 'snn' ), filterSaturate: __( 'Saturate', 'snn' ), filterSepia: __( 'Sepia', 'snn' ), backdropBlur: __( 'Blur', 'snn' ), backdropSaturate: __( 'Saturate', 'snn' ), backdropBrightness: __( 'Brightness', 'snn' ), gradientPosition: __( 'Shape', 'snn' ), scrollSnapType: __( 'Snap type', 'snn' ), scrollbarWidth: __( 'Scroll bar', 'snn' ),
 		transitionProperty: __( 'Property', 'snn' ), transitionDuration: __( 'Duration', 'snn' ), transitionTiming: __( 'Timing', 'snn' ), transitionDelay: __( 'Delay', 'snn' ), animationName: __( 'Animation', 'snn' ), animationDuration: __( 'Duration', 'snn' ), animationDelay: __( 'Delay', 'snn' ), animationTiming: __( 'Timing', 'snn' ), animationIterations: __( 'Repeat', 'snn' ), animationDirection: __( 'Direction', 'snn' ), animationFill: __( 'Fill', 'snn' ), animationPlayState: __( 'Play state', 'snn' ),
 	};
 
 	/** The unit a row shows after its field (sizes show px). */
-	const STYLE_UNIT = { opacity: '%', gradientAngle: 'deg', rotate: 'deg', skewX: 'deg', skewY: 'deg', filterBrightness: '%', filterContrast: '%', filterGrayscale: '%', filterInvert: '%', filterSaturate: '%', filterSepia: '%', filterHueRotate: 'deg' };
+	const STYLE_UNIT = { opacity: '%', gradientAngle: 'deg', rotate: 'deg', skewX: 'deg', skewY: 'deg', filterBrightness: '%', filterContrast: '%', filterGrayscale: '%', filterInvert: '%', filterSaturate: '%', filterSepia: '%', filterHueRotate: 'deg', backdropSaturate: '%', backdropBrightness: '%', transitionDuration: 's', transitionDelay: 's', animationDuration: 's', animationDelay: 's' };
 
 	/** The rows that are colours, whatever the table says (the background colour is a view value). */
 	const STYLE_COLOUR = [ 'backgroundColor' ];
@@ -434,6 +451,16 @@
 		if ( k === 'maxWidthOff' ) {
 			// Base only, not per view. Centred is the default, so the flag is empty for every block that has a max width today.
 			const off = a.maxWidthOff === '1' || a.maxWidthOff === true;
+			// It only acts with a max. width of the block or of one of its classes: the auto margins come with that value.
+			const limited = ALL_VIEWS.some( ( d ) => {
+				const own = setHere( a, d, 'maxWidth' );
+				const under = own === undefined ? inheritedValue( a, d, 'maxWidth' ) : null;
+				const v = own !== undefined ? own : under.from === 'Global styles' ? '' : under.value;
+				return v !== undefined && v !== '' && v !== 'none';
+			} );
+			if ( ! limited ) {
+				return null;
+			}
 			return h( SwitchRow, {
 				label: __( 'Centre the block', 'snn' ),
 				tip: 'maxWidthCentre',
@@ -497,7 +524,7 @@
 const LAYOUT_KEYS = [ 'display', 'flexDirection', 'flexWrap', 'justifyContent', 'alignItems', 'gap', 'columnGap', 'rowGap', 'gridColumns', 'gridRows', 'gridAutoColumns', 'gridAutoRows', 'gridAreas', 'gridAutoFlow', 'gridDense', 'justifyItems', 'alignContent', 'alignSelf', 'justifySelf', 'order', 'flexGrow', 'flexShrink', 'flexBasis', 'columnSpan', 'rowSpan', 'columnStart', 'rowStart', 'gridArea' ];
 
 function pageKeys( page ) {
-		return page.sections.reduce( ( all, s ) => all.concat( s.rows.reduce( ( ks, r ) => ks.concat( 'LAYOUT' === r ? LAYOUT_KEYS : typeof r === 'string' ? [ r ] : r.keys ), [] ) ), [] );
+		return page.sections.reduce( ( all, s ) => all.concat( s.rows.reduce( ( ks, r ) => ks.concat( 'LAYOUT' === r ? LAYOUT_KEYS : typeof r === 'string' ? [ r ] : r.keys.concat( r.all ? [ r.all ] : [] ) ), [] ) ), [] );
 	}
 
 	/**
@@ -519,16 +546,32 @@ function pageKeys( page ) {
 	 * the view sets; the value it inherits is its placeholder. A dot marks a side the view sets.
 	 */
 	function BoxModel( { a, set, device, box } ) {
-		// The link mode (backlog #7, as in Bricks): '' each side alone, 'opposite' top+bottom and left+right, 'all' four.
-		const [ linked, setLinked ] = useState( '' );
 		const keys = box.keys;
-		const anyOwn = keys.some( ( k ) => setHere( a, device, k ) !== undefined );
+		const all = box.all;
+		const labels = box.corners ? CORNER_LABEL : SIDE_LABEL;
+		const ownAll = all ? setHere( a, device, all ) : undefined;
+		const anyOwn = ownAll !== undefined || keys.some( ( k ) => setHere( a, device, k ) !== undefined );
+		const sidesOwn = keys.some( ( k ) => setHere( a, device, k ) !== undefined );
+		// The link mode (backlog #7, as in Bricks): '' each side alone, 'opposite' top+bottom and left+right, 'all' four.
+		// A box with a shorthand starts linked, unless a side has its own value.
+		const [ mode, setLinked ] = useState( null );
+		const linked = mode !== null ? mode : all && ! sidesOwn ? 'all' : '';
 		const change = ( k, v ) => {
 			const i = keys.indexOf( k );
 			const pair = [ keys[ i ], keys[ ( i + 2 ) % 4 ] ];
-			typingStep( device + ':' + ( linked === 'all' ? 'box' : linked === 'opposite' ? pair.join( '+' ) : k ) );
+			typingStep( device + ':' + ( linked === 'all' ? box.box : linked === 'opposite' ? pair.join( '+' ) : k ) );
 			if ( linked === 'all' ) {
-				setMany( a, set, device, keys.map( ( key ) => [ key, v ] ) );
+				// The shorthand holds the one value; sides of their own would hide it.
+				setMany( a, set, device, all ? [ [ all, v ] ].concat( sidesOwn ? keys.map( ( key ) => [ key, '' ] ) : [] ) : keys.map( ( key ) => [ key, v ] ) );
+				return;
+			}
+			const touched = linked === 'opposite' ? pair : [ k ];
+			if ( ownAll !== undefined ) {
+				// One side changes: the shorthand becomes the four sides, so the others keep their value and this one can be cleared.
+				setMany( a, set, device, [ [ all, '' ] ].concat( keys.map( ( key ) => {
+					const own = setHere( a, device, key );
+					return [ key, touched.indexOf( key ) !== -1 ? v : own !== undefined ? own : ownAll ];
+				} ) ) );
 			} else if ( linked === 'opposite' ) {
 				setMany( a, set, device, pair.map( ( key ) => [ key, v ] ) );
 			} else {
@@ -560,8 +603,8 @@ function pageKeys( page ) {
 				h(
 					'span',
 					{ className: 'snn-box-tools' },
-					modeButton( 'opposite', __( 'Link the opposite sides', 'snn' ), 'boxLinkOpposite', OPPOSITE_ICON ),
-					modeButton( 'all', __( 'Link the four sides', 'snn' ), 'boxLink', h( Glyph, { name: 'link' } ) ),
+					box.corners ? null : modeButton( 'opposite', __( 'Link the opposite sides', 'snn' ), 'boxLinkOpposite', OPPOSITE_ICON ),
+					modeButton( 'all', box.corners ? __( 'Link the four corners', 'snn' ) : __( 'Link the four sides', 'snn' ), box.corners ? 'boxLinkCorners' : 'boxLink', h( Glyph, { name: 'link' } ) ),
 					anyOwn
 						? h(
 								'button',
@@ -570,7 +613,7 @@ function pageKeys( page ) {
 									className: 'snn-reset',
 									onClick: () => {
 										closeStep();
-										setMany( a, set, device, keys.map( ( key ) => [ key, '' ] ) );
+										setMany( a, set, device, keys.concat( all ? [ all ] : [] ).map( ( key ) => [ key, '' ] ) );
 									},
 										...tipAttr( 'reset' ),
 								},
@@ -581,16 +624,25 @@ function pageKeys( page ) {
 			),
 			h(
 				'div',
-				{ className: 'snn-box-grid' },
+				{ className: 'snn-box-grid' + ( box.corners ? ' is-corners' : '' ) },
 				keys.map( ( k, i ) => {
-					const own = setHere( a, device, k );
-					const inherited = inheritedValue( a, device, k );
+					const side = setHere( a, device, k );
+					const own = side !== undefined ? side : ownAll;
+					let inherited = inheritedValue( a, device, k );
+					if ( all && ( inherited.value === undefined || inherited.value === '' ) ) {
+						inherited = inheritedValue( a, device, all );
+						// Global styles can hold one to four values (8px 0): each corner shows its own.
+						if ( inherited.from === 'Global styles' ) {
+							const parts = String( inherited.value ).split( /\s+(?![^(]*\))/ );
+							inherited = { ...inherited, value: parts[ i ] || parts[ i - 2 ] || parts[ 0 ] };
+						}
+					}
 					return h(
 						'div',
-						{ key: k, className: 'snn-box-cell snn-box-' + BOX_AREA[ i ], title: own === undefined && inherited.from === 'Global styles' ? __( 'From Global styles', 'snn' ) : undefined },
+						{ key: k, className: 'snn-box-cell snn-box-' + ( box.corners ? CORNER_AREA : BOX_AREA )[ i ], title: own === undefined && inherited.from === 'Global styles' ? __( 'From Global styles', 'snn' ) : undefined },
 						own !== undefined ? h( 'span', { className: 'snn-box-mark', 'aria-hidden': 'true' }, h( Dot ) ) : null,
 						h( TextField, {
-							label: box.label + ' ' + SIDE_LABEL[ i ], tip: k, type: tableSpec( k ).type,
+							label: box.label + ' ' + labels[ i ], tip: k, type: tableSpec( k ).type,
 							value: own !== undefined ? String( own ) : '',
 							placeholder: inherited.value !== undefined && inherited.value !== '' ? String( inherited.value ) : '0',
 							unit: ' px',

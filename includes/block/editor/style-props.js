@@ -121,6 +121,10 @@
 			case 'ratio':
 				return v === 'auto' || /^\d+(\.\d+)?(\s*\/\s*\d+(\.\d+)?)?$/.test( v ) || isVar( v ) ? v : '';
 			case 'time':
+				// A plain number is seconds, as the field's unit says.
+				if ( /^(\d+(\.\d+)?|\.\d+)$/.test( v ) ) {
+					return v + 's';
+				}
 				return /^\d+(\.\d+)?m?s$/.test( v ) || isVar( v ) ? v : '';
 			case 'color':
 				return COLOR_OK.test( v ) ? v : '';

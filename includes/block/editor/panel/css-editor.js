@@ -393,7 +393,7 @@
 								'aria-label': __( 'Insert a selector', 'snn' ),
 								onChange: ( e ) => e.target.value && insertRule( e.target.value + ' {\n\t\n}' ),
 							},
-							h( 'option', { value: '' }, __( 'Insert a selector', 'snn' ) ),
+							h( 'option', { value: '' }, __( 'Add rule', 'snn' ) ),
 							CSS_SELECTORS.map( ( o ) => h( 'option', { key: o.value, value: o.value }, o.label ) )
 					  )
 					: h( 'span', { className: 'snn-css-tools-label' }, label ),

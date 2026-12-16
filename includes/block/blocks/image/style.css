@@ -6,3 +6,8 @@
 	object-position: var(--snn-object-position, 50% 50%);
 	aspect-ratio: var(--snn-picture-ratio, auto);
 }
+
+/* The corner radius is set on the block: its picture takes it, through the link and the sources around it. */
+.wp-block-snn-image :where(a, picture, img) {
+	border-radius: inherit;
+}

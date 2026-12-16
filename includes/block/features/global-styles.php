@@ -158,6 +158,8 @@ class SNN_Global_Styles {
 			// The widths of the Tablet and Mobile views of every block, in px (see breakpoints_from()).
 			'breakpoints' => array( 'tablet' => 991, 'mobile' => 478 ),
 			'blocks'     => SNN_Block_Defaults::defaults(),
+			// Conditional styles: more styles with the places they apply to (style-sets.php).
+			'sets'       => array(),
 			'editor'     => SNN_Block_Editor_Settings::defaults(),
 		);
 	}
@@ -249,6 +251,12 @@ class SNN_Global_Styles {
 		);
 		$blocks = SNN_Block_Defaults::sanitize( $input['blocks'] ?? array(), $refs );
 
+		// A heading size can be a variable too; one that is gone falls back to the default size.
+		foreach ( $typography['headings'] as $tag => $size ) {
+			$raw = $t['headings'][ $tag ] ?? '';
+			$typography['headings'][ $tag ] = SNN_Block_Defaults::clean_value( 'length', is_scalar( $raw ) ? $raw : '', '', $refs ) ?: $d['typography']['headings'][ $tag ];
+		}
+
 		$out = array(
 			'colors'     => $colors,
 			'fonts'      => $fonts,
@@ -260,6 +268,7 @@ class SNN_Global_Styles {
 			'fluid'      => array(),
 			'breakpoints' => self::breakpoints_from( $input['breakpoints'] ?? null ),
 			'blocks'     => $blocks,
+			'sets'       => SNN_Style_Sets::sanitize( $input['sets'] ?? array(), $refs ),
 		);
 		// A fluid setting is kept only when its size exists, and its value becomes the clamp.
 		foreach ( $fluid as $path => $settings ) {
@@ -531,7 +540,7 @@ class SNN_Global_Styles {
 				return (string) $page['base_size'];
 			}
 		}
-		$values = self::get_values();
+		$values = SNN_Style_Sets::resolve( self::get_values(), SNN_Style_Sets::for_post( (int) $post_id ) );
 		return (string) ( $values['blocks']['site']['base_size'] ?? '' );
 	}
 
@@ -834,6 +843,10 @@ class SNN_Global_Styles {
 		'spacing.padding'       => 'padding',
 		'spacing.blockGap'      => 'gap',
 		'dimensions.maxWidth'   => 'max-width',
+		'border.radius'         => 'border-radius',
+		// The Icon block reads these two variables (engine/style-props.php iconSize, iconColor).
+		'icon.color'            => '--snn-icon-color',
+		'icon.size'             => '--snn-icon-size',
 	);
 
 	/** The CSS stack of a font slug: the system stack, or the installed family with a fallback. */
@@ -879,8 +892,15 @@ class SNN_Global_Styles {
 	/**
 	 * The whole design stylesheet of the site: fonts, variables, the root size, the site and block
 	 * defaults and the heading sizes. The same text on the front end and in the editor canvas.
+	 *
+	 * @param array|null $place Where it is shown (SNN_Style_Sets::current()): the conditional styles that apply there are
+	 *                          laid over the default. Null: the default style alone.
+	 * @param string     $force A conditional style to show whatever its conditions say.
 	 */
-	public static function site_css( array $v ) {
+	public static function site_css( array $v, $place = null, $force = '' ) {
+		if ( null !== $place ) {
+			$v = SNN_Style_Sets::resolve( $v, $place, $force );
+		}
 		$css  = self::font_faces_css( $v ) . self::variables_css( $v );
 		$root = (string) ( $v['blocks']['site']['base_size'] ?? '' );
 		if ( '' !== $root ) {
@@ -903,7 +923,6 @@ class SNN_Global_Styles {
 				}
 				switch ( $fields[ $name ]['type'] ) {
 					case 'color':
-					case 'size':
 						$value = 'var(--' . $value . ')';
 						break;
 					case 'font':
@@ -922,13 +941,28 @@ class SNN_Global_Styles {
 		return $css;
 	}
 
+	/** The stylesheet for a page that holds the canvas without an iframe: variables and fonts as they are, every rule inside the canvas. */
+	private static function canvas_only( $css ) {
+		$at    = strpos( $css, 'body{margin:0}' );
+		$head  = preg_replace( '/html\{font-size:[^}]*\}$/', '', substr( $css, 0, $at ) );
+		$rules = preg_replace( '/(^|\})body\{/', '$1:where(.editor-styles-wrapper){', substr( $css, $at ) );
+		return $head . preg_replace( '/(^|\})(:where\((?!\.editor-styles-wrapper))/', '$1:where(.editor-styles-wrapper) $2', $rules );
+	}
+
 	/** Prints the stylesheet once per page (front end and editor canvas). Values are checked when they are saved. */
 	public static function enqueue_site_css() {
 		if ( wp_style_is( 'snn-global', 'enqueued' ) ) {
 			return;
 		}
 		wp_register_style( 'snn-global', false, array(), null );
-		wp_add_inline_style( 'snn-global', self::site_css( self::get_values() ) );
+		$css = self::site_css( self::get_values(), SNN_Style_Sets::current() );
+		// Core runs this hook twice for the block editor: for the canvas iframe (with its own scripts and styles off) and
+		// for the page around it. That page is WordPress's interface: it gets the rules inside a canvas only, so a dark
+		// style never colours the editor's own headings, text or font size.
+		if ( is_admin() && wp_should_load_block_editor_scripts_and_styles() ) {
+			$css = self::canvas_only( $css );
+		}
+		wp_add_inline_style( 'snn-global', $css );
 		wp_enqueue_style( 'snn-global' );
 	}
 
@@ -951,7 +985,7 @@ class SNN_Global_Styles {
 	}
 
 	/** A fluid size's four settings as numbers (px), or null when one is missing or out of range. */
-	private static function fluid_settings( $f ) {
+	public static function fluid_settings( $f ) {
 		if ( ! is_array( $f ) ) {
 			return null;
 		}
@@ -1060,7 +1094,7 @@ class SNN_Global_Styles {
 		$values           = self::sanitize( (array) $request->get_param( 'values' ) );
 		$values['editor'] = SNN_Block_Editor_Settings::values();
 		$page             = $request->get_param( 'page' );
-		return rest_ensure_response( self::live( $values, (int) $request->get_param( 'post' ), is_array( $page ) ? $page : null ) );
+		return rest_ensure_response( self::live( $values, (int) $request->get_param( 'post' ), is_array( $page ) ? $page : null, sanitize_key( (string) $request->get_param( 'set' ) ) ) );
 	}
 
 	/**
@@ -1071,8 +1105,12 @@ class SNN_Global_Styles {
 	 * @param array      $values  Cleaned global values.
 	 * @param int        $post_id The post being edited, for its page styles (0: none).
 	 * @param array|null $page    Page style values to use instead of the stored ones (a draft).
+	 * @param string     $set     The conditional style open in the window: it is shown whatever its conditions say.
 	 */
-	public static function live( array $values, $post_id = 0, $page = null ) {
+	public static function live( array $values, $post_id = 0, $page = null, $set = '' ) {
+		$place   = SNN_Style_Sets::for_post( $post_id );
+		$matched = array_column( SNN_Style_Sets::matching( $values['sets'] ?? array(), $place ), 'id' );
+		$values  = SNN_Style_Sets::resolve( $values, $place, $set );
 		$page_values = null;
 		if ( null !== $page ) {
 			$page_values = SNN_Page_Styles::sanitize( $page );
@@ -1082,6 +1120,8 @@ class SNN_Global_Styles {
 		$declarations = $page_values ? SNN_Page_Styles::declarations( $page_values ) : '';
 		return array(
 			'css'         => self::site_css( $values ),
+			// The conditional styles that apply to this post by their own conditions.
+			'matched'     => $matched,
 			// The page's own base size wins over the site's, as on the front end.
 			'rootSize'    => (string) ( ! empty( $page_values['base_size'] ) ? $page_values['base_size'] : ( $values['blocks']['site']['base_size'] ?? '' ) ),
 			'pageCss'     => '' !== $declarations ? ':root body.editor-styles-wrapper{' . $declarations . '}' : '',
@@ -1194,7 +1234,7 @@ class SNN_Global_Styles {
 	private static function global_tab( array $cards ) {
 		return array(
 			'id'     => 'global',
-			'label'  => __( 'Global styles', 'snn' ),
+			'label'  => __( 'Site', 'snn' ),
 			'groups' => array(
 				array(
 					'title'  => __( 'Editor', 'snn' ),
@@ -1244,6 +1284,7 @@ class SNN_Global_Styles {
 				),
 				array(
 					'title'  => $cards['site']['title'],
+					'set'    => true,
 					'fields' => $cards['site']['fields'],
 					'groups' => $cards['global'],
 				),
@@ -1285,17 +1326,17 @@ class SNN_Global_Styles {
 				case 'font':
 					$item += array( 'type' => 'select', 'options_from' => 'fonts' );
 					break;
-				case 'size':
-					$item += array( 'type' => 'select', 'options_from' => 'sizes' );
-					break;
 				case 'weight':
 					$item += array( 'type' => 'select', 'options' => $weights );
 					break;
 				case 'line':
 					$item += array( 'type' => 'number', 'step' => 0.05, 'min' => 0.8, 'max' => 3 );
 					break;
+				case 'box':
+					$item += array( 'type' => 'box', 'variables' => true );
+					break;
 				default:
-					$item += array( 'type' => 'length' );
+					$item += array( 'type' => 'length', 'variables' => true );
 			}
 			$items[] = $item;
 		}
@@ -1357,6 +1398,7 @@ class SNN_Global_Styles {
 				'maxVariables' => self::MAX_VARIABLES,
 				'maxFonts'  => self::MAX_FONTS,
 				'rootSize'  => self::root_size( (int) get_the_ID() ),
+				'conditions' => SNN_Style_Sets::editor_data(),
 				'subsets'   => self::SUBSETS,
 				'inEditor'  => (bool) $in_editor,
 				'i18n'      => array(
@@ -1384,8 +1426,8 @@ class SNN_Global_Styles {
 					'reset'            => __( 'Reset to defaults', 'snn' ),
 					'resetDone'        => __( 'Defaults loaded. Save to apply them.', 'snn' ),
 					'resetDoneEditor'  => __( 'Defaults loaded. Save the page to keep them, or Cancel to go back.', 'snn' ),
-					/* translators: 1: number of variables, 2: number of colours */
-					'resetAsk'         => __( 'Reset Global styles to the theme defaults? This replaces your %1$d variables, %2$d colours, heading sizes, block styles and site styles on all tabs. Page styles, classes and installed fonts stay.', 'snn' ),
+					/* translators: 1: number of variables, 2: number of colours, 3: number of conditional styles */
+					'resetAsk'         => __( 'Reset Global styles to the theme defaults? This replaces your %1$d variables, %2$d colours, heading sizes, block styles and site styles, and deletes your %3$d conditional styles. Page styles, classes and installed fonts stay.', 'snn' ),
 					'loading'          => __( 'Loading…', 'snn' ),
 					'error'            => __( 'Could not save. Try again.', 'snn' ),
 					'loadError'        => __( 'Could not load the global styles.', 'snn' ),
@@ -1397,7 +1439,7 @@ class SNN_Global_Styles {
 					'variables'        => __( 'Variables', 'snn' ),
 					'categories'       => __( 'Categories', 'snn' ),
 					'all'              => __( 'All', 'snn' ),
-					'uncategorised'    => __( 'Uncategorised', 'snn' ),
+					'uncategorised'    => __( 'Uncategorized', 'snn' ),
 					'newCategory'      => __( 'New category, then Enter', 'snn' ),
 					'rename'           => __( 'Rename', 'snn' ),
 					'renameCategory'   => __( 'New name for this category', 'snn' ),
@@ -1405,6 +1447,51 @@ class SNN_Global_Styles {
 					'searchInclude'    => __( 'Name contains', 'snn' ),
 					'searchExclude'    => __( 'Name does not contain', 'snn' ),
 					'varName'          => __( 'Variable name', 'snn' ),
+					'fluidMobile'      => __( 'Mobile', 'snn' ),
+					'fluidDesktop'     => __( 'Desktop', 'snn' ),
+					'fluidFrom'        => __( 'From', 'snn' ),
+					'fluidTo'          => __( 'To (px)', 'snn' ),
+					'fluidMobileTip'   => __( 'Fluid: the size on small screens, in px', 'snn' ),
+					'fluidDesktopTip'  => __( 'Fluid: the size on large screens, in px', 'snn' ),
+					'fluidFromTip'     => __( 'Fluid: the screen width where it starts to grow, in px', 'snn' ),
+					'fluidToTip'       => __( 'Fluid: the screen width where it stops growing, in px', 'snn' ),
+					'sizeOrFluid'      => __( 'Size, or fluid', 'snn' ),
+					'preview2'         => __( 'Preview', 'snn' ),
+					'undo'             => __( 'Undo', 'snn' ),
+					'redo'             => __( 'Redo', 'snn' ),
+					'clearField'       => __( 'Clear: inherit again', 'snn' ),
+					'inheritFrom'      => __( 'Inherit: %s', 'snn' ),
+					'pickVariable'     => __( 'Use a variable', 'snn' ),
+					'searchVariables'  => __( 'Search variables', 'snn' ),
+					'noMatch'          => __( 'No match.', 'snn' ),
+					'boxError'         => __( 'Use one to four lengths, for example 12px or 12px 24px, or a variable of this site.', 'snn' ),
+					'pageCss'          => __( 'Custom CSS of this page', 'snn' ),
+					'pageMore'         => __( 'More for this page', 'snn' ),
+					'pageStyleNew'     => __( 'New style for this page', 'snn' ),
+					'pageStyleHint'    => __( 'A style can also change links, headings and blocks, on this page only or wherever its conditions match.', 'snn' ),
+					'pageStylesOn'     => __( 'Styles on this page', 'snn' ),
+					'styleLabel'       => __( 'Style', 'snn' ),
+					'styleDefault'     => __( 'Default: the whole site', 'snn' ),
+					'styleAdd'         => __( 'New conditional style', 'snn' ),
+					'styleNew'         => __( 'New style', 'snn' ),
+					'styleName'        => __( 'Name', 'snn' ),
+					'styleOn'          => __( 'On', 'snn' ),
+					'styleOff'         => __( 'off', 'snn' ),
+					'styleDuplicate'   => __( 'Duplicate', 'snn' ),
+					'styleDelete'      => __( 'Delete', 'snn' ),
+					'styleDeleteAsk'   => __( 'Delete the style "%s"?', 'snn' ),
+					'styleCopy'        => __( '%s copy', 'snn' ),
+					'styleHint'        => __( 'It is laid over the default style where its conditions match. Empty fields keep the default value. With several matches the more specific one wins, then the later one in the list.', 'snn' ),
+					'styleNoPlace'     => __( 'No conditions yet: this style applies nowhere.', 'snn' ),
+					'styleOffNote'     => __( 'This style is off.', 'snn' ),
+					'styleHere'        => __( 'Applies to this page.', 'snn' ),
+					'styleNotHere'     => __( 'Does not apply to this page. The editor shows it only while it is open here.', 'snn' ),
+					'conditions'       => __( 'Conditions', 'snn' ),
+					'condAdd'          => __( 'Add condition', 'snn' ),
+					'condInclude'      => __( 'Include', 'snn' ),
+					'condExclude'      => __( 'Exclude', 'snn' ),
+					'condSearch'       => __( 'Search by name', 'snn' ),
+					'condNeeds'        => __( 'Choose at least one, or this condition matches nothing.', 'snn' ),
 					'varValue'         => __( 'Value', 'snn' ),
 					'varCategory'      => __( 'Category', 'snn' ),
 					'varNamePlaceholder' => __( 'name', 'snn' ),
@@ -1457,7 +1544,7 @@ class SNN_Global_Styles {
 					'colourValue'      => __( 'Colour value', 'snn' ),
 					'paletteHint'      => __( 'Each colour is a variable named by its name, for example --black. It is used in every colour field, on the front end and in the editor.', 'snn' ),
 					'nameNeeded'       => __( 'Every colour needs a name.', 'snn' ),
-					'lengthError'      => __( 'Use a number with a unit, for example 1rem, 16px or 0.', 'snn' ),
+					'lengthError'      => __( 'Use a number with a unit, for example 1rem, 16px or 0, or a variable of this site.', 'snn' ),
 					/* translators: 1: lowest number, 2: highest number */
 					'rangeError'       => __( 'Use a number from %1$s to %2$s.', 'snn' ),
 					'fontsHint'        => __( 'Google Fonts with open licences can be downloaded here. The files are saved on this site, so the page never asks Google for them. Every font then appears in the font menu of every block.', 'snn' ),

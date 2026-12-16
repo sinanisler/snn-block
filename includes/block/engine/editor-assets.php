@@ -245,7 +245,9 @@ class SNN_Block_Editor_Assets {
 				$block_data[ $folder ] = $own;
 			}
 		}
-		$data = array(
+		// The Global styles as this post sees them, its conditional styles included (style-sets.php).
+		$global = SNN_Style_Sets::resolve( SNN_Global_Styles::get_values(), SNN_Style_Sets::for_post( (int) get_the_ID() ) );
+		$data   = array(
 			'controls'               => array(
 				'dynamic'    => SNN_Dynamic_Data::for_editor(),
 				'variables'  => self::variables(),
@@ -266,8 +268,8 @@ class SNN_Block_Editor_Assets {
 			'styleTable'             => SNN_Style_Props::for_editor(),
 			'fontWeights'            => self::font_weights(),
 			// What Global styles sets per block type: the starter values step aside for it (editor/starters.js).
-			'globalBlocks'           => (object) SNN_Global_Styles::get_values()['blocks'],
-			'globalHeadings'         => (object) SNN_Global_Styles::get_values()['typography']['headings'],
+			'globalBlocks'           => (object) $global['blocks'],
+			'globalHeadings'         => (object) $global['typography']['headings'],
 			'icon'                   => array( 'listsUrl' => add_query_arg( 'ver', SNN_Block_Tools::version( $lists ), SNN_URL . $lists ) ),
 			'blocks'                 => (object) $block_data,
 			// The block definitions, read by the editor script before it registers the blocks.

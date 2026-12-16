@@ -281,11 +281,11 @@
 		loadUsage( redraw );
 
 		// The toolbar is made once, so its fields keep their focus while the list redraws.
-		const search = el( 'input', { type: 'search', class: 'snn-cm-search', placeholder: __( 'Name (include)', 'snn' ), 'aria-label': __( 'Show names that contain', 'snn' ), value: ui.q, on: { input: ( e ) => {
+		const search = el( 'input', { type: 'search', class: 'snn-cm-search', placeholder: __( 'Name contains', 'snn' ), 'aria-label': __( 'Show names that contain', 'snn' ), value: ui.q, on: { input: ( e ) => {
 			ui.q = e.target.value;
 			redraw();
 		} } } );
-		const exclude = el( 'input', { type: 'search', class: 'snn-cm-search', placeholder: __( 'Name (exclude)', 'snn' ), 'aria-label': __( 'Hide names that contain', 'snn' ), value: ui.qx, on: { input: ( e ) => {
+		const exclude = el( 'input', { type: 'search', class: 'snn-cm-search', placeholder: __( 'Name does not contain', 'snn' ), 'aria-label': __( 'Hide names that contain', 'snn' ), value: ui.qx, on: { input: ( e ) => {
 			ui.qx = e.target.value;
 			redraw();
 		} } } );
@@ -445,7 +445,7 @@
 						} } }, [ '×' ] )
 						: null,
 				] );
-			const input = el( 'input', { type: 'text', class: 'snn-cm-new', placeholder: __( 'New category name …', 'snn' ), 'aria-label': __( 'New category name', 'snn' ), on: { keydown: ( e ) => {
+			const input = el( 'input', { type: 'text', class: 'snn-cm-new', placeholder: __( 'New category, then Enter', 'snn' ), 'aria-label': __( 'New category name', 'snn' ), on: { keydown: ( e ) => {
 				if ( e.key === 'Enter' ) {
 					e.preventDefault();
 					const id = G().addCategory( e.target.value );
@@ -501,7 +501,7 @@
 					} ),
 				] );
 			};
-			const add = el( 'input', { type: 'text', class: 'snn-cm-new is-code', placeholder: __( 'New class name …', 'snn' ), 'aria-label': __( 'New class name', 'snn' ), on: { keydown: ( e ) => {
+			const add = el( 'input', { type: 'text', class: 'snn-cm-new is-code', placeholder: __( 'New class, then Enter', 'snn' ), 'aria-label': __( 'New class name', 'snn' ), on: { keydown: ( e ) => {
 				if ( e.key === 'Enter' ) {
 					e.preventDefault();
 					const [ name, why ] = G().validName( e.target.value );

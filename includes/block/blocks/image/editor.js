@@ -11,13 +11,19 @@
 	const { useResolved, shownOf, useMedia, plainText, pickImage, ImageSlot, ImageBrowser } = snn.media;
 	const { Group, Row, SwitchRow, Select, TextField } = snn.controls;
 
-	const OBJECT_FIT_OPTIONS = [ 'fill', 'contain', 'cover', 'scale-down', 'none' ].map( ( v ) => ( { value: v, label: v } ) );
+	const OBJECT_FIT_OPTIONS = [
+		{ value: 'fill', label: __( 'Fill', 'snn' ) },
+		{ value: 'contain', label: __( 'Contain', 'snn' ) },
+		{ value: 'cover', label: __( 'Cover', 'snn' ) },
+		{ value: 'scale-down', label: __( 'Scale down', 'snn' ) },
+		{ value: 'none', label: __( 'None', 'snn' ) },
+	];
 	const CAPTION_OPTIONS = [
 		{ value: 'none', label: __( 'None', 'snn' ) },
 		{ value: 'attachment', label: __( 'Attachment', 'snn' ) },
 		{ value: 'custom', label: __( 'Custom', 'snn' ) },
 	];
-	const LOADING_OPTIONS = [ { value: 'lazy', label: 'lazy' }, { value: 'eager', label: 'eager' } ];
+	const LOADING_OPTIONS = [ { value: 'lazy', label: __( 'Lazy', 'snn' ) }, { value: 'eager', label: __( 'Eager', 'snn' ) } ];
 	const LINK_OPTIONS = [
 		{ value: 'none', label: __( 'None', 'snn' ) },
 		{ value: 'lightbox', label: __( 'Lightbox', 'snn' ) },

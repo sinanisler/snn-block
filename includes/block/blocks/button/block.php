@@ -51,6 +51,12 @@ class SNN_Button_Block extends SNN_Block {
 				'flexDirection' => 'row',
 			),
 			'starter'  => self::STARTER,
+			'starterGlobal' => array(
+				'color_background' => array( 'drop' => array( 'backgroundColor' ) ),
+				'color_text'       => array( 'drop' => array( 'color' ) ),
+				'line_height'      => array( 'drop' => array( 'lineHeight' ) ),
+				'padding'          => array( 'drop' => array( 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft' ) ),
+			),
 			'look'     => self::STARTER, // for migrate in editor.js: the filter on starter must not reach old buttons
 			// The Link group (SNN_Block_Link): the registry adds its attributes and cleans them.
 			'supports' => array( 'link' => true ),

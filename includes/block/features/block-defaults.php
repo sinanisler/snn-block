@@ -6,9 +6,8 @@
  * defaults use. Each value is written into theme.json, under styles.blocks.{name} for a block,
  * so every block of that type gets it. A block's own settings still win, as usual.
  *
- * Our own blocks (snn/*) are listed as they are built. Section, Container and Text are built (see
- * layout-blocks.php); Div has no defaults. Other code can add entries with the filter
- * snn/block_defaults.
+ * Our own blocks (snn/*) are listed as they are built; Code has no defaults (its look is its own code). Other code can
+ * add entries with the filter snn/block_defaults.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,9 +20,9 @@ class SNN_Block_Defaults {
 	const SYSTEM_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 	/**
-	 * The fields. type: colour, font, size (a preset), weight, line (line height), length (any CSS
-	 * length). path: where the value goes in theme.json styles. all_sides: the value is the same
-	 * padding on all four sides.
+	 * The fields. type: colour, font, weight, line (line height), length (a CSS length, or a variable of the site:
+	 * var(--size-30)), box (one to four lengths, as CSS writes a padding). path: which CSS property it is
+	 * (SNN_Global_Styles::FIELD_PROPERTY).
 	 */
 	public static function fields() {
 		return array(
@@ -31,12 +30,15 @@ class SNN_Block_Defaults {
 			'color_background' => array( 'label' => __( 'Background colour', 'snn' ), 'type' => 'color', 'path' => 'color.background' ),
 			'font'             => array( 'label' => __( 'Font', 'snn' ), 'type' => 'font', 'path' => 'typography.fontFamily' ),
 			'base_size'        => array( 'label' => __( 'Base size (body and html)', 'snn' ), 'type' => 'length', 'path' => 'typography.fontSize' ),
-			'size'             => array( 'label' => __( 'Size', 'snn' ), 'type' => 'size', 'path' => 'typography.fontSize' ),
+			'size'             => array( 'label' => __( 'Size', 'snn' ), 'type' => 'length', 'path' => 'typography.fontSize' ),
 			'weight'           => array( 'label' => __( 'Weight', 'snn' ), 'type' => 'weight', 'path' => 'typography.fontWeight' ),
 			'line_height'      => array( 'label' => __( 'Line height', 'snn' ), 'type' => 'line', 'path' => 'typography.lineHeight' ),
-			'padding'          => array( 'label' => __( 'Padding', 'snn' ), 'type' => 'length', 'path' => 'spacing.padding', 'all_sides' => true ),
+			'padding'          => array( 'label' => __( 'Padding', 'snn' ), 'type' => 'box', 'path' => 'spacing.padding' ),
 			'block_gap'        => array( 'label' => __( 'Gap between items', 'snn' ), 'type' => 'length', 'path' => 'spacing.blockGap' ),
 			'max_width'        => array( 'label' => __( 'Maximum width', 'snn' ), 'type' => 'length', 'path' => 'dimensions.maxWidth' ),
+			'radius'           => array( 'label' => __( 'Corner radius', 'snn' ), 'type' => 'box', 'path' => 'border.radius' ),
+			'icon_color'       => array( 'label' => __( 'Icon colour', 'snn' ), 'type' => 'color', 'path' => 'icon.color' ),
+			'icon_size'        => array( 'label' => __( 'Icon size', 'snn' ), 'type' => 'length', 'path' => 'icon.size' ),
 		);
 	}
 
@@ -56,7 +58,11 @@ class SNN_Block_Defaults {
 			'core/group'     => array( 'label' => __( 'Group', 'snn' ), 'fields' => array( 'color_background', 'padding', 'block_gap' ) ),
 			'snn/section'    => array( 'label' => __( 'Section', 'snn' ), 'fields' => array( 'color_background', 'color_text', 'padding' ) ),
 			'snn/container'  => array( 'label' => __( 'Container', 'snn' ), 'fields' => array( 'max_width', 'block_gap', 'padding' ) ),
+			'snn/div'        => array( 'label' => __( 'Div', 'snn' ), 'fields' => array( 'color_background', 'color_text', 'padding', 'radius' ) ),
 			'snn/text'       => array( 'label' => __( 'Text', 'snn' ), 'fields' => array( 'color_text', 'font', 'size', 'weight', 'line_height' ) ),
+			'snn/button'     => array( 'label' => __( 'Button', 'snn' ), 'fields' => array( 'color_background', 'color_text', 'font', 'size', 'weight', 'line_height', 'padding', 'radius' ) ),
+			'snn/image'      => array( 'label' => __( 'Image', 'snn' ), 'fields' => array( 'max_width', 'radius' ) ),
+			'snn/icon'       => array( 'label' => __( 'Icon', 'snn' ), 'fields' => array( 'icon_color', 'icon_size' ) ),
 		);
 		foreach ( $entries as $key => $entry ) {
 			$entries[ $key ]['target'] = $entry['target'] ?? 'blocks.' . $key;
@@ -105,6 +111,34 @@ class SNN_Block_Defaults {
 		return $out;
 	}
 
+	/** The values of a conditional style (style-sets.php): only the fields that are set, and no defaults. */
+	public static function sanitize_set( $input, array $refs ) {
+		$fields = self::fields();
+		$out    = array();
+		foreach ( self::entries() as $key => $entry ) {
+			foreach ( $entry['fields'] as $name ) {
+				$raw   = is_array( $input ) && is_array( $input[ $key ] ?? null ) && is_scalar( $input[ $key ][ $name ] ?? null ) ? $input[ $key ][ $name ] : '';
+				$value = self::clean_value( $fields[ $name ]['type'], $raw, '', $refs );
+				if ( '' !== $value ) {
+					$out[ $key ][ $name ] = $value;
+				}
+			}
+		}
+		return $out;
+	}
+
+	/** A length, or a variable of the site. A bare variable name (text-m) is how a size was stored before: it becomes var(--text-m). */
+	private static function clean_length( $value, array $refs ) {
+		$sizes = $refs['sizes'] ?? array();
+		if ( in_array( $value, $sizes, true ) ) {
+			return 'var(--' . $value . ')';
+		}
+		if ( preg_match( '/^var\(\s*--([A-Za-z0-9_-]+)\s*\)$/', $value, $m ) ) {
+			return in_array( $m[1], $sizes, true ) ? 'var(--' . $m[1] . ')' : '';
+		}
+		return (string) SNN_Global_Styles::length( $value, '' );
+	}
+
 	public static function clean_value( $type, $value, $default, array $refs ) {
 		$value = trim( (string) $value );
 		if ( '' === $value ) {
@@ -113,7 +147,6 @@ class SNN_Block_Defaults {
 		$lists = array(
 			'color' => $refs['colors'],
 			'font'  => $refs['fonts'],
-			'size'  => $refs['sizes'],
 		);
 		if ( isset( $lists[ $type ] ) ) {
 			if ( in_array( $value, $lists[ $type ], true ) ) {
@@ -128,7 +161,13 @@ class SNN_Block_Defaults {
 				$value = str_replace( ',', '.', $value ); // A comma is a decimal separator in some locales.
 				return is_numeric( $value ) ? SNN_Global_Styles::number( $value, 0.8, 3 ) : '';
 			case 'length':
-				return SNN_Global_Styles::length( $value, $default );
+				$clean = self::clean_length( $value, $refs );
+				return '' !== $clean ? $clean : $default;
+			case 'box':
+				$parts = array_map( function ( $part ) use ( $refs ) {
+					return self::clean_length( $part, $refs );
+				}, preg_split( '/\s+(?![^(]*\))/', $value ) );
+				return count( $parts ) <= 4 && ! in_array( '', $parts, true ) ? implode( ' ', $parts ) : $default;
 		}
 		return '';
 	}
