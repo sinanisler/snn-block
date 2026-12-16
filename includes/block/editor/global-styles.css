@@ -643,7 +643,7 @@
 	background: #f0f0f1;
 }
 .snn-gs-cat.is-active {
-	background: #e6f0f8;
+	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.1);
 	color: var(--wp-admin-theme-color-darker-10, #2145e6);
 	font-weight: 600;
 }
@@ -947,7 +947,7 @@
 }
 .snn-gs-font-result:hover,
 .snn-gs-font-result.is-active {
-	background: #e6f0f8;
+	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.1);
 }
 .snn-gs-chip:disabled {
 	opacity: 0.35;
@@ -1112,7 +1112,7 @@
 	display: block;
 	height: 4px;
 	border-radius: 2px;
-	background: #a7c4e0;
+	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.35);
 }
 .snn-gs-bar.is-max {
 	background: var(--wp-admin-theme-color, #3858e9);
@@ -1425,7 +1425,7 @@
 .snn-cm-body { grid-template-columns: 180px minmax(220px, 1fr) minmax(240px, 1fr); gap: 14px; }
 .snn-cm-cat__pick { align-items: center; height: 28px; padding: 0 8px; border-radius: 3px; color: #1e1e1e; }
 .snn-cm-cat__pick:hover { background: #f0f0f1; }
-.snn-cm-cat.is-on .snn-cm-cat__pick { background: #e6f0f8; color: var(--wp-admin-theme-color-darker-10, #2145e6); font-weight: 600; }
+.snn-cm-cat.is-on .snn-cm-cat__pick { background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.1); color: var(--wp-admin-theme-color-darker-10, #2145e6); font-weight: 600; }
 .snn-cm-cat.is-on .snn-cm-count { background: #fff; color: #50575e; }
 .snn-cm-btn { height: 26px; padding: 0 10px; border-color: #e0e0e0; border-radius: 3px; }
 .snn-cm-views { border-color: #e0e0e0; border-radius: 3px; }
@@ -1474,26 +1474,20 @@
 }
 
 /* ------------------------------------------------------------------
- * Which style is being edited. A conditional style has its own colour: while one is open the whole window takes it, as the
- * block panel does for a class (purple) and a state (orange).
+ * Which style is being edited. Everything follows WordPress's admin colour (--wp-admin-theme-color), as the rest of the
+ * editor does. The default style has a plain header; a conditional one fills its name and tints the header.
  * ---------------------------------------------------------------- */
-.snn-gs-overlay.is-style {
-	--wp-admin-theme-color: #0b7a75;
-	--wp-admin-theme-color--rgb: 11, 122, 117;
-	--wp-admin-theme-color-darker-10: #096661;
-	--wp-admin-theme-color-darker-20: #07524e;
-}
 .snn-gs-head > div:first-child { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; min-width: 0; }
 .snn-gs-editing { overflow: hidden; max-width: 100%; margin: 0; padding: 3px 10px; border-radius: 3px; background: #f0f0f1; color: #3c434a; font-size: 12px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
 .snn-gs-editing:empty { display: none; }
 .snn-gs-editing strong { color: #1e1e1e; font-weight: 600; }
 .is-style .snn-gs-editing,
-.is-style .snn-gs-editing strong { background: var(--wp-admin-theme-color); color: #fff; }
+.is-style .snn-gs-editing strong { background: var(--wp-admin-theme-color, #3858e9); color: #fff; }
 .snn-gs-foot .snn-gs-editing { display: none; }
 .is-peek .snn-gs-foot .snn-gs-editing { display: block; }
-.is-style .snn-gs-head { background: rgba(var(--wp-admin-theme-color--rgb), 0.07); }
-.is-style .snn-gs-tabs { background: linear-gradient(rgba(var(--wp-admin-theme-color--rgb), 0.07), rgba(var(--wp-admin-theme-color--rgb), 0.07)); }
-.snn-gs-tab-count { display: inline-block; min-width: 16px; margin-left: 6px; padding: 0 4px; border-radius: 8px; background: #0b7a75; color: #fff; font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; }
+.is-style .snn-gs-head { background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07); }
+.is-style .snn-gs-tabs { background: linear-gradient(rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07), rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07)); }
+.snn-gs-tab-count { display: inline-block; min-width: 16px; margin-left: 6px; padding: 0 4px; border-radius: 8px; background: var(--wp-admin-theme-color, #3858e9); color: #fff; font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; }
 
 .snn-gs-style-bar { grid-template-columns: 74px minmax(0, 1fr); justify-content: stretch; align-items: start; }
 .snn-gs-style-bar > .snn-gs-style-label { line-height: 30px; }
@@ -1505,7 +1499,7 @@
 .snn-gs-style-pill.is-on { border-color: var(--wp-admin-theme-color, #3858e9); background: var(--wp-admin-theme-color, #3858e9); color: #fff; font-weight: 600; }
 .snn-gs-style-pill:focus-visible,
 .snn-gs-style-add:focus-visible { outline: 2px solid var(--wp-admin-theme-color, #3858e9); outline-offset: 1px; }
-.snn-gs-style-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #16a34a; }
+.snn-gs-style-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--wp-admin-theme-color, #3858e9); }
 .snn-gs-style-pill.is-on .snn-gs-style-dot { background: #fff; }
 .snn-gs-style-pill.is-off:not(.is-on) { border-style: dashed; color: #646970; }
 .snn-gs-style-pill-off { font-size: 10px; font-weight: 400; text-transform: uppercase; }
