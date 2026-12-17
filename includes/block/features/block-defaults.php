@@ -88,6 +88,7 @@ class SNN_Block_Defaults {
 			'site'        => array( 'color_text' => 'black', 'color_background' => 'white', 'font' => 'system', 'base_size' => '15px', 'line_height' => '1.6' ),
 			'link'        => array( 'color_text' => 'black' ),
 			'heading'     => array( 'font' => 'system', 'weight' => '700', 'line_height' => '1.2' ),
+			'snn/container' => array( 'max_width' => '1200px' ),
 			'core/button' => array( 'color_background' => 'black', 'color_text' => 'white', 'weight' => '600' ),
 		);
 		$out = array();

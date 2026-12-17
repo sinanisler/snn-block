@@ -91,7 +91,7 @@ $css = SNN_Global_Classes::css(
 		),
 	)
 );
-gc_check( 'the base rule', 0 === strpos( $css, '.box{display:grid;gap:24px;padding-top:32px}' ), $css );
+gc_check( 'the base rule', 0 === strpos( $css, '.box{display:grid;gap:24px;padding-top:32px;align-items:normal}' ), $css );
 gc_check( 'a view that changes nothing writes nothing', false === strpos( $css, '991px' ), $css );
 gc_check( 'a view that sets display block writes it (to undo the grid)', false !== strpos( $css, '@media (max-width:478px){.box{display:block}}' ), $css );
 gc_check( 'the hover state is the class with :hover', false !== strpos( $css, '.box:hover{padding-top:40px}' ), $css );
@@ -111,7 +111,7 @@ SNN_Global_Classes::save(
 // A render outside a page: the rules come as style elements before the block.
 $html = do_blocks( '<!-- wp:snn/section {"globalClasses":["rgrid1","gone00","rtint1"],"paddingTop":"10"} /-->' );
 gc_check( 'the names go on the element in order, an unknown id is skipped', (bool) preg_match( '/class="wp-block-snn-section as-grid tint snn-s-/', $html ), $html );
-gc_check( 'the class rules come before the block', 0 === strpos( $html, '<style>.as-grid{display:grid;gap:20px}</style><style>.tint{background-color:#eee}</style>' ), $html );
+gc_check( 'the class rules come before the block', 0 === strpos( $html, '<style>.as-grid{display:grid;gap:20px;align-items:normal}</style><style>.tint{background-color:#eee}</style>' ), $html );
 gc_check( 'the defaults of a block with classes are weak', false !== strpos( $html, ':where(.snn-s-' ) && (bool) preg_match( '/:where\(\.snn-s-[a-f0-9]+\)\{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center\}/', $html ), $html );
 gc_check( 'what the author set stays strong', (bool) preg_match( '/\.snn-s-([a-f0-9]+)\.snn-s-\1\{padding-top:10px\}/', $html ), $html );
 

@@ -207,7 +207,7 @@ class SNN_HTML_To_Snn_Blocks {
             $name = $first ? 'snn/container' : 'snn/div';
         }
         $skip  = $link ? array( 'href', 'target', 'rel' ) : array();
-        $attrs = $this->common( $el, $name, $skip );
+        $attrs = $this->common( $el, $name, $skip, 'snn/container' === $name ? array( 'snn-plain' ) : array() );
         $attrs = array( 'tagName' => $link ? 'a' : $tag, 'display' => 'block' ) + $attrs + $link;
         if ( 'snn/section' === $name && $link ) {
             $name = 'snn/div'; // a Section has no link

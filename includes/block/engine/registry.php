@@ -142,7 +142,8 @@ class SNN_Blocks {
 		$def['layout']  += array(
 			'display'       => 'block',
 			'flexDirection' => 'row',
-			'alignItems'    => '', // the browser's own: stretch
+			// The align of a flex box with nothing set. A grid does not take it: its items stretch, so cards are equally tall.
+			'alignItems'    => '',
 		);
 		$def['supports'] += array(
 			'children' => false,
@@ -244,7 +245,7 @@ class SNN_Blocks {
 			'flexDirection'    => array( 'type' => 'string', 'default' => $def['layout']['flexDirection'] ),
 			'flexWrap'         => array( 'type' => 'string', 'default' => 'nowrap' ),
 			'justifyContent'   => array( 'type' => 'string', 'default' => '' ),
-			'alignItems'       => array( 'type' => 'string', 'default' => $def['layout']['alignItems'] ),
+			'alignItems'       => array( 'type' => 'string', 'default' => '' ),
 			'gap'              => array( 'type' => 'string', 'default' => '' ),
 			'columnGap'        => array( 'type' => 'string', 'default' => '' ),
 			'rowGap'           => array( 'type' => 'string', 'default' => '' ),
@@ -349,7 +350,7 @@ class SNN_Blocks {
 		$out['flexDirection']  = self::pick( $out['flexDirection'], SNN_Style::FLEX_DIRECTION, $def['layout']['flexDirection'] );
 		$out['flexWrap']       = self::pick( $out['flexWrap'], SNN_Style::FLEX_WRAP, 'nowrap' );
 		$out['justifyContent'] = self::pick( $out['justifyContent'], SNN_Style::JUSTIFY, '' );
-		$out['alignItems']     = self::pick( $out['alignItems'], SNN_Style::ALIGN, $def['layout']['alignItems'] );
+		$out['alignItems']     = self::pick( $out['alignItems'], SNN_Style::ALIGN, '' );
 		$out['gridAutoFlow']   = self::pick( $out['gridAutoFlow'], SNN_Style::GRID_FLOW, 'row' );
 		$out['gridDense']      = true === $out['gridDense'] || 1 === $out['gridDense'] || 'true' === $out['gridDense'];
 		$out['justifyItems']   = self::pick( $out['justifyItems'], SNN_Style::JUSTIFY_ITEMS, '' );

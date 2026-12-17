@@ -24,20 +24,8 @@ class SNN_Container_Block extends SNN_Block {
 				'flexDirection' => 'column',
 				'alignItems'    => 'flex-start',
 			),
-			// A new container: full width up to 1200px, centred (max width brings the auto margins), with a gap between its items.
-			'starter'  => array(
-				'width'      => '100%',
-				'maxWidth'   => '1200px',
-				'gap'        => '20px',
-			),
-			'starterGlobal' => array(
-				// The site's own maximum width applies: the container only needs the auto margins that centre it.
-				'max_width' => array(
-					'drop' => array( 'maxWidth' ),
-					'add'  => array( 'marginLeft' => 'auto', 'marginRight' => 'auto' ),
-				),
-				'block_gap' => array( 'drop' => array( 'gap' ) ),
-			),
+			// No starter values. Its width (100% up to the maximum of Block styles) and centring are in the site's stylesheet
+			// (SNN_Global_Styles::site_css()), weaker than any value. No gap: spacing is the author's choice.
 			'supports' => array(
 				'children' => true,
 				'loop'     => true,

@@ -830,11 +830,17 @@ class SNN_Global_Styles {
 		if ( isset( $map[ $target ] ) ) {
 			return $map[ $target ];
 		}
+		if ( 'snn/container' === $key ) {
+			return self::CONTAINER;
+		}
 		if ( 0 === strpos( $key, 'snn/' ) ) {
 			return ':where(.wp-block-snn-' . sanitize_html_class( substr( $key, 4 ) ) . ')';
 		}
 		return '';
 	}
+
+	/** Every Container but those of an imported HTML design (snn-plain), whose own CSS lays them out. */
+	const CONTAINER = ':where(.wp-block-snn-container:not(.snn-plain))';
 
 	/** The CSS property of each block-default field path. */
 	const FIELD_PROPERTY = array(
@@ -915,6 +921,9 @@ class SNN_Global_Styles {
 			$css .= 'html{font-size:' . $root . '}';
 		}
 		$css .= 'body{margin:0}';
+		// A Container fills its parent and is centred; its maximum width is a Block styles value. Any value of a class or of
+		// the block wins. The panel shows these as its empty fields' values (globalLayer() in editor/panel/view.js).
+		$css .= self::CONTAINER . '{width:100%;margin-left:auto;margin-right:auto}';
 
 		$rules  = array();
 		$fields = SNN_Block_Defaults::fields();

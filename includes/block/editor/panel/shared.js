@@ -49,7 +49,9 @@
 
 	/** The layout defaults of one block (its display and direction, what the Layout rows compare with). */
 	function layoutDefaults( name ) {
-		return attrDefaults( name );
+		const def = defs.find( ( d ) => d.name === name );
+		// __align: the block type's own align, for a flex box that sets none (engine/style-props.php).
+		return { ...attrDefaults( name ), __align: ( def && def.layout && def.layout.alignItems ) || '' };
 	}
 
 	const POST_TYPE_OPTIONS = data.postTypes || [ { value: 'post', label: __( 'Post', 'snn' ) } ];

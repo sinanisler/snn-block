@@ -476,6 +476,9 @@
 				}
 			} );
 		} );
+		if ( /^(inline-)?grid$/.test( values.display || '' ) && ! sets.alignItems ) {
+			out.push( [ 'align-items', 'normal' ] );
+		}
 		return out;
 	}
 

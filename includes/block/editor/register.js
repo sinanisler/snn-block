@@ -223,7 +223,7 @@
 				};
 				// The style of the block: the same table the front end prints (snn.styleProps), for this view. A view that
 				// has its own values is drawn with its view rule, as the front end does (the display is written then too).
-				const shown = effectiveValues( a, device );
+				const shown = { ...effectiveValues( a, device ), __align: ( def.layout && def.layout.alignItems ) || '' };
 				const ownStyle = snn.styleProps.styleObject( shown, { view: hasViewRule( a, device ) } );
 				// The global classes of the block (global-classes.js): their names go on the element; the canvas draws their rules
 				// once (CanvasClasses). As on the front end, the values the block only has from its defaults (a Section's flex)
@@ -234,8 +234,8 @@
 				let weakClass = '';
 				if ( gNames.length ) {
 					// The starter values (starters.js) are weak too: a class wins over a starter nobody changed.
-					const weakDefaults = snn.styleProps.styleObject( effectiveValues( layoutDefaults( def.name ), device ), { view: false } );
-					const dflt = snn.styleProps.styleObject( effectiveValues( { ...layoutDefaults( def.name ), ...snn.starters.all( def ) }, device ), { view: false } );
+					const weakDefaults = snn.styleProps.styleObject( { ...effectiveValues( layoutDefaults( def.name ), device ), __align: shown.__align }, { view: false } );
+					const dflt = snn.styleProps.styleObject( { ...effectiveValues( { ...layoutDefaults( def.name ), ...snn.starters.all( def ) }, device ), __align: shown.__align }, { view: false } );
 					const weak = {};
 					Object.keys( ownStyle ).forEach( ( k ) => {
 						if ( [ dflt, weakDefaults ].some( ( d ) => d[ k ] !== undefined && String( d[ k ] ) === String( ownStyle[ k ] ) ) ) {

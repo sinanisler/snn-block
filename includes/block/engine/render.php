@@ -25,6 +25,8 @@ class SNN_Block_Render {
 	/** The render callback of every block (see SNN_Blocks::register()). */
 	public static function render( $attributes, $content, $block ) {
 		$a   = SNN_Blocks::clean( $attributes, $block->name );
+		// The block type's own align, for a flex box that sets none (SNN_Style_Props::declarations()).
+		$a['__align'] = SNN_Blocks::definition( $block->name )['layout']['alignItems'];
 		$ctx = is_array( $block->context ) ? $block->context : array();
 
 		if ( empty( $a['query']['enabled'] ) ) {
@@ -345,6 +347,7 @@ class SNN_Block_Render {
 			foreach ( SNN_Blocks::attributes( $name ) as $key => $spec ) {
 				$defaults[ $key ] = $spec['default'] ?? '';
 			}
+			$defaults['__align'] = SNN_Blocks::definition( $name )['layout']['alignItems'];
 			$class = SNN_Blocks::definition( $name )['class'];
 			$own   = (array) call_user_func( array( $class, 'element' ), $defaults, $dyn );
 			$decls = array_merge( array_filter( (array) ( $own['style'] ?? array() ) ), SNN_Style_Props::declarations( $defaults, $dyn, false ) );

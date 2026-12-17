@@ -467,6 +467,10 @@ class SNN_Global_Classes {
 				}
 			}
 		}
+		// A class that makes a grid: the block type's own align (a Container starts its items) is for flex boxes only.
+		if ( in_array( $values['display'] ?? '', array( 'grid', 'inline-grid' ), true ) && empty( $sets['alignItems'] ) ) {
+			$out[] = 'align-items:normal';
+		}
 		return $out;
 	}
 

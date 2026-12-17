@@ -451,6 +451,16 @@
 			if ( ! value && key === 'backgroundSize' && check( 'url', a.backgroundImage ) ) {
 				value = 'cover';
 			}
+			// The block type's own align in a flex box, none in a grid (the same rule as declarations() in PHP).
+			if ( ! value && key === 'alignItems' && a.__align ) {
+				if ( isGrid( display ) ) {
+					if ( view ) {
+						out.push( [ 'align-items', 'normal' ] );
+					}
+					return;
+				}
+				value = a.__align;
+			}
 			if ( ! value && rule.default !== undefined ) {
 				value = rule.default;
 			}
@@ -467,9 +477,7 @@
 			// extra: written with the row, unless the flag named by extraUnless is on (the same rule as declarations() in PHP).
 			const extraOff = !! rule.extraUnless && check( 'flag', a[ rule.extraUnless ] ) === '1';
 			( rule.extra || [] ).forEach( ( e ) => {
-				if ( ! extraOff ) {
-					out.push( [ e[ 0 ], e[ 1 ] ] );
-				}
+				out.push( [ e[ 0 ], extraOff ? '0' : e[ 1 ] ] );
 			} );
 		} );
 		[ boxShadow( a ), textShadow( a ), transform( a ), filter( a ) ].forEach( ( d ) => {

@@ -36,13 +36,24 @@ foreach ( SNN_Blocks::definitions() as $name => $def ) {
 	}
 }
 sort( $with );
-st_check( 'only Container, Icon and Button have starter values', array( 'snn/button', 'snn/container', 'snn/icon' ) === $with, implode( ',', $with ) );
+st_check( 'only Icon and Button have starter values', array( 'snn/button', 'snn/icon' ) === $with, implode( ',', $with ) );
 st_check( 'a Section writes no value on itself', array() === SNN_Blocks::definition( 'snn/section' )['starter'] );
 foreach ( array( 'snn/section' => 'center', 'snn/container' => 'flex-start' ) as $name => $align ) {
-	st_check( "$name: align $align is its default", $align === SNN_Blocks::attributes( $name )['alignItems']['default'] && false !== strpos( $render( $name, array( 'snnVersion' => $v ) ), 'align-items:' . $align ) );
+	$of = function ( array $attrs ) use ( $render, $name, $v ) {
+		return $render( $name, $attrs + array( 'snnVersion' => $v ) );
+	};
+	st_check( "$name: align $align is its default, not saved", '' === SNN_Blocks::attributes( $name )['alignItems']['default'] && false !== strpos( $of( array() ), 'align-items:' . $align ) );
+	st_check( "$name: a grid does not take it", false === strpos( $of( array( 'display' => 'grid' ) ), 'align-items' ) );
+	st_check( "$name: a tablet grid turns it off", (bool) preg_match( '/@media[^{]*\{[^{]*\{display:grid;align-items:normal/', $of( array( 'responsive' => array( 'tablet' => array( 'display' => 'grid' ) ) ) ) ) );
+	st_check( "$name: a choice counts in a grid", (bool) preg_match( '/align-items:(center|flex-end|end)/', $of( array( 'display' => 'grid', 'alignItems' => 'flex-end' ) ) ) );
 	st_check( "$name: stretch can be chosen", false !== strpos( $render( $name, array( 'alignItems' => 'stretch', 'snnVersion' => $v ) ), 'align-items:stretch' ) );
 }
 st_check( 'a new Section starts with a Container', array( 'snn/container' ) === SNN_Blocks::definition( 'snn/section' )['starterChildren'] );
+
+$css = SNN_Global_Styles::site_css( SNN_Global_Styles::sanitize( array() ) );
+st_check( 'a Container writes no value on itself', array() === SNN_Blocks::definition( 'snn/container' )['starter'] );
+st_check( 'the site stylesheet: a Container is full width, centred, at most 1200px', false !== strpos( $css, ':where(.wp-block-snn-container:not(.snn-plain)){width:100%;margin-left:auto;margin-right:auto}' ) && false !== strpos( $css, ':where(.wp-block-snn-container:not(.snn-plain)){max-width:1200px}' ) );
+st_check( 'Centre the block off writes no auto margins', false !== strpos( $render( 'snn/container', array( 'maxWidth' => '300px', 'maxWidthOff' => '1', 'snnVersion' => $v ) ), 'margin-left:0' ) );
 
 // Nothing in a stylesheet, nothing on a block that did not get it from the inserter.
 foreach ( array_keys( SNN_Blocks::folders() ) as $folder ) {

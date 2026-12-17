@@ -448,6 +448,17 @@ class SNN_Style_Props {
 			if ( '' === $value && 'backgroundSize' === $key && '' !== self::check( 'url', $a['backgroundImage'] ?? '' ) ) {
 				$value = 'cover';
 			}
+			// Nothing set: the block type's own align (__align, a Section centres) in a flex box. A grid has none; a view that
+			// turns a flex box into a grid says so, or the flex box's align would stay.
+			if ( '' === $value && 'alignItems' === $key && ! empty( $a['__align'] ) ) {
+				if ( self::is_grid( $display ) ) {
+					if ( $view ) {
+						$out[] = 'align-items:normal';
+					}
+					continue;
+				}
+				$value = $a['__align'];
+			}
 			if ( '' === $value && isset( $rule['default'] ) ) {
 				$value = $rule['default'];
 			}
@@ -464,9 +475,8 @@ class SNN_Style_Props {
 			// extra: written with the row, unless the flag named by extraUnless is on (max width's auto margins stop with Centre off).
 			$extra_off = isset( $rule['extraUnless'] ) && '1' === self::check( 'flag', $a[ $rule['extraUnless'] ] ?? '' );
 			foreach ( $rule['extra'] ?? array() as $extra ) {
-				if ( ! $extra_off ) {
-					$out[] = $extra[0] . ':' . $extra[1];
-				}
+				// Off is written as 0: a Container is centred by default (SNN_Global_Styles::site_css()).
+				$out[] = $extra[0] . ':' . ( $extra_off ? '0' : $extra[1] );
 			}
 		}
 		foreach ( array( self::box_shadow( $a ), self::text_shadow( $a ), self::transform( $a ), self::filter( $a ) ) as $composed ) {

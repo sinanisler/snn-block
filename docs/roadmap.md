@@ -26,7 +26,7 @@ Global styles audit:
 
 Controls:
 - [ ] Style panel live preview while dragging a value: check what is left after the 15 Dec live work.
-- [ ] Container defaults against Bricks (layout-defaults-report-2026-12-17), waiting for the owner: align off in a grid, width as a built-in default, no 20px gap.
+- [x] Container defaults against Bricks: no align in a grid, width and centring as built-in defaults, no gap. Done 17 Dec (container-defaults-report-2026-12-17).
 - [ ] Background layers and background video.
 - [ ] Shape dividers and masonry.
 - [ ] Style properties not in the table: outline, clip-path, text columns, writing mode.

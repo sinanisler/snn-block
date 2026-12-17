@@ -273,6 +273,13 @@
 				}
 			} );
 		} );
+		// The Container's own width and centring (SNN_Global_Styles::site_css()).
+		if ( name === 'snn/container' ) {
+			if ( / snn-plain /.test( ' ' + ( a.cssClasses || '' ) + ' ' ) ) {
+				return {};
+			}
+			Object.assign( out, { width: '100%', marginLeft: 'auto', marginRight: 'auto' } );
+		}
 		if ( heading && ( snn.data.globalHeadings || {} )[ a.tagName ] ) {
 			out.fontSize = snn.data.globalHeadings[ a.tagName ];
 		}
