@@ -87,6 +87,9 @@ clean-slate.php must keep `styles => elements => array()`: without it WooCommerc
 - [ ] Dynamic tags for plugins: ACF, Meta Box and others.
 - [ ] Languages: the block editor texts checked on 17 Dec are missing from the German file (Text shadow, Scroll Trigger), and newer ones (Search settings, Conditional styles, Global styles) from snn.pot too. Also the texts added on 17 Dec (states, font upload, label warning). Regenerate and translate. Test Polylang / WPML with our blocks.
 - [ ] User documentation.
+- [ ] First-run onboarding (owner, 17 Dec 2026; waiting for the owner's decision on the details, probably one of the last things we build).
+  A modal for the admin after the first install that sets up the site step by step. Advanced users can skip it easily on the first step.
+  Beginners are guided all the way through, including choosing designs and patterns.
 
 ## F. Tidying
 
