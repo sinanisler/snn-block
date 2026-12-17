@@ -92,4 +92,4 @@ clean-slate.php must keep `styles => elements => array()`: without it WooCommerc
 - [ ] Bricks leftovers: the `?bricks=run` checks in features/interactions.php.
 - [ ] findings-block-editor.md lists gaps of the old structure; recheck or archive.
 - [ ] Old Orbit pages on the dev site (7, 19, 21).
-- [ ] Server: PHP files in hidden folders can be run from the web (confirmed again 17 Dec).
+- [x] Server: PHP files in hidden folders could be run from the web. Blocked 17 Dec 2026 for every project, with logs and databases (main Caddyfile).
