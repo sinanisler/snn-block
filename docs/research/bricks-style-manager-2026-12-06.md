@@ -28,6 +28,8 @@ Tabs: Global styles, Page styles, Block styles, Colours, Sizes, Typography (font
 
 Theme-style conditions (per post type) stay later (P3).
 
-## Open decision (owner, 6 Dec 2026): one unified place for variables
+## Dropped (owner, 17 Dec 2026): one unified place for variables
+
+No longer planned. Variables and Colours stay on their own pages. The note below is history.
 
 Bricks splits variables across three places (Variables, Colors, Typography / Spacing scales). The owner wants **all variables in one place** in SNN and has an idea for how; ask him before designing it. Until then the Variables page is extended, and colours stay on their own page.

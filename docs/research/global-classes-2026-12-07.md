@@ -61,5 +61,5 @@ An element keeps **ids**, not names: `settings._cssGlobalClasses = ["ginxep", "f
 - **Class order** setting (load order = manager order; we print in page encounter order). Drag to reorder in the manager.
 - **Selectors inside a class** (`.card h2` as a sub-style with controls); today that is custom CSS with `%root%`.
 - **MCP / AI abilities**: `snn/global-classes` read and write for agents, and the HTML → blocks converter mapping CSS classes to global classes.
-- **Utility classes generated from variables** (Bricks 2.4 "utility classes" from scales): waits for the unified variables decision.
+- **Utility classes generated from variables** (Bricks 2.4 "utility classes" from scales): not planned yet.
 - A class picker inside the **Site Editor** canvas (works through the same store; not tested there yet).
