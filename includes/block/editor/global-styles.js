@@ -1523,6 +1523,9 @@
 		var nameInput = el( 'input', { type: 'text', class: 'snn-gs-font-input', placeholder: t.fontSearch, spellcheck: 'false', autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', 'aria-label': t.fontFamily } );
 		var weightChips = chips( weightChoices, [ '400', '700' ] );
 		var subsetChips = chips( subsetChoices, [ subsetChoices[ 0 ] ], labelise );
+		var italicChip = chips( [ 'italic' ], [], function () {
+			return t.italic;
+		} )[ 0 ];
 		var results = el( 'div', { class: 'snn-gs-font-results', role: 'listbox', hidden: true } );
 		var active = -1;
 
@@ -1542,6 +1545,15 @@
 				var ok = subsets.indexOf( v ) !== -1;
 				b.disabled = ! ok;
 				b.classList.toggle( 'is-on', ok && ( v === 'latin' || ( v === 'latin-ext' && b.classList.contains( 'is-on' ) ) ) );
+			} );
+			italicChip.disabled = ! row[ 3 ];
+			italicChip.title = row[ 3 ] ? '' : t.fontNoItalic;
+			if ( ! row[ 3 ] ) {
+				italicChip.classList.remove( 'is-on' );
+				italicChip.setAttribute( 'aria-pressed', 'false' );
+			}
+			weightChips.concat( subsetChips ).forEach( function ( b ) {
+				b.setAttribute( 'aria-pressed', b.classList.contains( 'is-on' ) ? 'true' : 'false' );
 			} );
 			close();
 		}
@@ -1633,13 +1645,15 @@
 				setStatus( t.fontError, 'error' );
 				return;
 			}
-			if ( fonts.length >= maxFonts ) {
+			// A family that is installed already gets the chosen faces added.
+			var known = hasFamily( family );
+			if ( ! known && fonts.length >= maxFonts ) {
 				setStatus( t.fontLimit, 'error' );
 				return;
 			}
 			download.disabled = true;
 			setStatus( t.fontDownloading, '' );
-			api( { url: cfg.restUrl + '/fonts', method: 'POST', data: { family: family, weights: weights, subsets: subsets } } ).then( function ( response ) {
+			api( { url: cfg.restUrl + '/fonts', method: 'POST', data: { family: family, weights: weights, subsets: subsets, styles: italicChip.classList.contains( 'is-on' ) ? [ 'normal', 'italic' ] : [ 'normal' ], merge: known } } ).then( function ( response ) {
 				applyFonts( response.values.fonts, inEditor() ? t.fontInstalledEditor : t.fontInstalled );
 			} ).catch( function ( error ) {
 				download.disabled = false;
@@ -1658,10 +1672,115 @@
 			el( 'div', { class: 'snn-gs-rows' }, rows.length ? rows : [ el( 'p', { class: 'snn-gs-hint snn-gs-empty', text: t.noFonts } ) ] ),
 			el( 'div', { class: 'snn-gs-font-add' }, [
 				el( 'div', { class: 'snn-gs-font-search' }, [ nameInput, results ] ),
-				el( 'div', { class: 'snn-gs-chips', title: t.fontWeights }, weightChips ),
+				el( 'div', { class: 'snn-gs-chips', title: t.fontWeights }, weightChips.concat( italicChip ) ),
 				el( 'div', { class: 'snn-gs-chips', title: t.subsets }, subsetChips ),
 				download,
 			] ),
+			fontUploadNode(),
+		] );
+	}
+
+	function hasFamily( family ) {
+		var slug = String( family ).trim().toLowerCase().replace( /\s+/g, '-' );
+		return ( state.draft.fonts || [] ).some( function ( f ) {
+			return f.slug === slug;
+		} );
+	}
+
+	/** The family, weight and style a font file's name suggests: Inter-SemiBoldItalic.woff2 is Inter, 600, italic. */
+	function guessFace( filename ) {
+		var base = filename.replace( /\.[a-z0-9]+$/i, '' );
+		var low = base.toLowerCase();
+		var flat = low.replace( /[^a-z0-9]/g, '' );
+		var words = [ [ 'extralight|ultralight', 200 ], [ 'semibold|demibold', 600 ], [ 'extrabold|ultrabold', 800 ], [ 'thin|hairline', 100 ], [ 'light', 300 ], [ 'medium', 500 ], [ 'black|heavy', 900 ], [ 'bold', 700 ] ];
+		var weight = '400';
+		var number = /(?:^|[^0-9])([1-9]00)(?![0-9])/.exec( low );
+		if ( /variable|\[.*wght.*\]|(^|[-_])vf($|[-_])/.test( low ) ) {
+			weight = '100 900';
+		} else if ( number ) {
+			weight = number[ 1 ];
+		} else {
+			words.some( function ( w ) {
+				if ( new RegExp( w[ 0 ] ).test( flat ) ) {
+					weight = String( w[ 1 ] );
+					return true;
+				}
+				return false;
+			} );
+		}
+		var family = base.split( /[-_[]/ )[ 0 ].replace( /([a-z])([A-Z])/g, '$1 $2' ).replace( /[^A-Za-z0-9 ]/g, '' ).replace( /\s*variable\s*/i, '' ).trim();
+		return { family: family, weight: weight, style: /italic|oblique/.test( low ) ? 'italic' : 'normal' };
+	}
+
+	/** Upload font files: choose them, check the family, weights and styles read from their names, add the font (saved at once). */
+	function fontUploadNode() {
+		var picked = [];
+		var list = el( 'div', { class: 'snn-gs-upload-list' } );
+		var family = el( 'input', { type: 'text', class: 'snn-gs-font-input', 'aria-label': t.fontFamily, placeholder: t.fontFamily, spellcheck: 'false', autocomplete: 'off' } );
+		var file = el( 'input', { type: 'file', class: 'snn-gs-upload-file', multiple: true, accept: '.woff2,.woff,.ttf,.otf', 'aria-label': t.fontUpload } );
+		var save = el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-primary snn-gs-small', text: t.fontUploadSave } );
+		var form = el( 'div', { class: 'snn-gs-upload-form', hidden: true }, [ family, list, save ] );
+
+		file.addEventListener( 'change', function () {
+			picked = Array.prototype.slice.call( file.files ).map( function ( f ) {
+				var guess = guessFace( f.name );
+				return { file: f, weight: guess.weight, style: guess.style, family: guess.family };
+			} );
+			form.hidden = ! picked.length;
+			list.innerHTML = '';
+			if ( picked.length ) {
+				family.value = picked[ 0 ].family;
+			}
+			picked.forEach( function ( face ) {
+				var weights = [ '100', '200' ].concat( weightChoices, [ '100 900' ] );
+				list.appendChild( el( 'div', { class: 'snn-gs-upload-row' }, [
+					el( 'span', { class: 'snn-gs-upload-name', text: face.file.name, title: face.file.name } ),
+					el( 'select', { 'aria-label': t.fontWeight + ': ' + face.file.name, on: { change: function ( event ) {
+						face.weight = event.target.value;
+					} } }, weights.map( function ( w ) {
+						return el( 'option', { value: w, text: w === '100 900' ? t.fontVariable : w, selected: w === face.weight ? true : null } );
+					} ) ),
+					el( 'select', { 'aria-label': t.fontStyle + ': ' + face.file.name, on: { change: function ( event ) {
+						face.style = event.target.value;
+					} } }, [ 'normal', 'italic' ].map( function ( s ) {
+						return el( 'option', { value: s, text: s === 'italic' ? t.italic : t.fontNormal, selected: s === face.style ? true : null } );
+					} ) ),
+				] ) );
+			} );
+		} );
+
+		save.addEventListener( 'click', function () {
+			var name = family.value.trim();
+			if ( ! /^[A-Za-z][A-Za-z0-9 ]{0,59}$/.test( name ) ) {
+				setStatus( t.fontFamilyError, 'error' );
+				family.focus();
+				return;
+			}
+			if ( ! hasFamily( name ) && ( state.draft.fonts || [] ).length >= maxFonts ) {
+				setStatus( t.fontLimit, 'error' );
+				return;
+			}
+			var body = new window.FormData();
+			body.append( 'family', name );
+			picked.forEach( function ( face ) {
+				body.append( 'files[]', face.file );
+				body.append( 'weights[]', face.weight );
+				body.append( 'styles[]', face.style );
+			} );
+			save.disabled = true;
+			setStatus( t.fontUploading, '' );
+			api( { url: cfg.restUrl + '/fonts/upload', method: 'POST', body: body } ).then( function ( response ) {
+				applyFonts( response.values.fonts, inEditor() ? t.fontUploadedEditor : t.fontUploaded );
+			} ).catch( function ( error ) {
+				save.disabled = false;
+				setStatus( ( error && error.message ) || t.fontUploadError, 'error' );
+			} );
+		} );
+
+		return el( 'div', { class: 'snn-gs-upload' }, [
+			el( 'label', { class: 'snn-gs-upload-pick' }, [ el( 'span', { text: t.fontUpload } ), file ] ),
+			el( 'p', { class: 'snn-gs-hint', text: t.fontUploadHint } ),
+			form,
 		] );
 	}
 
@@ -1803,7 +1922,8 @@
 		if ( group.collapsible ) {
 			// Cards are always open: one compact box each, no accordion.
 			return el( 'section', { class: 'snn-gs-card' }, [
-				el( 'h4', { class: 'snn-gs-card-title', text: group.title, title: group.note || null } ),
+				el( 'h4', { class: 'snn-gs-card-title', text: group.title } ),
+				group.note ? el( 'p', { class: 'snn-gs-hint snn-gs-card-note', text: group.note } ) : null,
 			].concat( children ) );
 		}
 		return el( 'section', { class: 'snn-gs-group' }, [
@@ -2962,6 +3082,12 @@
 		state = null;
 		if ( entity ) {
 			refreshLook(); // The canvas goes back to the styles the page really has.
+		}
+		// Opened by the shortcut with nothing focused: the keyboard goes to the button that opens the window.
+		if ( ! opener || opener === document.body || ! opener.isConnected ) {
+			opener = Array.prototype.filter.call( document.querySelectorAll( 'button[aria-label="' + t.button + '"], .snn-gs-open, #wp-admin-bar-snn-global-styles > a' ), function ( node ) {
+				return node.getClientRects().length;
+			} )[ 0 ];
 		}
 		if ( opener && typeof opener.focus === 'function' ) {
 			opener.focus();

@@ -30,6 +30,8 @@ class SNN_Block_Tools {
 
 	const TRIGGERS      = array( 'click', 'mouseenter', 'mouseleave', 'enterView', 'pageLoad', 'interval' );
 	const ACTIONS       = array( 'show', 'hide', 'toggleClass', 'addClass', 'removeClass', 'setClass', 'nextClass', 'prevClass', 'scrollTo', 'startAnimation' );
+	/** How a Toggle class click is announced to screen readers; not set: front/interactions.js reads it from the class name. */
+	const TOGGLE_STATES = array( 'expanded', 'pressed', 'none' );
 	const CLASS_ACTIONS = array( 'toggleClass', 'addClass', 'removeClass', 'setClass', 'nextClass', 'prevClass' );
 	/** The class actions whose value is a group of classes, of which the target keeps one. */
 	const GROUP_ACTIONS = array( 'setClass', 'nextClass', 'prevClass' );
@@ -391,6 +393,9 @@ class SNN_Block_Tools {
 					}
 					$row['pick'] = $pick;
 				}
+			}
+			if ( 'toggleClass' === $action && 'click' === $trigger && in_array( $item['state'] ?? '', self::TOGGLE_STATES, true ) ) {
+				$row['state'] = $item['state'];
 			}
 			if ( 'interval' === $trigger ) {
 				$every        = isset( $item['every'] ) && is_numeric( $item['every'] ) ? (int) round( (float) $item['every'] ) : self::INTERVAL_MS;

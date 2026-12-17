@@ -8,7 +8,7 @@
 	const { __ } = wp.i18n;
 	const { Group, Row } = snn.controls;
 	const { IconField, IconGlyph, hasIcon } = snn.iconPicker;
-	const { LinkGroup } = snn.linkFields;
+	const { LinkGroup, NameWarning } = snn.linkFields;
 	// The empty box on the canvas (an iframe, so its look is written here).
 	const EMPTY = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 40, padding: '8px 12px', border: '1px dashed #8c8f94', color: '#646970', fontSize: 12, fontFamily: 'system-ui, sans-serif' };
 
@@ -21,6 +21,7 @@
 		return h(
 			'div',
 			{ className: 'snn-pane' },
+			h( NameWarning, { a, hasText: false } ),
 			h(
 				Group,
 				{ title: __( 'Icon', 'snn' ) },

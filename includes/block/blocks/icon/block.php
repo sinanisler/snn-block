@@ -58,9 +58,14 @@ class SNN_Icon_Block extends SNN_Block {
 	public static function element( array $a, array $dyn ) {
 		$link = SNN_Block_Link::element_attrs( $a, $dyn );
 		$tag  = $link ? 'a' : ( 'a' === $a['tagName'] ? 'span' : $a['tagName'] );
+		$attrs = $link ? $link : array();
+		// The accessible label names an icon without a link too: it is an image with a meaning, not a decoration.
+		if ( ! $link && '' !== trim( (string) ( $a['linkAriaLabel'] ?? '' ) ) ) {
+			$attrs = array( 'role' => 'img', 'aria-label' => SNN_Dynamic_Data::render( $a['linkAriaLabel'], $dyn, 'plain' ) );
+		}
 		return array(
 			'tag'   => $tag,
-			'attrs' => $link ? $link : array(),
+			'attrs' => $attrs,
 			'style' => array(),
 		);
 	}

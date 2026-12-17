@@ -11,7 +11,7 @@
 	const { RichText } = wp.blockEditor;
 	const { Group, Row, SwitchRow, Select, TextField } = snn.controls;
 	const { IconField, IconGlyph, hasIcon } = snn.iconPicker;
-	const { LinkGroup } = snn.linkFields;
+	const { LinkGroup, NameWarning } = snn.linkFields;
 	const POSITION_OPTIONS = [
 		{ value: 'right', label: __( 'Right', 'snn' ) },
 		{ value: 'left', label: __( 'Left', 'snn' ) },
@@ -28,6 +28,7 @@
 		return h(
 			'div',
 			{ className: 'snn-pane' },
+			h( NameWarning, { a, hasText: !! String( a.text || '' ).replace( /<[^>]*>|&nbsp;/g, '' ).trim() } ),
 			h(
 				Group,
 				{ title: __( 'Button', 'snn' ) },

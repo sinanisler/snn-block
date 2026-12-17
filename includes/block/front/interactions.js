@@ -231,6 +231,73 @@
 		}
 	}
 
+	/* ------------------------------------------------------------------
+	 * Keyboard and screen readers
+	 * ---------------------------------------------------------------- */
+
+	var NATIVE = 'a[href],button,input,select,textarea,summary';
+
+	/**
+	 * Makes a block with a click interaction work without a mouse: a div or a span gets the button role, a place in the tab
+	 * order, and Enter and Space. Not a block that holds links, buttons or other clickable blocks (a menu that closes on a
+	 * click inside it): those are reached on their own. Returns whether the block itself can be pressed.
+	 */
+	function operable( el ) {
+		if ( el.matches( NATIVE ) || el.hasAttribute( 'data-snn-key' ) ) {
+			return true;
+		}
+		if ( el.querySelector( NATIVE + ',[tabindex],[contenteditable],[data-snn-interactions*=\'"trigger":"click"\']' ) ) {
+			return false;
+		}
+		el.setAttribute( 'data-snn-key', '' );
+		if ( ! el.hasAttribute( 'tabindex' ) ) {
+			el.setAttribute( 'tabindex', '0' );
+		}
+		if ( ! el.hasAttribute( 'role' ) || el.getAttribute( 'role' ) === 'img' ) {
+			el.setAttribute( 'role', 'button' );
+		}
+		el.addEventListener( 'keydown', function ( event ) {
+			if ( event.target === el && ! event.repeat && ( event.key === 'Enter' || event.key === ' ' ) ) {
+				event.preventDefault(); // Space would scroll the page.
+				el.click();
+			}
+		} );
+		return true;
+	}
+
+	var CLOSED = /(^|[-_])(hidden|closed?|collapsed)($|[-_])/;
+	var OPEN = /(^|[-_])(open(ed)?|expanded|visible|shown?)($|[-_])/;
+
+	/**
+	 * The state of a toggle, kept in step with the class on its target however that class changes: aria-expanded (open or
+	 * closed), aria-pressed (on or off) or aria-checked (a block with the switch or checkbox role). spec.state picks one;
+	 * without it the class name decides.
+	 */
+	function announce( el, spec ) {
+		var target = targetsOf( el, spec )[ 0 ];
+		var name = names( spec.value )[ 0 ];
+		if ( spec.action !== 'toggleClass' || spec.state === 'none' || ! target || ! name || el.hasAttribute( 'data-snn-state' ) ) {
+			return;
+		}
+		var closed = CLOSED.test( name );
+		var kind = spec.state || ( closed || OPEN.test( name ) ? 'expanded' : 'pressed' );
+		var attr = 'aria-' + kind;
+		if ( /^(switch|checkbox)$/.test( el.getAttribute( 'role' ) || '' ) ) {
+			attr = 'aria-checked';
+		} else if ( kind === 'pressed' && el.matches( 'a' ) && el.getAttribute( 'role' ) !== 'button' ) {
+			return; // A link has no pressed state.
+		}
+		el.setAttribute( 'data-snn-state', '' );
+		var read = function () {
+			el.setAttribute( attr, String( target.classList.contains( name ) !== closed ) );
+		};
+		read();
+		if ( attr === 'aria-expanded' && target.id && ! target.contains( el ) && ! el.hasAttribute( 'aria-controls' ) ) {
+			el.setAttribute( 'aria-controls', target.id );
+		}
+		new MutationObserver( read ).observe( target, { attributes: true, attributeFilter: [ 'class' ] } );
+	}
+
 	function arm( el, spec ) {
 		var go = function () {
 			run( el, spec );
@@ -238,6 +305,9 @@
 		switch ( spec.trigger ) {
 			case 'click':
 				el.addEventListener( 'click', go );
+				if ( operable( el ) ) {
+					announce( el, spec );
+				}
 				break;
 			case 'mouseenter':
 				el.addEventListener( 'mouseenter', go );

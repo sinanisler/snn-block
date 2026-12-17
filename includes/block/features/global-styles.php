@@ -30,6 +30,7 @@ class SNN_Global_Styles {
 	const REST_ROUTE = '/global-styles';
 	const MAX_COLORS = 100;
 	const MAX_FONTS  = 12;
+	const MAX_UPLOADS = 20;
 	const MAX_VARIABLES  = 500;
 	const MAX_CATEGORIES = 50;
 	/** A variable name, without the leading --: any valid custom property name. No prefix is forced. */
@@ -38,6 +39,9 @@ class SNN_Global_Styles {
 	const FLUID_PATH_RE = '/^typography\.headings\.h[1-6]$/';
 	const LENGTH_RE  = '/^(0|\d+(\.\d+)?(px|rem|em|%|vw|vh|ch|vmin|vmax))$/';
 	const FAMILY_RE  = '/^[A-Za-z][A-Za-z0-9 ]{0,59}$/';
+
+	/** A face's weight: 400, or a range for a variable font: 100 900. */
+	const WEIGHT_RE = '/^[1-9]00( [1-9]00)?$/';
 
 	/** Google Fonts subsets the font routes accept. */
 	const SUBSETS = array( 'latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'greek', 'greek-ext', 'vietnamese' );
@@ -485,7 +489,7 @@ class SNN_Global_Styles {
 				$weight = (string) ( $face['weight'] ?? '' );
 				$src    = (string) ( $face['src'] ?? '' );
 				$range  = (string) ( $face['unicode_range'] ?? '' );
-				if ( ! preg_match( '/^[1-9]00$/', $weight ) || 0 !== strpos( $src, $dirs['url'] ) || ! preg_match( '/^[A-Za-z0-9._\-\/:%]+$/', $src ) ) {
+				if ( ! preg_match( self::WEIGHT_RE, $weight ) || 0 !== strpos( $src, $dirs['url'] ) || ! preg_match( '/^[A-Za-z0-9._\-\/:%]+$/', $src ) ) {
 					continue;
 				}
 				$format = (string) ( $face['format'] ?? '' );
@@ -651,7 +655,7 @@ class SNN_Global_Styles {
 		foreach ( $faces as $i => $face ) {
 			$weight = (string) ( $face['weight'] ?? '400' );
 			$style  = 'italic' === ( $face['style'] ?? '' ) ? 'italic' : 'normal';
-			if ( ! preg_match( '/^[1-9]00$/', $weight ) ) {
+			if ( ! preg_match( self::WEIGHT_RE, $weight ) ) {
 				self::delete_font_files( $written );
 				return new WP_Error( 'snn_font_weights', sprintf( 'Weight "%s" is not a number from 100 to 900 in steps of 100.', $weight ), array( 'status' => 400 ) );
 			}
@@ -662,7 +666,7 @@ class SNN_Global_Styles {
 			}
 			$subset = sanitize_key( (string) ( $face['subset'] ?? '' ) );
 			$label  = '' !== $subset ? $subset : 'f' . ( $i + 1 );
-			$url    = snn_font_store( $bytes, $slug . '-' . $weight . ( 'italic' === $style ? '-italic' : '' ) . '-' . $label . '.' . snn_font_extension( $bytes ) );
+			$url    = snn_font_store( $bytes, $slug . '-' . str_replace( ' ', '-', $weight ) . ( 'italic' === $style ? '-italic' : '' ) . '-' . $label . '.' . snn_font_extension( $bytes ) );
 			if ( is_wp_error( $url ) ) {
 				self::delete_font_files( $written );
 				return $url;
@@ -847,6 +851,10 @@ class SNN_Global_Styles {
 		// The Icon block reads these two variables (engine/style-props.php iconSize, iconColor).
 		'icon.color'            => '--snn-icon-color',
 		'icon.size'             => '--snn-icon-size',
+		'typography.textDecoration' => 'text-decoration',
+		'outline.color'         => 'outline-color',
+		'outline.width'         => 'outline-width',
+		'outline.offset'        => 'outline-offset',
 	);
 
 	/** The CSS stack of a font slug: the system stack, or the installed family with a fallback. */
@@ -929,7 +937,14 @@ class SNN_Global_Styles {
 						$value = 'var(--font-' . $value . ')';
 						break;
 				}
-				$rules[ $selector ][] = $prop . ':' . $value;
+				// A state's rule counts for nothing too, and comes after the entry's base rule (the order of its fields).
+				$state = $fields[ $name ]['state'] ?? '';
+				$at    = '' === $state ? $selector : substr( $selector, 0, -1 ) . $state . ')';
+				// A focus ring with a colour or a width is a solid line, 2px unless a width is set.
+				if ( in_array( $prop, array( 'outline-color', 'outline-width' ), true ) && ! isset( $rules[ $at ] ) ) {
+					$rules[ $at ] = array( 'outline-style:solid', 'outline-width:2px' );
+				}
+				$rules[ $at ][] = $prop . ':' . $value;
 			}
 		}
 		foreach ( $v['typography']['headings'] as $tag => $size ) {
@@ -1060,6 +1075,23 @@ class SNN_Global_Styles {
 					'family'  => array( 'type' => 'string', 'required' => true ),
 					'weights' => array( 'type' => 'array', 'required' => true ),
 					'subsets' => array( 'type' => 'array', 'default' => array( 'latin' ) ),
+					'styles'  => array( 'type' => 'array', 'default' => array( 'normal' ) ),
+					'merge'   => array( 'type' => 'boolean', 'default' => false ),
+				),
+			)
+		);
+		// Font files from the user's computer, as multipart: files[], and weights[] and styles[] in the same order.
+		register_rest_route(
+			self::REST_NS,
+			self::REST_ROUTE . '/fonts/upload',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'rest_upload_font' ),
+				'permission_callback' => array( __CLASS__, 'can_edit' ),
+				'args'                => array(
+					'family'  => array( 'type' => 'string', 'required' => true ),
+					'weights' => array( 'type' => 'array', 'required' => true, 'items' => array( 'type' => 'string' ) ),
+					'styles'  => array( 'type' => 'array', 'default' => array(), 'items' => array( 'type' => 'string' ) ),
 				),
 			)
 		);
@@ -1135,11 +1167,50 @@ class SNN_Global_Styles {
 	}
 
 	public static function rest_install_font( WP_REST_Request $request ) {
-		$result = self::install_font( $request->get_param( 'family' ), (array) $request->get_param( 'weights' ), (array) $request->get_param( 'subsets' ), (array) $request->get_param( 'styles' ) );
+		$result = self::install_font( $request->get_param( 'family' ), (array) $request->get_param( 'weights' ), (array) $request->get_param( 'subsets' ), (array) $request->get_param( 'styles' ), (bool) $request->get_param( 'merge' ) );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
 		return rest_ensure_response( self::payload() );
+	}
+
+	/**
+	 * POST snn/v1/global-styles/fonts/upload: font files chosen in the window. Each one is checked by its first bytes and
+	 * stored in the font directory, as a Google Font is. An installed family gets the new faces added.
+	 */
+	public static function rest_upload_font( WP_REST_Request $request ) {
+		$files   = $request->get_file_params()['files'] ?? null;
+		$weights = array_values( (array) $request->get_param( 'weights' ) );
+		$styles  = array_values( (array) $request->get_param( 'styles' ) );
+		$faces   = array();
+		if ( ! is_array( $files ) || ! is_array( $files['tmp_name'] ?? null ) || ! $files['tmp_name'] ) {
+			return new WP_Error( 'snn_font_none', __( 'Choose at least one font file.', 'snn' ), array( 'status' => 400 ) );
+		}
+		if ( count( $files['tmp_name'] ) > self::MAX_UPLOADS ) {
+			return new WP_Error( 'snn_font_many', __( 'Upload 20 font files at most at once.', 'snn' ), array( 'status' => 400 ) );
+		}
+		$seen = array();
+		foreach ( array_values( $files['tmp_name'] ) as $i => $tmp ) {
+			$name = sanitize_file_name( (string) ( $files['name'][ $i ] ?? '' ) );
+			if ( UPLOAD_ERR_OK !== ( $files['error'][ $i ] ?? UPLOAD_ERR_NO_FILE ) || ! is_uploaded_file( $tmp ) ) {
+				/* translators: %s: file name */
+				return new WP_Error( 'snn_font_upload', sprintf( __( '%s could not be uploaded. It may be too large for this server.', 'snn' ), $name ), array( 'status' => 400 ) );
+			}
+			$bytes = filesize( $tmp ) <= SNN_FONT_MAX_BYTES ? snn_font_check_bytes( file_get_contents( $tmp ) ) : new WP_Error( 'font_size', __( 'The font file is empty or larger than 5 MB.', 'snn' ) );
+			if ( is_wp_error( $bytes ) ) {
+				return new WP_Error( $bytes->get_error_code(), $name . ': ' . $bytes->get_error_message(), array( 'status' => 400 ) );
+			}
+			$weight = (string) ( $weights[ $i ] ?? '400' );
+			$style  = 'italic' === ( $styles[ $i ] ?? '' ) ? 'italic' : 'normal';
+			if ( isset( $seen[ $weight . $style ] ) ) {
+				/* translators: %s: file name */
+				return new WP_Error( 'snn_font_twice', sprintf( __( '%s has the same weight and style as another file.', 'snn' ), $name ), array( 'status' => 400 ) );
+			}
+			$seen[ $weight . $style ] = true;
+			$faces[] = array( 'bytes' => $bytes, 'weight' => $weight, 'style' => $style, 'unicode_range' => '' );
+		}
+		$result = self::install_font_files( $request->get_param( 'family' ), $faces, true );
+		return is_wp_error( $result ) ? $result : rest_ensure_response( self::payload() );
 	}
 
 	public static function rest_remove_font( WP_REST_Request $request ) {
@@ -1329,6 +1400,9 @@ class SNN_Global_Styles {
 				case 'weight':
 					$item += array( 'type' => 'select', 'options' => $weights );
 					break;
+				case 'underline':
+					$item += array( 'type' => 'select', 'options' => array( array( 'value' => 'underline', 'label' => __( 'Underline', 'snn' ) ), array( 'value' => 'none', 'label' => __( 'None', 'snn' ) ) ) );
+					break;
 				case 'line':
 					$item += array( 'type' => 'number', 'step' => 0.05, 'min' => 0.8, 'max' => 3 );
 					break;
@@ -1349,7 +1423,7 @@ class SNN_Global_Styles {
 			'title'       => $entry['label'],
 			'collapsible' => true,
 			'open'        => $entry['open'],
-			'note'        => $entry['planned'] ? __( 'Not built yet. These defaults apply once the block exists.', 'snn' ) : '',
+			'note'        => $entry['planned'] ? __( 'Not built yet. These defaults apply once the block exists.', 'snn' ) : (string) ( $entry['note'] ?? '' ),
 			'fields'      => self::field_items( 'blocks.' . $key, $entry['fields'], $weights ),
 		);
 	}
@@ -1569,6 +1643,19 @@ class SNN_Global_Styles {
 					'fontRemove'       => __( 'Remove', 'snn' ),
 					'fontNameNeeded'   => __( 'Type the family name first.', 'snn' ),
 					'fontError'        => __( 'The font could not be downloaded. Check the name and the weights.', 'snn' ),
+					'fontUpload'       => __( 'Upload font files', 'snn' ),
+					'fontUploadHint'   => __( 'WOFF2 is best: the smallest files. WOFF, TTF and OTF work too. Use only fonts whose licence allows web use.', 'snn' ),
+					'fontUploadSave'   => __( 'Add font', 'snn' ),
+					'fontUploading'    => __( 'Uploading…', 'snn' ),
+					'fontUploaded'     => __( 'Font added. It is now in every font menu.', 'snn' ),
+					'fontUploadedEditor' => __( 'Font added. Reload the editor to use it in the font menus.', 'snn' ),
+					'fontUploadError'  => __( 'The font could not be uploaded.', 'snn' ),
+					'fontFamilyError'  => __( 'A family name uses letters, digits and spaces only, and starts with a letter.', 'snn' ),
+					'fontVariable'     => __( 'Variable (100 to 900)', 'snn' ),
+					'fontWeight'       => __( 'Weight', 'snn' ),
+					'fontStyle'        => __( 'Style', 'snn' ),
+					'fontNormal'       => __( 'normal', 'snn' ),
+					'fontNoItalic'     => __( 'This family has no italic on Google Fonts.', 'snn' ),
 					'fontLimit'        => __( 'Remove a font before adding another.', 'snn' ),
 					'system'           => __( 'System', 'snn' ),
 					'tabs'             => __( 'Global styles sections', 'snn' ),

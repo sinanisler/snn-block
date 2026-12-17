@@ -17,9 +17,9 @@ owner says so.** Part A is now. Parts B to E are notes for later.
 ## A. Now: the blocks and controls we have
 
 Global styles audit:
-- [ ] Links: hover, focus, underline. Button states. (3)
+- [x] Links: hover, focus, underline. Button states. (3) Done 17 Dec.
 - [ ] Import and export as JSON. (4)
-- [ ] Font upload (WOFF2) and italics in the window. (5)
+- [x] Font upload (WOFF2, WOFF, TTF, OTF, variable) and italics in the window. (5) Done 17 Dec.
 - [ ] Colour shades and dark mode. (6)
 - [ ] Heading letter-spacing and weight, body scale. (8)
 
@@ -36,13 +36,14 @@ Controls:
 - Skipped by the owner on 8 Dec: "only set values" filter, grid editing on the canvas.
 
 Blocks:
-- [ ] Icon-only buttons need a label field or a warning (Orbit's menu button has no name for screen readers), and open/closed state for toggles.
+- [x] Icon-only buttons warn without a label; toggles say open/closed or on/off; clickable divs work with the keyboard. Done 17 Dec.
 - [ ] Core theme blocks (Site Title, Query Loop ...) still show in the inserter while "disable core blocks" is on, by design (own checkboxes). Decide if they stay.
 - [ ] With WooCommerce on, 34 WooCommerce blocks show in the inserter. Decide which.
 
 Global classes, owner's call: load order, sub-selectors, AI abilities, utility classes, Site Editor test.
 
-Checks never done: the Site Editor with our panel, browsers other than Chromium, keyboard only, screen reader, editing as a client (Editor role).
+Checks done 17 Dec (states-fonts-a11y-report-2026-12-17): the Site Editor with our panel, Firefox and WebKit (front end and editor), keyboard only, editing with an Editor's rights.
+Still never done: a person listening with a real screen reader (NVDA, VoiceOver); Safari on a real Mac or iPhone.
 
 ## B. Later: the site around the blocks
 
@@ -83,12 +84,12 @@ clean-slate.php must keep `styles => elements => array()`: without it WooCommerc
 - [ ] CSS loading with 100+ blocks.
 - [ ] Bricks to SNN Block importer.
 - [ ] Dynamic tags for plugins: ACF, Meta Box and others.
-- [ ] Languages: the block editor texts checked on 17 Dec are missing from the German file (Text shadow, Scroll Trigger), and newer ones (Search settings, Conditional styles, Global styles) from snn.pot too. Regenerate and translate. Test Polylang / WPML with our blocks.
+- [ ] Languages: the block editor texts checked on 17 Dec are missing from the German file (Text shadow, Scroll Trigger), and newer ones (Search settings, Conditional styles, Global styles) from snn.pot too. Also the texts added on 17 Dec (states, font upload, label warning). Regenerate and translate. Test Polylang / WPML with our blocks.
 - [ ] User documentation.
 
 ## F. Tidying
 
-- [ ] Console error "isFeatureActive" in the Site Editor (also used by our own full screen switch, editor-settings.php).
+- [x] Console error "isFeatureActive" in the Site Editor: our own full screen switch. Fixed 17 Dec.
 - [ ] Bricks leftovers: the `?bricks=run` checks in features/interactions.php.
 - [ ] findings-block-editor.md lists gaps of the old structure; recheck or archive.
 - [ ] Old Orbit pages on the dev site (7, 19, 21).

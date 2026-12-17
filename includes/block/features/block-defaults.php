@@ -39,6 +39,16 @@ class SNN_Block_Defaults {
 			'radius'           => array( 'label' => __( 'Corner radius', 'snn' ), 'type' => 'box', 'path' => 'border.radius' ),
 			'icon_color'       => array( 'label' => __( 'Icon colour', 'snn' ), 'type' => 'color', 'path' => 'icon.color' ),
 			'icon_size'        => array( 'label' => __( 'Icon size', 'snn' ), 'type' => 'length', 'path' => 'icon.size' ),
+			'underline'        => array( 'label' => __( 'Underline', 'snn' ), 'type' => 'underline', 'path' => 'typography.textDecoration' ),
+			// The fields of a state: the same properties, on the element while it is hovered, focused with the keyboard or pressed.
+			'hover_color_text'        => array( 'label' => __( 'Hover text', 'snn' ), 'type' => 'color', 'path' => 'color.text', 'state' => ':hover' ),
+			'hover_color_background'  => array( 'label' => __( 'Hover background', 'snn' ), 'type' => 'color', 'path' => 'color.background', 'state' => ':hover' ),
+			'hover_underline'         => array( 'label' => __( 'Hover underline', 'snn' ), 'type' => 'underline', 'path' => 'typography.textDecoration', 'state' => ':hover' ),
+			'focus_color'             => array( 'label' => __( 'Focus ring', 'snn' ), 'type' => 'color', 'path' => 'outline.color', 'state' => ':focus-visible' ),
+			'focus_width'             => array( 'label' => __( 'Focus ring width', 'snn' ), 'type' => 'length', 'path' => 'outline.width', 'state' => ':focus-visible' ),
+			'focus_offset'            => array( 'label' => __( 'Focus ring distance', 'snn' ), 'type' => 'length', 'path' => 'outline.offset', 'state' => ':focus-visible' ),
+			'active_color_text'       => array( 'label' => __( 'Pressed text', 'snn' ), 'type' => 'color', 'path' => 'color.text', 'state' => ':active' ),
+			'active_color_background' => array( 'label' => __( 'Pressed background', 'snn' ), 'type' => 'color', 'path' => 'color.background', 'state' => ':active' ),
 		);
 	}
 
@@ -49,7 +59,7 @@ class SNN_Block_Defaults {
 	public static function entries() {
 		$entries = array(
 			'site'           => array( 'label' => __( 'Global Site Styles', 'snn' ), 'target' => 'styles', 'open' => true, 'fields' => array( 'color_text', 'color_background', 'font', 'base_size', 'line_height' ) ),
-			'link'           => array( 'label' => __( 'Links', 'snn' ), 'target' => 'elements.link', 'fields' => array( 'color_text' ) ),
+			'link'           => array( 'label' => __( 'Links', 'snn' ), 'target' => 'elements.link', 'fields' => array( 'color_text', 'underline', 'hover_color_text', 'hover_underline', 'focus_color', 'focus_width', 'focus_offset' ) ),
 			'heading'        => array( 'label' => __( 'Headings, all levels', 'snn' ), 'target' => 'elements.heading', 'fields' => array( 'color_text', 'font', 'weight', 'line_height' ) ),
 			'core/paragraph' => array( 'label' => __( 'Paragraph', 'snn' ), 'fields' => array( 'color_text', 'font', 'size', 'weight', 'line_height' ) ),
 			'core/list'      => array( 'label' => __( 'List', 'snn' ), 'fields' => array( 'color_text', 'font', 'size', 'line_height' ) ),
@@ -60,7 +70,7 @@ class SNN_Block_Defaults {
 			'snn/container'  => array( 'label' => __( 'Container', 'snn' ), 'fields' => array( 'max_width', 'block_gap', 'padding' ) ),
 			'snn/div'        => array( 'label' => __( 'Div', 'snn' ), 'fields' => array( 'color_background', 'color_text', 'padding', 'radius' ) ),
 			'snn/text'       => array( 'label' => __( 'Text', 'snn' ), 'fields' => array( 'color_text', 'font', 'size', 'weight', 'line_height' ) ),
-			'snn/button'     => array( 'label' => __( 'Button', 'snn' ), 'fields' => array( 'color_background', 'color_text', 'font', 'size', 'weight', 'line_height', 'padding', 'radius' ) ),
+			'snn/button'     => array( 'label' => __( 'Button', 'snn' ), 'fields' => array( 'color_background', 'color_text', 'font', 'size', 'weight', 'line_height', 'padding', 'radius', 'hover_color_background', 'hover_color_text', 'focus_color', 'focus_width', 'focus_offset', 'active_color_background', 'active_color_text' ), 'note' => __( 'A colour set on a button itself wins over these, in every state. For hover and pressed colours on new buttons, set the background and text colour here too.', 'snn' ) ),
 			'snn/image'      => array( 'label' => __( 'Image', 'snn' ), 'fields' => array( 'max_width', 'radius' ) ),
 			'snn/icon'       => array( 'label' => __( 'Icon', 'snn' ), 'fields' => array( 'icon_color', 'icon_size' ) ),
 		);
@@ -157,6 +167,8 @@ class SNN_Block_Defaults {
 		switch ( $type ) {
 			case 'weight':
 				return in_array( $value, $refs['weights'], true ) ? $value : '';
+			case 'underline':
+				return in_array( $value, array( 'none', 'underline' ), true ) ? $value : '';
 			case 'line':
 				$value = str_replace( ',', '.', $value ); // A comma is a decimal separator in some locales.
 				return is_numeric( $value ) ? SNN_Global_Styles::number( $value, 0.8, 3 ) : '';

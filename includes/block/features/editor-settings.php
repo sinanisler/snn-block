@@ -162,7 +162,7 @@ class SNN_Block_Editor_Settings {
 		wp_add_inline_script(
 			'wp-blocks',
 			'window.addEventListener( "load", function () {' .
-			' if ( window.wp && wp.data && wp.data.select( "core/edit-post" ).isFeatureActive( "fullscreenMode" ) ) {' .
+			' if ( window.wp && wp.data && wp.data.select( "core/edit-post" ) && wp.data.select( "core/edit-post" ).isFeatureActive( "fullscreenMode" ) ) {' .
 			' wp.data.dispatch( "core/edit-post" ).toggleFeature( "fullscreenMode" ); } } );'
 		);
 	}

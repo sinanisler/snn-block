@@ -36,5 +36,17 @@
 		);
 	}
 
-	snn.linkFields = { LinkGroup };
+	/**
+	 * A warning while something people can press has an icon but no text and no accessible label: a screen reader would
+	 * only say "button" or "link". Pressable: a link, a button tag, or a block with a click interaction.
+	 */
+	function NameWarning( { a, hasText } ) {
+		const named = !! String( a.linkAriaLabel || '' ).trim() || ( a.customAttributes || [] ).some( ( row ) => row && /^aria-label(ledby)?$/.test( row.name ) && row.value );
+		const pressable = !! a.linkUrl || a.tagName === 'button' || ( a.interactions || [] ).some( ( it ) => it && it.trigger === 'click' );
+		return hasText || named || ! pressable
+			? null
+			: h( 'p', { className: 'snn-hint snn-hint-warning', role: 'status' }, __( 'Screen readers cannot name this: it has no text. Fill in ARIA label below, for example "Open menu".', 'snn' ) );
+	}
+
+	snn.linkFields = { LinkGroup, NameWarning };
 } )( window.wp );

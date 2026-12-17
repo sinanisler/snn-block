@@ -211,7 +211,7 @@ function snn_enqueue_block_editor_feature_scripts() {
     // Disable Fullscreen Mode
     if ( ! empty( $opts['disable_fullscreen'] ) ) {
         $parts[] = "
-            if ( wp.data && wp.data.select( 'core/edit-post' ).isFeatureActive( 'fullscreenMode' ) ) {
+            if ( wp.data && wp.data.select( 'core/edit-post' ) && wp.data.select( 'core/edit-post' ).isFeatureActive( 'fullscreenMode' ) ) {
                 wp.data.dispatch( 'core/edit-post' ).toggleFeature( 'fullscreenMode' );
             }
         ";
@@ -220,7 +220,7 @@ function snn_enqueue_block_editor_feature_scripts() {
     // Disable Welcome Guide
     if ( ! empty( $opts['disable_welcome_guide'] ) ) {
         $parts[] = "
-            if ( wp.data && wp.data.select( 'core/edit-post' ).isFeatureActive( 'welcomeGuide' ) ) {
+            if ( wp.data && wp.data.select( 'core/edit-post' ) && wp.data.select( 'core/edit-post' ).isFeatureActive( 'welcomeGuide' ) ) {
                 wp.data.dispatch( 'core/edit-post' ).toggleFeature( 'welcomeGuide' );
             }
         ";
@@ -229,7 +229,7 @@ function snn_enqueue_block_editor_feature_scripts() {
     // Disable Spotlight Mode
     if ( ! empty( $opts['disable_spotlight_mode'] ) ) {
         $parts[] = "
-            if ( wp.data && wp.data.select( 'core/edit-post' ).isFeatureActive( 'spotlightMode' ) ) {
+            if ( wp.data && wp.data.select( 'core/edit-post' ) && wp.data.select( 'core/edit-post' ).isFeatureActive( 'spotlightMode' ) ) {
                 wp.data.dispatch( 'core/edit-post' ).toggleFeature( 'spotlightMode' );
             }
         ";

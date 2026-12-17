@@ -278,6 +278,7 @@
 		'interactionRemove': [ 'Remove interaction', 'Deletes this interaction.' ],
 		'interactionTrigger': [ 'When', 'The event that starts the action, such as a click.' ],
 		'interactionAction': [ 'Do', 'What happens, such as show, hide or animate.' ],
+		'interactionState': [ 'Says', 'What a screen reader says about the state. Automatic reads it from the class name: is-open is open or closed, others are on or off.' ],
 		'interactionTarget': [ 'On', 'Which element the action applies to.' ],
 		'interactionEvery': [ 'Every', 'Milliseconds between two runs (5000 is 5 seconds). It waits while the pointer or focus is on the block, and in a background tab.' ],
 		'interactionTargetClass': [ 'Target class', 'Every element with this class, such as all the tab buttons.' ],

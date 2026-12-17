@@ -610,6 +610,24 @@
 								} )
 						  )
 						: null,
+					it.action === 'toggleClass' && it.trigger === 'click'
+						? h(
+								Row,
+								{ label: __( 'Says', 'snn' ), tip: 'interactionState' },
+								h( Select, {
+									value: it.state || '',
+									options: [
+										{ value: '', label: __( 'Automatic', 'snn' ) },
+										{ value: 'expanded', label: __( 'Open or closed', 'snn' ) },
+										{ value: 'pressed', label: __( 'On or off', 'snn' ) },
+										{ value: 'none', label: __( 'Nothing', 'snn' ) },
+									],
+									label: __( 'Says', 'snn' ),
+									tip: 'interactionState',
+									onChange: ( v ) => setAt( i, { state: v || undefined } ),
+								} )
+						  )
+						: null,
 					it.action === 'setClass'
 						? h(
 								Row,
