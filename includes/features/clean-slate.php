@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // font sizes, spacing, shadows, duotone, aspect ratios, or element and block styles.
 add_filter( 'wp_theme_json_data_default', 'snn_clean_slate_core_theme_json' );
 function snn_clean_slate_core_theme_json( $theme_json ) {
-	return new WP_Theme_JSON_Data( array( 'version' => 3, 'settings' => array(), 'styles' => array() ), 'default' );
+	return new WP_Theme_JSON_Data( array( 'version' => 3, 'settings' => array(), 'styles' => array( 'elements' => array() ) ), 'default' );
 }
 
 // Core block style variations (the Styles panel in the inserter and the sidebar).
@@ -98,8 +98,10 @@ foreach ( array( 'wp_theme_json_data_blocks', 'wp_theme_json_data_theme', 'wp_th
 }
 function snn_clean_slate_empty_layer( $theme_json ) {
 	$origin = 'wp_theme_json_data_user' === current_filter() ? 'custom' : ( 'wp_theme_json_data_blocks' === current_filter() ? 'blocks' : 'theme' );
-	// Empty settings and styles (not missing): core reads both keys without a check.
-	return new WP_Theme_JSON_Data( array( 'version' => 3, 'settings' => array(), 'styles' => array() ), $origin );
+	// Empty settings and styles (not missing): core reads both keys without a check. A plain empty 'styles' is dropped
+	// by the sanitizer, wp_get_global_styles() is then null, and WooCommerce stops with a fatal error on every page.
+	// The empty 'elements' list survives and prints no CSS.
+	return new WP_Theme_JSON_Data( array( 'version' => 3, 'settings' => array(), 'styles' => array( 'elements' => array() ) ), $origin );
 }
 
 // Front end: core's global stylesheet, block-support styles, SVG filters, Additional CSS,

@@ -22,8 +22,10 @@ function snn_reset_check( $ok, $label ) {
 foreach ( array( 'default', 'blocks', 'theme', 'custom' ) as $origin ) {
 	WP_Theme_JSON_Resolver::clean_cached_data();
 	$data = WP_Theme_JSON_Resolver::get_merged_data( $origin )->get_raw_data();
-	snn_reset_check( empty( $data['styles'] ) && empty( $data['settings']['color']['palette'] ) && empty( $data['settings']['typography']['fontFamilies'] ), "theme.json layer up to '$origin' has no styles, palette or fonts" );
+	snn_reset_check( ! array_filter( $data['styles'] ?? array() ) && empty( $data['settings']['color']['palette'] ) && empty( $data['settings']['typography']['fontFamilies'] ), "theme.json layer up to '$origin' has no styles, palette or fonts" );
 }
+WP_Theme_JSON_Resolver::clean_cached_data();
+snn_reset_check( is_array( wp_get_global_styles() ) && is_array( wp_get_global_styles()['elements'] ?? null ), 'wp_get_global_styles() is an array with elements (WooCommerce reads it without a check)' );
 snn_reset_check( '' === trim( preg_replace( '#/\*.*?\*/#s', '', wp_get_global_stylesheet( array( 'variables', 'presets' ) ) ) ), 'core global stylesheet: no variables or presets' );
 
 // Hooks: core's design output is unhooked.
