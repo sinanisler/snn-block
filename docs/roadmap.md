@@ -83,7 +83,7 @@ clean-slate.php must keep `styles => elements => array()`: without it WooCommerc
 - [ ] CSS loading with 100+ blocks.
 - [ ] Bricks to SNN Block importer.
 - [ ] Dynamic tags for plugins: ACF, Meta Box and others.
-- [ ] Languages: check the German texts of the editor, and Polylang / WPML with our blocks.
+- [ ] Languages: the block editor texts checked on 17 Dec are missing from the German file (Text shadow, Scroll Trigger), and newer ones (Search settings, Conditional styles, Global styles) from snn.pot too. Regenerate and translate. Test Polylang / WPML with our blocks.
 - [ ] User documentation.
 
 ## F. Tidying
