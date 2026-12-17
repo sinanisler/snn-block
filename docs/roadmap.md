@@ -1,0 +1,95 @@
+# SNN Block: roadmap and future notes
+
+The one list of what is open. Updated 17 Dec 2026. Details of finished work are in the research files and reports.
+Background for this list, with screenshots next to Bricks: https://prototype.sinan.im/snn-block/next-phase-report-2026-12-17/index.html
+
+**Order (owner, 17 Dec 2026): first perfect the 8 blocks and the controls we have. Do NOT start new blocks until the
+owner says so.** Part A is now. Parts B to E are notes for later.
+
+## Decisions (owner)
+
+- 17 Dec 2026: cart, checkout and account keep WooCommerce's own blocks, styled by us.
+- 17 Dec 2026: product blocks (add to cart, gallery, variations, mini cart) may be built, as an exception to "templates use dynamic tags only".
+- 17 Dec 2026: blog posts need list, quote and table. Read as: we build our own, which is the standing rule (never core blocks). The owner answered "yes" to an either/or question, so confirm before building.
+- 17 Dec 2026: WooCommerce support from day one. The unified variables idea is dropped.
+- 7 Dec 2026: templates are made in the WordPress Site Editor, no own theme builder. Dynamic tags do the template data.
+
+## A. Now: the blocks and controls we have
+
+Global styles audit:
+- [ ] Links: hover, focus, underline. Button states. (3)
+- [ ] Import and export as JSON. (4)
+- [ ] Font upload (WOFF2) and italics in the window. (5)
+- [ ] Colour shades and dark mode. (6)
+- [ ] Heading letter-spacing and weight, body scale. (8)
+
+Controls:
+- [ ] Style panel live preview while dragging a value: check what is left after the 15 Dec live work.
+- [ ] Spacing defaults for mobile. Orbit's hero text is 214px wide on a 390px screen (64px section padding + 24px container).
+- [ ] Background layers and background video.
+- [ ] Shape dividers and masonry.
+- [ ] Style properties not in the table: outline, clip-path, text columns, writing mode.
+- [ ] More than two breakpoints. Today Tablet and Mobile widths can be changed, but no view can be added.
+- [ ] Two-way sync between custom CSS and the controls (today one way: Move to controls).
+- [ ] Interaction triggers: focus, form events, browser scroll, mouse leaves window. Actions: set attribute, browser storage.
+- [ ] Condition types Bricks has and we do not: post parent, author, date, featured image, time of day, user ID, browser, URL, referrer.
+- Skipped by the owner on 8 Dec: "only set values" filter, grid editing on the canvas.
+
+Blocks:
+- [ ] Icon-only buttons need a label field or a warning (Orbit's menu button has no name for screen readers), and open/closed state for toggles.
+- [ ] Core theme blocks (Site Title, Query Loop ...) still show in the inserter while "disable core blocks" is on, by design (own checkboxes). Decide if they stay.
+- [ ] With WooCommerce on, 34 WooCommerce blocks show in the inserter. Decide which.
+
+Global classes, owner's call: load order, sub-selectors, AI abilities, utility classes, Site Editor test.
+
+Checks never done: the Site Editor with our panel, browsers other than Chromium, keyboard only, screen reader, editing as a client (Editor role).
+
+## B. Later: the site around the blocks
+
+- [ ] Site Editor templates: header, footer, page, single, archive, search, 404, shop, product. Today only index and snn-canvas; 404 is empty, single has no title, search prints whole pages.
+- [ ] Template conditions (approach proven 7 Dec, see the server memory).
+- [ ] Landmarks (header, nav, main, footer) and a skip link. The clean slate removes core's skip link.
+- [ ] Hide Site Editor > Styles and the Font Library: they change nothing.
+- [ ] Safe editing for clients: content-only mode per role.
+- [ ] Starter sites: blog, editorial, shop.
+
+## C. Later: new blocks (wait for the owner)
+
+- [ ] First a block contract and generator for 100+ blocks: shared parts, schema for AI, translations, an automatic test per block.
+- [ ] Base: link, list, quote, table, menu with mobile menu, form, video, slider, tabs, accordion.
+- [ ] Form handling: saved entries, spam protection, mail, consent and deletion (GDPR).
+- [ ] Popups and off-canvas.
+- [ ] Components: reusable parts with their own properties.
+- [ ] Query: pagination for any loop, load more, loops over terms and users, filters (checkbox, range, search, sort).
+
+## D. Later: WooCommerce (day one of the release)
+
+Test shop: WooCommerce 11.3.2 and 11 sample products on snn-block and bricks-test (.build/woo/seed.php, safe to run again).
+clean-slate.php must keep `styles => elements => array()`: without it WooCommerce crashes every page (e029188).
+
+- [ ] Theme declares WooCommerce support.
+- [ ] Product data in dynamic tags: price, sale, stock, SKU, rating, gallery.
+- [ ] Product loop: sale, featured, stock, price, sorting, pagination.
+- [ ] Product blocks: add to cart, gallery, variations, mini cart.
+- [ ] Shop styles in Global styles: product links, prices, sale badge, notices, form fields, one button look.
+- [ ] Cart, checkout, account: style WooCommerce's blocks.
+- [ ] German shop rules: VAT and shipping note, base price, order button, withdrawal. Plan for a plugin such as Germanized; have a lawyer check it.
+- [ ] Place a real test order and check the emails (the server cannot send mail).
+
+## E. Later: release and product
+
+- [ ] Version and updates: the theme says 0.1.0, the newest GitHub release is v0.7, and no update check was found.
+- [ ] Tests run on GitHub by themselves; a 390px and an accessibility check as tests.
+- [ ] CSS loading with 100+ blocks.
+- [ ] Bricks to SNN Block importer.
+- [ ] Dynamic tags for plugins: ACF, Meta Box and others.
+- [ ] Languages: check the German texts of the editor, and Polylang / WPML with our blocks.
+- [ ] User documentation.
+
+## F. Tidying
+
+- [ ] Console error "isFeatureActive" in the Site Editor (also used by our own full screen switch, editor-settings.php).
+- [ ] Bricks leftovers: the `?bricks=run` checks in features/interactions.php.
+- [ ] findings-block-editor.md lists gaps of the old structure; recheck or archive.
+- [ ] Old Orbit pages on the dev site (7, 19, 21).
+- [ ] Server: PHP files in hidden folders can be run from the web (confirmed again 17 Dec).

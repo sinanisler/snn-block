@@ -1,5 +1,7 @@
 # Docs
 
+**What is open and what comes next: [roadmap.md](roadmap.md).**
+
 Research notes and test results for the SNN Block theme.
 
 ## Research and findings
