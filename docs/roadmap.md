@@ -26,6 +26,7 @@ Global styles audit:
 
 Controls:
 - [ ] Style panel live preview while dragging a value: check what is left after the 15 Dec live work.
+- [ ] Container defaults against Bricks (layout-defaults-report-2026-12-17), waiting for the owner: align off in a grid, width as a built-in default, no 20px gap.
 - [ ] Background layers and background video.
 - [ ] Shape dividers and masonry.
 - [ ] Style properties not in the table: outline, clip-path, text columns, writing mode.
@@ -93,5 +94,5 @@ clean-slate.php must keep `styles => elements => array()`: without it WooCommerc
 - [ ] Bricks leftovers: the `?bricks=run` checks in features/interactions.php.
 - [ ] findings-block-editor.md lists gaps of the old structure; recheck or archive.
 - [ ] Old Orbit pages on the dev site (7, 19, 21).
-- [ ] Orbit (23) relied on stretch: since the 17 Dec align defaults some parts sit left, cards and CTA are narrower, and it scrolls sideways (1132px wide at 390px). Set Align to Stretch on those containers.
+- [x] Orbit (23) relied on stretch: Align set to Stretch on 56 blocks, same as before again. Done 17 Dec.
 - [x] Server: PHP files in hidden folders could be run from the web. Blocked 17 Dec 2026 for every project, with logs and databases (main Caddyfile).
