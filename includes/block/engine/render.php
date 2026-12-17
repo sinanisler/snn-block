@@ -231,6 +231,11 @@ class SNN_Block_Render {
 		$id     = self::loop_id( preg_replace( '/[^A-Za-z0-9_-]/', '', SNN_Dynamic_Data::render( $a['htmlId'], $dyn, 'plain' ) ) );
 		$custom = array_filter( array_map( 'sanitize_html_class', preg_split( '/\s+/', trim( SNN_Dynamic_Data::render( $a['cssClasses'], $dyn, 'plain' ) ) ) ) );
 		$style  = SNN_Style::style( $a, $dyn );
+		// A background video sits at z-index -2 in the block's own stacking context, under the overlay and the content.
+		$video = $def['supports']['children'] ? SNN_Background_Video::html( $a, $dyn ) : '';
+		if ( '' !== $video ) {
+			array_unshift( $own['style'], 'position:relative', 'isolation:isolate' );
+		}
 		// The class's own declarations come first, so the Style groups win where both set a property.
 		if ( $own['style'] ) {
 			$style = implode( ';', array_filter( $own['style'] ) ) . ( '' !== $style ? ';' . $style : '' );
@@ -268,18 +273,20 @@ class SNN_Block_Render {
 		$inline_style = '';
 		$views        = SNN_Style::view_rules( $a, $dyn );
 		$before       = implode( ';', SNN_Style_Props::overlay( $a ) );
+		$after        = implode( ';', SNN_Style_Props::shapes( $a ) );
 		$hover        = SNN_Style::all_state_rules( $a, $dyn );
-		if ( '' === $views && '' === $before && '' === $hover && '' === $weak && ! SNN_Style_Sheet::in_page() ) {
+		if ( '' === $views && '' === $before && '' === $after && '' === $hover && '' === $weak && ! SNN_Style_Sheet::in_page() ) {
 			// Outside a page (a REST answer, a command-line render) a block with no view and no overlay keeps its inline style:
 			// there is no page sheet to print its rule in, and nothing else needs a rule.
 			$inline_style = $style;
-		} elseif ( '' !== $style || '' !== $views || '' !== $before || '' !== $hover || '' !== $weak ) {
-			$rule      = 'snn-s-' . substr( md5( $style . '|' . $views . '|' . $before . '|' . $hover . '|' . $weak ), 0, 10 );
+		} elseif ( '' !== $style || '' !== $views || '' !== $before || '' !== $after || '' !== $hover || '' !== $weak ) {
+			$rule      = 'snn-s-' . substr( md5( $style . '|' . $views . '|' . $before . '|' . $hover . '|' . $weak . ( '' !== $after ? '|' . $after : '' ) ), 0, 10 );
 			$selector  = '.' . $rule . '.' . $rule;
 			$classes[] = $rule;
 			$css       = ( '' !== $weak ? ':where(.' . $rule . '){' . $weak . '}' : '' )
 				. ( '' !== $style ? $selector . '{' . $style . '}' : '' )
 				. ( '' !== $before ? $selector . '::before{' . $before . '}' : '' )
+				. ( '' !== $after ? $selector . '::after{' . $after . '}' : '' )
 				. str_replace( '%CLASS%', $rule . '.' . $rule, $views )
 				. str_replace( '%CLASS%', $rule . '.' . $rule, $hover );
 			$prefix    = self::loop_once( $rule, SNN_Style_Sheet::add( $rule, $css ) );
@@ -332,7 +339,7 @@ class SNN_Block_Render {
 		}
 
 		$tag = $own['tag'];
-		return $global_prefix . $prefix . '<' . $tag . ' ' . $attrs . '>' . $inner . '</' . $tag . '>';
+		return $global_prefix . $prefix . '<' . $tag . ' ' . $attrs . '>' . $inner . $video . '</' . $tag . '>';
 	}
 
 	/**

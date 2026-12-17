@@ -30,6 +30,8 @@ class SNN_Global_Styles {
 	const REST_ROUTE = '/global-styles';
 	const MAX_COLORS = 100;
 	const MAX_FONTS  = 12;
+	/** The breakpoints a site can add beside Tablet and Mobile. */
+	const MAX_VIEWS  = 6;
 	const MAX_UPLOADS = 20;
 	const MAX_VARIABLES  = 500;
 	const MAX_CATEGORIES = 50;
@@ -134,6 +136,8 @@ class SNN_Global_Styles {
 				array( 'slug' => 'black', 'color' => '#000000' ),
 				array( 'slug' => 'white', 'color' => '#ffffff' ),
 			),
+			// Dark mode: off, auto (follows the visitor's device) or button (light until the visitor switches).
+			'dark_mode'  => 'off',
 			'fonts'      => array(),
 			// Variables: any name and any CSS value, in categories. A fluid variable is a clamp between two
 			// viewport widths (its settings in px). The starter set is an example and can be deleted.
@@ -211,7 +215,15 @@ class SNN_Global_Styles {
 				$unique = $slug . '-' . $n;
 				$n++;
 			}
-			$colors[] = array( 'slug' => $unique, 'color' => $hex );
+			$colour = array( 'slug' => $unique, 'color' => $hex );
+			$dark   = self::hex( $item['dark'] ?? '' );
+			if ( null !== $dark ) {
+				$colour['dark'] = $dark;
+			}
+			if ( rest_sanitize_boolean( $item['shades'] ?? false ) ) {
+				$colour['shades'] = true;
+			}
+			$colors[] = $colour;
 		}
 		if ( ! $colors ) {
 			$colors = $d['colors'];
@@ -248,7 +260,7 @@ class SNN_Global_Styles {
 
 		// Block defaults, against the choices above.
 		$refs   = array(
-			'colors'  => array_column( $colors, 'slug' ),
+			'colors'  => self::colour_slugs( $colors ),
 			'fonts'   => array_merge( array( 'system' ), array_column( $fonts, 'slug' ) ),
 			'sizes'   => array_keys( $sizes ),
 			'weights' => self::weights(),
@@ -263,6 +275,7 @@ class SNN_Global_Styles {
 
 		$out = array(
 			'colors'     => $colors,
+			'dark_mode'  => in_array( $input['dark_mode'] ?? '', array( 'auto', 'button' ), true ) ? $input['dark_mode'] : 'off',
 			'fonts'      => $fonts,
 			'categories' => $vars['categories'],
 			'variables'  => $vars['variables'],
@@ -401,10 +414,50 @@ class SNN_Global_Styles {
 		if ( $mobile >= $tablet ) {
 			$mobile = $tablet - 1;
 		}
-		return array(
+		$out   = array(
 			'tablet' => $tablet,
 			'mobile' => $mobile,
 		);
+		// The site's own breakpoints: a name and a width no other view has. The id stays when the name or the width changes.
+		$extra = array();
+		foreach ( is_array( $value['extra'] ?? null ) ? $value['extra'] : array() as $item ) {
+			$id    = is_array( $item ) ? (string) ( $item['id'] ?? '' ) : '';
+			$width = is_array( $item ) ? self::whole( $item['width'] ?? null, 200, 2560, 0 ) : 0;
+			$taken = array_merge( array( $tablet, $mobile ), array_column( $extra, 'width' ) );
+			if ( count( $extra ) >= self::MAX_VIEWS || ! preg_match( '/^bp-[a-z0-9]{2,16}$/', $id ) || ! $width || in_array( $width, $taken, true ) || in_array( $id, array_column( $extra, 'id' ), true ) ) {
+				continue;
+			}
+			$name    = self::category_name( $item['name'] ?? '' );
+			$extra[] = array( 'id' => $id, 'name' => '' !== $name ? $name : $width . 'px', 'width' => $width );
+		}
+		if ( $extra ) {
+			$out['extra'] = $extra;
+		}
+		return $out;
+	}
+
+	/**
+	 * Every view as id => width in px, widest first: Tablet, Mobile and the breakpoints the site added. A value set on a view
+	 * applies up to its width, so each view lies over the wider ones.
+	 */
+	public static function views( $breakpoints = null ) {
+		$b   = null === $breakpoints ? self::breakpoints() : $breakpoints;
+		$out = array( 'tablet' => $b['tablet'], 'mobile' => $b['mobile'] );
+		foreach ( $b['extra'] ?? array() as $view ) {
+			$out[ $view['id'] ] = $view['width'];
+		}
+		arsort( $out );
+		return $out;
+	}
+
+	/** The name of every view, by id. */
+	public static function view_names( $breakpoints = null ) {
+		$b   = null === $breakpoints ? self::breakpoints() : $breakpoints;
+		$out = array( 'tablet' => __( 'Tablet', 'snn' ), 'mobile' => __( 'Mobile', 'snn' ) );
+		foreach ( $b['extra'] ?? array() as $view ) {
+			$out[ $view['id'] ] = $view['name'];
+		}
+		return $out;
 	}
 
 	/** The breakpoints as they are stored, sanitised (the widths the front end and the editor use). */
@@ -883,11 +936,73 @@ class SNN_Global_Styles {
 		}
 		foreach ( $v['colors'] as $c ) {
 			$declarations[] = '--' . $c['slug'] . ':' . $c['color'];
+			foreach ( self::shades( $c ) as $step => $hex ) {
+				$declarations[] = '--' . $c['slug'] . '-' . $step . ':' . $hex;
+			}
 		}
 		foreach ( $v['variables'] as $var ) {
 			$declarations[] = '--' . $var['name'] . ':' . $var['value'];
 		}
 		return ':root{' . implode( ';', $declarations ) . '}';
+	}
+
+	/** The shades of a colour: step => how far it is mixed, to white below 500 and to black above. 500 is the colour itself. */
+	const SHADES = array( 50 => 0.95, 100 => 0.88, 200 => 0.72, 300 => 0.52, 400 => 0.26, 500 => 0, 600 => 0.16, 700 => 0.34, 800 => 0.5, 900 => 0.65 );
+
+	/**
+	 * The shades of a palette colour as step => hex, or none when they are off. Dark: from the colour's dark value, turned
+	 * round, so step 50 is again the one nearest to the page and 900 the one that stands out most.
+	 */
+	public static function shades( array $c, $dark = false ) {
+		if ( empty( $c['shades'] ) || ( $dark && empty( $c['dark'] ) ) ) {
+			return array();
+		}
+		$hex = ltrim( $dark ? $c['dark'] : $c['color'], '#' );
+		$hex = 3 === strlen( $hex ) ? $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2] : $hex;
+		$rgb = array_map( 'hexdec', str_split( $hex, 2 ) );
+		$out = array();
+		foreach ( self::SHADES as $step => $mix ) {
+			$to           = ( $step < 500 ) !== (bool) $dark ? 255 : 0;
+			$out[ $step ] = vsprintf( '#%02x%02x%02x', array_map( function ( $x ) use ( $mix, $to ) {
+				return (int) round( $x + ( $to - $x ) * $mix );
+			}, $rgb ) );
+		}
+		return $out;
+	}
+
+	/** Every colour name a field can hold: the palette and its shades. */
+	private static function colour_slugs( array $colors ) {
+		$out = array();
+		foreach ( $colors as $c ) {
+			$out[] = $c['slug'];
+			foreach ( array_keys( self::shades( $c ) ) as $step ) {
+				$out[] = $c['slug'] . '-' . $step;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Dark mode: the dark values of the palette, on the html element. data-snn-theme="light" or "dark" is the visitor's own
+	 * choice (front/theme-mode.js) and wins over the device. color-scheme gives form fields and scroll bars, and a page
+	 * without its own background, the browser's dark look. '' while dark mode is off.
+	 */
+	public static function dark_css( array $v ) {
+		$mode = $v['dark_mode'] ?? 'off';
+		if ( 'off' === $mode ) {
+			return '';
+		}
+		$dark = array( 'color-scheme:dark' );
+		foreach ( $v['colors'] as $c ) {
+			if ( ! empty( $c['dark'] ) ) {
+				$dark[] = '--' . $c['slug'] . ':' . $c['dark'];
+				foreach ( self::shades( $c, true ) as $step => $hex ) {
+					$dark[] = '--' . $c['slug'] . '-' . $step . ':' . $hex;
+				}
+			}
+		}
+		$dark = implode( ';', $dark );
+		return ':root{color-scheme:light}' . ( 'auto' === $mode ? '@media (prefers-color-scheme:dark){:root:not([data-snn-theme=light]){' . $dark . '}}' : '' ) . ':root[data-snn-theme=dark]{' . $dark . '}';
 	}
 
 	/** @font-face rules of the installed fonts (files on this site). */
@@ -915,7 +1030,7 @@ class SNN_Global_Styles {
 		if ( null !== $place ) {
 			$v = SNN_Style_Sets::resolve( $v, $place, $force );
 		}
-		$css  = self::font_faces_css( $v ) . self::variables_css( $v );
+		$css  = self::font_faces_css( $v ) . self::variables_css( $v ) . self::dark_css( $v );
 		$root = (string) ( $v['blocks']['site']['base_size'] ?? '' );
 		if ( '' !== $root ) {
 			$css .= 'html{font-size:' . $root . '}';
@@ -979,12 +1094,13 @@ class SNN_Global_Styles {
 			return;
 		}
 		wp_register_style( 'snn-global', false, array(), null );
-		$css = self::site_css( self::get_values(), SNN_Style_Sets::current() );
+		$v   = self::get_values();
+		$css = self::site_css( $v, SNN_Style_Sets::current() );
 		// Core runs this hook twice for the block editor: for the canvas iframe (with its own scripts and styles off) and
 		// for the page around it. That page is WordPress's interface: it gets the rules inside a canvas only, so a dark
 		// style never colours the editor's own headings, text or font size.
 		if ( is_admin() && wp_should_load_block_editor_scripts_and_styles() ) {
-			$css = self::canvas_only( $css );
+			$css = self::canvas_only( str_replace( self::dark_css( $v ), '', $css ) ); // The admin page itself is never dark.
 		}
 		wp_add_inline_style( 'snn-global', $css );
 		wp_enqueue_style( 'snn-global' );
@@ -1167,7 +1283,8 @@ class SNN_Global_Styles {
 			'rootSize'    => (string) ( ! empty( $page_values['base_size'] ) ? $page_values['base_size'] : ( $values['blocks']['site']['base_size'] ?? '' ) ),
 			'pageCss'     => '' !== $declarations ? ':root body.editor-styles-wrapper{' . $declarations . '}' : '',
 			'variables'   => SNN_Block_Editor_Assets::variables( $values ),
-			'breakpoints' => self::breakpoints_from( $values['breakpoints'] ?? null ),
+			'breakpoints' => self::views( self::breakpoints_from( $values['breakpoints'] ?? null ) ),
+			'viewNames'   => self::view_names( self::breakpoints_from( $values['breakpoints'] ?? null ) ),
 			'fontWeights' => SNN_Block_Editor_Assets::font_weights( $values['fonts'] ?? array() ),
 			'blocks'      => (object) ( $values['blocks'] ?? array() ),
 			'headings'    => (object) ( $values['typography']['headings'] ?? array() ),
@@ -1261,6 +1378,24 @@ class SNN_Global_Styles {
 				'id'      => 'colors',
 				'label'   => __( 'Colours', 'snn' ),
 				'palette' => true,
+				'groups'  => array(
+					array(
+						'title'  => __( 'Dark mode', 'snn' ),
+						'dark'   => true,
+						'fields' => array(
+							array(
+								'path'    => 'dark_mode',
+								'label'   => __( 'Dark mode', 'snn' ),
+								'type'    => 'select',
+								'options' => array(
+									array( 'value' => 'off', 'label' => __( 'Off', 'snn' ) ),
+									array( 'value' => 'auto', 'label' => __( 'Follow the visitor’s device', 'snn' ) ),
+									array( 'value' => 'button', 'label' => __( 'Only with a switch button', 'snn' ) ),
+								),
+							),
+						),
+					),
+				),
 			),
 			array(
 				'id'        => 'variables',
@@ -1341,6 +1476,7 @@ class SNN_Global_Styles {
 				),
 				array(
 					'title'  => __( 'Responsive', 'snn' ),
+					'views'  => true,
 					'fields' => array(
 						array(
 							'path'  => 'breakpoints.tablet',
@@ -1480,12 +1616,32 @@ class SNN_Global_Styles {
 				'maxColors' => self::MAX_COLORS,
 				'maxVariables' => self::MAX_VARIABLES,
 				'maxFonts'  => self::MAX_FONTS,
+				'maxViews'  => self::MAX_VIEWS,
+				'shades'    => self::SHADES,
 				'rootSize'  => self::root_size( (int) get_the_ID() ),
 				'conditions' => SNN_Style_Sets::editor_data(),
 				'subsets'   => self::SUBSETS,
 				'inEditor'  => (bool) $in_editor,
 				'i18n'      => array(
 					'button'           => __( 'Global styles', 'snn' ),
+					'viewsTitle'       => __( 'More breakpoints', 'snn' ),
+					'viewsHint'        => __( 'Each one is a view of its own, in the top bar and in every Style field. Its values apply up to its width and lie over the wider views.', 'snn' ),
+					'viewAdd'          => __( 'Add breakpoint', 'snn' ),
+					'viewName'         => __( 'Name', 'snn' ),
+					'viewWidth'        => __( 'Up to (px)', 'snn' ),
+					/* translators: %s: breakpoint name */
+					'viewRemoveAsk'    => __( 'Remove the breakpoint "%s"? Values set on it stop applying.', 'snn' ),
+					'viewError'        => __( 'A breakpoint needs a whole number from 200 to 2560 that no other view uses.', 'snn' ),
+					'viewDefaults'     => array( array( __( 'Laptop', 'snn' ), 1280 ), array( __( 'Large phone', 'snn' ), 640 ), array( __( 'Large desktop', 'snn' ), 1600 ) ),
+					'shades'           => __( 'Shades', 'snn' ),
+					/* translators: %s: colour name */
+					'shadesTip'        => __( 'Adds ten shades as variables: --%1$s-50 to --%1$s-900', 'snn' ),
+					'darkValue'        => __( 'Dark', 'snn' ),
+					'darkTip'          => __( 'The colour in dark mode. Empty: the same colour as in light mode.', 'snn' ),
+					'darkAdd'          => __( 'Set a dark colour', 'snn' ),
+					'darkClear'        => __( 'Same as light', 'snn' ),
+					'darkHint'         => __( 'A colour with a dark value changes by itself. To let visitors switch, give any button the CSS class snn-dark-toggle.', 'snn' ),
+					'darkPreview'      => __( 'Show the page in dark mode here', 'snn' ),
 					'title'            => __( 'Global styles', 'snn' ),
 					'intro'            => __( 'Global styles apply to the whole site, page styles to one page, and block styles to every block of a kind. Saved values apply on the front end and in the block editor.', 'snn' ),
 					'close'            => __( 'Close', 'snn' ),

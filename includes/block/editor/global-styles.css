@@ -1561,3 +1561,34 @@
 	.snn-gs-style-bar { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 	.snn-gs-style-pills { flex-wrap: nowrap; overflow-x: auto; }
 }
+
+/* Colours: light, dark and shades on one line, the shades under it. */
+.snn-gs-colour + .snn-gs-colour { border-top: 1px solid #f0f0f1; }
+.snn-gs-colour > .snn-gs-var.is-colour { grid-template-columns: 16px minmax(90px, 1fr) minmax(110px, 1fr) minmax(110px, 1fr) auto 22px; }
+.snn-gs-dark-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.snn-gs-dark-cell .snn-gs-swatch-in { flex: none; }
+.snn-gs-dark-text { flex: 1 1 auto; overflow: hidden; color: #646970; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; text-overflow: ellipsis; }
+.snn-gs-shade-switch { display: flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
+.snn-gs-shade-switch input { margin: 0; }
+.snn-gs-shades { padding: 0 34px 6px 28px; }
+.snn-gs-shade-row { display: grid; grid-template-columns: repeat(10, 1fr); overflow: hidden; border-radius: 2px; }
+.snn-gs-shade-row + .snn-gs-shade-row { margin-top: 2px; }
+.snn-gs-shade-row span { height: 14px; }
+.snn-gs-dark-tools { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.snn-gs-dark-tools .snn-gs-switch { display: flex; align-items: center; gap: 8px; }
+.snn-gs-dark-tools .snn-gs-switch input { margin: 0; }
+.snn-gs-palette + .snn-gs-group { margin-top: 28px; }
+
+/* More breakpoints (Site, Responsive). */
+.snn-gs-views { margin-top: 16px; }
+.snn-gs-views-title { margin: 0; font-size: 13px; font-weight: 600; }
+.snn-gs-views-list { display: flex; flex-direction: column; gap: 6px; max-width: 420px; margin: 8px 0; }
+.snn-gs-view { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto 24px; gap: 6px; align-items: center; }
+.snn-gs-view input { width: 100%; }
+.snn-gs-view-unit { color: #646970; font-size: 12px; }
+@media (max-width: 600px) {
+	.snn-gs-colour > .snn-gs-var.is-colour { grid-template-columns: 16px minmax(0, 1fr) minmax(0, 1fr) 22px; height: auto; padding: 6px; }
+	.snn-gs-colour > .is-colour > :nth-child(4) { grid-column: 2; grid-row: 2; }
+	.snn-gs-colour > .is-colour > :nth-child(5) { grid-column: 3; grid-row: 2; }
+	.snn-gs-colour > .is-colour > :nth-child(6) { grid-column: 4; grid-row: 1; }
+}

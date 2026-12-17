@@ -138,12 +138,6 @@
 		{ tab: 'code-js', key: 'jsCode', mode: 'js', label: 'JS', hint: __( 'Runs on the front end only.', 'snn' ) },
 	];
 
-	const VIEWS = [
-		{ value: 'Desktop', label: __( 'Desktop', 'snn' ) },
-		{ value: 'Tablet', label: __( 'Tablet', 'snn' ) },
-		{ value: 'Mobile', label: __( 'Mobile', 'snn' ) },
-	];
-
 	/* ------------------------------------------------------------------
 	 * The drawer
 	 * ---------------------------------------------------------------- */
@@ -162,14 +156,14 @@
 			const meta = ( ed.getEditedPostAttribute && ed.getEditedPostAttribute( 'meta' ) ) || {};
 			const site = select( 'core' ).getEditedEntityRecord( 'root', 'site' ) || {};
 			return {
-				device: ( ed.getDeviceType && ed.getDeviceType() ) || 'Desktop',
+				device: snn.views.now( select ),
 				pageCss: typeof meta._snn_page_css === 'string' ? meta._snn_page_css : null,
 				globalCss: typeof site.snn_global_css === 'string' ? site.snn_global_css : null,
 				postId: ed.getCurrentPostId && ed.getCurrentPostId(),
 				block: sel && /^snn\//.test( sel.name ) ? sel : null,
 			};
 		}, [] );
-		const { editPost, setDeviceType } = useDispatch( 'core/editor' );
+		const { editPost } = useDispatch( 'core/editor' );
 		const { editEntityRecord } = useDispatch( 'core' );
 		const { updateBlockAttributes } = useDispatch( 'core/block-editor' );
 
@@ -245,14 +239,14 @@
 		// The Style tab's CSS group, when it is open. Else the selected block's own CSS, per view (no class or state).
 		let b = s.binding;
 		if ( ! b && block ) {
-			const key = { Desktop: 'customCss', Tablet: 'customCssTablet', Mobile: 'customCssMobile' }[ device ] || 'customCss';
-			const bp = snn.data.breakpoints || { tablet: 991, mobile: 478 };
-			const label = __( 'Block', 'snn' ) + ' · ' + device + ( device !== 'Desktop' ? ' (≤' + bp[ device.toLowerCase() ] + 'px)' : '' );
+			const on = snn.views.key( device ) ? device : 'Desktop';
+			const key = { Desktop: 'customCss', Tablet: 'customCssTablet', Mobile: 'customCssMobile' }[ on ] || on;
+			const label = __( 'Block', 'snn' ) + ' · ' + snn.views.name( on ) + ( on !== 'Desktop' ? ' (≤' + snn.views.width( on ) + 'px)' : '' );
 			const id = block.clientId;
 			b = {
 				id: 'sel:' + id + ':' + key,
-				value: block.attributes[ key ] || '',
-				onChange: ( v ) => updateBlockAttributes( id, { [ key ]: v } ),
+				value: snn.panel.viewCss( block.attributes, on ),
+				onChange: ( v ) => updateBlockAttributes( id, snn.panel.viewCssPatch( block.attributes, on, v ) ),
 				label,
 				views: true,
 				onMove:
@@ -371,7 +365,7 @@
 						? h(
 								'div',
 								{ className: 'snn-drawer-views', role: 'group', 'aria-label': __( 'View', 'snn' ) },
-								VIEWS.map( ( v ) =>
+								snn.views.devices().map( ( value ) => ( { value, label: snn.views.name( value ) } ) ).map( ( v ) =>
 									h(
 										'button',
 										{
@@ -379,7 +373,7 @@
 											type: 'button',
 											className: 'snn-drawer-view' + ( device === v.value ? ' is-on' : '' ),
 											'aria-pressed': device === v.value,
-											onClick: () => setDeviceType && setDeviceType( v.value ),
+											onClick: () => snn.views.go( v.value ),
 										},
 										v.label
 									)

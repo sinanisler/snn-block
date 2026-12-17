@@ -8,9 +8,9 @@
 	const I = snn.layoutIcons;
 	const { createElement: h, useState } = wp.element;
 	const { __ } = wp.i18n;
-	const { Row, SwitchRow, Select, TextField, Dot, Switch, ViewRow, inheritedValue, setValue, tipAttr, tableSpec, resetValue, closeStep, typingStep } = C;
+	const { Row, SwitchRow, Select, TextField, Dot, Switch, ViewRow, inheritedValue, effectiveValues, pickMedia, setValue, tipAttr, tableSpec, resetValue, closeStep, typingStep } = C;
 	const { create } = wp.richText;
-	const { ALL_VIEWS, VARIABLE_GROUPS, ViewValue, options, setHere, setMany, str } = snn.panel;
+	const { allViews, KeywordLength, VARIABLE_GROUPS, ViewValue, options, setHere, setMany, str } = snn.panel;
 
 	/** The overflow choices of the Visibility group. */
 	const OVERFLOW_OPTIONS = [
@@ -59,7 +59,7 @@
 		);
 	}
 
-	function GradientStops( { a, set, device } ) {
+	function GradientStops( { a, set, device, typingAs } ) {
 		const [ drag, setDrag ] = useState( null ); // { from, over } while a stop is dragged, otherwise null
 		const own = setHere( a, device, 'gradientStops' );
 		const stops = stopsOf( own !== undefined ? own : inheritedValue( a, device, 'gradientStops' ).value, a );
@@ -73,7 +73,7 @@
 			}
 			setValue( a, set, device, 'gradientStops', JSON.stringify( list ) );
 		};
-		const replace = ( i, patch ) => write( stops.map( ( s, j ) => ( j === i ? { ...s, ...patch } : s ) ), device + ':stop' + i + ':' + Object.keys( patch )[ 0 ] );
+		const replace = ( i, patch ) => write( stops.map( ( s, j ) => ( j === i ? { ...s, ...patch } : s ) ), ( typingAs || device ) + ':stop' + i + ':' + Object.keys( patch )[ 0 ] );
 		// Moves the stop at from to the place of to: a drop, or an arrow key on a grip.
 		const move = ( from, to ) => {
 			if ( from === to || to < 0 || to >= stops.length ) {
@@ -86,7 +86,7 @@
 		};
 		return h(
 			ViewRow,
-			{ label: __( 'Colour stops', 'snn' ), device, tip: 'gradientStops', own: own !== undefined, onReset: () => resetValue( a, set, device, 'gradientStops' ) },
+			{ label: __( 'Colour stops', 'snn' ), device, tip: 'gradientStops', own: ! typingAs && own !== undefined, onReset: () => resetValue( a, set, device, 'gradientStops' ) },
 			h(
 				'div',
 				{ className: 'snn-stops' },
@@ -206,7 +206,8 @@
 				{ tip: 'sec.text', title: __( 'Text', 'snn' ), rows: [ 'color', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariationSettings' ] },
 				{ tip: 'sec.alignment', title: __( 'Alignment', 'snn' ), rows: [ 'textAlign', 'textTransform' ] },
 				{ tip: 'sec.textSpacing', title: __( 'Spacing', 'snn' ), rows: [ 'lineHeight', 'letterSpacing' ] },
-				{ tip: 'sec.more', title: __( 'More', 'snn' ), rows: [ 'textDecoration', 'textWrap', 'whiteSpace' ] },
+				{ tip: 'sec.more', title: __( 'More', 'snn' ), rows: [ 'textDecoration', 'textWrap', 'whiteSpace', 'writingMode', 'textOrientation' ] },
+				{ tip: 'sec.textColumns', title: __( 'Text columns', 'snn' ), rows: [ 'columnCount', 'columnWidth', 'textColumnGap', 'columnRuleWidth', 'columnRuleStyle', 'columnRuleColor', 'columnsSpan', 'breakInside' ] },
 				{ tip: 'sec.textShadow', title: __( 'Text shadow', 'snn' ), rows: [ 'textShadowX', 'textShadowY', 'textShadowBlur', 'textShadowColor', 'textShadow' ] },
 			],
 		},
@@ -218,6 +219,9 @@
 				{ tip: 'sec.colour', title: __( 'Colour', 'snn' ), rows: [ 'backgroundColor' ] },
 				{ tip: 'sec.image', title: __( 'Image', 'snn' ), rows: [ 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat', 'backgroundAttachment', 'backgroundBlendMode' ] },
 				{ tip: 'sec.overlay', title: __( 'Overlay', 'snn' ), rows: [ 'overlayColor' ] },
+				{ tip: 'sec.layers', title: __( 'Layers', 'snn' ), rows: [ 'backgroundLayers' ] },
+				{ tip: 'sec.video', title: __( 'Video', 'snn' ), rows: [ 'backgroundVideo' ] },
+				{ tip: 'sec.shapes', title: __( 'Shape dividers', 'snn' ), rows: [ 'shapeTop', 'shapeBottom', 'shapeFront' ] },
 			],
 		},
 		{
@@ -235,6 +239,8 @@
 			sections: [
 				{ tip: 'sec.border', title: __( 'Border', 'snn' ), rows: [ BOX_BORDER, 'borderStyle', 'borderColor', BOX_RADIUS ] },
 				{ tip: 'sec.shadow', title: __( 'Box shadow', 'snn' ), rows: [ 'boxShadowX', 'boxShadowY', 'boxShadowBlur', 'boxShadowSpread', 'boxShadowColor' ] },
+				{ tip: 'sec.outline', title: __( 'Outline', 'snn' ), rows: [ 'outlineWidth', 'outlineStyle', 'outlineColor', 'outlineOffset' ] },
+				{ tip: 'sec.clip', title: __( 'Clip path', 'snn' ), rows: [ 'clipPath' ] },
 			],
 		},
 		{
@@ -333,6 +339,9 @@
 		position: __( 'Position', 'snn' ), top: __( 'Top', 'snn' ), right: __( 'Right', 'snn' ), bottom: __( 'Bottom', 'snn' ), left: __( 'Left', 'snn' ), zIndex: __( 'Z-index', 'snn' ), scrollSnapAlign: __( 'Snap align', 'snn' ),
 		opacity: __( 'Opacity', 'snn' ), overflow: __( 'Overflow', 'snn' ), overflowX: __( 'Overflow X', 'snn' ), overflowY: __( 'Overflow Y', 'snn' ), visibility: __( 'Visibility', 'snn' ), cursor: __( 'Cursor', 'snn' ), isolation: __( 'Isolation', 'snn' ), mixBlendMode: __( 'Blend mode', 'snn' ), pointerEvents: __( 'Pointer events', 'snn' ), perspective: __( 'Perspective', 'snn' ), perspectiveOrigin: __( 'Origin', 'snn' ),
 		color: __( 'Colour', 'snn' ), fontFamily: __( 'Font family', 'snn' ), fontSize: __( 'Font size', 'snn' ), fontWeight: __( 'Font weight', 'snn' ), fontStyle: __( 'Font style', 'snn' ), lineHeight: __( 'Line height', 'snn' ), letterSpacing: __( 'Letter spacing', 'snn' ), textAlign: __( 'Text align', 'snn' ), textTransform: __( 'Text transform', 'snn' ), textDecoration: __( 'Decoration', 'snn' ), textWrap: __( 'Text wrap', 'snn' ), whiteSpace: __( 'White space', 'snn' ), textShadow: __( 'Custom shadow', 'snn' ), textShadowX: __( 'Shadow x', 'snn' ), textShadowY: __( 'Shadow y', 'snn' ), textShadowBlur: __( 'Shadow blur', 'snn' ), textShadowColor: __( 'Shadow colour', 'snn' ), fontVariationSettings: __( 'Font axes', 'snn' ),
+		writingMode: __( 'Writing mode', 'snn' ), textOrientation: __( 'Letters', 'snn' ), columnCount: __( 'Columns', 'snn' ), columnWidth: __( 'Column width', 'snn' ), textColumnGap: __( 'Column gap', 'snn' ), columnRuleWidth: __( 'Line width', 'snn' ), columnRuleStyle: __( 'Line style', 'snn' ), columnRuleColor: __( 'Line colour', 'snn' ), columnsSpan: __( 'Span in columns', 'snn' ), breakInside: __( 'Break inside', 'snn' ),
+		outlineWidth: __( 'Outline width', 'snn' ), outlineStyle: __( 'Outline style', 'snn' ), outlineColor: __( 'Outline colour', 'snn' ), outlineOffset: __( 'Offset', 'snn' ), clipPath: __( 'Shape', 'snn' ),
+		backgroundLayers: __( 'Background layers', 'snn' ), backgroundVideo: __( 'Background video', 'snn' ), shapeTop: __( 'Top shape', 'snn' ), shapeBottom: __( 'Bottom shape', 'snn' ), shapeFront: __( 'Shapes in front', 'snn' ),
 		backgroundColor: __( 'Colour', 'snn' ), backgroundImage: __( 'Image URL', 'snn' ), backgroundSize: __( 'Size', 'snn' ), backgroundPosition: __( 'Position', 'snn' ), backgroundRepeat: __( 'Repeat', 'snn' ), backgroundAttachment: __( 'Attachment', 'snn' ), backgroundBlendMode: __( 'Blend mode', 'snn' ), overlayColor: __( 'Overlay colour', 'snn' ),
 		gradientApply: __( 'Apply to', 'snn' ), gradientType: __( 'Type', 'snn' ), gradientAngle: __( 'Angle', 'snn' ),
 		borderWidth: __( 'Border width', 'snn' ), borderTopWidth: __( 'Top width', 'snn' ), borderRightWidth: __( 'Right width', 'snn' ), borderBottomWidth: __( 'Bottom width', 'snn' ), borderLeftWidth: __( 'Left width', 'snn' ), borderStyle: __( 'Border style', 'snn' ), borderColor: __( 'Border colour', 'snn' ), borderRadius: __( 'Radius', 'snn' ),
@@ -359,9 +368,9 @@
 	 * image with no size is drawn at cover, see style-props.php declarations()); the repeat default is repeat.
 	 */
 	/** What a size field shows when nothing sets it, where that is not 0 (the CSS initial value). */
-	const STYLE_EMPTY = { width: 'auto', height: 'auto', maxWidth: 'none', maxHeight: 'none', top: 'auto', right: 'auto', bottom: 'auto', left: 'auto', fontSize: '' };
+	const STYLE_EMPTY = { width: 'auto', height: 'auto', maxWidth: 'none', maxHeight: 'none', top: 'auto', right: 'auto', bottom: 'auto', left: 'auto', fontSize: '', columnWidth: 'auto', textColumnGap: '1em' };
 
-	const STYLE_INITIAL = { backgroundSize: 'cover', backgroundRepeat: 'repeat' };
+	const STYLE_INITIAL = { backgroundSize: 'cover', backgroundRepeat: 'repeat', outlineStyle: 'solid', columnRuleStyle: 'solid' };
 
 	/** The rows the table's types decide: a select for keywords, a colour field, a size field, or a plain field. */
 	/**
@@ -370,7 +379,7 @@
 	 */
 	function OverflowRows( { a, set, device, label } ) {
 		const [ open, setOpen ] = useState( false );
-		const has = ( k ) => ( a[ k ] !== undefined && a[ k ] !== '' ) || [ 'tablet', 'mobile' ].some( ( v ) => a.responsive && a.responsive[ v ] && a.responsive[ v ][ k ] !== undefined && a.responsive[ v ][ k ] !== '' );
+		const has = ( k ) => ( a[ k ] !== undefined && a[ k ] !== '' ) || snn.views.ids().some( ( v ) => a.responsive && a.responsive[ v ] && a.responsive[ v ][ k ] !== undefined && a.responsive[ v ][ k ] !== '' );
 		const show = open || has( 'overflowX' ) || has( 'overflowY' );
 		return h(
 			wp.element.Fragment,
@@ -440,8 +449,259 @@
 		return out.length ? out : null;
 	}
 
+	/** The address in an image or video value: url(...) or a plain one. '' for anything else. */
+	function mediaUrl( value ) {
+		const m = /^url\(\s*["']?([^"'()\s]+)["']?\s*\)$/.exec( String( value || '' ).trim() );
+		const src = m ? m[ 1 ] : String( value || '' ).trim();
+		return /^(https?:\/\/|\/)[^\s"'<>]+$/.test( src ) ? src : '';
+	}
+
+	/** A label over a control inside a layer: the same look as a row, without a view mark of its own. */
+	function LayerRow( { label, children } ) {
+		return h( 'div', { className: 'snn-row' }, h( 'span', { className: 'snn-row-label' }, label ), h( 'div', { className: 'snn-row-control' }, children ) );
+	}
+
+	const pairsOf = ( key ) => ( tableSpec( key ).options || [] ).map( ( o ) => ( { value: o, label: o.charAt( 0 ).toUpperCase() + o.slice( 1 ) } ) );
+
+	/** What a new layer starts with, by its type. */
+	const NEW_LAYER = {
+		image: { type: 'image', image: '' },
+		gradient: { type: 'gradient', gradient: 'linear', angle: '180', stops: [ { color: 'rgba(0, 0, 0, 0)', stop: '0' }, { color: 'rgba(0, 0, 0, 0.6)', stop: '100' } ] },
+		color: { type: 'color', color: 'rgba(0, 0, 0, 0.3)' },
+	};
+	const LAYER_NAME = { image: __( 'Image', 'snn' ), gradient: __( 'Gradient', 'snn' ), color: __( 'Colour', 'snn' ) };
+
+	/**
+	 * The background layers: a list, the first one on top (background_layers() in style-props.php). A layer is an image, a
+	 * gradient or a colour with its own size, position, repeat, attachment and blend mode. A view keeps a whole list.
+	 */
+	function LayersRow( { a, set, device } ) {
+		const own = setHere( a, device, 'backgroundLayers' );
+		let list = [];
+		try {
+			list = JSON.parse( ( own !== undefined ? own : inheritedValue( a, device, 'backgroundLayers' ).value ) || '[]' );
+		} catch ( e ) {
+			list = [];
+		}
+		list = ( Array.isArray( list ) ? list : [] ).filter( ( x ) => x && typeof x === 'object' && NEW_LAYER[ x.type ] );
+		const write = ( next, key ) => {
+			if ( key ) {
+				typingStep( device + ':layer:' + key );
+			} else {
+				closeStep();
+			}
+			// An empty list on a view hides the layers of a wider one; on Desktop it is no value.
+			setValue( a, set, device, 'backgroundLayers', next.length || ( device !== 'Desktop' && inheritedValue( a, device, 'backgroundLayers' ).value ) ? JSON.stringify( next ) : '' );
+		};
+		const patch = ( i, p, typed ) => write( list.map( ( x, j ) => {
+			if ( j !== i ) {
+				return x;
+			}
+			const next = { ...x, ...p };
+			Object.keys( p ).forEach( ( k ) => ( p[ k ] === '' || p[ k ] === undefined ) && delete next[ k ] );
+			return next;
+		} ), typed ? i + Object.keys( p )[ 0 ] : '' );
+		const move = ( i, to ) => {
+			const next = list.slice();
+			next.splice( to, 0, next.splice( i, 1 )[ 0 ] );
+			write( next );
+		};
+		const tool = ( label, text, onClick, disabled ) => h( 'button', { type: 'button', className: 'snn-layer-tool', 'aria-label': label, title: label, onClick, disabled: !! disabled }, text );
+		const choice = ( i, x, key, label, optionsKey, first ) => h( LayerRow, { label }, h( Select, { label, value: x[ key ] || first, options: pairsOf( optionsKey ), onChange: ( v ) => patch( i, { [ key ]: v === first ? '' : v } ) } ) );
+		const fields = ( x, i ) => {
+			const out = [];
+			if ( x.type === 'image' ) {
+				out.push( h( TextField, { key: 'image', label: __( 'Image URL', 'snn' ), value: x.image || '', media: true, placeholder: __( 'Choose an image', 'snn' ), onChange: ( v ) => patch( i, { image: v }, true ) } ) );
+			} else if ( x.type === 'color' ) {
+				out.push( h( TextField, { key: 'color', label: __( 'Colour', 'snn' ), value: x.color || '', kind: 'color', type: 'color', swatch: true, variables: VARIABLE_GROUPS, onChange: ( v ) => patch( i, { color: v }, true ) } ) );
+			} else {
+				out.push(
+					h( LayerRow, { key: 'gradient', label: __( 'Type', 'snn' ) }, h( Select, { label: __( 'Type', 'snn' ), value: x.gradient || 'linear', options: [ { value: 'linear', label: __( 'Linear', 'snn' ) }, { value: 'radial', label: __( 'Radial', 'snn' ) } ], onChange: ( v ) => patch( i, { gradient: v } ) } ) ),
+					x.gradient === 'radial'
+						? h( LayerRow, { key: 'shape', label: __( 'Shape', 'snn' ) }, h( TextField, { label: __( 'Shape', 'snn' ), value: x.shape || '', dynamic: false, placeholder: 'circle at 50% 50%', onChange: ( v ) => patch( i, { shape: v }, true ) } ) )
+						: h( LayerRow, { key: 'angle', label: __( 'Angle', 'snn' ) }, h( TextField, { label: __( 'Angle', 'snn' ), value: x.angle || '', type: 'number', unit: 'deg', placeholder: '180', onChange: ( v ) => patch( i, { angle: v }, true ) } ) ),
+					h( GradientStops, { key: 'stops', a: { gradientStops: JSON.stringify( x.stops || [] ) }, device: 'Desktop', typingAs: device + ':layer' + i, set: ( p ) => setValue( a, set, device, 'backgroundLayers', JSON.stringify( list.map( ( y, j ) => ( j === i ? { ...y, stops: JSON.parse( p.gradientStops || '[]' ) } : y ) ) ) ) } )
+				);
+			}
+			if ( x.type !== 'color' ) {
+				out.push(
+					h( LayerRow, { key: 'size', label: __( 'Size', 'snn' ) }, h( KeywordLength, { label: __( 'Size', 'snn' ), value: x.size || '', options: pairsOf( 'backgroundSize' ), fallback: x.type === 'image' ? 'cover' : 'auto', unit: ' px', onKeyword: ( v ) => patch( i, { size: v } ), onLength: ( v ) => patch( i, { size: v }, true ) } ) ),
+					h( LayerRow, { key: 'position', label: __( 'Position', 'snn' ) }, h( TextField, { label: __( 'Position', 'snn' ), value: x.position || '', dynamic: false, placeholder: x.type === 'image' ? 'center center' : '0% 0%', onChange: ( v ) => patch( i, { position: v }, true ) } ) ),
+					h( wp.element.Fragment, { key: 'repeat' }, choice( i, x, 'repeat', __( 'Repeat', 'snn' ), 'backgroundRepeat', x.type === 'image' ? 'no-repeat' : 'repeat' ) ),
+					h( wp.element.Fragment, { key: 'attachment' }, choice( i, x, 'attachment', __( 'Attachment', 'snn' ), 'backgroundAttachment', 'scroll' ) )
+				);
+			}
+			out.push( h( wp.element.Fragment, { key: 'blend' }, choice( i, x, 'blend', __( 'Blend mode', 'snn' ), 'backgroundBlendMode', 'normal' ) ) );
+			return out;
+		};
+		return h(
+			'div',
+			{ className: 'snn-layers' },
+			list.map( ( x, i ) =>
+				h(
+					'div',
+					{ key: i, className: 'snn-layer' + ( x.off ? ' is-off' : '' ) },
+					h(
+						'div',
+						{ className: 'snn-layer-head' },
+						h( 'span', { className: 'snn-layer-name' }, i + 1 + '. ' + LAYER_NAME[ x.type ], own !== undefined ? h( Dot ) : null ),
+						tool( __( 'Move up', 'snn' ), '↑', () => move( i, i - 1 ), i === 0 ),
+						tool( __( 'Move down', 'snn' ), '↓', () => move( i, i + 1 ), i === list.length - 1 ),
+						tool( x.off ? __( 'Show layer', 'snn' ) : __( 'Hide layer', 'snn' ), x.off ? '○' : '●', () => patch( i, { off: x.off ? '' : '1' } ) ),
+						tool( __( 'Remove layer', 'snn' ), '×', () => write( list.filter( ( y, j ) => j !== i ) ) )
+					),
+					x.off ? null : fields( x, i )
+				)
+			),
+			h(
+				'div',
+				{ className: 'snn-layer-add' },
+				list.length < 8
+					? Object.keys( NEW_LAYER ).map( ( type ) =>
+							h( 'button', { key: type, type: 'button', className: 'snn-stop-add', onClick: () => {
+								if ( type === 'image' ) {
+									// The library opens at once; the layer is added with the picture.
+									pickMedia( ( v ) => write( [ { ...NEW_LAYER.image, image: v } ].concat( list ) ) );
+									return;
+								}
+								write( [ NEW_LAYER[ type ] ].concat( list ) );
+							} }, '+ ' + LAYER_NAME[ type ] )
+					  )
+					: h( 'p', { className: 'snn-hint' }, __( 'Eight layers is the most a block takes.', 'snn' ) ),
+				own !== undefined ? h( 'button', { type: 'button', className: 'snn-reset', onClick: () => resetValue( a, set, device, 'backgroundLayers', '' ), ...tipAttr( 'reset' ) }, __( 'Reset', 'snn' ) ) : null
+			)
+		);
+	}
+
+	/** The ready-made clip paths, each drawn as its own button. The value is plain CSS, so it can be changed by hand. */
+	const CLIPS = [
+		[ __( 'Circle', 'snn' ), 'circle(50%)' ],
+		[ __( 'Ellipse', 'snn' ), 'ellipse(50% 35%)' ],
+		[ __( 'Rounded', 'snn' ), 'inset(0 round 24px)' ],
+		[ __( 'Triangle', 'snn' ), 'polygon(50% 0, 100% 100%, 0 100%)' ],
+		[ __( 'Diamond', 'snn' ), 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)' ],
+		[ __( 'Hexagon', 'snn' ), 'polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%)' ],
+		[ __( 'Slanted', 'snn' ), 'polygon(0 0, 100% 0, 100% 85%, 0 100%)' ],
+		[ __( 'Parallelogram', 'snn' ), 'polygon(15% 0, 100% 0, 85% 100%, 0 100%)' ],
+		[ __( 'Arrow', 'snn' ), 'polygon(0 0, 80% 0, 100% 50%, 80% 100%, 0 100%)' ],
+		[ __( 'Star', 'snn' ), 'polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)' ],
+	];
+
+	/** A grid of drawn choices. The one that is set is pressed; a second click clears it. */
+	function Drawn( { label, now, items, onPick } ) {
+		return h(
+			'div',
+			{ className: 'snn-drawn', role: 'group', 'aria-label': label },
+			items.map( ( it ) => h( 'button', { key: it.value, type: 'button', className: 'snn-drawn-item' + ( now === it.value ? ' is-on' : '' ), 'aria-pressed': now === it.value ? 'true' : 'false', 'aria-label': it.label, title: it.label, onClick: () => onPick( now === it.value ? '' : it.value ) }, it.glyph ) )
+		);
+	}
+
+	const SHAPE_NAMES = { wave: __( 'Wave', 'snn' ), waves: __( 'Waves', 'snn' ), curve: __( 'Curve', 'snn' ), 'curve-in': __( 'Curve inwards', 'snn' ), tilt: __( 'Tilt', 'snn' ), triangle: __( 'Triangle', 'snn' ), 'triangle-in': __( 'Triangle inwards', 'snn' ), arrow: __( 'Arrow', 'snn' ), zigzag: __( 'Zigzag', 'snn' ), mountains: __( 'Mountains', 'snn' ), steps: __( 'Steps', 'snn' ) };
+
+	/** One shape divider: the drawn shapes, and, with one chosen, its colour, height, width and mirror. */
+	function ShapeRows( { a, set, device, side, label } ) {
+		const k = 'shape' + side;
+		const own = setHere( a, device, k );
+		const inherited = inheritedValue( a, device, k );
+		const now = own !== undefined ? own : inherited.value;
+		const row = ( snn.data.styleTable || [] ).find( ( x ) => x[ 0 ] === 'shapeTop' );
+		const draw = ( row && row[ 4 ].shapes ) || {};
+		const items = Object.keys( draw ).map( ( name ) => ( {
+			value: name,
+			label: SHAPE_NAMES[ name ] || name,
+			glyph: h( 'svg', { viewBox: '0 0 1200 120', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false', dangerouslySetInnerHTML: { __html: side === 'Bottom' ? '<g transform="translate(0 120) scale(1 -1)">' + draw[ name ] + '</g>' : draw[ name ] } } ),
+		} ) );
+		const v = ( name, text, props ) => h( ViewValue, { key: name, a, set, device, k: k + name, label: text, ...props } );
+		return h(
+			wp.element.Fragment,
+			null,
+			h( ViewRow, { label, device, tip: k, own: own !== undefined, from: inherited.from, onReset: () => resetValue( a, set, device, k, '' ) }, h( Drawn, { label, now, items, onPick: ( x ) => {
+				closeStep();
+				setValue( a, set, device, k, x );
+			} } ) ),
+			now
+				? [
+						v( 'Color', __( 'Colour', 'snn' ), { kind: 'color', placeholder: '#ffffff' } ),
+						v( 'Height', __( 'Height', 'snn' ), { kind: 'size', unit: ' px', placeholder: '80' } ),
+						v( 'Width', __( 'Width', 'snn' ), { unit: '%', placeholder: '100' } ),
+						v( 'Flip', __( 'Mirror', 'snn' ), { kind: 'switch' } ),
+				  ]
+				: null
+		);
+	}
+
+	/** The background video of the block itself (not of a class or a state): the file, its poster, and phones. */
+	function VideoRows( { a, set } ) {
+		const block = wp.data.select( 'core/block-editor' ).getSelectedBlock();
+		const def = block && ( snn.data.definitions || [] ).find( ( d ) => d.name === block.name );
+		if ( ! a.__globals || ! def || ! def.supports.children ) {
+			return h( 'p', { className: 'snn-hint' }, a.__globals ? __( 'A background video is for a Section, Container or Div.', 'snn' ) : __( 'The video belongs to the block itself, not to a class or a state.', 'snn' ) );
+		}
+		const src = String( a.backgroundVideo || '' );
+		const pick = () => {
+			const frame = wp.media( { title: __( 'Choose a video', 'snn' ), library: { type: 'video' }, multiple: false } );
+			frame.on( 'select', () => {
+				const file = frame.state().get( 'selection' ).first().toJSON();
+				closeStep();
+				set( { backgroundVideo: file.url } );
+			} );
+			frame.open();
+		};
+		const typed = ( k ) => ( v ) => {
+			typingStep( k );
+			set( { [ k ]: v } );
+		};
+		const bad = src && src.indexOf( '{' ) === -1 && ( ! mediaUrl( src ) || /(youtube\.com|youtu\.be|vimeo\.com)/i.test( src ) );
+		return h(
+			wp.element.Fragment,
+			null,
+			h( Row, { label: __( 'Video file', 'snn' ), changed: !! src, tip: 'backgroundVideo' }, h( TextField, { label: __( 'Video file', 'snn' ), value: src, placeholder: 'https://…/video.mp4', onChange: typed( 'backgroundVideo' ) } ) ),
+			h( 'div', { className: 'snn-layer-add' }, h( 'button', { type: 'button', className: 'snn-stop-add', onClick: pick }, __( 'Choose from the media library', 'snn' ) ), src ? h( 'button', { type: 'button', className: 'snn-stop-add', onClick: () => {
+				closeStep();
+				set( { backgroundVideo: '', backgroundVideoPoster: '', backgroundVideoMobile: '' } );
+			} }, __( 'Remove', 'snn' ) ) : null ),
+			bad ? h( 'p', { className: 'snn-hint snn-state-warn', role: 'status' }, __( 'Use the address of a video file (MP4 or WebM). YouTube and Vimeo pages do not work here.', 'snn' ) ) : null,
+			src ? h( Row, { label: __( 'Poster', 'snn' ), changed: !! a.backgroundVideoPoster, tip: 'backgroundVideoPoster' }, h( TextField, { label: __( 'Poster', 'snn' ), value: a.backgroundVideoPoster || '', media: true, onChange: typed( 'backgroundVideoPoster' ) } ) ) : null,
+			src ? h( SwitchRow, { label: __( 'Play on phones', 'snn' ), tip: 'backgroundVideoMobile', checked: a.backgroundVideoMobile !== '0', changed: a.backgroundVideoMobile === '0', onChange: ( on ) => {
+				closeStep();
+				set( { backgroundVideoMobile: on ? '' : '0' } );
+			} } ) : null
+		);
+	}
+
+	const TEXT_COLUMN_ROWS = [ 'columnCount', 'columnWidth', 'textColumnGap', 'columnRuleWidth', 'columnRuleStyle', 'columnRuleColor' ];
+
 	function StyleRow( { a, set, device, k } ) {
 		const label = STYLE_LABEL[ k ] || k;
+		if ( k === 'backgroundLayers' ) {
+			return h( LayersRow, { a, set, device } );
+		}
+		if ( k === 'backgroundVideo' ) {
+			return h( VideoRows, { a, set } );
+		}
+		if ( k === 'shapeTop' || k === 'shapeBottom' ) {
+			return h( ShapeRows, { a, set, device, label, side: k.slice( 5 ) } );
+		}
+		if ( k === 'shapeFront' ) {
+			const shown = effectiveValues( a, device );
+			return shown.shapeTop || shown.shapeBottom ? h( ViewValue, { a, set, device, k, label, kind: 'switch' } ) : null;
+		}
+		if ( k === 'clipPath' ) {
+			const own = setHere( a, device, k );
+			const now = own !== undefined ? own : inheritedValue( a, device, k ).value;
+			return h(
+				wp.element.Fragment,
+				null,
+				h( Drawn, { label: __( 'Clip path', 'snn' ), now, items: CLIPS.map( ( c ) => ( { label: c[ 0 ], value: c[ 1 ], glyph: h( 'span', { className: 'snn-drawn-clip', style: { clipPath: c[ 1 ].replace( '24px', '6px' ) } } ) } ) ), onPick: ( v ) => {
+					closeStep();
+					setValue( a, set, device, k, v );
+				} } ),
+				h( ViewValue, { a, set, device, k, label, placeholder: 'polygon(0 0, 100% 0, 100% 85%, 0 100%)' } )
+			);
+		}
+		if ( TEXT_COLUMN_ROWS.indexOf( k ) !== -1 && /(flex|grid)$/.test( effectiveValues( a, device ).display || '' ) ) {
+			return k === 'columnCount' ? h( 'p', { className: 'snn-hint' }, __( 'This box is flex or grid, and those ignore text columns. Set them on a Text block, or set Display to Block.', 'snn' ) ) : null;
+		}
 		if ( k === 'backgroundPosition' ) {
 			return h( FocalRow, { a, set, device, label } );
 		}
@@ -452,7 +712,7 @@
 			// Base only, not per view. Centred is the default, so the flag is empty for every block that has a max width today.
 			const off = a.maxWidthOff === '1' || a.maxWidthOff === true;
 			// It only acts with a max. width of the block or of one of its classes: the auto margins come with that value.
-			const limited = ALL_VIEWS.some( ( d ) => {
+			const limited = allViews().some( ( d ) => {
 				const own = setHere( a, d, 'maxWidth' );
 				const under = own === undefined ? inheritedValue( a, d, 'maxWidth' ) : null;
 				const v = own !== undefined ? own : under.from === 'Global styles' ? '' : under.value;
@@ -533,9 +793,9 @@ function pageKeys( page ) {
 	 */
 	function groupChanged( a, page, defaults = {} ) {
 		if ( page.kind === 'css' ) {
-			return !! ( a.customCss || a.customCssTablet || a.customCssMobile );
+			return !! ( a.customCss || a.customCssTablet || a.customCssMobile || Object.keys( a.customCssViews || {} ).length );
 		}
-		return pageKeys( page ).some( ( k ) => ALL_VIEWS.some( ( d ) => {
+		return pageKeys( page ).some( ( k ) => allViews().some( ( d ) => {
 			const v = setHere( a, d, k );
 			return v !== undefined && ! ( d === 'Desktop' && defaults[ k ] !== undefined && String( v ) === String( defaults[ k ] ) );
 		} ) );
@@ -657,5 +917,5 @@ function pageKeys( page ) {
 	}
 
 
-	Object.assign( snn.panel, { STYLE_PAGES, STYLE_LABEL, Glyph, StyleRow, groupChanged, BoxModel } );
+	Object.assign( snn.panel, { STYLE_PAGES, STYLE_LABEL, mediaUrl, Glyph, StyleRow, groupChanged, BoxModel } );
 } )( window.wp );

@@ -209,11 +209,7 @@
 				}, [ a[ snn.migrations.KEY ] ] );
 				// The view the editor shows (Desktop, Tablet or Mobile): the values of that view are drawn on the canvas.
 				const device = useSelect( ( select ) => {
-					try {
-						return select( 'core/editor' ).getDeviceType() || 'Desktop';
-					} catch ( e ) {
-						return 'Desktop';
-					}
+					return snn.views.now( select );
 				}, [] );
 				// The parent as this view shows it: its display and direction for the device (Align self's pictures follow them).
 				const parentShown = effectiveValues( parentAttrs || {}, device );
@@ -266,9 +262,21 @@
 				const overlayPairs = snn.styleProps.overlay( shown );
 				const overlayClass = overlayPairs.length ? cssScope( 'overlay' + JSON.stringify( overlayPairs ) ) : '';
 				const overlayRule = overlayClass ? h( 'style', null, '.' + overlayClass + '::before{' + overlayPairs.map( ( d ) => d[ 0 ] + ':' + d[ 1 ] ).join( ';' ) + '}' ) : null;
+				// The shape dividers are the ::after.
+				const shapePairs = snn.styleProps.shapes( shown );
+				const shapeClass = shapePairs.length ? cssScope( 'shape' + JSON.stringify( shapePairs ) ) : '';
+				const shapeRule = shapeClass ? h( 'style', null, '.' + shapeClass + '::after{' + shapePairs.map( ( d ) => d[ 0 ] + ':' + d[ 1 ] ).join( ';' ) + '}' ) : null;
+				// A background video: the poster and the file, as features/background-video.php prints them. Its block is the
+				// box the video fills.
+				const video = def.supports.children ? snn.panel.mediaUrl( a.backgroundVideo ) : '';
+				if ( video ) {
+					ownStyle.position = ownStyle.position || 'relative';
+					ownStyle.isolation = 'isolate';
+				}
+				const videoNode = video ? h( 'video', { key: 'snn-video', className: 'snn-bg-video', src: video, poster: snn.panel.mediaUrl( a.backgroundVideoPoster ) || undefined, muted: true, loop: true, autoPlay: true, playsInline: true, 'aria-hidden': true, style: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: -2, pointerEvents: 'none', borderRadius: 'inherit', margin: 0, maxWidth: 'none' } } ) : null;
 				// The hover state of this view, as a rule of the canvas (the front end's hover rule, style.php hover_rules()). An inline
 				// style would beat it, so while a block has a hover value its normal style moves into a rule too (a class written twice).
-				const hoverLevel = device === 'Tablet' ? 'tablet' : device === 'Mobile' ? 'mobile' : 'base';
+				const hoverLevel = snn.views.key( device ) || 'base';
 				// Every element state is drawn the same way, in the order of SNN_Style::STATES (a later state wins), each with
 				// its own forced class (snn-force-focus and so on) for the state the panel holds on.
 				// The key holds the normal style too: that style moves into the same rule, so two blocks with the same hover
@@ -289,7 +297,7 @@
 				const hoverRule = hoverAll ? h( 'style', null, normalText + hoverAll ) : null;
 				const blockProps = useBlockProps( {
 					id: cleanId( a.htmlId ) || undefined,
-					className: [ 'wp-block-' + def.name.replace( '/', '-' ), gNames.join( ' ' ), weakClass, cleanClasses( a.cssClasses ), cssScoped, overlayClass, hoverClass, sticky ? 'snn-canvas-sticky' : '' ].filter( Boolean ).join( ' ' ),
+					className: [ 'wp-block-' + def.name.replace( '/', '-' ), gNames.join( ' ' ), weakClass, cleanClasses( a.cssClasses ), cssScoped, overlayClass, shapeClass, hoverClass, sticky ? 'snn-canvas-sticky' : '' ].filter( Boolean ).join( ' ' ),
 					style: Object.keys( ownStyle ).length && ! hoverAll ? ownStyle : undefined,
 				} );
 				// The children of a layout block go straight into the block's element (no list element between).
@@ -309,6 +317,7 @@
 						weakRule,
 						cssRules,
 						overlayRule,
+						shapeRule,
 						hoverRule,
 						h( parts.Canvas, { a, tag: a.tagName, rootProps: blockProps, set, def, clientId, device, context: context || {} } ),
 						loopPreview
@@ -327,8 +336,10 @@
 						weakRule,
 						cssRules,
 						overlayRule,
+						shapeRule,
 						hoverRule,
-						innerChildren
+						innerChildren,
+						videoNode
 					),
 					loopPreview
 				);
@@ -354,6 +365,18 @@
 	function canvasTag( tagName, def ) {
 		return def.tags.indexOf( tagName ) !== -1 ? tagName : def.tag;
 	}
+
+	// Masonry grids on the canvas: the visitors' script (front/masonry.js), told that this document is edited.
+	let drawn = null;
+	setInterval( () => {
+		const frame = document.querySelector( 'iframe[name="editor-canvas"]' );
+		const doc = frame ? frame.contentDocument : null;
+		if ( doc && doc !== drawn && doc.body && doc.body.childElementCount && window.snnMasonry ) {
+			drawn = doc;
+			doc.snnEditor = true;
+			window.snnMasonry.watch( doc );
+		}
+	}, 500 );
 
 	// One block for each definition in the registry (PHP order, see SNN_Blocks::definitions()).
 	defs.forEach( ( def ) => registerLayout( def ) );

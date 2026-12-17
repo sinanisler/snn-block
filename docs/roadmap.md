@@ -1,6 +1,6 @@
 # SNN Block: roadmap and future notes
 
-The one list of what is open. Updated 17 Dec 2026. Details of finished work are in the research files and reports.
+The one list of what is open. Updated 18 Dec 2026. Details of finished work are in the research files and reports.
 Background for this list, with screenshots next to Bricks: https://prototype.sinan.im/snn-block/next-phase-report-2026-12-17/index.html
 
 **Order (owner, 17 Dec 2026): first perfect the 8 blocks and the controls we have. Do NOT start new blocks until the
@@ -21,16 +21,16 @@ Global styles audit:
 - [x] Links: hover, focus, underline. Button states. (3) Done 17 Dec.
 - [ ] Import and export as JSON. (4)
 - [x] Font upload (WOFF2, WOFF, TTF, OTF, variable) and italics in the window. (5) Done 17 Dec.
-- [ ] Colour shades and dark mode. (6)
+- [x] Colour shades and dark mode. (6) Done 18 Dec (design-controls-report-2026-12-18). Shades are opt-in per colour (--name-50 to -900); dark value per colour; off, auto or button (class snn-dark-toggle).
 - [ ] Heading letter-spacing and weight, body scale. (8)
 
 Controls:
-- [ ] Style panel live preview while dragging a value: check what is left after the 15 Dec live work.
+- [x] Style panel live preview: all 132 fields tested on the canvas while typing; numbers drag at their unit; palette colours and variables draw at the next frame. Done 18 Dec.
 - [x] Container defaults against Bricks: no align in a grid, width and centring as built-in defaults, no gap. Done 17 Dec (container-defaults-report-2026-12-17).
-- [ ] Background layers and background video.
-- [ ] Shape dividers and masonry.
-- [ ] Style properties not in the table: outline, clip-path, text columns, writing mode.
-- [ ] More than two breakpoints. Today Tablet and Mobile widths can be changed, but no view can be added.
+- [x] Background layers and background video (files only, no YouTube or Vimeo). Done 18 Dec.
+- [x] Shape dividers (the block's ::after) and masonry (front/masonry.js). Done 18 Dec.
+- [x] Outline, clip-path, text columns, writing mode. Done 18 Dec.
+- [x] More than two breakpoints: up to six added in Global styles, Site, Responsive. Done 18 Dec. The GSAP animations still use their own fixed screens.
 - [ ] Two-way sync between custom CSS and the controls (today one way: Move to controls).
 - [ ] Interaction triggers: focus, form events, browser scroll, mouse leaves window. Actions: set attribute, browser storage.
 - [ ] Condition types Bricks has and we do not: post parent, author, date, featured image, time of day, user ID, browser, URL, referrer.
@@ -85,7 +85,7 @@ clean-slate.php must keep `styles => elements => array()`: without it WooCommerc
 - [ ] CSS loading with 100+ blocks.
 - [ ] Bricks to SNN Block importer.
 - [ ] Dynamic tags for plugins: ACF, Meta Box and others.
-- [ ] Languages: the block editor texts checked on 17 Dec are missing from the German file (Text shadow, Scroll Trigger), and newer ones (Search settings, Conditional styles, Global styles) from snn.pot too. Also the texts added on 17 Dec (states, font upload, label warning). Regenerate and translate. Test Polylang / WPML with our blocks.
+- [ ] Languages: the block editor texts checked on 17 Dec are missing from the German file (Text shadow, Scroll Trigger), and newer ones (Search settings, Conditional styles, Global styles) from snn.pot too. Also the texts added on 17 Dec (states, font upload, label warning) and 18 Dec (layers, dividers, breakpoints, dark mode). Regenerate and translate. Test Polylang / WPML with our blocks.
 - [ ] User documentation.
 - [ ] First-run onboarding (owner, 17 Dec 2026; waiting for the owner's decision on the details, probably one of the last things we build).
   A modal for the admin after the first install that sets up the site step by step. Advanced users can skip it easily on the first step.

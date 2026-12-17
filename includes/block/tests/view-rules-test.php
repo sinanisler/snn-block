@@ -44,7 +44,7 @@ function old_view_rules( array $a, array $dyn ) {
 		}
 		$merge  = array_merge( $merge, $own[ $view ] );
 		$before = implode( ';', SNN_Style_Props::overlay( $merge ) );
-		$css   .= '@media (max-width:' . $width . 'px){.%CLASS%{' . SNN_Style::style( $merge, $dyn, true ) . '}.%CLASS%::before{' . ( '' !== $before ? $before : 'content:none' ) . '}}';
+		$css   .= '@media (max-width:' . $width . 'px){.%CLASS%{' . SNN_Style::style( $merge, $dyn, true ) . '}.%CLASS%::before{' . ( '' !== $before ? $before : 'content:none' ) . '}.%CLASS%::after{' . ( implode( ';', SNN_Style_Props::shapes( $merge ) ) ?: 'content:none' ) . '}}';
 	}
 	return $css;
 }
@@ -69,18 +69,20 @@ function decl_map( $text ) {
  * for a wider view applies at every narrower width too), in the order the rules come. Returns the declarations and the
  * overlay (the ::before text, with content:none read as no overlay).
  */
-function effective( $base, $base_before, $views, $width ) {
+function effective( $base, $base_before, $views, $width, $after = '' ) {
 	$map    = decl_map( $base );
 	$before = $base_before;
-	preg_match_all( '/@media \(max-width:(\d+)px\)\{((?:\.%CLASS%(?:::before)?\{[^}]*\})*)\}/', $views, $media, PREG_SET_ORDER );
+	preg_match_all( '/@media \(max-width:(\d+)px\)\{((?:\.%CLASS%(?:::before|::after)?\{[^}]*\})*)\}/', $views, $media, PREG_SET_ORDER );
 	foreach ( $media as $rule ) {
 		if ( $width > (int) $rule[1] ) {
 			continue;
 		}
-		preg_match_all( '/\.%CLASS%(::before)?\{([^}]*)\}/', $rule[2], $parts, PREG_SET_ORDER );
+		preg_match_all( '/\.%CLASS%(::before|::after)?\{([^}]*)\}/', $rule[2], $parts, PREG_SET_ORDER );
 		foreach ( $parts as $part ) {
 			if ( '' === $part[1] ) {
 				$map = array_merge( $map, decl_map( $part[2] ) );
+			} elseif ( '::after' === $part[1] ) {
+				$after = $part[2];
 			} else {
 				$before = $part[2];
 			}
@@ -90,19 +92,20 @@ function effective( $base, $base_before, $views, $width ) {
 		$before = '';
 	}
 	ksort( $map );
-	return array( $map, $before );
+	return array( $map, $before, 'content:none' === $after ? '' : $after );
 }
 
 /** The effective style of a case at the three widths, as the old rules and as the current rules give it. */
 function compare_case( array $a, array $dyn ) {
 	$base        = SNN_Style::style( $a, $dyn );
 	$base_before = implode( ';', SNN_Style_Props::overlay( $a ) );
+	$base_after  = implode( ';', SNN_Style_Props::shapes( $a ) );
 	$old         = old_view_rules( $a, $dyn );
 	$new         = SNN_Style::view_rules( $a, $dyn );
 	$widths      = array( 1600, 900, 400 );
 	foreach ( $widths as $w ) {
-		$was = effective( $base, $base_before, $old, $w );
-		$now = effective( $base, $base_before, $new, $w );
+		$was = effective( $base, $base_before, $old, $w, $base_after );
+		$now = effective( $base, $base_before, $new, $w, $base_after );
 		if ( $was !== $now ) {
 			return array( false, "width $w\n  base: $base | before: $base_before\n  old: $old\n  new: $new\n  was: " . json_encode( $was ) . "\n  now: " . json_encode( $now ), $old, $new );
 		}

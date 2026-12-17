@@ -161,7 +161,7 @@
 	 * the parent's cross axis, so its pictures turn with the parent's direction.
 	 */
 	/** The rows the Content tab shows: the rest is in Style › Layout, so no row is shown twice without need. */
-	const BRIEF = [ 'display', 'direction', 'columns' ];
+	const BRIEF = [ 'display', 'direction', 'columns', 'masonry' ];
 
 	function LayoutFields( { a, set, base, device, parent, brief } ) {
 		const shown = effectiveValues( a, device );
@@ -210,6 +210,7 @@
 		if ( grid ) {
 			rows.push(
 				v( 'columns', 'gridColumns', { label: __( 'Columns', 'snn' ), kind: 'icons', options: columnOptions(), pick: columnCount, store: columnTemplate } ),
+				v( 'masonry', 'masonry', { label: __( 'Masonry', 'snn' ), kind: 'switch', dflt: '' } ),
 				v( 'template', 'gridColumns', { label: __( 'Template', 'snn' ), tip: 'gridTemplate', placeholder: __( '1fr 2fr', 'snn' ) } ),
 				v( 'rows', 'gridRows', { label: __( 'Rows', 'snn' ), placeholder: __( 'auto', 'snn' ) } ),
 				v( 'auto-columns', 'gridAutoColumns', { label: __( 'Auto columns', 'snn' ), placeholder: __( 'auto', 'snn' ) } ),

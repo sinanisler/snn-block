@@ -49,7 +49,7 @@
 	 */
 	function stateLayer( a, id ) {
 		const hs = snn.styleProps.stateValues( a, id );
-		return { ...( hs.base || {} ), customCss: hs.css || '', responsive: { tablet: hs.tablet || {}, mobile: hs.mobile || {} }, __inherit: a };
+		return { ...( hs.base || {} ), customCss: hs.css || '', responsive: snn.globalClasses.viewsOf( hs ), __inherit: a };
 	}
 
 	/**
@@ -59,7 +59,7 @@
 	function stateWriter( a, set, id ) {
 		return ( patch ) => {
 			const hs = snn.styleProps.stateValues( a, id );
-			const next = { base: { ...( hs.base || {} ) }, tablet: { ...( hs.tablet || {} ) }, mobile: { ...( hs.mobile || {} ) }, css: hs.css || '' };
+			const next = { base: { ...( hs.base || {} ) }, ...snn.globalClasses.viewsOf( hs ), css: hs.css || '' };
 			// A class state keeps its place and label, and stays while it sets nothing (it was added on purpose).
 			const isClass = snn.styleProps.isCustomState( id );
 			if ( snn.styleProps.isClassState( id ) ) {
@@ -76,8 +76,7 @@
 					next.css = patch[ k ] || '';
 				} else if ( k === 'responsive' ) {
 					const views = patch.responsive || {};
-					next.tablet = { ...( views.tablet || {} ) };
-					next.mobile = { ...( views.mobile || {} ) };
+					snn.views.ids().forEach( ( id ) => ( next[ id ] = { ...( views[ id ] || {} ) } ) );
 				} else if ( patch[ k ] === '' || patch[ k ] === undefined ) {
 					delete next.base[ k ];
 				} else {
@@ -96,7 +95,7 @@
 
 	/** True when a state's values set anything on any level. */
 	function stateUsed( hs ) {
-		return !! ( hs && ( hs.css || [ 'base', 'tablet', 'mobile' ].some( ( v ) => Object.keys( hs[ v ] || {} ).length > 0 ) ) );
+		return !! ( hs && ( hs.css || [ 'base' ].concat( snn.views.ids() ).some( ( v ) => Object.keys( hs[ v ] || {} ).length > 0 ) ) );
 	}
 
 	/** The states the menu offers, id => selector (SNN_Style::STATES). */
@@ -257,9 +256,12 @@
 				)
 			);
 		}
+		if ( selNow && sp.hasAfter( selNow.text ) && sp.shapes( a ).length ) {
+			out.push( h( 'p', { key: 'shapes', className: 'snn-hint snn-state-warn', role: 'status' }, __( 'This block has a shape divider, and that is its ::after, so this state is not drawn. Use ::before instead.', 'snn' ) ) );
+		}
 		const live = [ 'hover', 'focus', 'focus-within', 'active' ].indexOf( stateNow ) !== -1 || ( selNow && ! sp.targetsOther( selNow.text ) && /:(hover|focus|active)/.test( selNow.text ) );
 		const lhs = sp.stateValues( L, stateNow );
-		const used = !! ( lhs && [ 'base', 'tablet', 'mobile' ].some( ( v ) => Object.keys( lhs[ v ] || {} ).length ) );
+		const used = !! ( lhs && [ 'base' ].concat( snn.views.ids() ).some( ( v ) => Object.keys( lhs[ v ] || {} ).length ) );
 		const hasTransition = !! ( L.transitionDuration || ( L.__classes || [] ).some( ( c ) => c.layer && c.layer.transitionDuration ) );
 		if ( live && used && ! hasTransition ) {
 			out.push(
@@ -1328,7 +1330,7 @@
 				be.getClientIdsWithDescendants().forEach( ( cid ) => {
 					const at = be.getBlockAttributes( cid ) || {};
 					const patch = {};
-					[ 'customCss', 'customCssTablet', 'customCssMobile', 'interactions', 'gsapTweens', 'gsapScroll' ].forEach( ( key ) => {
+					[ 'customCss', 'customCssTablet', 'customCssMobile', 'customCssViews', 'backgroundVideo', 'backgroundVideoPoster', 'backgroundVideoMobile', 'interactions', 'gsapTweens', 'gsapScroll' ].forEach( ( key ) => {
 						const next = swap( at[ key ] );
 						if ( next !== undefined ) {
 							patch[ key ] = next;
@@ -1461,7 +1463,7 @@
 						}
 					} );
 					if ( ! placed ) {
-						states[ newId ] = { on: v.on, label: v.label, base: {}, tablet: {}, mobile: {}, css: '' };
+						states[ newId ] = { on: v.on, label: v.label, base: {}, css: '' };
 					}
 					closeStep();
 					set( { states } );
@@ -1484,7 +1486,7 @@
 								}
 							} );
 							if ( ! placed ) {
-								states[ newId ] = src[ newId ] || { label: v.label, base: {}, tablet: {}, mobile: {}, css: '' };
+								states[ newId ] = src[ newId ] || { label: v.label, base: {}, css: '' };
 							}
 							closeStep();
 							set( { states } );

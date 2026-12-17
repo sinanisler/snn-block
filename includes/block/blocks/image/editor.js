@@ -31,11 +31,7 @@
 		{ value: 'media', label: __( 'Media file', 'snn' ) },
 		{ value: 'url', label: __( 'Custom URL', 'snn' ) },
 	];
-	const SOURCE_OPTIONS = [
-		{ value: 'tablet', label: __( 'Tablet', 'snn' ) },
-		{ value: 'mobile', label: __( 'Mobile', 'snn' ) },
-		{ value: 'custom', label: __( 'Custom query', 'snn' ) },
-	];
+	const sourceOptions = () => snn.views.ids().map( ( id ) => ( { value: id, label: snn.views.name( snn.views.device( id ) ) } ) ).concat( [ { value: 'custom', label: __( 'Custom query', 'snn' ) } ] );
 
 	/** The picture's inline style, as the front end writes it (image.php, img_style()). */
 	function imageCss( a ) {
@@ -65,7 +61,7 @@
 					h(
 						'div',
 						{ className: 'snn-img-source-top' },
-						h( Select, { value: r.breakpoint, options: SOURCE_OPTIONS, label: __( 'Breakpoint', 'snn' ), onChange: ( v ) => setAt( i, { breakpoint: v } ) } ),
+						h( Select, { value: r.breakpoint, options: sourceOptions(), label: __( 'Breakpoint', 'snn' ), onChange: ( v ) => setAt( i, { breakpoint: v } ) } ),
 						h( 'button', { type: 'button', className: 'snn-bt-x', 'aria-label': __( 'Remove source', 'snn' ), onClick: () => removeAt( i ) }, '×' )
 					),
 					r.breakpoint === 'custom'

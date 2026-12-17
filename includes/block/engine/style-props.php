@@ -10,6 +10,8 @@
  *   default   the value written when the stored one is not allowed (for example the display's block).
  *   skip      a value that is not written on the base rule (display: block), but is written in a view rule.
  *   gridWord  flex-start and flex-end become start and end on a grid (grid has no flex words). 'always': on flex too (align self).
+ *             'text' is the other way round: not flex and not grid.
+ *   with      the key of a width: with that width set and this style empty, the style is solid (an outline, a column rule).
  *   cond      'packs': the row needs a grid, or a flex box that wraps (align content).
  *   extra     declarations written after the row (max width also sets the auto margins).
  *   extraUnless the flag that turns extra off when it is on (max width: maxWidthOff, the Centre the block switch).
@@ -37,6 +39,27 @@ class SNN_Style_Props {
 
 	/** The most colour stops a gradient takes (the repeater's list). */
 	const MAX_STOPS = 12;
+
+	/** The most background layers a block takes (the repeater's list). */
+	const MAX_LAYERS = 8;
+
+	/**
+	 * The shape dividers: the inside of an SVG of 1200 by 120, drawn from the top edge down. A bottom divider is the same
+	 * shape turned over. The editor gets this list with the table (the 'shapes' rule of shapeTop).
+	 */
+	const SHAPES = array(
+		'wave'        => "<path d='M0,0H1200V46C1000,120 800,110 600,60S200,10 0,70Z'/>",
+		'waves'       => "<path opacity='.35' d='M0,0H1200V70C1000,130 820,120 600,85S220,50 0,110Z'/><path opacity='.55' d='M0,0H1200V95C980,60 800,40 600,75S200,120 0,60Z'/><path d='M0,0H1200V40C1000,95 800,85 600,45S200,5 0,45Z'/>",
+		'curve'       => "<path d='M0,0Q600,240 1200,0Z'/>",
+		'curve-in'    => "<path d='M0,0H1200V120Q600,-120 0,120Z'/>",
+		'tilt'        => "<path d='M0,0H1200V120Z'/>",
+		'triangle'    => "<path d='M0,0H1200L600,120Z'/>",
+		'triangle-in' => "<path d='M0,0H1200V120L600,0L0,120Z'/>",
+		'arrow'       => "<path d='M540,0H660L600,60Z'/>",
+		'zigzag'      => "<path d='M0,0l50,120l50,-120l50,120l50,-120l50,120l50,-120l50,120l50,-120l50,120l50,-120l50,120l50,-120l50,120l50,-120l50,120l50,-120l50,120l50,-120l50,120l50,-120l50,120l50,-120l50,120l50,-120Z'/>",
+		'mountains'   => "<path opacity='.4' d='M0,0H1200V90L1080,50L940,110L760,30L600,100L420,40L240,115L90,60L0,105Z'/><path d='M0,0H1200V40L1050,85L900,25L720,90L520,35L360,80L180,20L0,70Z'/>",
+		'steps'       => "<path d='M0,0H1200V20H1000V40H800V60H600V80H400V100H200V120H0Z'/>",
+	);
 
 	/** The layout choices (the option lists of the rows below). */
 	const DISPLAYS       = array( 'block', 'inline-block', 'inline', 'flex', 'inline-flex', 'grid', 'inline-grid', 'none' );
@@ -81,6 +104,8 @@ class SNN_Style_Props {
 		'gap'              => array( 'gap', 'length', array(), array( 'when' => 'box' ) ),
 		'columnGap'        => array( 'column-gap', 'length', array(), array( 'when' => 'box' ) ),
 		'rowGap'           => array( 'row-gap', 'length', array(), array( 'when' => 'box' ) ),
+		// Masonry: a variable the front script reads (front/masonry.js), so a view or a class can turn it on and off.
+		'masonry'          => array( '--snn-masonry', 'onoff', array(), array( 'when' => 'grid' ) ),
 		'alignSelf'        => array( 'align-self', 'keyword', self::ALIGN_SELF, array( 'gridWord' => 'always' ) ),
 		'justifySelf'      => array( 'justify-self', 'keyword', self::JUSTIFY_SELF, array( 'gridWord' => 'always' ) ),
 		'order'            => array( 'order', 'order', array(), array() ),
@@ -167,6 +192,18 @@ class SNN_Style_Props {
 		'textShadowColor'   => array( null, 'color', array(), array() ),
 		// Variable font axes, as CSS writes them: "wght" 650, "wdth" 90.
 		'fontVariationSettings' => array( 'font-variation-settings', 'fvs', array(), array() ),
+		'writingMode'       => array( 'writing-mode', 'keyword', array( 'horizontal-tb', 'vertical-rl', 'vertical-lr', 'sideways-rl', 'sideways-lr' ), array() ),
+		'textOrientation'   => array( 'text-orientation', 'keyword', array( 'mixed', 'upright', 'sideways' ), array() ),
+		// Text columns: for a block that is not flex or grid (those ignore them).
+		'columnCount'       => array( 'column-count', 'span', array(), array( 'when' => 'text' ) ),
+		'columnWidth'       => array( 'column-width', 'size', array(), array( 'when' => 'text' ) ),
+		'textColumnGap'     => array( 'column-gap', 'size', array(), array( 'when' => 'text' ) ),
+		'columnRuleWidth'   => array( 'column-rule-width', 'size', array(), array( 'when' => 'text' ) ),
+		'columnRuleStyle'   => array( 'column-rule-style', 'keyword', array( 'none', 'solid', 'dashed', 'dotted', 'double' ), array( 'when' => 'text', 'with' => 'columnRuleWidth' ) ),
+		'columnRuleColor'   => array( 'column-rule-color', 'color', array(), array( 'when' => 'text' ) ),
+		// On a block inside text columns: across all of them, and not split over two.
+		'columnsSpan'       => array( 'column-span', 'keyword', array( 'none', 'all' ), array() ),
+		'breakInside'       => array( 'break-inside', 'keyword', array( 'auto', 'avoid' ), array() ),
 		// Background
 		'backgroundImage'   => array( 'background-image', 'url', array(), array() ),
 		'backgroundSize'    => array( 'background-size', 'keywordlength', array( 'cover', 'contain', 'auto' ), array() ),
@@ -177,6 +214,20 @@ class SNN_Style_Props {
 		'backgroundBlendMode'  => array( 'background-blend-mode', 'keyword', array( 'normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color', 'luminosity' ), array() ),
 		// Overlay colour: a ::before over the background, under the content (with a gradient overlay, the gradient sits on top of it).
 		'overlayColor'      => array( null, 'color', array(), array() ),
+		// Background layers (composed, a JSON list, see background_layers()): images, gradients and colours over the image above.
+		'backgroundLayers'  => array( null, 'layers', array(), array() ),
+		// Shape dividers (composed into the ::after, see shapes()): one at the top edge and one at the bottom.
+		'shapeTop'          => array( null, 'keyword', array( 'wave', 'waves', 'curve', 'curve-in', 'tilt', 'triangle', 'triangle-in', 'arrow', 'zigzag', 'mountains', 'steps' ), array( 'shapes' => self::SHAPES ) ),
+		'shapeTopColor'     => array( null, 'color', array(), array() ),
+		'shapeTopHeight'    => array( null, 'size', array(), array() ),
+		'shapeTopWidth'     => array( null, 'percentnumber', array(), array() ),
+		'shapeTopFlip'      => array( null, 'onoff', array(), array() ),
+		'shapeBottom'       => array( null, 'keyword', array( 'wave', 'waves', 'curve', 'curve-in', 'tilt', 'triangle', 'triangle-in', 'arrow', 'zigzag', 'mountains', 'steps' ), array() ),
+		'shapeBottomColor'  => array( null, 'color', array(), array() ),
+		'shapeBottomHeight' => array( null, 'size', array(), array() ),
+		'shapeBottomWidth'  => array( null, 'percentnumber', array(), array() ),
+		'shapeBottomFlip'   => array( null, 'onoff', array(), array() ),
+		'shapeFront'        => array( null, 'onoff', array(), array() ),
 		// Gradient (composed into background-image): where it applies, the type, the colour stops (a JSON list, the repeater)
 		// and the angle. The two colour fields from before the repeater are migrated into the stops (engine/migrations.php).
 		'gradientApply'     => array( null, 'keyword', array( 'background', 'overlay', 'text', 'mask' ), array() ),
@@ -200,6 +251,13 @@ class SNN_Style_Props {
 		'borderTopRightRadius'    => array( 'border-top-right-radius', 'size', array(), array() ),
 		'borderBottomRightRadius' => array( 'border-bottom-right-radius', 'size', array(), array() ),
 		'borderBottomLeftRadius'  => array( 'border-bottom-left-radius', 'size', array(), array() ),
+		// Outline: a line outside the border that takes no room.
+		'outlineWidth'      => array( 'outline-width', 'size', array(), array() ),
+		'outlineStyle'      => array( 'outline-style', 'keyword', array( 'none', 'solid', 'dashed', 'dotted', 'double' ), array( 'with' => 'outlineWidth' ) ),
+		'outlineColor'      => array( 'outline-color', 'color', array(), array() ),
+		'outlineOffset'     => array( 'outline-offset', 'length', array(), array() ),
+		// Clip path: a CSS shape (circle, ellipse, inset, polygon).
+		'clipPath'          => array( 'clip-path', 'clip', array(), array() ),
 		// Box shadow (composed): x, y, blur, spread and colour
 		'boxShadowX'        => array( null, 'length', array(), array() ),
 		'boxShadowY'        => array( null, 'length', array(), array() ),
@@ -355,10 +413,21 @@ class SNN_Style_Props {
 				return preg_match( '/^([1-9]\d?|var\(--[a-z][a-z0-9-]*\))$/', $v ) ? $v : '';
 			case 'span':
 				return preg_match( '/^((1[0-2]|[1-9])|var\(--[a-z][a-z0-9-]*\))$/', $v ) ? $v : '';
+			case 'onoff':
+				// A switch a view can turn off again: 1 or 0.
+				return '1' === $v || 'true' === $v ? '1' : ( '0' === $v || 'false' === $v ? '0' : '' );
+			case 'clip':
+				return 'none' === $v || ( preg_match( '/^(circle|ellipse|inset|polygon)\([A-Za-z0-9 .,%()+\-*\/]{1,900}\)$/', $v ) && substr_count( $v, '(' ) === substr_count( $v, ')' ) ) ? $v : '';
 			case 'flag':
 				return '1' === $v || 'true' === $v ? '1' : '';
 		}
 		return '';
+	}
+
+	/** The most characters a view or a state keeps of a value: a list (gradient stops, background layers) needs more than a length. */
+	public static function max_length( $key ) {
+		$type = self::TABLE[ $key ][1] ?? '';
+		return 'layers' === $type ? 8000 : ( 'stops' === $type ? 2000 : ( 'clip' === $type ? 1000 : ( 'url' === $type ? 600 : 300 ) ) );
 	}
 
 	/** A variable reference: var(--name). Allowed wherever a value is. */
@@ -459,6 +528,10 @@ class SNN_Style_Props {
 				}
 				$value = $a['__align'];
 			}
+			// A width with no line style is a solid line.
+			if ( '' === $value && isset( $rule['with'] ) && '' !== self::check( self::TABLE[ $rule['with'] ][1], $a[ $rule['with'] ] ?? '' ) ) {
+				$value = 'solid';
+			}
 			if ( '' === $value && isset( $rule['default'] ) ) {
 				$value = $rule['default'];
 			}
@@ -495,7 +568,10 @@ class SNN_Style_Props {
 		foreach ( self::gradient( $a ) as $declaration ) {
 			$out[] = $declaration;
 		}
-		if ( array() !== self::overlay( $a ) ) {
+		foreach ( self::background_layers( $a ) as $declaration ) {
+			$out[] = $declaration;
+		}
+		if ( array() !== self::overlay( $a ) || array() !== self::shapes( $a ) ) {
 			$positioned = false;
 			foreach ( $out as $declaration ) {
 				if ( 0 === strpos( $declaration, 'position:' ) ) {
@@ -531,6 +607,9 @@ class SNN_Style_Props {
 	 * content), so the 'packs' condition needs one of them.
 	 */
 	private static function applies( array $rule, $display, array $a ) {
+		if ( isset( $rule['when'] ) && 'text' === $rule['when'] ) {
+			return ! self::is_flex( $display ) && ! self::is_grid( $display );
+		}
 		if ( isset( $rule['when'] ) ) {
 			$ok = 'box' === $rule['when'] ? ( self::is_flex( $display ) || self::is_grid( $display ) ) : ( 'flex' === $rule['when'] ? self::is_flex( $display ) : self::is_grid( $display ) );
 			if ( ! $ok ) {
@@ -601,6 +680,19 @@ class SNN_Style_Props {
 					}
 					$a[ $key ] = (string) wp_json_encode( $list );
 				}
+				continue;
+			}
+			if ( 'layers' === $spec[1] ) {
+				$list = json_decode( $a[ $key ], true );
+				foreach ( is_array( $list ) ? $list : array() as $i => $item ) {
+					foreach ( array( 'image', 'color' ) as $part ) {
+						if ( is_array( $item ) && isset( $item[ $part ] ) && is_string( $item[ $part ] ) && false !== strpos( $item[ $part ], '{' ) ) {
+							$value = trim( SNN_Dynamic_Data::render( $item[ $part ], $dyn, 'plain' ) );
+							$list[ $i ][ $part ] = 'image' === $part && preg_match( '#^(https?://|/)[^"\'()\s<>]{1,500}$#', $value ) ? 'url(' . $value . ')' : $value;
+						}
+					}
+				}
+				$a[ $key ] = is_array( $list ) ? (string) wp_json_encode( $list ) : $a[ $key ];
 				continue;
 			}
 			$value = trim( SNN_Dynamic_Data::render( $a[ $key ], $dyn, 'plain' ) );
@@ -799,6 +891,147 @@ class SNN_Style_Props {
 			$out[] = 'background-image:' . $value;
 		}
 		return $out;
+	}
+
+	/**
+	 * The background layers: a JSON list, the first one on top. Each is { type: image, gradient or color } with its own size,
+	 * position, repeat, attachment and blend mode. The block's gradient and its background image stay under them, so every
+	 * background property is written here as a list with one entry per image. None with Apply to: Text (the text is the clip).
+	 */
+	private static function background_layers( array $a ) {
+		$list = json_decode( (string) ( $a['backgroundLayers'] ?? '' ), true );
+		if ( ! is_array( $list ) || 'text' === ( $a['gradientApply'] ?? '' ) ) {
+			return array();
+		}
+		$t    = self::TABLE;
+		$rows = array();
+		foreach ( array_slice( array_values( $list ), 0, self::MAX_LAYERS ) as $item ) {
+			$image = is_array( $item ) ? self::layer_image( $item ) : '';
+			if ( '' === $image || '1' === self::check( 'onoff', $item['off'] ?? '' ) ) {
+				continue;
+			}
+			$picture = 'image' === ( $item['type'] ?? '' );
+			$rows[]  = array(
+				$image,
+				self::either( self::check( 'keywordlength', $item['size'] ?? '', $t['backgroundSize'][2] ), $picture ? 'cover' : 'auto' ),
+				self::either( self::layer_position( $item['position'] ?? '' ), $picture ? 'center center' : '0% 0%' ),
+				self::either( self::check( 'keyword', $item['repeat'] ?? '', $t['backgroundRepeat'][2] ), $picture ? 'no-repeat' : 'repeat' ),
+				self::either( self::check( 'keyword', $item['attachment'] ?? '', $t['backgroundAttachment'][2] ), 'scroll' ),
+				self::either( self::check( 'keyword', $item['blend'] ?? '', $t['backgroundBlendMode'][2] ), 'normal' ),
+			);
+		}
+		if ( ! $rows ) {
+			return array();
+		}
+		// Under the layers: the block's gradient and its background image, with the values of the Image section.
+		$image = self::check( 'url', $a['backgroundImage'] ?? '' );
+		$apply = $a['gradientApply'] ?? '';
+		$under = array( 'overlay' === $apply || 'mask' === $apply ? '' : self::gradient_value( $a ), $image );
+		foreach ( $under as $value ) {
+			if ( '' !== $value ) {
+				$rows[] = array(
+					$value,
+					self::either( self::check( 'keywordlength', $a['backgroundSize'] ?? '', $t['backgroundSize'][2] ), '' !== $image ? 'cover' : 'auto' ),
+					self::either( self::layer_position( $a['backgroundPosition'] ?? '' ), '0% 0%' ),
+					self::either( self::check( 'keyword', $a['backgroundRepeat'] ?? '', $t['backgroundRepeat'][2] ), 'repeat' ),
+					self::either( self::check( 'keyword', $a['backgroundAttachment'] ?? '', $t['backgroundAttachment'][2] ), 'scroll' ),
+					self::either( self::check( 'keyword', $a['backgroundBlendMode'] ?? '', $t['backgroundBlendMode'][2] ), 'normal' ),
+				);
+			}
+		}
+		$out = array();
+		foreach ( array( 'background-image', 'background-size', 'background-position', 'background-repeat', 'background-attachment', 'background-blend-mode' ) as $i => $prop ) {
+			$out[] = $prop . ':' . implode( ', ', array_column( $rows, $i ) );
+		}
+		return $out;
+	}
+
+	/** The image of one layer: a picture, a gradient, or a colour as a flat gradient. '' when it is not complete. */
+	private static function layer_image( array $item ) {
+		switch ( $item['type'] ?? '' ) {
+			case 'image':
+				return self::check( 'url', self::scalar( $item['image'] ?? '' ) );
+			case 'color':
+				$colour = self::check( 'color', self::scalar( $item['color'] ?? '' ) );
+				return '' === $colour ? '' : 'linear-gradient(' . $colour . ', ' . $colour . ')';
+			case 'gradient':
+				return self::gradient_value(
+					array(
+						'gradientType'     => self::scalar( $item['gradient'] ?? '' ),
+						'gradientAngle'    => self::scalar( $item['angle'] ?? '' ),
+						'gradientPosition' => self::scalar( $item['shape'] ?? '' ),
+						'gradientStops'    => wp_json_encode( $item['stops'] ?? array() ),
+					)
+				);
+		}
+		return '';
+	}
+
+	/** One position: a comma would add an entry to the list, so a value with one is dropped. */
+	private static function layer_position( $value ) {
+		$v = self::check( 'text', self::scalar( $value ) );
+		return false === strpos( $v, ',' ) ? $v : '';
+	}
+
+	private static function scalar( $value ) {
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	private static function either( $value, $default ) {
+		return '' === $value ? $default : $value;
+	}
+
+	/**
+	 * The shape dividers: the block's ::after, over the background and under the content (or in front of it). Both edges are
+	 * one box: a strip of colour at the top and one at the bottom, cut to the shapes by a mask, so no element is added.
+	 */
+	public static function shapes( array $a ) {
+		$image = array();
+		$strip = array();
+		$mask  = array();
+		$cut   = array();
+		$at    = array();
+		foreach ( array( 'Top', 'Bottom' ) as $side ) {
+			$name = self::check( 'keyword', $a[ 'shape' . $side ] ?? '', self::TABLE['shapeTop'][2] );
+			if ( '' === $name ) {
+				continue;
+			}
+			$colour  = self::either( self::check( 'color', $a[ 'shape' . $side . 'Color' ] ?? '' ), '#ffffff' );
+			$height  = self::either( self::check( 'size', $a[ 'shape' . $side . 'Height' ] ?? '' ), '80px' );
+			$width   = self::either( self::check( 'percentnumber', $a[ 'shape' . $side . 'Width' ] ?? '' ), '100' );
+			$width   = self::is_var( $width ) ? $width : $width . '%';
+			$image[] = 'linear-gradient(' . $colour . ', ' . $colour . ')';
+			$strip[] = '100% ' . $height;
+			$mask[]  = self::shape_url( $name, '1' === self::check( 'onoff', $a[ 'shape' . $side . 'Flip' ] ?? '' ), 'Bottom' === $side );
+			$cut[]   = $width . ' ' . $height;
+			$at[]    = 'center ' . strtolower( $side );
+		}
+		if ( ! $image ) {
+			return array();
+		}
+		return array(
+			'content:""',
+			'position:absolute',
+			// One pixel over the edge, so no hairline of the background shows between two sections.
+			'inset:-1px 0',
+			'z-index:' . ( '1' === self::check( 'onoff', $a['shapeFront'] ?? '' ) ? '1' : '-1' ),
+			'pointer-events:none',
+			'border-radius:inherit',
+			'background-image:' . implode( ', ', $image ),
+			'background-size:' . implode( ', ', $strip ),
+			'background-position:' . implode( ', ', $at ),
+			'background-repeat:no-repeat',
+			'mask-image:' . implode( ', ', $mask ),
+			'mask-size:' . implode( ', ', $cut ),
+			'mask-position:' . implode( ', ', $at ),
+			'mask-repeat:no-repeat',
+		);
+	}
+
+	/** A shape as a data address: an SVG stretched to the strip, mirrored (flip) and turned over (the bottom edge). */
+	private static function shape_url( $name, $flip, $bottom ) {
+		$svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'><g transform='translate(" . ( $flip ? '1200' : '0' ) . ' ' . ( $bottom ? '120' : '0' ) . ') scale(' . ( $flip ? '-1' : '1' ) . ' ' . ( $bottom ? '-1' : '1' ) . ")'>" . self::SHAPES[ $name ] . '</g></svg>';
+		return 'url("data:image/svg+xml,' . str_replace( array( '<', '>', '#' ), array( '%3C', '%3E', '%23' ), $svg ) . '")';
 	}
 
 	/** The gradient as a CSS image (linear or radial), or '' when it has no two colours. The stops come from the repeater. */

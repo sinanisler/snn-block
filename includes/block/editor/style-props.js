@@ -19,6 +19,40 @@
 	const FLEX_WRAP = [ 'nowrap', 'wrap', 'wrap-reverse' ];
 	const GRID_FLOW = [ 'row', 'column' ];
 
+	const MAX_LAYERS = 8; // The most background layers (MAX_LAYERS in style-props.php).
+
+	/**
+	 * The views: Tablet, Mobile and the breakpoints the site adds (SNN_Global_Styles::views()), widest first. A device is the
+	 * editor's name for one: Desktop, Tablet, Mobile, or the breakpoint's id. Read live: Global styles changes the list.
+	 */
+	const widths = () => ( snn.data && snn.data.breakpoints ) || { tablet: 991, mobile: 478 };
+	const NAMED = { tablet: 'Tablet', mobile: 'Mobile' };
+	const views = {
+		ids: () => {
+			const w = widths();
+			return Object.keys( w ).sort( ( x, y ) => w[ y ] - w[ x ] );
+		},
+		width: ( device ) => widths()[ views.key( device ) ] || 0,
+		/** The device's key in responsive and in a state ('' for Desktop and for a view that is gone). */
+		key: ( device ) => {
+			const id = device === 'Tablet' ? 'tablet' : device === 'Mobile' ? 'mobile' : device;
+			return id && widths()[ id ] ? id : '';
+		},
+		device: ( id ) => NAMED[ id ] || id,
+		devices: () => [ 'Desktop' ].concat( views.ids().map( views.device ) ),
+		name: ( device ) => {
+			const key = views.key( device );
+			return key ? ( ( snn.data && snn.data.viewNames ) || {} )[ key ] || device : 'Desktop';
+		},
+		/** The views whose values a device shows, widest first: every view at least as wide, then itself. */
+		layers: ( device ) => {
+			const key = views.key( device );
+			const ids = views.ids();
+			return key ? ids.slice( 0, ids.indexOf( key ) + 1 ) : [];
+		},
+	};
+	snn.views = views;
+
 	const str = ( v ) => ( v === undefined || v === null ? '' : String( v ) );
 	const isVar = ( v ) => VAR_OK.test( v );
 
@@ -152,6 +186,10 @@
 				return /^([1-9]\d?|var\(--[a-z][a-z0-9-]*\))$/.test( v ) ? v : '';
 			case 'span':
 				return /^((1[0-2]|[1-9])|var\(--[a-z][a-z0-9-]*\))$/.test( v ) ? v : '';
+			case 'onoff':
+				return v === '1' || v === 'true' ? '1' : v === '0' || v === 'false' ? '0' : '';
+			case 'clip':
+				return v === 'none' || ( /^(circle|ellipse|inset|polygon)\([A-Za-z0-9 .,%()+\-*\/]{1,900}\)$/.test( v ) && v.split( '(' ).length === v.split( ')' ).length ) ? v : '';
 			case 'flag':
 				return v === '1' || v === 'true' ? '1' : '';
 		}
@@ -188,6 +226,9 @@
 
 	/** Whether a row applies: its 'when' display, and its 'cond' (the same rule as applies() in PHP). */
 	function applies( rule, display, a ) {
+		if ( rule.when === 'text' ) {
+			return ! isFlex( display ) && ! isGrid( display );
+		}
 		if ( rule.when ) {
 			const ok = rule.when === 'box' ? isFlex( display ) || isGrid( display ) : rule.when === 'flex' ? isFlex( display ) : isGrid( display );
 			if ( ! ok ) {
@@ -421,6 +462,129 @@
 		return out;
 	}
 
+	/** One position: a value with a comma is dropped (layer_position() in PHP). */
+	function layerPosition( value ) {
+		const v = check( 'text', scalar( value ) );
+		return v.indexOf( ',' ) === -1 ? v : '';
+	}
+	const scalar = ( v ) => ( v === true ? '1' : v === null || v === undefined || v === false || typeof v === 'object' ? '' : String( v ) );
+
+	/** The image of one layer (layer_image() in PHP). */
+	function layerImage( item ) {
+		if ( item.type === 'image' ) {
+			return check( 'url', scalar( item.image ) );
+		}
+		if ( item.type === 'color' ) {
+			const colour = check( 'color', scalar( item.color ) );
+			return colour ? 'linear-gradient(' + colour + ', ' + colour + ')' : '';
+		}
+		if ( item.type === 'gradient' ) {
+			return gradientValue( { gradientType: scalar( item.gradient ), gradientAngle: scalar( item.angle ), gradientPosition: scalar( item.shape ), gradientStops: JSON.stringify( item.stops || [] ) } );
+		}
+		return '';
+	}
+
+	/** The background layers, as one list per background property (background_layers() in PHP). */
+	function backgroundLayers( a, table ) {
+		let list;
+		try {
+			list = JSON.parse( str( a.backgroundLayers ) || 'null' );
+		} catch ( e ) {
+			return [];
+		}
+		if ( ! list || typeof list !== 'object' || a.gradientApply === 'text' ) {
+			return [];
+		}
+		const opts = ( key ) => ( ( table || ( snn.data && snn.data.styleTable ) || [] ).find( ( x ) => x[ 0 ] === key ) || [] )[ 3 ] || [];
+		const rows = [];
+		( Array.isArray( list ) ? list : Object.values( list ) ).slice( 0, MAX_LAYERS ).forEach( ( item ) => {
+			const image = item && typeof item === 'object' ? layerImage( item ) : '';
+			if ( ! image || check( 'onoff', scalar( item.off ) ) === '1' ) {
+				return;
+			}
+			const picture = item.type === 'image';
+			rows.push( [
+				image,
+				check( 'keywordlength', scalar( item.size ), opts( 'backgroundSize' ) ) || ( picture ? 'cover' : 'auto' ),
+				layerPosition( item.position ) || ( picture ? 'center center' : '0% 0%' ),
+				check( 'keyword', scalar( item.repeat ), opts( 'backgroundRepeat' ) ) || ( picture ? 'no-repeat' : 'repeat' ),
+				check( 'keyword', scalar( item.attachment ), opts( 'backgroundAttachment' ) ) || 'scroll',
+				check( 'keyword', scalar( item.blend ), opts( 'backgroundBlendMode' ) ) || 'normal',
+			] );
+		} );
+		if ( ! rows.length ) {
+			return [];
+		}
+		const image = check( 'url', a.backgroundImage );
+		const under = a.gradientApply === 'overlay' || a.gradientApply === 'mask' ? '' : gradientValue( a );
+		[ under, image ].forEach( ( value ) => {
+			if ( value ) {
+				rows.push( [
+					value,
+					check( 'keywordlength', a.backgroundSize, opts( 'backgroundSize' ) ) || ( image ? 'cover' : 'auto' ),
+					layerPosition( a.backgroundPosition ) || '0% 0%',
+					check( 'keyword', a.backgroundRepeat, opts( 'backgroundRepeat' ) ) || 'repeat',
+					check( 'keyword', a.backgroundAttachment, opts( 'backgroundAttachment' ) ) || 'scroll',
+					check( 'keyword', a.backgroundBlendMode, opts( 'backgroundBlendMode' ) ) || 'normal',
+				] );
+			}
+		} );
+		return [ 'background-image', 'background-size', 'background-position', 'background-repeat', 'background-attachment', 'background-blend-mode' ].map( ( prop, i ) => [ prop, rows.map( ( row ) => row[ i ] ).join( ', ' ) ] );
+	}
+
+	/** The shape dividers: the declarations of the block's ::after (shapes() in PHP). The drawings come with the table. */
+	function shapes( a, table ) {
+		if ( ! a.shapeTop && ! a.shapeBottom ) {
+			return [];
+		}
+		const row = ( table || ( snn.data && snn.data.styleTable ) || [] ).find( ( x ) => x[ 0 ] === 'shapeTop' );
+		const draw = ( row && row[ 4 ] && row[ 4 ].shapes ) || {};
+		const image = [];
+		const strip = [];
+		const mask = [];
+		const cut = [];
+		const at = [];
+		[ 'Top', 'Bottom' ].forEach( ( side ) => {
+			const name = str( a[ 'shape' + side ] ).trim();
+			if ( ! Object.prototype.hasOwnProperty.call( draw, name ) ) {
+				return;
+			}
+			const colour = check( 'color', a[ 'shape' + side + 'Color' ] ) || '#ffffff';
+			const height = check( 'size', a[ 'shape' + side + 'Height' ] ) || '80px';
+			const w = check( 'percentnumber', a[ 'shape' + side + 'Width' ] ) || '100';
+			image.push( 'linear-gradient(' + colour + ', ' + colour + ')' );
+			strip.push( '100% ' + height );
+			mask.push( shapeUrl( draw[ name ], check( 'onoff', a[ 'shape' + side + 'Flip' ] ) === '1', side === 'Bottom' ) );
+			cut.push( ( isVar( w ) ? w : w + '%' ) + ' ' + height );
+			at.push( 'center ' + side.toLowerCase() );
+		} );
+		if ( ! image.length ) {
+			return [];
+		}
+		return [
+			[ 'content', '""' ],
+			[ 'position', 'absolute' ],
+			[ 'inset', '-1px 0' ],
+			[ 'z-index', check( 'onoff', a.shapeFront ) === '1' ? '1' : '-1' ],
+			[ 'pointer-events', 'none' ],
+			[ 'border-radius', 'inherit' ],
+			[ 'background-image', image.join( ', ' ) ],
+			[ 'background-size', strip.join( ', ' ) ],
+			[ 'background-position', at.join( ', ' ) ],
+			[ 'background-repeat', 'no-repeat' ],
+			[ 'mask-image', mask.join( ', ' ) ],
+			[ 'mask-size', cut.join( ', ' ) ],
+			[ 'mask-position', at.join( ', ' ) ],
+			[ 'mask-repeat', 'no-repeat' ],
+		];
+	}
+
+	/** A shape as a data address (shape_url() in PHP). */
+	function shapeUrl( inside, flip, bottom ) {
+		const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'><g transform='translate(" + ( flip ? '1200' : '0' ) + ' ' + ( bottom ? '120' : '0' ) + ') scale(' + ( flip ? '-1' : '1' ) + ' ' + ( bottom ? '-1' : '1' ) + ")'>" + inside + '</g></svg>';
+		return 'url("data:image/svg+xml,' + svg.replace( /</g, '%3C' ).replace( />/g, '%3E' ).replace( /#/g, '%23' ) + '")';
+	}
+
 	/**
 	 * The declarations of a block for a table: the table's rows in their order (as the PHP writes them), then the composed
 	 * Style properties. opts.view: the declarations of a view rule (a value that is the base's default is written too).
@@ -461,6 +625,13 @@
 				}
 				value = a.__align;
 			}
+			// A width with no line style is a solid line.
+			if ( ! value && rule.with ) {
+				const width = ( table || [] ).find( ( x ) => x[ 0 ] === rule.with );
+				if ( width && check( width[ 2 ], a[ rule.with ] ) ) {
+					value = 'solid';
+				}
+			}
 			if ( ! value && rule.default !== undefined ) {
 				value = rule.default;
 			}
@@ -488,7 +659,8 @@
 		backdrop( a ).forEach( ( d ) => out.push( d ) );
 		animation( a, table ).forEach( ( d ) => out.push( d ) );
 		gradient( a ).forEach( ( d ) => out.push( d ) );
-		if ( overlay( a ).length ) {
+		backgroundLayers( a, table ).forEach( ( d ) => out.push( d ) );
+		if ( overlay( a ).length || shapes( a, table ).length ) {
 			if ( ! out.some( ( d ) => d[ 0 ] === 'position' ) ) {
 				out.push( [ 'position', 'relative' ] );
 			}
@@ -582,7 +754,9 @@
 			.map( ( p ) => p + ':' + hv[ p ] );
 		const on = overlayText( normal );
 		const oh = overlayText( hovered );
-		return [ diff.join( ';' ), on !== oh ? ( oh || 'content:none' ) : '' ];
+		const sn = shapes( normal ).map( ( d ) => d.join( ':' ) ).join( ';' );
+		const sh = shapes( hovered ).map( ( d ) => d.join( ':' ) ).join( ';' );
+		return [ diff.join( ';' ), on !== oh ? ( oh || 'content:none' ) : '', sn !== sh ? ( sh || 'content:none' ) : '' ];
 	}
 
 	/** The values of one state, from the states attribute (SNN_Style::state_values()). */
@@ -702,6 +876,7 @@
 		return parts.length > 0 && parts.every( ( p ) => /::(before|after)$/i.test( p.trim() ) );
 	};
 	const hasBefore = ( text ) => selSplit( text || '' ).some( ( p ) => /::before$/i.test( p.trim() ) );
+	const hasAfter = ( text ) => selSplit( text || '' ).some( ( p ) => /::after$/i.test( p.trim() ) );
 	/** True when any part styles another element than the block (a child or a pseudo-element). */
 	function targetsOther( text ) {
 		return selSplit( text || '' ).some( ( part ) => {
@@ -770,7 +945,7 @@
 
 	/**
 	 * The hover rule of one level of a block, for the editor's canvas (which draws one view at a time, so there is no media
-	 * rule): level is 'base', 'tablet' or 'mobile'. cls is the block's class (written twice, as the front end does).
+	 * rule): level is 'base' or a view's id. cls is the block's class (written twice, as the front end does).
 	 * forced adds the editor's class for a hover that is held on (snn-force-hover), so the panel can show the hover state.
 	 * The same layers as hover_rules() in style.php.
 	 */
@@ -783,33 +958,31 @@
 		const hs = stateValues( a, state );
 		const text = selText( state );
 		const content = !! text && allBeforeAfter( text );
-		if ( text && hasBefore( text ) && overlay( a ).length ) {
+		if ( text && ( ( hasBefore( text ) && overlay( a ).length ) || ( hasAfter( text ) && shapes( a ).length ) ) ) {
 			return '';
 		}
 		// A child or pseudo-element starts from nothing, as in state_rules().
 		if ( text && targetsOther( text ) ) {
 			a = {};
 		}
-		const base = cleanLevel( hs.base );
-		const tab = cleanLevel( hs.tablet );
-		const mob = cleanLevel( hs.mobile );
 		const own = a.responsive || {};
-		const nt = Object.assign( {}, a, own.tablet || {} );
-		const nm = Object.assign( {}, nt, own.mobile || {} );
-		const lower = {
-			base: a,
-			tablet: Object.assign( {}, nt, base ),
-			mobile: Object.assign( {}, nm, base, tab ),
-		};
-		const hovered = {
-			base: Object.assign( {}, a, base ),
-			tablet: Object.assign( {}, lower.tablet, tab ),
-			mobile: Object.assign( {}, lower.mobile, mob ),
-		};
+		// The normal values of the level and the state's values of the levels above it, then the state's own (state_rules() in PHP).
+		let below = a;
+		let over = {};
+		let mine = cleanLevel( hs.base );
+		if ( level !== 'base' ) {
+			views.layers( views.device( level ) ).forEach( ( id ) => {
+				below = Object.assign( {}, below, own[ id ] || {} );
+				over = Object.assign( {}, over, mine );
+				mine = cleanLevel( hs[ id ] );
+			} );
+		}
+		const lower = level === 'base' ? a : Object.assign( {}, below, over );
 		// Compared in full on every level (view mode), as state_rules() does: a state may turn a hidden block back to block.
-		let [ decls, before ] = hoverParts( lower[ level ], hovered[ level ], true );
+		let [ decls, before, after ] = hoverParts( lower, Object.assign( {}, lower, mine ), true );
 		if ( text ) {
 			before = '';
+			after = '';
 			if ( content ) {
 				decls = 'content:' + contentValue( hs.content ) + ( decls ? ';' + decls : '' );
 			}
@@ -825,8 +998,11 @@
 		if ( before ) {
 			out += pick( '::before' ) + '{' + before + '}';
 		}
+		if ( after ) {
+			out += pick( '::after' ) + '{' + after + '}';
+		}
 		return out;
 	}
 
-	snn.styleProps = { check, declarations, camel, overlay, styleObject, gridWord, displayOf, step, hoverRules, stateValues, cleanLevel, stateSelector, stateIds, isClassState, className, forceClass, CLASS_NAME_OK, isSelState, isCustomState, selState, selText, selSplit, selSupported, pseudoElement, allBeforeAfter, hasBefore, targetsOther, SEL_PREFIX };
+	snn.styleProps = { check, declarations, camel, overlay, shapes, styleObject, gridWord, displayOf, step, hoverRules, stateValues, cleanLevel, stateSelector, stateIds, isClassState, className, forceClass, CLASS_NAME_OK, isSelState, isCustomState, selState, selText, selSplit, selSupported, pseudoElement, allBeforeAfter, hasBefore, hasAfter, targetsOther, SEL_PREFIX };
 } )( typeof window !== 'undefined' ? window : globalThis );

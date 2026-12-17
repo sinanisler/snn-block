@@ -30,11 +30,11 @@ class SNN_Style {
 	const OVERFLOW       = SNN_Style_Props::OVERFLOW;
 
 	/**
-	 * The Tablet and Mobile widths in px, from the Global Styles breakpoints (SNN_Global_Styles::breakpoints()). A value a view
+	 * The views and their widths in px, widest first: Tablet, Mobile and the breakpoints the site adds (SNN_Global_Styles::views()). A value a view
 	 * sets applies up to its width: Tablet to 991 px, Mobile to 478 px by default.
 	 */
 	public static function view_widths() {
-		return SNN_Global_Styles::breakpoints();
+		return SNN_Global_Styles::views();
 	}
 
 	/** The keys a view may set are the table's keys (SNN_Style_Props::keys()); nothing else is listed here. */
@@ -143,7 +143,7 @@ class SNN_Style {
 			$own = array();
 			foreach ( SNN_Style_Props::keys() as $key ) {
 				if ( isset( $value[ $view ][ $key ] ) && is_scalar( $value[ $view ][ $key ] ) && '' !== (string) $value[ $view ][ $key ] ) {
-					$own[ $key ] = mb_substr( (string) $value[ $view ][ $key ], 0, 300 );
+					$own[ $key ] = mb_substr( (string) $value[ $view ][ $key ], 0, SNN_Style_Props::max_length( $key ) );
 				}
 			}
 			if ( $own ) {
@@ -178,6 +178,7 @@ class SNN_Style {
 		// What the layer above prints: the base rule (no view flag), then each view's rule (with the view flag).
 		$above  = SNN_Style_Props::declarations( $a, $dyn, false );
 		$before = SNN_Style_Props::overlay( $a );
+		$after  = SNN_Style_Props::shapes( $a );
 		foreach ( self::view_widths() as $view => $width ) {
 			if ( empty( $own[ $view ] ) ) {
 				continue;
@@ -203,11 +204,17 @@ class SNN_Style {
 			if ( $overlay !== $before ) {
 				$body .= '.%CLASS%::before{' . ( $overlay ? implode( ';', $overlay ) : 'content:none' ) . '}';
 			}
+			// The view's shape dividers (the ::after), the same way.
+			$shapes = SNN_Style_Props::shapes( $merge );
+			if ( $shapes !== $after ) {
+				$body .= '.%CLASS%::after{' . ( $shapes ? implode( ';', $shapes ) : 'content:none' ) . '}';
+			}
 			if ( '' !== $body ) {
 				$css .= '@media (max-width:' . $width . 'px){' . $body . '}';
 			}
 			$above  = $now;
 			$before = $overlay;
+			$after  = $shapes;
 		}
 		return $css;
 	}
@@ -217,7 +224,9 @@ class SNN_Style {
 	 * ---------------------------------------------------------------- */
 
 	/** The levels a state value can be set on: the base, and the views (the same widths as the views). */
-	const STATE_LEVELS = array( 'base', 'tablet', 'mobile' );
+	public static function state_levels() {
+		return array_merge( array( 'base' ), array_keys( self::view_widths() ) );
+	}
 
 	/**
 	 * One state's values, cleaned: array( 'base' => array( key => value ), 'tablet' => ..., 'mobile' => ..., 'css' => '' ).
@@ -230,14 +239,14 @@ class SNN_Style {
 		if ( ! is_array( $value ) ) {
 			return $out;
 		}
-		foreach ( self::STATE_LEVELS as $level ) {
+		foreach ( self::state_levels() as $level ) {
 			if ( ! isset( $value[ $level ] ) || ! is_array( $value[ $level ] ) ) {
 				continue;
 			}
 			$own = array();
 			foreach ( SNN_Style_Props::keys() as $key ) {
 				if ( isset( $value[ $level ][ $key ] ) && is_scalar( $value[ $level ][ $key ] ) && '' !== (string) $value[ $level ][ $key ] ) {
-					$own[ $key ] = mb_substr( (string) $value[ $level ][ $key ], 0, 300 );
+					$own[ $key ] = mb_substr( (string) $value[ $level ][ $key ], 0, SNN_Style_Props::max_length( $key ) );
 				}
 			}
 			if ( $own ) {
@@ -443,6 +452,16 @@ class SNN_Style {
 		return false;
 	}
 
+	/** True when any part of a selector ends in ::after (the shape dividers' place). */
+	public static function sel_has_after( $text ) {
+		foreach ( self::sel_split( (string) $text ) as $part ) {
+			if ( preg_match( '/::after$/i', trim( $part ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** The Content of a ::before/::after state as a CSS string: " and \ escaped, < as \3c, no line breaks. */
 	public static function content_value( $text ) {
 		$text = is_scalar( $text ) ? mb_substr( preg_replace( '/[\x00-\x1F\x7F]/', ' ', (string) $text ), 0, 200 ) : '';
@@ -585,6 +604,9 @@ class SNN_Style {
 		if ( self::is_sel_state( $id ) && self::sel_has_before( $sel ) && SNN_Style_Props::overlay( $a ) ) {
 			return '';
 		}
+		if ( self::is_sel_state( $id ) && self::sel_has_after( $sel ) && SNN_Style_Props::shapes( $a ) ) {
+			return '';
+		}
 		if ( ! $hover && ! $content ) {
 			return '';
 		}
@@ -597,28 +619,27 @@ class SNN_Style {
 		$views = self::view_widths();
 		$css   = '';
 		$base  = $hover['base'] ?? array();
-		$tab   = $hover['tablet'] ?? array();
-		$mob   = $hover['mobile'] ?? array();
 		// Each level is compared with the layers that apply below it at the same width, in the browser's order: the normal
 		// values of the level, then the state's base (a state rule is more specific than the normal rules), then the state
 		// of the views above. The rule of a level holds what it changes on those.
-		$normal_tablet = array_merge( $a, $own['tablet'] ?? array() );
-		$normal_mobile = array_merge( $normal_tablet, $own['mobile'] ?? array() );
-		$lower_tablet  = array_merge( $normal_tablet, $base );
-		$lower_mobile  = array_merge( $normal_mobile, $base, $tab );
-		$levels        = array(
-			// The base level compares in full (view mode): display block is skipped on a normal rule, but a state that turns a
-			// hidden block back to block must write it.
-			array( null, $a, array_merge( $a, $base ), true ),
-			array( 'tablet', $lower_tablet, array_merge( $lower_tablet, $tab ), true ),
-			array( 'mobile', $lower_mobile, array_merge( $lower_mobile, $mob ), true ),
-		);
+		// The base level compares in full (view mode): display block is skipped on a normal rule, but a state that turns a
+		// hidden block back to block must write it.
+		$levels = array( array( null, $a, array_merge( $a, $base ), true ) );
+		$below  = $a;
+		$held   = $base;
+		foreach ( array_keys( $views ) as $view ) {
+			$below    = array_merge( $below, $own[ $view ] ?? array() );
+			$lower    = array_merge( $below, $held );
+			$levels[] = array( $view, $lower, array_merge( $lower, $hover[ $view ] ?? array() ), true );
+			$held     = array_merge( $held, $hover[ $view ] ?? array() );
+		}
 		foreach ( $levels as $level ) {
 			list( $view, $normal, $hovered, $is_view ) = $level;
-			list( $decls, $before ) = self::hover_parts( $normal, $hovered, $dyn, $is_view );
+			list( $decls, $before, $after ) = self::hover_parts( $normal, $hovered, $dyn, $is_view );
 			if ( self::is_sel_state( $id ) ) {
 				// A pseudo-element has no ::before of its own (the overlay part belongs to the block).
 				$before = '';
+				$after  = '';
 				if ( $content && null === $view ) {
 					$decls = 'content:' . self::content_value( $raw['content'] ?? '' ) . ( '' === $decls ? '' : ';' . $decls );
 				}
@@ -629,6 +650,9 @@ class SNN_Style {
 			}
 			if ( '' !== $before ) {
 				$body .= $sel . '::before{' . $before . '}';
+			}
+			if ( '' !== $after ) {
+				$body .= $sel . '::after{' . $after . '}';
 			}
 			if ( '' === $body ) {
 				continue;
@@ -663,7 +687,11 @@ class SNN_Style {
 		if ( $overlay_normal !== $overlay_hover ) {
 			$before = $overlay_hover ? implode( ';', $overlay_hover ) : 'content:none';
 		}
-		return array( implode( ';', $diff ), $before );
+		// The shape dividers (the ::after), the same way.
+		$shapes_normal = SNN_Style_Props::shapes( $normal );
+		$shapes_hover  = SNN_Style_Props::shapes( $hovered );
+		$after         = $shapes_normal === $shapes_hover ? '' : ( $shapes_hover ? implode( ';', $shapes_hover ) : 'content:none' );
+		return array( implode( ';', $diff ), $before, $after );
 	}
 
 	/* ------------------------------------------------------------------
@@ -719,8 +747,10 @@ class SNN_Style {
 	public static function block_css( array $a ) {
 		$css   = self::custom_css_text( $a['customCss'] ?? '' );
 		$views = self::view_widths();
-		foreach ( array( 'tablet' => 'customCssTablet', 'mobile' => 'customCssMobile' ) as $view => $key ) {
-			$text = self::custom_css_text( $a[ $key ] ?? '' );
+		$keys  = array( 'tablet' => 'customCssTablet', 'mobile' => 'customCssMobile' );
+		foreach ( array_keys( $views ) as $view ) {
+			// A breakpoint the site added keeps its text in customCssViews, by its id.
+			$text = self::custom_css_text( isset( $keys[ $view ] ) ? ( $a[ $keys[ $view ] ] ?? '' ) : ( $a['customCssViews'][ $view ] ?? '' ) );
 			if ( '' !== $text && ! empty( $views[ $view ] ) ) {
 				$css .= ( '' !== $css ? "\n" : '' ) . '@media (max-width:' . (int) $views[ $view ] . 'px){' . $text . '}';
 			}

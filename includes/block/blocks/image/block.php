@@ -338,7 +338,10 @@ class SNN_Image_Block extends SNN_Block {
 			if ( ! is_array( $row ) ) {
 				continue;
 			}
-			$kind  = self::pick( $row['breakpoint'] ?? '', self::SOURCE, 'tablet' );
+			if ( is_string( $row['breakpoint'] ?? null ) && 0 === strpos( $row['breakpoint'], 'bp-' ) && ! isset( SNN_Style::view_widths()[ $row['breakpoint'] ] ) ) {
+				continue; // A breakpoint the site removed: its picture must not move to another view.
+			}
+			$kind  = self::pick( $row['breakpoint'] ?? '', array_merge( self::SOURCE, array_keys( SNN_Style::view_widths() ) ), 'tablet' );
 			$media = 'custom' === $kind ? self::matching( $row['media'] ?? '', self::MEDIA ) : '';
 			$id    = absint( $row['imageId'] ?? 0 );
 			$url   = self::url( $row['imageUrl'] ?? '' );

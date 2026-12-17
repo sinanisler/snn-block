@@ -71,12 +71,13 @@ function snn_register_global_styles_abilities() {
             'input_schema' => array(
                 'type'       => 'object',
                 'properties' => array(
-                    'colors'       => array( 'type' => 'array', 'description' => 'The whole palette: [{slug, color (hex)}].' ),
+                    'colors'       => array( 'type' => 'array', 'description' => 'The whole palette: [{slug, color (hex), dark (hex, optional: the colour in dark mode), shades (true: adds --slug-50 to --slug-900)}]. Keep dark and shades of the colours you do not change.' ),
+                    'dark_mode'    => array( 'type' => 'string', 'enum' => array( 'off', 'auto', 'button' ), 'description' => 'off, auto (follows the visitor\'s device) or button (only an element with the class snn-dark-toggle turns it on).' ),
                     'variables'    => array( 'type' => 'array', 'description' => 'The whole variables list: [{name, value, category, fluid?}].' ),
                     'categories'   => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Variable categories, in order.' ),
                     'typography'   => array( 'type' => 'object', 'description' => '{headings: {h1..h6: length}}' ),
                     'fluid'        => array( 'type' => 'object', 'description' => 'Fluid heading sizes: {"typography.headings.h1": {min, max, minVp, maxVp}}.' ),
-                    'breakpoints'  => array( 'type' => 'object', 'description' => '{tablet, mobile} in px.' ),
+                    'breakpoints'  => array( 'type' => 'object', 'description' => '{tablet, mobile, extra} in px. extra is the whole list of added breakpoints: [{id (bp- and 2 to 16 letters or digits), name, width}].' ),
                     'blocks'       => array( 'type' => 'object', 'description' => 'Block defaults: {key: {field: value}}. Empty string = inherit.' ),
                     'sets'         => array( 'type' => 'array', 'description' => 'The whole list of conditional styles: [{id?, name, on, conditions: [{type, values, children, exclude}], blocks, typography, fluid}]. Types: any, front, blog, search, 404, ids (post IDs), singular (post types), terms and term_archive (taxonomy:term_id), archive (author, date, type:{post_type}, tax:{taxonomy}). Keep the id of a style you change.' ),
                     'editor'       => array( 'type' => 'object', 'description' => 'Editor switches: disable_core_blocks, enable_top_toolbar, disable_fullscreen.' ),
@@ -102,7 +103,7 @@ function snn_register_global_styles_abilities() {
                     return new WP_Error( 'snn_theme_json_shape', sprintf( 'This theme has no theme.json; "%s" is not used. Send colors, variables, typography, blocks, breakpoints or global_css instead (see snn/get-global-styles).', implode( '", "', $legacy ) ) );
                 }
 
-                $keys    = array( 'colors', 'variables', 'categories', 'typography', 'fluid', 'breakpoints', 'blocks', 'sets', 'editor' );
+                $keys    = array( 'colors', 'dark_mode', 'variables', 'categories', 'typography', 'fluid', 'breakpoints', 'blocks', 'sets', 'editor' );
                 $partial = array_intersect_key( $input, array_flip( $keys ) );
                 $values  = $partial ? SNN_Global_Styles::patch( $partial ) : null;
 

@@ -16,16 +16,27 @@
 
 	/** The style settings: the background colour, with the colour variables first in its picker. */
 	/** The three views of the header. The choice is the editor's own device, so the two move together. */
-	// The widths of the Tablet and Mobile views (the Global Styles breakpoints, see data_script()).
-	const BP = snn.data.breakpoints || { tablet: 991, mobile: 478 };
-	const VIEWS = [
-		{ value: 'Desktop', label: __( 'Desktop', 'snn' ), title: __( 'Desktop: base styles', 'snn' ) },
-		{ value: 'Tablet', label: __( 'Tablet', 'snn' ), title: sprintf( __( 'Tablet: up to %d px', 'snn' ), BP.tablet ) },
-		{ value: 'Mobile', label: __( 'Mobile', 'snn' ), title: sprintf( __( 'Mobile: up to %d px', 'snn' ), BP.mobile ) },
-	];
+	function viewList() {
+		return snn.views.devices().map( ( value ) => {
+			if ( value === 'Desktop' ) {
+				return { value, label: __( 'Desktop', 'snn' ), title: __( 'Desktop: base styles', 'snn' ) };
+			}
+			const label = snn.views.name( value );
+			return { value, label, title: sprintf( /* translators: 1: view name, 2: width in px */ __( '%1$s: up to %2$d px', 'snn' ), label, snn.views.width( value ) ) };
+		} );
+	}
 
 	/** The icon of a view, as in the version 12 panel mock. */
 	function viewIcon( value ) {
+		// A breakpoint of the site: a screen of about its size, with its own mark.
+		if ( snn.views.key( value ) && [ 'Tablet', 'Mobile' ].indexOf( value ) === -1 ) {
+			const w = snn.views.width( value );
+			return w > 991
+				? [ h( 'path', { d: 'M3.5 3.5h9v6.5h-9z' } ), h( 'path', { d: 'M1.5 12.5h13' } ) ]
+				: w > 600
+				? [ h( 'rect', { x: 1.5, y: 3.5, width: 13, height: 9, rx: 1.5 } ), h( 'path', { d: 'M12.5 7v2' } ) ]
+				: [ h( 'rect', { x: 4, y: 1.5, width: 8, height: 13, rx: 1.5 } ), h( 'path', { d: 'M6.8 3.5h2.4' } ) ];
+		}
 		if ( value === 'Tablet' ) {
 			return [ h( 'rect', { x: 3.5, y: 1.5, width: 9, height: 13, rx: 1.5 } ), h( 'path', { d: 'M7 12.5h2' } ) ];
 		}
@@ -54,17 +65,14 @@
 	}
 
 	function ViewSwitch( { a, compact } = {} ) {
+		useSelect( ( select ) => select( 'snn/views' ).getStamp(), [] ); // Drawn again when Global styles changes the breakpoints.
 		const current = useSelect( ( select ) => {
-			try {
-				return select( 'core/editor' ).getDeviceType();
-			} catch ( e ) {
-				return 'Desktop';
-			}
+			return snn.views.now( select );
 		}, [] );
 		return h(
 			'div',
 			{ className: 'snn-views' + ( compact ? ' is-compact' : '' ), role: 'group', 'aria-label': __( 'View', 'snn' ) },
-			VIEWS.map( ( v ) =>
+			viewList().map( ( v ) =>
 				h(
 					'button',
 					{
@@ -73,18 +81,14 @@
 						'aria-pressed': ( current || 'Desktop' ) === v.value ? 'true' : 'false',
 						// Compact (the top bar): icons only, the name stays for screen readers.
 						'aria-label': compact ? v.title : undefined,
-						...tipAttr( 'view.' + v.value.toLowerCase() ),
+						...( [ 'Desktop', 'Tablet', 'Mobile' ].indexOf( v.value ) !== -1 ? tipAttr( 'view.' + v.value.toLowerCase() ) : { 'data-snn-tip-name': v.label, 'data-snn-tip-text': sprintf( /* translators: %d: width in px */ __( 'Values for screens up to %d px.', 'snn' ), snn.views.width( v.value ) ) } ),
 						onClick: () => {
-							try {
-								wp.data.dispatch( 'core/editor' ).setDeviceType( v.value );
-							} catch ( e ) {
-								// No device switch on this screen: nothing to change.
-							}
+							snn.views.go( v.value );
 						},
 					},
 					h( 'svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', focusable: 'false' }, viewIcon( v.value ) ),
 					compact ? null : v.label,
-					v.value !== 'Desktop' && viewHasValues( a, v.value.toLowerCase() ) ? h( 'span', { className: 'snn-dot snn-view-dot', 'aria-label': __( 'Has values on this view', 'snn' ), role: 'img' } ) : null
+					v.value !== 'Desktop' && viewHasValues( a, snn.views.key( v.value ) ) ? h( 'span', { className: 'snn-dot snn-view-dot', 'aria-label': __( 'Has values on this view', 'snn' ), role: 'img' } ) : null
 				)
 			)
 		);
@@ -96,13 +100,9 @@
 	 */
 	function ViewNote() {
 		const current = useSelect( ( select ) => {
-			try {
-				return select( 'core/editor' ).getDeviceType();
-			} catch ( e ) {
-				return 'Desktop';
-			}
+			return snn.views.now( select );
 		}, [] );
-		const v = VIEWS.find( ( x ) => x.value === current );
+		const v = viewList().find( ( x ) => x.value === current );
 		if ( ! v || v.value === 'Desktop' ) {
 			return null;
 		}
@@ -110,8 +110,8 @@
 			'div',
 			{ className: 'snn-view-note is-' + v.value.toLowerCase() },
 			h( 'svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', focusable: 'false' }, viewIcon( v.value ) ),
-			h( 'span', null, h( 'strong', null, v.label ), ' · ≤ ' + BP[ v.value.toLowerCase() ] + 'px' ),
-			h( 'button', { type: 'button', onClick: () => wp.data.dispatch( 'core/editor' ).setDeviceType( 'Desktop' ), 'aria-label': __( 'Back to Desktop', 'snn' ) }, '← ' + __( 'Desktop', 'snn' ) )
+			h( 'span', null, h( 'strong', null, v.label ), ' · ≤ ' + snn.views.width( v.value ) + 'px' ),
+			h( 'button', { type: 'button', onClick: () => snn.views.go( 'Desktop' ), 'aria-label': __( 'Back to Desktop', 'snn' ) }, '← ' + __( 'Desktop', 'snn' ) )
 		);
 	}
 
@@ -184,7 +184,15 @@
 			control = h( Switch, { tip: key,
 				label,
 				checked: value === true || value === '1',
-				onChange: ( on ) => change( device === 'Desktop' ? on : on ? '1' : '0' ),
+				onChange: ( on ) => {
+					if ( spec.type === 'onoff' ) {
+						// Off is only written where something under it is on (a class, a wider view); else the value goes.
+						const below = device === 'Desktop' ? inheritedValue( { ...a, [ k ]: '' }, device, k ).value : inherited.value;
+						change( on ? '1' : below === '1' ? '0' : '' );
+						return;
+					}
+					change( device === 'Desktop' ? on : on ? '1' : '0' );
+				},
 			} );
 		} else {
 			const inherits = own === undefined && ! empty;
@@ -291,8 +299,6 @@
 		return out;
 	}
 
-	const VIEW_KEY = { Tablet: 'tablet', Mobile: 'mobile' };
-
 	/** The value a view sets for itself. On Desktop that is the base value. Undefined when it sets none. */
 	function setHere( a, device, k ) {
 		if ( device === 'Desktop' ) {
@@ -311,7 +317,7 @@
 			set( patch );
 			return;
 		}
-		const view = VIEW_KEY[ device ];
+		const view = snn.views.key( device );
 		const responsive = { ...( a.responsive || {} ) };
 		const own = { ...( responsive[ view ] || {} ) };
 		pairs.forEach( ( p ) => {
@@ -330,8 +336,8 @@
 	}
 
 	/** The views a value can be set on: the rail's dot counts all of them, not only the view on show. */
-	const ALL_VIEWS = [ 'Desktop', 'Tablet', 'Mobile' ];
+	const allViews = () => snn.views.devices();
 
 
-	Object.assign( snn.panel, { ViewSwitch, ViewNote, viewOwn, ViewValue, globalLayer, setHere, setMany, ALL_VIEWS } );
+	Object.assign( snn.panel, { ViewSwitch, ViewNote, viewOwn, ViewValue, KeywordLength, globalLayer, setHere, setMany, allViews } );
 } )( window.wp );

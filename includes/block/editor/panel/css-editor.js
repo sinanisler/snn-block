@@ -144,11 +144,19 @@
 			return { list, from: at.from, to: closes ? { line: at.cur.line, ch: at.cur.ch + 1 } : at.cur };
 		}
 
-	/** The widths of the Tablet and Mobile views (the Global Styles breakpoints). */
-	const BP = () => snn.data.breakpoints || { tablet: 991, mobile: 478 };
-
-	/** The attribute that holds the custom CSS of each view (SNN_Style::block_css()). */
+	/** The custom CSS of a view, where the block keeps it (SNN_Style::block_css()): a site breakpoint's text is in customCssViews. */
 	const VIEW_KEY = { Desktop: 'customCss', Tablet: 'customCssTablet', Mobile: 'customCssMobile' };
+	const viewCss = ( a, device ) => ( VIEW_KEY[ device ] ? a[ VIEW_KEY[ device ] ] : ( a.customCssViews || {} )[ device ] ) || '';
+	function viewCssPatch( a, device, text ) {
+		if ( VIEW_KEY[ device ] ) {
+			return { [ VIEW_KEY[ device ] ]: text };
+		}
+		const all = { ...( a.customCssViews || {} ), [ device ]: text };
+		if ( ! text ) {
+			delete all[ device ];
+		}
+		return { customCssViews: all };
+	}
 
 	/**
 	 * A block's whole custom CSS: Desktop, then Tablet and Mobile each in its media query. The same text as
@@ -156,11 +164,10 @@
 	 */
 	function blockCss( a ) {
 		let css = cleanCss( a.customCss );
-		const bp = BP();
-		[ [ 'tablet', 'customCssTablet' ], [ 'mobile', 'customCssMobile' ] ].forEach( ( [ view, key ] ) => {
-			const text = cleanCss( a[ key ] );
-			if ( text && bp[ view ] ) {
-				css += ( css ? '\n' : '' ) + '@media (max-width:' + parseInt( bp[ view ], 10 ) + 'px){' + text + '}';
+		snn.views.ids().forEach( ( id ) => {
+			const text = cleanCss( viewCss( a, snn.views.device( id ) ) );
+			if ( text ) {
+				css += ( css ? '\n' : '' ) + '@media (max-width:' + parseInt( snn.views.width( snn.views.device( id ) ), 10 ) + 'px){' + text + '}';
 			}
 		} );
 		return css;
@@ -421,7 +428,7 @@
 
 	/** The view the editor shows (Desktop, Tablet or Mobile). */
 	function useDevice() {
-		return wp.data.useSelect( ( select ) => ( select( 'core/editor' ).getDeviceType ? select( 'core/editor' ).getDeviceType() : 'Desktop' ) || 'Desktop', [] );
+		return wp.data.useSelect( ( select ) => snn.views.now( select ), [] );
 	}
 
 	/**
@@ -431,12 +438,13 @@
 	 */
 	function CssPane( { a, set, editor, views = false, scope = '' } ) {
 		const device = useDevice();
-		const viewOn = views && device !== 'Desktop';
-		const key = viewOn ? VIEW_KEY[ device ] : 'customCss';
-		const value = a[ key ] || '';
-		const onChange = ( v ) => set( { [ key ]: v } );
-		const width = viewOn ? BP()[ device.toLowerCase() ] : 0;
-		const label = ( scope || __( 'Block', 'snn' ) ) + ( viewOn ? ' · ' + device + ' (≤' + width + 'px)' : views ? ' · Desktop' : '' );
+		const viewOn = views && !! snn.views.key( device );
+		const key = viewOn ? VIEW_KEY[ device ] || device : 'customCss';
+		const value = viewCss( a, viewOn ? device : 'Desktop' );
+		const onChange = ( v ) => set( viewCssPatch( a, viewOn ? device : 'Desktop', v ) );
+		const width = viewOn ? snn.views.width( device ) : 0;
+		const name = snn.views.name( device );
+		const label = ( scope || __( 'Block', 'snn' ) ) + ( viewOn ? ' · ' + name + ' (≤' + width + 'px)' : views ? ' · Desktop' : '' );
 		const onMove =
 			key === 'customCss'
 				? () => {
@@ -449,7 +457,7 @@
 						wp.data.dispatch( 'core/notices' ).createNotice( 'info', sprintf( /* translators: %s: CSS properties */ __( 'Moved to the Style controls: %s', 'snn' ), r.moved.join( ', ' ) ), { type: 'snackbar', id: 'snn-css-move' } );
 				  }
 				: null;
-		const note = ! views && device !== 'Desktop' ? sprintf( /* translators: %s: view name */ __( 'This text is for every view. For %s only, write a @media (max-width: …) rule.', 'snn' ), device ) : viewOn ? sprintf( /* translators: 1: view, 2: width */ __( '%1$s CSS: printed inside @media (max-width: %2$dpx).', 'snn' ), device, width ) : '';
+		const note = ! views && device !== 'Desktop' ? sprintf( /* translators: %s: view name */ __( 'This text is for every view. For %s only, write a @media (max-width: …) rule.', 'snn' ), name ) : viewOn ? sprintf( /* translators: 1: view, 2: width */ __( '%1$s CSS: printed inside @media (max-width: %2$dpx).', 'snn' ), name, width ) : '';
 
 		const binding = { id: label, value, onChange, label, editor, views, onMove, note };
 		useEffect( () => {
@@ -473,5 +481,5 @@
 		);
 	}
 
-	Object.assign( snn.panel, { CssPane, CssEditor, cleanCss, cssScope, scopeCss, blockCss, codeEditor, moveToControls, CSS_MAX } );
+	Object.assign( snn.panel, { CssPane, CssEditor, cleanCss, cssScope, scopeCss, blockCss, viewCss, viewCssPatch, codeEditor, moveToControls, CSS_MAX } );
 } )( window.wp );

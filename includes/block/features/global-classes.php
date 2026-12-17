@@ -209,7 +209,9 @@ class SNN_Global_Classes {
 	/** The parts of a class style that differ: the keys of base/tablet/mobile (with the view), 'custom CSS', 'state: hover'. */
 	public static function style_diff( array $a, array $b ) {
 		$out = array();
-		foreach ( array( 'base' => '', 'tablet' => ' (tablet)', 'mobile' => ' (mobile)' ) as $level => $suffix ) {
+		$names = SNN_Global_Styles::view_names();
+		foreach ( SNN_Style::state_levels() as $level ) {
+			$suffix = 'base' === $level ? '' : ' (' . ( in_array( $level, array( 'tablet', 'mobile' ), true ) ? $level : $names[ $level ] ) . ')';
 			$x = $a[ $level ] ?? array();
 			$y = $b[ $level ] ?? array();
 			foreach ( array_unique( array_merge( array_keys( $x ), array_keys( $y ) ) ) as $k ) {
@@ -451,7 +453,7 @@ class SNN_Global_Classes {
 			}
 		}
 		$passes = empty( $sets['display'] )
-			? array( array_merge( $values, array( 'display' => 'flex' ) ), array_merge( $values, array( 'display' => 'grid' ) ) )
+			? array( array_merge( $values, array( 'display' => 'flex' ) ), array_merge( $values, array( 'display' => 'grid' ) ), array_merge( $values, array( 'display' => 'block' ) ) )
 			: array( $values );
 		$out  = array();
 		$seen = array();
@@ -499,6 +501,7 @@ class SNN_Global_Classes {
 		$merged = array();
 		$above  = array();
 		$before = array();
+		$after  = array();
 		foreach ( array_merge( array( 'base' => 0 ), $views ) as $level => $width ) {
 			$own = is_array( $style[ $level ] ?? null ) ? $style[ $level ] : array();
 			if ( 'base' !== $level && ! $own ) {
@@ -518,11 +521,16 @@ class SNN_Global_Classes {
 			if ( $overlay !== $before ) {
 				$body .= $sel . '::before{' . ( $overlay ? implode( ';', $overlay ) : 'content:none' ) . '}';
 			}
+			$shapes = SNN_Style_Props::shapes( $merged );
+			if ( $shapes !== $after ) {
+				$body .= $sel . '::after{' . ( $shapes ? implode( ';', $shapes ) : 'content:none' ) . '}';
+			}
 			if ( '' !== $body ) {
 				$css .= 'base' === $level ? $body : '@media (max-width:' . $width . 'px){' . $body . '}';
 			}
 			$above  = $now;
 			$before = $overlay;
+			$after  = $shapes;
 		}
 
 		// The states: the engine's state rules, on the class's values as a block's attributes.
@@ -530,10 +538,7 @@ class SNN_Global_Classes {
 			$a = array_merge(
 				$style['base'] ?? array(),
 				array(
-					'responsive' => array(
-						'tablet' => $style['tablet'] ?? array(),
-						'mobile' => $style['mobile'] ?? array(),
-					),
+					'responsive' => array_intersect_key( $style, $views ),
 					'states'     => $style['states'],
 				)
 			);

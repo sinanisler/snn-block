@@ -71,6 +71,7 @@ class SNN_Block_Editor_Assets {
 			'snn-class-manager'       => 'includes/block/editor/class-manager.js',
 			'snn-panel-style-pages'   => 'includes/block/editor/panel/style-pages.js',
 			'snn-panel-panel'         => 'includes/block/editor/panel/panel.js',
+			'snn-masonry-canvas'      => 'includes/block/front/masonry.js',
 			'snn-view-toolbar'        => 'includes/block/editor/view-toolbar.js',
 			'snn-css-drawer'          => 'includes/block/editor/css-drawer.js',
 		);
@@ -259,6 +260,7 @@ class SNN_Block_Editor_Assets {
 				'tags'       => SNN_Blocks::TAGS,
 			),
 			'breakpoints'            => SNN_Style::view_widths(),
+			'viewNames'              => SNN_Global_Styles::view_names(),
 			// The element states the panel's state menu offers, id => selector (SNN_Style::STATES).
 			'states'                 => SNN_Style::STATES,
 			// The attribute shape version and its key (engine/migrations.php), for editor/migrations.js.
@@ -305,6 +307,9 @@ class SNN_Block_Editor_Assets {
 				'value' => 'var(--' . $c['slug'] . ')',
 				'color' => $c['color'], // a swatch in the picker
 			);
+			foreach ( SNN_Global_Styles::shades( $c ) as $step => $hex ) {
+				$colors[] = array( 'label' => $c['slug'] . '-' . $step, 'value' => 'var(--' . $c['slug'] . '-' . $step . ')', 'color' => $hex, 'shade' => true );
+			}
 		}
 		// Variables, one group per category (uncategorised last). Each item shows its value as a hint.
 		$by_category = array();

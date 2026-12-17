@@ -56,6 +56,7 @@ class SNN_Style_Sheet {
 		if ( '' === $css ) {
 			return '';
 		}
+		self::masonry( $css );
 		if ( self::in_page() ) {
 			self::$rules[ $class ] = $css;
 			return '';
@@ -71,11 +72,20 @@ class SNN_Style_Sheet {
 		if ( '' === $css ) {
 			return '';
 		}
+		self::masonry( $css );
 		if ( self::in_page() ) {
 			self::$class_rules[ $key ] = $css;
 			return '';
 		}
 		return '<style>' . $css . '</style>';
+	}
+
+	/** A masonry grid needs its script (front/masonry.js), loaded once for the page. */
+	private static function masonry( $css ) {
+		if ( false !== strpos( $css, '--snn-masonry:1' ) ) {
+			$file = 'includes/block/front/masonry.js';
+			wp_enqueue_script( 'snn-masonry', SNN_URL . $file, array(), SNN_Block_Tools::version( $file ), true );
+		}
 	}
 
 	/** Prints the kept rules as one style element. Called in the footer, once. */

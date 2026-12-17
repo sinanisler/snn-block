@@ -87,6 +87,8 @@ $samples = array(
 	'objectFit'          => array( 'cover', '--snn-object-fit' ),
 	'objectPosition'     => array( 'left top', '--snn-object-position' ),
 	'pictureAspectRatio' => array( '2 / 1', '--snn-picture-ratio' ),
+	'columnRuleStyle'    => array( 'dashed', 'column-rule-style' ),
+	'outlineStyle'       => array( 'dotted', 'outline-style' ),
 );
 
 // The composed groups: each prints its property when one of its keys is a hover value.
@@ -95,6 +97,8 @@ $groups = array(
 	'gradientPosition' => array( array( 'gradientType' => 'radial', 'gradientPosition' => 'circle at top', 'gradientStops' => '[{"color":"#000000"},{"color":"#ffffff"}]' ), 'background-image:radial-gradient(circle at top' ),
 	'animation' => array( array( 'animationName' => 'fade-in-up', 'animationDuration' => '0.4s', 'animationDelay' => '0.1s', 'animationTiming' => 'linear', 'animationIterations' => '2', 'animationDirection' => 'alternate', 'animationFill' => 'forwards' ), 'animation-name:snn-fade-in-up' ),
 	'gradientMask' => array( array( 'gradientApply' => 'mask', 'gradientStops' => '[{"color":"#000000"},{"color":"transparent"}]' ), 'mask-image:' ),
+	'background layers' => array( array( 'backgroundLayers' => '[{"type":"color","color":"#123456"}]' ), 'background-image:linear-gradient(#123456' ),
+	'shape divider' => array( array( 'shapeBottom' => 'wave' ), '::after{content:' ),
 	'box shadow' => array( array( 'boxShadowX' => '2px', 'boxShadowY' => '4px', 'boxShadowColor' => '#000000' ), 'box-shadow:' ),
 	'transform'  => array( array( 'translateX' => '10px', 'rotate' => '45' ), 'transform:' ),
 	'filter'     => array( array( 'filterBlur' => '4px', 'filterGrayscale' => '50' ), 'filter:' ),
@@ -146,7 +150,8 @@ foreach ( SNN_Style_Props::TABLE as $key => $spec ) {
 	$needle = isset( $samples[ $key ] ) ? $samples[ $key ][1] . ':' : $name . ':';
 	foreach ( array( 'base', 'tablet' ) as $level ) {
 		// A row that only prints in a grid (or in a flex box) is tested in that display.
-		$display = 'grid' === ( $rules['when'] ?? '' ) ? 'grid' : 'flex';
+		$when    = $rules['when'] ?? '';
+		$display = 'grid' === $when ? 'grid' : ( 'text' === $when ? 'block' : 'flex' ); // Text columns need a box that is neither.
 		$ok      = coverage_check( $level, array( $key => $val ), $needle, $key . ' (' . $needle . ' ' . $val . ')', $pass, $fail, $failed, $display );
 		if ( ! $ok ) {
 			// A value equal to the normal default writes nothing: the rule has no change to make.

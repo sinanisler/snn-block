@@ -265,6 +265,13 @@
 		} );
 	}
 
+	/** The values of every view a layer (a class or a state) holds, by view id: the responsive shape of a block. */
+	function viewsOf( layerValues ) {
+		const out = {};
+		snn.views.ids().forEach( ( id ) => ( out[ id ] = { ...( ( layerValues || {} )[ id ] || {} ) } ) );
+		return out;
+	}
+
 	/**
 	 * A class as the panel reads it: the attributes a block would have (the base values, responsive for the views, the
 	 * custom CSS and the states), so every Style control works on it unchanged.
@@ -273,7 +280,7 @@
 		const s = ( c && c.style ) || {};
 		return {
 			...( s.base || {} ),
-			responsive: { tablet: s.tablet || {}, mobile: s.mobile || {} },
+			responsive: viewsOf( s ),
 			customCss: s.css || '',
 			states: s.states || {},
 			globalClasses: [],
@@ -285,14 +292,13 @@
 		return ( patch ) => {
 			update( c.id, ( cur ) => {
 				const s = cur.style || {};
-				const next = { base: { ...( s.base || {} ) }, tablet: { ...( s.tablet || {} ) }, mobile: { ...( s.mobile || {} ) }, css: s.css || '', states: { ...( s.states || {} ) } };
+				const next = { base: { ...( s.base || {} ) }, ...viewsOf( s ), css: s.css || '', states: { ...( s.states || {} ) } };
 				Object.keys( patch ).forEach( ( k ) => {
 					if ( k === 'customCss' ) {
 						next.css = patch[ k ] || '';
 					} else if ( k === 'responsive' ) {
 						const views = patch.responsive || {};
-						next.tablet = { ...( views.tablet || {} ) };
-						next.mobile = { ...( views.mobile || {} ) };
+						snn.views.ids().forEach( ( id ) => ( next[ id ] = { ...( views[ id ] || {} ) } ) );
 					} else if ( k === 'states' ) {
 						next.states = { ...( patch.states || {} ) };
 					} else if ( k === 'globalClasses' ) {
@@ -346,11 +352,11 @@
 	/** A class style with attribute-shaped values merged in: each value set wins, the rest of the class stays. */
 	function mergeStyle( style, attrs ) {
 		const s = JSON.parse( JSON.stringify( style || {} ) );
-		const next = { base: s.base || {}, tablet: s.tablet || {}, mobile: s.mobile || {}, css: s.css || '', states: s.states || {} };
+		const next = { base: s.base || {}, ...viewsOf( s ), css: s.css || '', states: s.states || {} };
 		Object.keys( attrs ).forEach( ( k ) => {
 			const v = attrs[ k ];
 			if ( k === 'responsive' ) {
-				[ 'tablet', 'mobile' ].forEach( ( view ) => Object.assign( next[ view ], ( v && v[ view ] ) || {} ) );
+				snn.views.ids().forEach( ( view ) => Object.assign( next[ view ], ( v && v[ view ] ) || {} ) );
 			} else if ( k === 'states' ) {
 				Object.keys( v || {} ).forEach( ( st ) => ! isClassState( st ) && ( next.states[ st ] = v[ st ] ) );
 			} else if ( k === 'customCss' ) {
@@ -485,8 +491,8 @@
 	/** The CSS of one class for a device: its values for that view, its overlay, its states and its custom CSS. */
 	function classCss( c, device ) {
 		const s = c.style || {};
-		const level = device === 'Mobile' ? 'mobile' : device === 'Tablet' ? 'tablet' : 'base';
-		const values = { ...( s.base || {} ), ...( level !== 'base' ? s.tablet || {} : {} ), ...( level === 'mobile' ? s.mobile || {} : {} ) };
+		const level = snn.views.key( device ) || 'base';
+		const values = Object.assign( {}, s.base || {}, ...snn.views.layers( device ).map( ( id ) => s[ id ] || {} ) );
 		const sel = '.' + c.name;
 		let css = '';
 		const decls = declarationsOf( values );
@@ -496,6 +502,10 @@
 		const ov = snn.styleProps.overlay( values );
 		if ( ov.length ) {
 			css += sel + '::before{' + ov.map( ( d ) => d[ 0 ] + ':' + d[ 1 ] ).join( ';' ) + '}';
+		}
+		const shapes = snn.styleProps.shapes( values );
+		if ( shapes.length ) {
+			css += sel + '::after{' + shapes.map( ( d ) => d[ 0 ] + ':' + d[ 1 ] ).join( ';' ) + '}';
 		}
 		const a = layer( c );
 		snn.styleProps.stateIds( a ).forEach( ( id ) => {
@@ -524,11 +534,7 @@
 	function CanvasClasses() {
 		const { store } = useStore();
 		const device = useSelect( ( select ) => {
-			try {
-				return select( 'core/editor' ).getDeviceType() || 'Desktop';
-			} catch ( e ) {
-				return 'Desktop';
-			}
+			return snn.views.now( select );
 		}, [] );
 		const css = wp.element.useMemo( () => canvasCss( store, device ), [ store, device ] );
 		useEffect( () => {
@@ -556,5 +562,5 @@
 		wp.plugins.registerPlugin( 'snn-global-classes', { render: CanvasClasses } );
 	}
 
-	snn.globalClasses = { ownStyles, mergeStyle, copyStyles, canPaste, pasteStyles, resetStyles, moveToClass, trashedName, useStore, current, layer, writer, create, rename, duplicate, remove, restore, deleteForever, emptyTrash, stripFromPage, setLocked, setCategory, addCategory, removeCategory, validName, canvasCss, classCss, declarationsOf, update };
+	snn.globalClasses = { ownStyles, mergeStyle, copyStyles, canPaste, pasteStyles, resetStyles, moveToClass, trashedName, useStore, current, viewsOf, layer, writer, create, rename, duplicate, remove, restore, deleteForever, emptyTrash, stripFromPage, setLocked, setCategory, addCategory, removeCategory, validName, canvasCss, classCss, declarationsOf, update };
 } )( window.wp );

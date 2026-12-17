@@ -2826,3 +2826,36 @@
 .snn-swatch-range { accent-color: var(--wp-admin-theme-color, #3858e9); }
 
 .snn-page-head { padding: 12px var(--snn-inset) 8px; }
+
+/* The unit of a number field is its drag handle (controls.js Scrub). */
+.snn-scrub {
+	padding: 6px 2px;
+	cursor: ew-resize;
+	touch-action: none;
+	user-select: none;
+}
+.snn-scrub:hover { color: var(--wp-admin-theme-color, #3858e9); }
+.snn-scrubbing,
+.snn-scrubbing * { cursor: ew-resize !important; user-select: none !important; }
+
+/* Background layers (style-pages.js LayersRow). */
+.snn-layers { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.snn-layer { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 6px 8px 8px; border: 1px solid #e0e0e0; border-radius: 3px; }
+.snn-layer.is-off { padding-bottom: 6px; }
+.snn-layer.is-off .snn-layer-name { color: #646970; text-decoration: line-through; }
+.snn-layer-head { display: flex; align-items: center; gap: 2px; }
+.snn-layer-name { flex: 1 1 auto; font-size: 12px; font-weight: 600; }
+.snn-layer-tool { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 2px; background: none; color: #1e1e1e; font-size: 13px; line-height: 1; cursor: pointer; }
+.snn-layer-tool:hover:not(:disabled) { background: #f0f0f1; }
+.snn-layer-tool:disabled { color: #c3c4c7; cursor: default; }
+.snn-layer-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 4px; }
+
+/* Drawn choices: shape dividers and clip paths. */
+.snn-drawn { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; min-width: 0; }
+.snn-drawn-item { display: flex; align-items: center; justify-content: center; height: 32px; padding: 5px; border: 1px solid #dcdcde; border-radius: 2px; background: #fff; color: #50575e; cursor: pointer; }
+.snn-drawn-item:hover { border-color: #8c8f94; }
+.snn-drawn-item.is-on { border-color: var(--wp-admin-theme-color, #3858e9); box-shadow: inset 0 0 0 1px var(--wp-admin-theme-color, #3858e9); color: var(--wp-admin-theme-color, #3858e9); }
+.snn-drawn-item svg { display: block; width: 100%; height: 14px; fill: currentColor; }
+.snn-drawn-clip { display: block; width: 20px; height: 20px; background: currentColor; }
+.snn-layer-tool:focus-visible,
+.snn-drawn-item:focus-visible { outline: 2px solid var(--wp-admin-theme-color, #3858e9); outline-offset: 1px; }

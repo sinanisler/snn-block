@@ -789,6 +789,70 @@
 		);
 	}
 
+	/** The types whose number can be dragged (see Scrub), and the unit a drag starts with where a bare number has none. */
+	const SCRUB = [ 'size', 'sizenone', 'width', 'length', 'margin', 'lengthauto', 'lengthnormal', 'keywordlength', 'lineheight', 'integer', 'order', 'flexnumber', 'number', 'percent', 'percentnumber', 'opacity', 'time' ];
+
+	/**
+	 * Drag a number: the unit at the end of the field is a handle. Left and right change the value, and the page follows at
+	 * once (one change per frame); Shift moves ten times as fast, Alt a tenth. The whole drag is one undo step. An empty field
+	 * starts from the value it shows in grey. A keyboard uses the arrow keys in the field.
+	 */
+	function Scrub( { current, placeholder, unit, type, onChange } ) {
+		const down = ( e ) => {
+			if ( e.button ) {
+				return;
+			}
+			const m = /^(-?(?:\d+\.?\d*|\.\d+))([a-z%]*)$/i.exec( String( current || ( /\d/.test( placeholder || '' ) ? placeholder : '' ) || '0' ).trim() );
+			if ( ! m ) {
+				return;
+			}
+			e.preventDefault();
+			const start = Number( m[ 1 ] );
+			const u = m[ 2 ];
+			const fine = /^(em|rem|s)$/.test( u ) || ( ! u && ( type === 'lineheight' || type === 'time' || type === 'flexnumber' ) );
+			const base = fine ? 0.02 : type === 'number' && Math.abs( start ) <= 3 && ! unit ? 0.01 : 1;
+			const x0 = e.clientX;
+			const el = e.currentTarget;
+			const doc = document.documentElement;
+			let frame = 0;
+			let next = null;
+			let sent = null;
+			const send = () => {
+				frame = 0;
+				if ( next !== null && next !== sent ) {
+					sent = next;
+					onChange( next );
+				}
+			};
+			const move = ( ev ) => {
+				const by = base * ( ev.shiftKey ? 10 : ev.altKey ? 0.1 : 1 );
+				let n = start + Math.round( ( ev.clientX - x0 ) / 2 ) * by;
+				n = NON_NEGATIVE.indexOf( type ) !== -1 || type === 'percentnumber' || type === 'lineheight' ? Math.max( 0, n ) : n;
+				n = type === 'percent' || type === 'opacity' ? Math.min( 100, Math.round( n ) ) : type === 'integer' || type === 'order' ? Math.round( n ) : n;
+				next = String( Math.round( n * 1000 ) / 1000 ) + u;
+				frame = frame || window.requestAnimationFrame( send );
+			};
+			const up = () => {
+				window.removeEventListener( 'pointermove', move );
+				window.removeEventListener( 'pointerup', up );
+				window.removeEventListener( 'pointercancel', up );
+				doc.classList.remove( 'snn-scrubbing' );
+				window.cancelAnimationFrame( frame );
+				send();
+			};
+			try {
+				el.setPointerCapture( e.pointerId ); // Over the canvas (an iframe) the moves still come here.
+			} catch ( error ) {
+				// No capture: the drag works inside the panel.
+			}
+			doc.classList.add( 'snn-scrubbing' );
+			window.addEventListener( 'pointermove', move );
+			window.addEventListener( 'pointerup', up );
+			window.addEventListener( 'pointercancel', up );
+		};
+		return h( 'span', { className: 'snn-unit snn-scrub', 'aria-hidden': 'true', title: __( 'Drag left or right. Shift: faster, Alt: finer.', 'snn' ), onPointerDown: down }, unit || '↔' );
+	}
+
 	function TextField( { value, onChange, label, placeholder, variables, kind, inputMode, unit, swatch, tip, media, type, dynamic } ) {
 		// The dynamic data button (⚡) only where a tag can make sense: text, links, colours and images. A size or another
 		// CSS value (a style table type: length, number, keyword) has none, as in Bricks. dynamic: true or false forces it.
@@ -802,6 +866,8 @@
 		// function is typed (50%, 10vw, calc(...)), the tag goes, so it never names a unit the value does not use.
 		// An inherited value shown in grey counts too: 1200px has its unit already.
 		const showUnit = !! unit && /^[\s+\-.\d]*$/.test( String( current || placeholder || '' ) );
+		// A number (or an empty field) can be dragged at its end.
+		const canScrub = SCRUB.indexOf( type ) !== -1 && /^\s*(-?(\d+\.?\d*|\.\d+)([a-z%]*))?\s*$/i.test( String( current ) );
 		const preview = usePreview( current );
 		usePopoverClose( picker !== null, [ wrap, pop ], () => setPicker( null ), pop );
 		usePopPlacement( picker !== null, wrap, pop );
@@ -818,7 +884,7 @@
 			{ className: 'snn-field', ref: wrap },
 			h(
 				'div',
-				{ className: 'snn-input-wrap' + ( variables ? ' has-vars' : '' ) + ( showUnit ? ' has-unit' : '' ) + ( media ? ' has-media' : '' ) + ( showDynamic ? '' : ' no-dyn' ) },
+				{ className: 'snn-input-wrap' + ( variables ? ' has-vars' : '' ) + ( showUnit || canScrub ? ' has-unit' : '' ) + ( media ? ' has-media' : '' ) + ( showDynamic ? '' : ' no-dyn' ) },
 				swatch ? h( ColourSwatch, { value: current, variables, label, onChange } ) : null,
 				h( 'input', {
 					ref: input,
@@ -843,7 +909,7 @@
 						...tipAttr( tip ),
 					onChange: ( e ) => onChange( e.target.value ),
 				} ),
-				showUnit ? h( 'span', { className: 'snn-unit', 'aria-hidden': 'true' }, unit ) : null,
+				canScrub ? h( Scrub, { current, placeholder, unit: showUnit ? unit : '', type, onChange } ) : showUnit ? h( 'span', { className: 'snn-unit', 'aria-hidden': 'true' }, unit ) : null,
 				media
 					? h(
 							'button',
@@ -978,7 +1044,7 @@
 						h( 'span', { className: 'snn-row-text' }, label ),
 						own ? h( Dot ) : null,
 						// A value set on Tablet or Mobile: the view's icon beside the dot, as Bricks marks a breakpoint value.
-						own && VIEW_OF[ device ] ? h( DeviceMark, { device } ) : null,
+						own && snn.views.key( device ) ? h( DeviceMark, { device } ) : null,
 						// An empty field that a global class fills: the class's name, grey, beside the label.
 						! own && from && from.charAt( 0 ) === '.' ? h( 'span', { className: 'snn-from-class', title: sprintf( __( 'Inherited from %s', 'snn' ), from ) }, from ) : null,
 						// css: the CSS property of the row. Its "?" opens the property's MDN page in a new tab.
@@ -1011,27 +1077,25 @@
 		const shape = device === 'Mobile'
 			? h( 'rect', { x: 5, y: 1.5, width: 6, height: 13, rx: 1.2 } )
 			: h( 'rect', { x: 3.5, y: 1.5, width: 9, height: 13, rx: 1.5 } );
-		return h( 'svg', { className: 'snn-device-mark', viewBox: '0 0 16 16', role: 'img', 'aria-label': device === 'Mobile' ? __( 'Set on Mobile', 'snn' ) : __( 'Set on Tablet', 'snn' ) }, shape );
+		return h( 'svg', { className: 'snn-device-mark', viewBox: '0 0 16 16', role: 'img', 'aria-label': sprintf( /* translators: %s: view name */ __( 'Set on %s', 'snn' ), snn.views.name( device ) ) }, shape );
 	}
-
-	/** The views that can set their own values, by device name. Desktop holds the base values. */
-	const VIEW_OF = { Tablet: 'tablet', Mobile: 'mobile' };
 
 	/** The value a view sets for itself, or undefined when it does not (Desktop never does). */
 	function ownValue( a, device, key ) {
-		const view = VIEW_OF[ device ];
+		const view = snn.views.key( device );
 		const own = view && a.responsive ? a.responsive[ view ] : null;
 		return own && own[ key ] !== undefined && own[ key ] !== '' ? own[ key ] : undefined;
 	}
 
-	/** The value a view inherits: from Tablet for Mobile when Tablet sets it, otherwise from Desktop. */
+	/** The value a view inherits: from the nearest wider view that sets it, otherwise from Desktop. */
 	function inheritedValue( a, device, key ) {
 		// A hover layer inherits from the normal values (its __inherit), not from the hover values it sets.
 		const src = a.__inherit || a;
-		if ( device === 'Mobile' ) {
-			const tablet = ownValue( src, 'Tablet', key );
-			if ( tablet !== undefined ) {
-				return { value: tablet, from: 'Tablet' };
+		const above = snn.views.layers( device ).slice( 0, -1 );
+		for ( let i = above.length - 1; i >= 0; i-- ) {
+			const v = ownValue( src, snn.views.device( above[ i ] ), key );
+			if ( v !== undefined ) {
+				return { value: v, from: snn.views.name( snn.views.device( above[ i ] ) ) };
 			}
 		}
 		const base = src[ key ];
@@ -1078,7 +1142,7 @@
 			return out;
 		}
 		const out = { ...a };
-		const layers = device === 'Mobile' ? [ 'tablet', 'mobile' ] : device === 'Tablet' ? [ 'tablet' ] : [];
+		const layers = snn.views.layers( device );
 		layers.forEach( ( view ) => {
 			const own = a.responsive && a.responsive[ view ] ? a.responsive[ view ] : {};
 			Object.keys( own ).forEach( ( k ) => {
@@ -1096,7 +1160,7 @@
 			set( { [ key ]: value } );
 			return;
 		}
-		const view = VIEW_OF[ device ];
+		const view = snn.views.key( device );
 		if ( value === '' || value === undefined ) {
 			clearValue( a, set, device, key );
 			return;
@@ -1108,7 +1172,7 @@
 
 	/** Takes a view's own value back, so the view inherits again. A view with nothing left is removed. */
 	function clearValue( a, set, device, key ) {
-		const view = VIEW_OF[ device ];
+		const view = snn.views.key( device );
 		if ( ! view ) {
 			return;
 		}
@@ -1327,6 +1391,7 @@
 		Segmented,
 		TextField,
 		ToolbarPicker,
+		pickMedia,
 		Group,
 		Disclosure,
 		ViewRow,

@@ -282,6 +282,11 @@
 				}
 			} );
 		} );
+		( ( draft.breakpoints || {} ).extra || [] ).forEach( function ( view ) {
+			if ( state && state.draft === draft && viewError( view ) ) {
+				add( 'global', view.name + ': ' + t.viewError );
+			}
+		} );
 		// Variables: a valid, unused name, and a CSS value (or valid fluid settings).
 		var seen = {};
 		draft.colors.forEach( function ( c ) {
@@ -355,6 +360,8 @@
 		}
 		v.variables = Array.isArray( v.variables ) ? v.variables : [];
 		v.categories = Array.isArray( v.categories ) ? v.categories : [];
+		v.dark_mode = v.dark_mode || 'off';
+		v.breakpoints = v.breakpoints || { tablet: 991, mobile: 478 };
 		// The conditional styles: PHP's empty arrays are objects here too, so the two sides compare as equal.
 		v.sets = ( Array.isArray( v.sets ) ? v.sets : [] ).map( function ( set ) {
 			[ 'blocks', 'fluid', 'typography' ].forEach( function ( key ) {
@@ -704,12 +711,57 @@
 		return el( 'button', { type: 'button', class: 'snn-gs-icon-button', text: '×', title: t.remove, 'aria-label': t.remove + ' --' + label, on: { click: onClick } } );
 	}
 
-	/** A colour on one line: -- name | swatch (click: the picker) + hex | Colours | remove. */
+	/** The shades of a palette colour: step => hex, or none (SNN_Global_Styles::shades()). */
+	function shadesOf( c, dark ) {
+		var out = {};
+		var from = dark ? c.dark : c.color;
+		if ( ! c.shades || ! from ) {
+			return out;
+		}
+		var hex = from.slice( 1 );
+		hex = hex.length === 3 ? hex.replace( /./g, '$&$&' ) : hex;
+		var rgb = [ 0, 2, 4 ].map( function ( i ) {
+			return parseInt( hex.substr( i, 2 ), 16 );
+		} );
+		Object.keys( cfg.shades || {} ).forEach( function ( step ) {
+			var to = ( Number( step ) < 500 ) !== !! dark ? 255 : 0;
+			out[ step ] = '#' + rgb.map( function ( x ) {
+				return Math.round( x + ( to - x ) * Number( cfg.shades[ step ] ) ).toString( 16 ).padStart( 2, '0' );
+			} ).join( '' );
+		} );
+		return out;
+	}
+
+	/** The shades drawn under a colour's line: the light row, and the dark one when the colour has a dark value. */
+	function shadeStrip( c ) {
+		var strip = el( 'div', { class: 'snn-gs-shades' } );
+		strip.draw = function () {
+			strip.textContent = '';
+			[ false, true ].forEach( function ( dark ) {
+				var all = shadesOf( c, dark );
+				if ( Object.keys( all ).length ) {
+					strip.appendChild( el( 'div', { class: 'snn-gs-shade-row' }, Object.keys( all ).map( function ( step ) {
+						var chip = el( 'span', { title: '--' + c.slug + '-' + step + ': ' + all[ step ] } );
+						chip.style.background = all[ step ];
+						return chip;
+					} ) ) );
+				}
+			} );
+			strip.hidden = ! strip.children.length;
+		};
+		strip.draw();
+		return strip;
+	}
+
+	/** A colour on one line: -- name | light | dark | shades | remove, and its shades under it. */
 	function colourRow( c, redraw ) {
 		var name = cellInput( { class: 'snn-gs-var-name', value: c.slug, maxlength: 80, 'aria-label': t.varName } );
 		name.addEventListener( 'change', function ( event ) {
 			if ( ! tryRename( c.slug, event.target.value, c, function ( next ) {
 				retarget( 'palette', c.slug, next );
+				Object.keys( cfg.shades || {} ).forEach( function ( step ) {
+					retarget( 'palette', c.slug + '-' + step, next + '-' + step );
+				} );
 				c.slug = next;
 			} ) ) {
 				event.target.value = c.slug;
@@ -720,6 +772,7 @@
 				c.color = event.target.value.toLowerCase();
 				picker.value = c.color;
 				markInvalid( hex, '' );
+				strip.draw();
 			} else {
 				markInvalid( hex, t.hexError );
 			}
@@ -728,17 +781,140 @@
 			c.color = event.target.value;
 			hex.value = c.color;
 			markInvalid( hex, '' );
+			strip.draw();
 		} } } );
-		return el( 'div', { class: 'snn-gs-var is-colour' }, [
-			el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
-			name,
-			el( 'div', { class: 'snn-gs-colour-cell' }, [ picker, hex ] ),
-			el( 'span' ),
-			el( 'span', { class: 'snn-gs-var-kind', text: t.colours } ),
-			state.draft.colors.length > 1 ? removeButton( c.slug, function () {
-				state.draft.colors.splice( state.draft.colors.indexOf( c ), 1 );
-				redraw( true );
-			} ) : el( 'span' ),
+		var strip = shadeStrip( c );
+		var darkPicker = el( 'input', { type: 'color', class: 'snn-gs-swatch-in', value: c.dark || c.color, title: t.darkTip, 'aria-label': t.darkValue + ' --' + c.slug, on: { input: function ( event ) {
+			c.dark = event.target.value;
+			darkText.textContent = c.dark;
+			clear.hidden = false;
+			strip.draw();
+		} } } );
+		var darkText = el( 'span', { class: 'snn-gs-dark-text', text: c.dark || t.darkValue } );
+		var clear = el( 'button', { type: 'button', class: 'snn-gs-icon-button', text: '×', title: t.darkClear, 'aria-label': t.darkClear + ': --' + c.slug, hidden: c.dark ? null : true, on: { click: function () {
+			delete c.dark;
+			redraw( true );
+		} } } );
+		var shades = el( 'label', { class: 'snn-gs-shade-switch', title: String( t.shadesTip ).replace( /%1\$s/g, c.slug ) }, [
+			el( 'input', { type: 'checkbox', checked: c.shades ? true : null, 'aria-label': t.shades + ' --' + c.slug, on: { change: function ( event ) {
+				if ( event.target.checked ) {
+					c.shades = true;
+				} else {
+					delete c.shades;
+				}
+				strip.draw();
+			} } } ),
+			el( 'span', { text: t.shades } ),
+		] );
+		return el( 'div', { class: 'snn-gs-colour' }, [
+			el( 'div', { class: 'snn-gs-var is-colour' }, [
+				el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
+				name,
+				el( 'div', { class: 'snn-gs-colour-cell' }, [ picker, hex ] ),
+				el( 'div', { class: 'snn-gs-dark-cell' }, [ darkPicker, darkText, clear ] ),
+				shades,
+				state.draft.colors.length > 1 ? removeButton( c.slug, function () {
+					state.draft.colors.splice( state.draft.colors.indexOf( c ), 1 );
+					redraw( true );
+				} ) : el( 'span' ),
+			] ),
+			strip,
+		] );
+	}
+
+	/** A new breakpoint's id: it stays when the name or the width changes, so the values set on it stay too. */
+	function newViewId( taken ) {
+		var id;
+		do {
+			id = 'bp-' + Math.random().toString( 36 ).slice( 2, 8 ).padEnd( 6, '0' );
+		} while ( taken.indexOf( id ) !== -1 );
+		return id;
+	}
+
+	/** The site's own breakpoints, under Tablet and Mobile: a name, a width and remove. */
+	function viewsEditor() {
+		var bp = state.draft.breakpoints;
+		var list = bp.extra || [];
+		var keep = function ( next ) {
+			if ( next.length ) {
+				bp.extra = next;
+			} else {
+				delete bp.extra;
+			}
+			redrawTab();
+		};
+		return el( 'div', { class: 'snn-gs-views' }, [
+			el( 'h4', { class: 'snn-gs-views-title', text: t.viewsTitle } ),
+			el( 'p', { class: 'snn-gs-hint', text: t.viewsHint } ),
+			el( 'div', { class: 'snn-gs-views-list' }, list.map( function ( view, i ) {
+				var width = el( 'input', { type: 'text', inputmode: 'numeric', value: String( view.width ), 'aria-label': t.viewWidth + ': ' + view.name, on: { input: function ( event ) {
+					view.width = /^\d+$/.test( event.target.value.trim() ) ? Number( event.target.value ) : event.target.value;
+					markInvalid( width, viewError( view ) );
+				} } } );
+				markInvalid( width, viewError( view ) );
+				return el( 'div', { class: 'snn-gs-view' }, [
+					el( 'input', { type: 'text', value: view.name, maxlength: 40, 'aria-label': t.viewName, on: { input: function ( event ) {
+						view.name = event.target.value;
+					} } } ),
+					width,
+					el( 'span', { class: 'snn-gs-view-unit', text: 'px' } ),
+					el( 'button', { type: 'button', class: 'snn-gs-icon-button', text: '×', title: t.remove, 'aria-label': t.remove + ': ' + view.name, on: { click: function () {
+						if ( window.confirm( String( t.viewRemoveAsk ).replace( '%s', view.name ) ) ) {
+							keep( list.filter( function ( x, j ) {
+								return j !== i;
+							} ) );
+						}
+					} } } ),
+				] );
+			} ) ),
+			el( 'button', { type: 'button', class: 'snn-gs-button', text: '+ ' + t.viewAdd, disabled: list.length >= ( cfg.maxViews || 6 ) ? true : null, on: { click: function () {
+				var used = [ Number( bp.tablet ), Number( bp.mobile ) ].concat( list.map( function ( v ) {
+					return Number( v.width );
+				} ) );
+				var start = ( t.viewDefaults || [] ).filter( function ( d ) {
+					return used.indexOf( Number( d[ 1 ] ) ) === -1;
+				} )[ 0 ] || [ t.viewsTitle, 1100 ];
+				while ( used.indexOf( Number( start[ 1 ] ) ) !== -1 ) {
+					start = [ start[ 0 ], Number( start[ 1 ] ) - 50 ];
+				}
+				keep( list.concat( [ { id: newViewId( list.map( function ( v ) {
+					return v.id;
+				} ) ), name: start[ 0 ], width: Number( start[ 1 ] ) } ] ) );
+			} } } ),
+		] );
+	}
+
+	/** Why a breakpoint's width cannot be used, or ''. */
+	function viewError( view ) {
+		var bp = state.draft.breakpoints;
+		var w = view.width;
+		var same = [ { width: Number( bp.tablet ) }, { width: Number( bp.mobile ) } ].concat( bp.extra || [] ).filter( function ( v ) {
+			return v !== view && v.width === w;
+		} );
+		return typeof w === 'number' && w >= 200 && w <= 2560 && ! same.length ? '' : t.viewError;
+	}
+
+	/** Dark mode: shown on the canvas while its box is ticked (the Colours page). */
+	var darkCanvas = false;
+	function paintTheme() {
+		var frame = document.querySelector( 'iframe[name="editor-canvas"]' );
+		try {
+			var root = frame && frame.contentDocument && frame.contentDocument.documentElement;
+			var want = darkCanvas ? 'dark' : 'light';
+			if ( root && root.dataset.snnTheme !== want ) {
+				root.dataset.snnTheme = want;
+			}
+		} catch ( error ) {
+			// The canvas is not reachable yet.
+		}
+	}
+	function darkTools() {
+		return el( 'div', { class: 'snn-gs-dark-tools' }, [
+			el( 'p', { class: 'snn-gs-hint', text: t.darkHint } ),
+			inEditor() ? el( 'label', { class: 'snn-gs-switch' }, [ el( 'input', { type: 'checkbox', checked: darkCanvas ? true : null, on: { change: function ( event ) {
+				darkCanvas = event.target.checked;
+				paintTheme();
+			} } } ), el( 'span', { text: t.darkPreview } ) ] ) : null,
 		] );
 	}
 
@@ -1118,8 +1294,12 @@
 		var list = field.optional ? [ { value: '', label: under ? t.inheritFrom.replace( '%s', under ) : t.inherit } ] : [];
 		switch ( field.options_from ) {
 			case 'palette':
-				return list.concat( draft.colors.map( function ( c ) {
-					return { value: c.slug, label: c.slug };
+				return list.concat( draft.colors.reduce( function ( all, c ) {
+					return all.concat( [ c.slug ], Object.keys( shadesOf( c ) ).map( function ( step ) {
+						return c.slug + '-' + step;
+					} ) );
+				}, [] ).map( function ( slug ) {
+					return { value: slug, label: slug };
 				} ) );
 			case 'fonts':
 				return list.concat( [ { value: 'system', label: t.system } ], ( draft.fonts || [] ).map( function ( f ) {
@@ -1165,13 +1345,15 @@
 				if ( ! swatch ) {
 					return;
 				}
-				var c = state.draft.colors.filter( function ( x ) {
-					return x.slug === slug;
-				} )[ 0 ];
-				var below = c ? null : state.draft.colors.filter( function ( x ) {
-					return x.slug === inherited;
-				} )[ 0 ];
-				swatch.style.background = c ? c.color : below ? below.color : 'transparent';
+				var colourNamed = function ( wanted ) {
+					return state.draft.colors.reduce( function ( found, x ) {
+						var m = wanted.indexOf( x.slug + '-' ) === 0 ? shadesOf( x )[ wanted.slice( x.slug.length + 1 ) ] : '';
+						return found || ( x.slug === wanted ? x.color : m || '' );
+					}, '' );
+				};
+				var c = colourNamed( String( slug || '' ) );
+				var below = c ? '' : colourNamed( String( inherited || '' ) );
+				swatch.style.background = c || below || 'transparent';
 				swatch.classList.toggle( 'is-empty', ! c && ! below );
 				swatch.classList.toggle( 'is-inherited', !! below );
 			};
@@ -1914,6 +2096,12 @@
 		if ( group.fields && group.fields.length ) {
 			children.push( el( 'div', { class: 'snn-gs-grid' }, group.fields.map( fieldNode ) ) );
 		}
+		if ( group.views ) {
+			children.push( viewsEditor() );
+		}
+		if ( group.dark ) {
+			children.push( darkTools() );
+		}
 		( group.groups || [] ).forEach( function ( child ) {
 			children.push( groupNode( child ) );
 		} );
@@ -2582,6 +2770,8 @@
 		var d = window.snn.data;
 		replaceInPlace( d.controls && d.controls.variables, data.variables );
 		replaceInPlace( d.breakpoints, data.breakpoints );
+		replaceInPlace( d.viewNames, data.viewNames );
+		window.dispatchEvent( new window.CustomEvent( 'snn-views' ) );
 		replaceInPlace( d.fontWeights, data.fontWeights );
 		// What the block panel shows in its empty fields (panel/view.js globalLayer).
 		replaceInPlace( d.globalBlocks, data.blocks );
@@ -2616,6 +2806,63 @@
 		}
 	}
 
+	/**
+	 * Colours and variables on the page while they are dragged or typed: their values are written to the canvas here, at the
+	 * next frame, over the stylesheet. The server's stylesheet (previewTick) follows and takes this away again.
+	 */
+	var quick = { last: '', frame: 0 };
+	function quickVars() {
+		quick.frame = 0;
+		if ( ! state || ! state.draft || ! inEditor() ) {
+			return;
+		}
+		var draft = state.draft;
+		var key = JSON.stringify( [ draft.colors, draft.variables, draft.dark_mode ] );
+		if ( key === quick.last ) {
+			return;
+		}
+		quick.last = key;
+		var write = function ( dark ) {
+			return draft.colors.map( function ( c ) {
+				var own = dark ? c.dark : c.color;
+				var all = own ? shadesOf( c, dark ) : {};
+				return own ? '--' + c.slug + ':' + own + ';' + Object.keys( all ).map( function ( step ) {
+					return '--' + c.slug + '-' + step + ':' + all[ step ] + ';';
+				} ).join( '' ) : '';
+			} ).join( '' );
+		};
+		var vars = draft.variables.map( function ( v ) {
+			return VAR_NAME_RE.test( v.name ) && cssValueOk( v.value ) ? '--' + v.name + ':' + v.value + ';' : '';
+		} ).join( '' );
+		var css = ':root:root{' + write( false ) + vars + '}' + ( draft.dark_mode && draft.dark_mode !== 'off' ? ':root:root[data-snn-theme=dark]{' + write( true ) + '}' : '' );
+		liveDocs().forEach( function ( doc ) {
+			var node = doc.getElementById( 'snn-live-vars' );
+			if ( ! node && doc.head ) {
+				node = doc.createElement( 'style' );
+				node.id = 'snn-live-vars';
+				doc.head.appendChild( node );
+			}
+			if ( node ) {
+				node.textContent = css;
+			}
+		} );
+	}
+	function quickClear() {
+		liveDocs().forEach( function ( doc ) {
+			var node = doc.getElementById( 'snn-live-vars' );
+			if ( node ) {
+				node.parentNode.removeChild( node );
+			}
+		} );
+	}
+	[ 'input', 'change', 'click' ].forEach( function ( name ) {
+		document.addEventListener( name, function ( event ) {
+			if ( overlay && overlay.contains( event.target ) && ! quick.frame ) {
+				quick.frame = window.requestAnimationFrame( quickVars );
+			}
+		} );
+	} );
+
 	function draftKey() {
 		return state && state.draft ? JSON.stringify( [ globalValues( state.draft ), state.pageId ? pageValues( state.draft.page ) : null ] ) : '';
 	}
@@ -2628,7 +2875,7 @@
 		return api( { url: cfg.restUrl + '/preview', method: 'POST', data: data } );
 	}
 
-	// Every 300 ms while the modal is open: a changed draft is sent for a preview, one request at a time.
+	// Every 120 ms while the modal is open: a changed draft is sent for a preview, one request at a time.
 	function previewTick() {
 		if ( ! state || ! state.draft || live.busy ) {
 			return;
@@ -2641,8 +2888,9 @@
 		live.busy = true;
 		preview( globalValues( state.draft ), state.pageId ? pageValues( state.draft.page ) : null ).then( function ( data ) {
 			live.busy = false;
-			if ( state && key === live.last ) {
+			if ( state && key === live.last && key === draftKey() ) {
 				applyLive( data, false );
+				quickClear();
 				noteMatched( data );
 			}
 		} ).catch( function () {
@@ -2656,8 +2904,9 @@
 		}
 		live.last = draftKey(); // The saved look is on the page already.
 		live.saved = null;
+		quick.last = JSON.stringify( [ state.draft.colors, state.draft.variables, state.draft.dark_mode ] );
 		window.clearInterval( live.loop );
-		live.loop = window.setInterval( previewTick, 300 );
+		live.loop = window.setInterval( previewTick, 120 );
 	}
 
 	// Closing: stop previewing. Without a save the saved look comes back (the draft may have been previewed).
@@ -2668,6 +2917,9 @@
 		}
 		window.clearInterval( live.loop );
 		live.loop = null;
+		darkCanvas = false;
+		paintTheme();
+		window.setTimeout( quickClear, saved ? 1500 : 0 );
 		if ( ! inEditor() || ! state || ! state.saved ) {
 			return;
 		}
@@ -3070,6 +3322,9 @@
 	function closeNow() {
 		window.clearInterval( live.loop );
 		live.loop = null;
+		darkCanvas = false;
+		paintTheme();
+		window.setTimeout( quickClear, 1500 ); // The edited values are drawn by then (watchEntity).
 		if ( ! overlay ) {
 			return;
 		}
@@ -3484,6 +3739,10 @@
 	 * (the base size, which rem units follow) is set there too. Core's own styles do not reach html.
 	 */
 	function watchCanvas() {
+		if ( inEditor() ) {
+			// The canvas is light whatever the author's own device prefers; the Colours page can show it dark.
+			window.setInterval( paintTheme, 500 );
+		}
 		if ( ! inEditor() || ! cfg.rootSize ) {
 			return;
 		}

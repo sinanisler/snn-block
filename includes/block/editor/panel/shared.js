@@ -12,6 +12,50 @@
 	const data = snn.data.controls || {};
 	snn.panel = snn.panel || {};
 
+	/*
+	 * The view being edited. Desktop, Tablet and Mobile are the editor's own device (the canvas width, since WordPress 7.1). A
+	 * breakpoint of the site is not one of those, so it is kept here, over the editor's Desktop; the canvas gets its width
+	 * from the rule below. Choosing Tablet or Mobile in WordPress's own menu ends it.
+	 */
+	if ( wp.data.createReduxStore && ! wp.data.select( 'snn/views' ) ) {
+		wp.data.register( wp.data.createReduxStore( 'snn/views', {
+			reducer: ( state = { view: '', stamp: 0 }, action ) => ( action.type === 'VIEW' ? { ...state, view: action.view } : action.type === 'STAMP' ? { ...state, stamp: state.stamp + 1 } : state ),
+			actions: { setView: ( view ) => ( { type: 'VIEW', view } ), changed: () => ( { type: 'STAMP' } ) },
+			selectors: { getView: ( state ) => state.view, getStamp: ( state ) => state.stamp },
+		} ) );
+	}
+	/** The device of the view being edited. select: the one of useSelect, so the component follows it. */
+	snn.views.now = ( select = wp.data.select ) => {
+		select( 'snn/views' ).getStamp(); // Global styles changed the list: read it again.
+		let core = 'Desktop';
+		try {
+			core = select( 'core/editor' ).getDeviceType() || 'Desktop';
+		} catch ( e ) {
+			// No device on this screen.
+		}
+		const own = select( 'snn/views' ).getView();
+		return core === 'Desktop' && own && snn.views.key( own ) ? own : core;
+	};
+	snn.views.go = ( device ) => {
+		const own = snn.views.key( device ) && [ 'Tablet', 'Mobile' ].indexOf( device ) === -1;
+		try {
+			wp.data.dispatch( 'core/editor' ).setDeviceType( own ? 'Desktop' : device );
+		} catch ( e ) {
+			// No device switch on this screen.
+		}
+		wp.data.dispatch( 'snn/views' ).setView( own ? device : '' );
+	};
+	window.addEventListener( 'snn-views', () => wp.data.dispatch( 'snn/views' ).changed() );
+	const canvasWidth = document.createElement( 'style' );
+	document.head.appendChild( canvasWidth );
+	wp.data.subscribe( () => {
+		const now = snn.views.now();
+		const css = [ 'Desktop', 'Tablet', 'Mobile' ].indexOf( now ) === -1 ? '.editor-resizable-editor,.editor-visual-editor > .components-resizable-box__container{max-width:' + ( snn.views.width( now ) - 1 ) + 'px!important;margin-left:auto!important;margin-right:auto!important}' : '';
+		if ( canvasWidth.textContent !== css ) {
+			canvasWidth.textContent = css;
+		}
+	} );
+
 	/** The block definitions from PHP (blocks/<name>/block.php, see SNN_Blocks), set before this script runs. */
 	const defs = snn.data.definitions || [];
 
@@ -85,7 +129,7 @@
 	 * Tablet's (the Tablet rule reaches Mobile widths too). Mirrors the empty() check in view_rules() in engine/style.php.
 	 */
 	function hasViewRule( a, device ) {
-		const layers = device === 'Mobile' ? [ 'tablet', 'mobile' ] : device === 'Tablet' ? [ 'tablet' ] : [];
+		const layers = snn.views.layers( device );
 		return layers.some( ( v ) => {
 			const own = a.responsive && a.responsive[ v ];
 			return !! own && Object.keys( own ).some( ( k ) => own[ k ] !== undefined && own[ k ] !== '' );
