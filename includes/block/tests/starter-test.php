@@ -37,6 +37,7 @@ foreach ( SNN_Blocks::definitions() as $name => $def ) {
 }
 sort( $with );
 st_check( 'only Section, Container, Icon and Button have starter values', array( 'snn/button', 'snn/container', 'snn/icon', 'snn/section' ) === $with, implode( ',', $with ) );
+st_check( 'a new Section starts centred and sets no spacing', array( 'alignItems' => 'center' ) === SNN_Blocks::definition( 'snn/section' )['starter'] );
 st_check( 'a new Section starts with a Container', array( 'snn/container' ) === SNN_Blocks::definition( 'snn/section' )['starterChildren'] );
 
 // Nothing in a stylesheet, nothing on a block that did not get it from the inserter.

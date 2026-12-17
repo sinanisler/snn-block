@@ -23,17 +23,9 @@ class SNN_Section_Block extends SNN_Block {
 				'display'       => 'flex',
 				'flexDirection' => 'column',
 			),
-			// A new section: room above and below, a side gutter so the content never touches a phone's edge, and a Container.
-			'starter'  => array(
-				'paddingTop'    => '60px',
-				'paddingRight'  => '20px',
-				'paddingBottom' => '60px',
-				'paddingLeft'   => '20px',
-			),
+			// A new section centres what is inside it, and holds a Container. No padding: spacing is the author's choice.
+			'starter'  => array( 'alignItems' => 'center' ),
 			'starterChildren' => array( 'snn/container' ),
-			'starterGlobal'   => array(
-				'padding' => array( 'drop' => array( 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft' ) ),
-			),
 			'supports' => array(
 				'children' => true,
 				'loop'     => true,

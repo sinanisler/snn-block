@@ -8,6 +8,7 @@ owner says so.** Part A is now. Parts B to E are notes for later.
 
 ## Decisions (owner)
 
+- 17 Dec 2026: the theme sets no default spacing. People set all padding and gaps themselves; the side gutter belongs on the Section, not the Container. A new Section starts only with flex and centred items. Do not suggest spacing defaults again.
 - 17 Dec 2026: cart, checkout and account keep WooCommerce's own blocks, styled by us.
 - 17 Dec 2026: product blocks (add to cart, gallery, variations, mini cart) may be built, as an exception to "templates use dynamic tags only".
 - 17 Dec 2026: blog posts need list, quote and table. Read as: we build our own, which is the standing rule (never core blocks). The owner answered "yes" to an either/or question, so confirm before building.
@@ -25,7 +26,6 @@ Global styles audit:
 
 Controls:
 - [ ] Style panel live preview while dragging a value: check what is left after the 15 Dec live work.
-- [ ] Spacing defaults for mobile. Orbit's hero text is 214px wide on a 390px screen (64px section padding + 24px container).
 - [ ] Background layers and background video.
 - [ ] Shape dividers and masonry.
 - [ ] Style properties not in the table: outline, clip-path, text columns, writing mode.
