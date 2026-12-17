@@ -8,7 +8,7 @@ owner says so.** Part A is now. Parts B to E are notes for later.
 
 ## Decisions (owner)
 
-- 17 Dec 2026: the theme sets no default spacing. People set all padding and gaps themselves; the side gutter belongs on the Section, not the Container. A new Section starts only with flex and centred items. Do not suggest spacing defaults again.
+- 17 Dec 2026: the theme sets no default spacing. People set all padding and gaps themselves; the side gutter belongs on the Section, not the Container. Built-in defaults (shown in the panel without a dot, not saved): Section flex, column, align center; Container flex, column, align start. No upgrade step for older pages while there is no live site. Do not suggest spacing defaults again.
 - 17 Dec 2026: cart, checkout and account keep WooCommerce's own blocks, styled by us.
 - 17 Dec 2026: product blocks (add to cart, gallery, variations, mini cart) may be built, as an exception to "templates use dynamic tags only".
 - 17 Dec 2026: blog posts need list, quote and table. Read as: we build our own, which is the standing rule (never core blocks). The owner answered "yes" to an either/or question, so confirm before building.
@@ -93,4 +93,5 @@ clean-slate.php must keep `styles => elements => array()`: without it WooCommerc
 - [ ] Bricks leftovers: the `?bricks=run` checks in features/interactions.php.
 - [ ] findings-block-editor.md lists gaps of the old structure; recheck or archive.
 - [ ] Old Orbit pages on the dev site (7, 19, 21).
+- [ ] Orbit (23) relied on stretch: since the 17 Dec align defaults some parts sit left, cards and CTA are narrower, and it scrolls sideways (1132px wide at 390px). Set Align to Stretch on those containers.
 - [x] Server: PHP files in hidden folders could be run from the web. Blocked 17 Dec 2026 for every project, with logs and databases (main Caddyfile).

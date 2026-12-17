@@ -22,7 +22,7 @@ abstract class SNN_Block {
 	 *   tags      the tags the HTML tag field offers
 	 *   icon      a dashicon name
 	 *   category  the inserter's category
-	 *   layout    the display and flexDirection it starts with
+	 *   layout    its default display, flexDirection and alignItems: shown in the panel as defaults, not saved on the block
 	 *   supports  children (inner blocks), loop (a query loop), link (the a tag with the Link group),
 	 *             style (true for every Style group, or a list of group names), hover (the H button, default true)
 	 *

@@ -112,11 +112,11 @@ SNN_Global_Classes::save(
 $html = do_blocks( '<!-- wp:snn/section {"globalClasses":["rgrid1","gone00","rtint1"],"paddingTop":"10"} /-->' );
 gc_check( 'the names go on the element in order, an unknown id is skipped', (bool) preg_match( '/class="wp-block-snn-section as-grid tint snn-s-/', $html ), $html );
 gc_check( 'the class rules come before the block', 0 === strpos( $html, '<style>.as-grid{display:grid;gap:20px}</style><style>.tint{background-color:#eee}</style>' ), $html );
-gc_check( 'the defaults of a block with classes are weak', false !== strpos( $html, ':where(.snn-s-' ) && (bool) preg_match( '/:where\(\.snn-s-[a-f0-9]+\)\{display:flex;flex-direction:column;flex-wrap:nowrap\}/', $html ), $html );
+gc_check( 'the defaults of a block with classes are weak', false !== strpos( $html, ':where(.snn-s-' ) && (bool) preg_match( '/:where\(\.snn-s-[a-f0-9]+\)\{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center\}/', $html ), $html );
 gc_check( 'what the author set stays strong', (bool) preg_match( '/\.snn-s-([a-f0-9]+)\.snn-s-\1\{padding-top:10px\}/', $html ), $html );
 
 $plain = do_blocks( '<!-- wp:snn/section /-->' );
-gc_check( 'a block without classes is unchanged (inline defaults outside a page)', false !== strpos( $plain, 'style="display:flex;flex-direction:column;flex-wrap:nowrap"' ), $plain );
+gc_check( 'a block without classes is unchanged (inline defaults outside a page)', false !== strpos( $plain, 'style="display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center"' ), $plain );
 
 // In a page: the class rules are kept once, for the footer, and printed before the blocks' rules.
 do_action( 'template_redirect' );

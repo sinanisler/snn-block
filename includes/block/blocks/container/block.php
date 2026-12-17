@@ -18,17 +18,16 @@ class SNN_Container_Block extends SNN_Block {
 			'tag'      => 'div',
 			'icon'     => 'editor-expand',
 			'order'    => 20,
-			// The display and direction it starts with.
+			// Its defaults: a column whose items start at the left at their own width, so a Button is not stretched across the page.
 			'layout'   => array(
 				'display'       => 'flex',
 				'flexDirection' => 'column',
+				'alignItems'    => 'flex-start',
 			),
 			// A new container: full width up to 1200px, centred (max width brings the auto margins), with a gap between its items.
-			// Its items start at the left at their own width, so a Button is not stretched across the page.
 			'starter'  => array(
 				'width'      => '100%',
 				'maxWidth'   => '1200px',
-				'alignItems' => 'flex-start',
 				'gap'        => '20px',
 			),
 			'starterGlobal' => array(

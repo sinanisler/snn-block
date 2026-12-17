@@ -18,13 +18,13 @@ class SNN_Section_Block extends SNN_Block {
 			'tag'      => 'section',
 			'icon'     => 'editor-table',
 			'order'    => 10,
-			// The display and direction it starts with.
+			// Its defaults: a column that centres what is inside it, so a Container sits in the middle. No spacing: that is the author's choice.
 			'layout'   => array(
 				'display'       => 'flex',
 				'flexDirection' => 'column',
+				'alignItems'    => 'center',
 			),
-			// A new section centres what is inside it, and holds a Container. No padding: spacing is the author's choice.
-			'starter'  => array( 'alignItems' => 'center' ),
+			// A new section holds a Container.
 			'starterChildren' => array( 'snn/container' ),
 			'supports' => array(
 				'children' => true,

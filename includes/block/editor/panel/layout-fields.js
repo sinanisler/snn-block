@@ -224,7 +224,7 @@
 			// In a grid, justify content runs along the columns and align items along the rows.
 			rows.push(
 				v( 'justify', 'justifyContent', { label: __( 'Justify', 'snn' ), kind: 'icons', options: options( picked( CHOICES.justify, JUSTIFY_PICS ), ( x ) => mainPic( x, turned ) ), fallback: 'flex-start' } ),
-				v( 'align', 'alignItems', { label: __( 'Align', 'snn' ), kind: 'icons', options: options( picked( CHOICES.align, ALIGN_PICS ), ( x ) => crossPic( x, turned ) ), fallback: 'stretch' } )
+				v( 'align', 'alignItems', { label: __( 'Align', 'snn' ), kind: 'icons', options: options( picked( CHOICES.align, ALIGN_PICS ), ( x ) => crossPic( x, turned ) ), dflt: base.alignItems || '', fallback: 'stretch' } )
 			);
 		}
 

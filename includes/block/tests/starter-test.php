@@ -36,8 +36,12 @@ foreach ( SNN_Blocks::definitions() as $name => $def ) {
 	}
 }
 sort( $with );
-st_check( 'only Section, Container, Icon and Button have starter values', array( 'snn/button', 'snn/container', 'snn/icon', 'snn/section' ) === $with, implode( ',', $with ) );
-st_check( 'a new Section starts centred and sets no spacing', array( 'alignItems' => 'center' ) === SNN_Blocks::definition( 'snn/section' )['starter'] );
+st_check( 'only Container, Icon and Button have starter values', array( 'snn/button', 'snn/container', 'snn/icon' ) === $with, implode( ',', $with ) );
+st_check( 'a Section writes no value on itself', array() === SNN_Blocks::definition( 'snn/section' )['starter'] );
+foreach ( array( 'snn/section' => 'center', 'snn/container' => 'flex-start' ) as $name => $align ) {
+	st_check( "$name: align $align is its default", $align === SNN_Blocks::attributes( $name )['alignItems']['default'] && false !== strpos( $render( $name, array( 'snnVersion' => $v ) ), 'align-items:' . $align ) );
+	st_check( "$name: stretch can be chosen", false !== strpos( $render( $name, array( 'alignItems' => 'stretch', 'snnVersion' => $v ) ), 'align-items:stretch' ) );
+}
 st_check( 'a new Section starts with a Container', array( 'snn/container' ) === SNN_Blocks::definition( 'snn/section' )['starterChildren'] );
 
 // Nothing in a stylesheet, nothing on a block that did not get it from the inserter.
