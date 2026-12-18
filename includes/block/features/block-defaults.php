@@ -145,7 +145,8 @@ class SNN_Block_Defaults {
 			return 'var(--' . $value . ')';
 		}
 		if ( preg_match( '/^var\(\s*--([A-Za-z0-9_-]+)\s*\)$/', $value, $m ) ) {
-			return in_array( $m[1], $sizes, true ) ? 'var(--' . $m[1] . ')' : '';
+			// Any variable of the site, colours included: the V picker offers them all in every field.
+			return in_array( $m[1], $sizes, true ) || in_array( $m[1], $refs['colors'] ?? array(), true ) ? 'var(--' . $m[1] . ')' : '';
 		}
 		return (string) SNN_Global_Styles::length( $value, '' );
 	}

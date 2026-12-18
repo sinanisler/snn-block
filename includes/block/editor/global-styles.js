@@ -201,7 +201,7 @@
 		var m = /^var\(\s*--([A-Za-z0-9_-]+)\s*\)$/.exec( value );
 		return m ? draft.variables.some( function ( v ) {
 			return v.name === m[ 1 ];
-		} ) : LENGTH_RE.test( value.toLowerCase() );
+		} ) || paletteSlugs( draft ).indexOf( m[ 1 ] ) !== -1 : LENGTH_RE.test( value.toLowerCase() );
 	}
 
 	/** Every palette slug, shades included (the stored form of a palette colour). */
@@ -1688,8 +1688,8 @@
 				list.appendChild( el( 'div', { class: 'snn-gs-v-group', text: t.paletteTitle || 'Colours' } ) );
 				slugs.forEach( function ( slug ) {
 					var c = colourOf( slug );
-					// Shown in every field, as all are variables; only a colour field can take one (a padding of a colour is not CSS).
-					list.appendChild( el( 'button', { type: 'button', class: 'snn-gs-v-item', disabled: ! isColour, title: isColour ? c : c + ' · ' + ( t.colourOnly || 'A colour: for colour fields only' ), on: { click: function () {
+					// Every field can take a colour variable (owner: no blocking); the order already puts them last outside colour fields.
+					list.appendChild( el( 'button', { type: 'button', class: 'snn-gs-v-item', title: c, on: { click: function () {
 						choose( { name: slug } );
 					} } }, [ el( 'span', { class: 'snn-gs-v-colour' }, [ el( 'span', { class: 'snn-gs-palette-chip', style: 'background:' + c } ), el( 'span', { text: '--' + slug } ) ] ), el( 'span', { class: 'snn-gs-row-meta', text: c } ) ] ) );
 				} );
