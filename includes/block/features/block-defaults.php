@@ -26,8 +26,8 @@ class SNN_Block_Defaults {
 	 */
 	public static function fields() {
 		return array(
-			'color_text'       => array( 'label' => __( 'Text colour', 'snn' ), 'type' => 'color', 'path' => 'color.text' ),
-			'color_background' => array( 'label' => __( 'Background colour', 'snn' ), 'type' => 'color', 'path' => 'color.background' ),
+			'color_text'       => array( 'label' => __( 'Text color', 'snn' ), 'type' => 'color', 'path' => 'color.text' ),
+			'color_background' => array( 'label' => __( 'Background color', 'snn' ), 'type' => 'color', 'path' => 'color.background' ),
 			'font'             => array( 'label' => __( 'Font', 'snn' ), 'type' => 'font', 'path' => 'typography.fontFamily' ),
 			'base_size'        => array( 'label' => __( 'Base size (body and html)', 'snn' ), 'type' => 'length', 'path' => 'typography.fontSize' ),
 			'size'             => array( 'label' => __( 'Size', 'snn' ), 'type' => 'length', 'path' => 'typography.fontSize' ),
@@ -37,7 +37,7 @@ class SNN_Block_Defaults {
 			'block_gap'        => array( 'label' => __( 'Gap between items', 'snn' ), 'type' => 'length', 'path' => 'spacing.blockGap' ),
 			'max_width'        => array( 'label' => __( 'Maximum width', 'snn' ), 'type' => 'length', 'path' => 'dimensions.maxWidth' ),
 			'radius'           => array( 'label' => __( 'Corner radius', 'snn' ), 'type' => 'box', 'path' => 'border.radius' ),
-			'icon_color'       => array( 'label' => __( 'Icon colour', 'snn' ), 'type' => 'color', 'path' => 'icon.color' ),
+			'icon_color'       => array( 'label' => __( 'Icon color', 'snn' ), 'type' => 'color', 'path' => 'icon.color' ),
 			'icon_size'        => array( 'label' => __( 'Icon size', 'snn' ), 'type' => 'length', 'path' => 'icon.size' ),
 			'underline'        => array( 'label' => __( 'Underline', 'snn' ), 'type' => 'underline', 'path' => 'typography.textDecoration' ),
 			// The fields of a state: the same properties, on the element while it is hovered, focused with the keyboard or pressed.
@@ -70,7 +70,7 @@ class SNN_Block_Defaults {
 			'snn/container'  => array( 'label' => __( 'Container', 'snn' ), 'fields' => array( 'max_width', 'block_gap', 'padding' ) ),
 			'snn/div'        => array( 'label' => __( 'Div', 'snn' ), 'fields' => array( 'color_background', 'color_text', 'padding', 'radius' ) ),
 			'snn/text'       => array( 'label' => __( 'Text', 'snn' ), 'fields' => array( 'color_text', 'font', 'size', 'weight', 'line_height' ) ),
-			'snn/button'     => array( 'label' => __( 'Button', 'snn' ), 'fields' => array( 'color_background', 'color_text', 'font', 'size', 'weight', 'line_height', 'padding', 'radius', 'hover_color_background', 'hover_color_text', 'focus_color', 'focus_width', 'focus_offset', 'active_color_background', 'active_color_text' ), 'note' => __( 'A colour set on a button itself wins over these, in every state. For hover and pressed colours on new buttons, set the background and text colour here too.', 'snn' ) ),
+			'snn/button'     => array( 'label' => __( 'Button', 'snn' ), 'fields' => array( 'color_background', 'color_text', 'font', 'size', 'weight', 'line_height', 'padding', 'radius', 'hover_color_background', 'hover_color_text', 'focus_color', 'focus_width', 'focus_offset', 'active_color_background', 'active_color_text' ), 'note' => __( 'A color set on a button itself wins over these, in every state. For hover and pressed colors on new buttons, set the background and text color here too.', 'snn' ) ),
 			'snn/image'      => array( 'label' => __( 'Image', 'snn' ), 'fields' => array( 'max_width', 'radius' ) ),
 			'snn/icon'       => array( 'label' => __( 'Icon', 'snn' ), 'fields' => array( 'icon_color', 'icon_size' ) ),
 		);

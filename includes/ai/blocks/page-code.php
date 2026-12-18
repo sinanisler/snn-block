@@ -238,7 +238,7 @@ function snn_page_code_editor_reset() {
     return '.is-root-container{max-width:none!important;width:100%!important;padding:0!important;margin:0!important}'
         // The top-level blocks lose the editor's own width and margins, but not the design's: no !important here.
         . '.is-root-container>*{max-width:none;margin-inline:0;margin-block:0}'
-        // The theme's link and heading colours give way to the design in the editor too (the front end's rules name
+        // The theme's link and heading colors give way to the design in the editor too (the front end's rules name
         // .wp-block-post-content, which the canvas does not have).
         . ':where(.is-root-container) a,:where(.is-root-container) :is(h1,h2,h3,h4,h5,h6){color:inherit}'
         . snn_page_code_canvas_reset();

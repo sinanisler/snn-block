@@ -47,10 +47,10 @@ dc_check( 'custom CSS of an added breakpoint', false !== strpos( SNN_Style::bloc
 
 // Shades and dark mode.
 $v = SNN_Global_Styles::sanitize( array( 'dark_mode' => 'auto', 'colors' => array( array( 'slug' => 'brand', 'color' => '#804020', 'dark' => '#c0a080', 'shades' => true ), array( 'slug' => 'ink', 'color' => '#111', 'dark' => 'red' ) ) ) );
-dc_check( 'colours: dark and shades are kept, a wrong dark value is not', isset( $v['colors'][0]['dark'], $v['colors'][0]['shades'] ) && ! isset( $v['colors'][1]['dark'] ), $v['colors'] );
+dc_check( 'colors: dark and shades are kept, a wrong dark value is not', isset( $v['colors'][0]['dark'], $v['colors'][0]['shades'] ) && ! isset( $v['colors'][1]['dark'] ), $v['colors'] );
 $light = SNN_Global_Styles::shades( $v['colors'][0] );
 $dark  = SNN_Global_Styles::shades( $v['colors'][0], true );
-dc_check( 'shades: ten, 500 is the colour, light to dark', 10 === count( $light ) && '#804020' === $light[500] && $light[50] > $light[900] );
+dc_check( 'shades: ten, 500 is the color, light to dark', 10 === count( $light ) && '#804020' === $light[500] && $light[50] > $light[900] );
 dc_check( 'shades: turned round in dark mode', '#c0a080' === $dark[500] && $dark[50] < $dark[900], $dark );
 $css = SNN_Global_Styles::site_css( $v );
 dc_check( 'dark mode auto: device rule and switch', false !== strpos( $css, '@media (prefers-color-scheme:dark){:root:not([data-snn-theme=light]){color-scheme:dark;--brand:#c0a080' ) && false !== strpos( $css, ':root[data-snn-theme=dark]{' ) );

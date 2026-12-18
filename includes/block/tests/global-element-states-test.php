@@ -24,10 +24,10 @@ $v = SNN_Global_Styles::sanitize( array( 'blocks' => array(
 $css = SNN_Global_Styles::site_css( $v );
 snn_ges_check( false !== strpos( $css, ':where(a){color:var(--black);text-decoration:none}' ), 'link: base rule' );
 snn_ges_check( false !== strpos( $css, ':where(a:hover){color:var(--white);text-decoration:underline}' ), 'link: hover rule' );
-snn_ges_check( false !== strpos( $css, ':where(a:focus-visible){outline-style:solid;outline-width:2px;outline-color:var(--black)}' ), 'link: a focus ring with a colour only is 2px' );
+snn_ges_check( false !== strpos( $css, ':where(a:focus-visible){outline-style:solid;outline-width:2px;outline-color:var(--black)}' ), 'link: a focus ring with a color only is 2px' );
 snn_ges_check( false !== strpos( $css, ':where(.wp-block-snn-button:focus-visible){outline-style:solid;outline-width:2px;outline-width:3px}' ), 'button: focus ring width' );
 snn_ges_check( strpos( $css, ':where(a:hover)' ) < strpos( $css, ':where(.wp-block-snn-button){' ) && strpos( $css, ':where(.wp-block-snn-button){' ) < strpos( $css, ':where(.wp-block-snn-button:hover)' ), 'order: link states, button, button states' );
-snn_ges_check( '' === $v['blocks']['snn/button']['active_color_text'] && false === strpos( $css, ':active' ), 'an unknown colour is dropped' );
+snn_ges_check( '' === $v['blocks']['snn/button']['active_color_text'] && false === strpos( $css, ':active' ), 'an unknown color is dropped' );
 $bad = SNN_Global_Styles::sanitize( array( 'blocks' => array( 'link' => array( 'underline' => 'blink;}' ) ) ) );
 snn_ges_check( '' === $bad['blocks']['link']['underline'], 'an unknown underline is dropped' );
 

@@ -32,7 +32,7 @@ $response = rest_do_request( $request );
 $data     = $response->get_data();
 snn_live_check( 200 === $response->get_status(), 'preview route answers 200 for an admin' );
 snn_live_check( false !== strpos( $data['css'] ?? '', 'html{font-size:19px}' ), 'preview css has the draft base size' );
-snn_live_check( false !== strpos( $data['css'] ?? '', '#123456' ), 'preview css has the draft colour' );
+snn_live_check( false !== strpos( $data['css'] ?? '', '#123456' ), 'preview css has the draft color' );
 snn_live_check( get_option( SNN_Global_Styles::OPTION ) === $before, 'preview saves nothing' );
 
 wp_set_current_user( 0 );

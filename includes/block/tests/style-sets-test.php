@@ -99,7 +99,7 @@ try {
 	ss_check( ! is_wp_error( $res ) && 2 === count( SNN_Global_Styles::get_values()['sets'] ), 'an AI update of something else keeps them' );
 	SNN_Global_Styles::patch( array( 'colors' => array( array( 'slug' => 'only', 'color' => '#111111' ) ) ) );
 	$v['sets'][0]['blocks']['site']['color_text'] = $colour;
-	ss_check( ! isset( SNN_Global_Styles::sanitize( array( 'colors' => array( array( 'slug' => 'only', 'color' => '#111111' ) ) ) + $v )['sets'][0]['blocks']['site']['color_text'] ), 'a colour that is gone leaves the styles too' );
+	ss_check( ! isset( SNN_Global_Styles::sanitize( array( 'colors' => array( array( 'slug' => 'only', 'color' => '#111111' ) ) ) + $v )['sets'][0]['blocks']['site']['color_text'] ), 'a color that is gone leaves the styles too' );
 
 	// The search of the conditions editor.
 	$req = new WP_REST_Request( 'GET', '/snn/v1/style-sets/search' );

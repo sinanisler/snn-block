@@ -652,7 +652,7 @@
 							site.length
 								? h(
 										'div',
-										{ className: 'snn-swatch-site', role: 'group', 'aria-label': __( 'Site colours', 'snn' ) },
+										{ className: 'snn-swatch-site', role: 'group', 'aria-label': __( 'Site colors', 'snn' ) },
 										site.map( ( c ) =>
 											h( 'button', {
 												key: c.value,
@@ -676,8 +676,8 @@
 									type: 'color',
 									className: 'snn-swatch-input',
 									value: hex,
-									title: __( 'Open the colour picker', 'snn' ),
-									'aria-label': __( 'Open the colour picker', 'snn' ),
+									title: __( 'Open the color picker', 'snn' ),
+									'aria-label': __( 'Open the color picker', 'snn' ),
 									onChange: ( e ) => {
 										setTyped( null );
 										move( composeColour( e.target.value, alpha ) );
@@ -689,7 +689,7 @@
 									value: typed !== null ? typed : shown ? composeColour( hex, alpha ) : '',
 									placeholder: '#7c5cff',
 									spellCheck: false,
-									'aria-label': __( 'Colour code', 'snn' ),
+									'aria-label': __( 'Color code', 'snn' ),
 									'aria-invalid': typedOk ? undefined : 'true',
 									onChange: ( e ) => {
 										const text = e.target.value;

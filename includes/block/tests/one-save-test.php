@@ -37,10 +37,10 @@ try {
 	$after = SNN_Global_Styles::get_values();
 	snn_os_check( 200 === $res->get_status(), 'POST /wp/v2/settings with snn_global_styles answers 200' );
 	snn_os_check( '16px' === $after['blocks']['site']['base_size'], 'the base size is stored' );
-	snn_os_check( '#abcdef' === $after['colors'][0]['color'], 'the colour is stored, cleaned to lower case' );
+	snn_os_check( '#abcdef' === $after['colors'][0]['color'], 'the color is stored, cleaned to lower case' );
 	snn_os_check( ! in_array( 'evil', array_column( $after['fonts'], 'slug' ), true ), 'a font cannot be added through the setting' );
 	snn_os_check( false === SNN_Block_Editor_Settings::values()['enable_top_toolbar'], 'the editor switch reached its own option' );
-	snn_os_check( false !== strpos( SNN_Global_Styles::site_css( $after ), '#abcdef' ), 'the front-end stylesheet has the new colour' );
+	snn_os_check( false !== strpos( SNN_Global_Styles::site_css( $after ), '#abcdef' ), 'the front-end stylesheet has the new color' );
 
 	// Bad input is cleaned, not stored.
 	$bad                                = $v;

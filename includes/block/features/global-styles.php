@@ -93,7 +93,7 @@ class SNN_Global_Styles {
 			array(
 				'type'         => 'object',
 				'label'        => __( 'Global styles', 'snn' ),
-				'description'  => __( 'Colours, variables, fonts and block defaults of the SNN Block theme.', 'snn' ),
+				'description'  => __( 'Colors, variables, fonts and block defaults of the SNN Block theme.', 'snn' ),
 				'default'      => array(),
 				'show_in_rest' => array(
 					'schema' => array(
@@ -1376,11 +1376,12 @@ class SNN_Global_Styles {
 			self::blocks_tab( $cards ),
 			array(
 				'id'      => 'colors',
-				'label'   => __( 'Colours', 'snn' ),
+				'label'   => __( 'Colors', 'snn' ),
 				'palette' => true,
 				'groups'  => array(
 					array(
 						'title'  => __( 'Dark mode', 'snn' ),
+						'open'   => false,
 						'dark'   => true,
 						'fields' => array(
 							array(
@@ -1450,9 +1451,25 @@ class SNN_Global_Styles {
 		return array(
 			'id'     => 'global',
 			'label'  => __( 'Site', 'snn' ),
-			'groups' => array(
+			'groups' => array_merge(
+				array(
+					array(
+						'title'  => $cards['site']['title'],
+						'set'    => true,
+						'open'   => true,
+						'fields' => $cards['site']['fields'],
+					),
+				),
+				array_map(
+					function ( $card ) {
+						return $card + array( 'styled' => true ); // Links and headings: style fields, shown in every style.
+					},
+					$cards['global']
+				),
+				array(
 				array(
 					'title'  => __( 'Editor', 'snn' ),
+					'open'   => false,
 					'fields' => array(
 						array(
 							'path'  => 'editor.disable_core_blocks',
@@ -1475,7 +1492,8 @@ class SNN_Global_Styles {
 					),
 				),
 				array(
-					'title'  => __( 'Responsive', 'snn' ),
+					'title'  => __( 'Breakpoints', 'snn' ),
+					'open'   => false,
 					'views'  => true,
 					'fields' => array(
 						array(
@@ -1498,12 +1516,7 @@ class SNN_Global_Styles {
 						),
 					),
 				),
-				array(
-					'title'  => $cards['site']['title'],
-					'set'    => true,
-					'fields' => $cards['site']['fields'],
-					'groups' => $cards['global'],
-				),
+				)
 			),
 		);
 	}
@@ -1535,6 +1548,9 @@ class SNN_Global_Styles {
 				'label'    => $fields[ $name ]['label'],
 				'optional' => true,
 			);
+			if ( ! empty( $fields[ $name ]['state'] ) ) {
+				$item['state'] = $fields[ $name ]['state']; // Hover, focus or pressed: its own small tab in the card.
+			}
 			switch ( $fields[ $name ]['type'] ) {
 				case 'color':
 					// A palette colour or shade, a variable (V), or any CSS colour from the picker or typed.
@@ -1569,6 +1585,7 @@ class SNN_Global_Styles {
 	private static function entry_card( $key, array $entry, array $weights ) {
 		return array(
 			'title'       => $entry['label'],
+			'key'         => $key,
 			'collapsible' => true,
 			'open'        => $entry['open'],
 			'note'        => $entry['planned'] ? __( 'Not built yet. These defaults apply once the block exists.', 'snn' ) : (string) ( $entry['note'] ?? '' ),
@@ -1652,10 +1669,10 @@ class SNN_Global_Styles {
 					/* translators: %s: colour name */
 					'shadesTip'        => __( 'Adds ten shades as variables: --%1$s-50 to --%1$s-900', 'snn' ),
 					'darkValue'        => __( 'Dark', 'snn' ),
-					'darkTip'          => __( 'The colour in dark mode. Empty: the same colour as in light mode.', 'snn' ),
-					'darkAdd'          => __( 'Set a dark colour', 'snn' ),
+					'darkTip'          => __( 'The color in dark mode. Empty: the same color as in light mode.', 'snn' ),
+					'darkAdd'          => __( 'Set a dark color', 'snn' ),
 					'darkClear'        => __( 'Same as light', 'snn' ),
-					'darkHint'         => __( 'A colour with a dark value changes by itself. To let visitors switch, give any button the CSS class snn-dark-toggle.', 'snn' ),
+					'darkHint'         => __( 'A color with a dark value changes by itself. To let visitors switch, give any button the CSS class snn-dark-toggle.', 'snn' ),
 					'darkPreview'      => __( 'Show the page in dark mode here', 'snn' ),
 					'title'            => __( 'Global styles', 'snn' ),
 					'intro'            => __( 'Global styles apply to the whole site, page styles to one page, and block styles to every block of a kind. Saved values apply on the front end and in the block editor.', 'snn' ),
@@ -1681,15 +1698,15 @@ class SNN_Global_Styles {
 					'resetDone'        => __( 'Defaults loaded. Save to apply them.', 'snn' ),
 					'resetDoneEditor'  => __( 'Defaults loaded. Save the page to keep them, or Cancel to go back.', 'snn' ),
 					/* translators: 1: number of variables, 2: number of colours, 3: number of conditional styles */
-					'resetAsk'         => __( 'Reset Global styles to the theme defaults? This replaces your %1$d variables, %2$d colours, heading sizes, block styles and site styles, and deletes your %3$d conditional styles. Page styles, classes and installed fonts stay.', 'snn' ),
+					'resetAsk'         => __( 'Reset Global styles to the theme defaults? This replaces your %1$d variables, %2$d colors, heading sizes, block styles and site styles, and deletes your %3$d conditional styles. Page styles, classes and installed fonts stay.', 'snn' ),
 					'loading'          => __( 'Loading…', 'snn' ),
 					'error'            => __( 'Could not save. Try again.', 'snn' ),
 					'loadError'        => __( 'Could not load the global styles.', 'snn' ),
 					'discard'          => __( 'Close without saving your changes?', 'snn' ),
 					'inherit'          => __( 'Inherit', 'snn' ),
-					'addColour'        => __( 'Add colour', 'snn' ),
+					'addColour'        => __( 'Add color', 'snn' ),
 					'addSize'          => __( 'Add size', 'snn' ),
-					'variablesHint'    => __( 'A variable is a name and any CSS value: a size, a colour, a shadow, a font stack. Use it anywhere as var(--name). Name it as you like: letters, digits, - and _. A fluid variable scales between two viewport widths; its values are in px.', 'snn' ),
+					'variablesHint'    => __( 'A variable is a name and any CSS value: a size, a color, a shadow, a font stack. Use it anywhere as var(--name). Name it as you like: letters, digits, - and _. A fluid variable scales between two viewport widths; its values are in px.', 'snn' ),
 					'variables'        => __( 'Variables', 'snn' ),
 					'categories'       => __( 'Categories', 'snn' ),
 					'all'              => __( 'All', 'snn' ),
@@ -1759,12 +1776,12 @@ class SNN_Global_Styles {
 					'varNamePlaceholder' => __( 'name', 'snn' ),
 					'varValuePlaceholder' => __( 'value, e.g. 24px or #ff5500', 'snn' ),
 					'varNameError'     => __( 'Use letters, digits, - and _ only (up to 80 characters).', 'snn' ),
-					'varNameTaken'     => __( 'A colour or another variable already has this name.', 'snn' ),
+					'varNameTaken'     => __( 'A color or another variable already has this name.', 'snn' ),
 					'varValueError'    => __( 'Enter a CSS value without ; { } < > or comments.', 'snn' ),
 					'varLimit'         => __( 'The limit of 500 variables is reached.', 'snn' ),
 					'noVariables'      => __( 'No variables here yet.', 'snn' ),
 					'add'              => __( 'Add', 'snn' ),
-					'colourLimit'      => __( 'The limit of 100 colours is reached.', 'snn' ),
+					'colourLimit'      => __( 'The limit of 100 colors is reached.', 'snn' ),
 					'scaleTitle'       => __( 'Generate a scale', 'snn' ),
 					'scaleNames'       => __( 'Names', 'snn' ),
 					'scaleFrom'        => __( 'from', 'snn' ),
@@ -1785,8 +1802,8 @@ class SNN_Global_Styles {
 					'weightsShort'     => __( 'weights', 'snn' ),
 					'italic'           => __( 'italic', 'snn' ),
 					'installed'        => __( 'installed', 'snn' ),
-					'colours'          => __( 'Colours', 'snn' ),
-					'hexError'         => __( 'A colour needs a hex value, for example #7c5cff.', 'snn' ),
+					'colours'          => __( 'Colors', 'snn' ),
+					'hexError'         => __( 'A color needs a hex value, for example #7c5cff.', 'snn' ),
 					'fluidTitle'       => __( 'Fluid: scales between two viewport widths', 'snn' ),
 					'minShort'         => __( 'min px', 'snn' ),
 					'maxShort'         => __( 'max px', 'snn' ),
@@ -1800,12 +1817,12 @@ class SNN_Global_Styles {
 					'fluidError'       => __( 'A fluid size needs numbers: sizes from 0 to 1000 px, viewports from 1 to 4000 px, and two different viewport widths.', 'snn' ),
 					'sizeName'         => __( 'Variable name', 'snn' ),
 					'sizeNameError'    => __( 'A variable name can use letters, digits and dashes. It must be new.', 'snn' ),
-					'newColour'        => __( 'Colour', 'snn' ),
+					'newColour'        => __( 'Color', 'snn' ),
 					'remove'           => __( 'Remove', 'snn' ),
-					'colourName'       => __( 'Colour name', 'snn' ),
-					'colourValue'      => __( 'Colour value', 'snn' ),
-					'paletteHint'      => __( 'Each colour is a variable named by its name, for example --black. It is used in every colour field, on the front end and in the editor.', 'snn' ),
-					'nameNeeded'       => __( 'Every colour needs a name.', 'snn' ),
+					'colourName'       => __( 'Color name', 'snn' ),
+					'colourValue'      => __( 'Color value', 'snn' ),
+					'paletteHint'      => __( 'Each color is a variable named by its name, for example --black. It is used in every color field, on the front end and in the editor.', 'snn' ),
+					'nameNeeded'       => __( 'Every color needs a name.', 'snn' ),
 					'lengthError'      => __( 'Use a number with a unit, for example 1rem, 16px or 0, or a variable of this site.', 'snn' ),
 					'scaleMode'        => __( 'Scale', 'snn' ),
 					'scaleLinear'      => __( 'Linear: n × px', 'snn' ),
@@ -1816,9 +1833,9 @@ class SNN_Global_Styles {
 					'scaleOneDone'     => __( 'Added --%s', 'snn' ),
 					'lineError'        => __( 'Use a number from 0.8 to 3, normal, a length such as 24px, or a variable.', 'snn' ),
 					'fontsTitle'       => __( 'Fonts', 'snn' ),
-					'colorError'       => __( 'Use a colour of the palette, a variable (V), or a CSS colour: #hex, rgb(), hsl(), transparent.', 'snn' ),
-					'pickColour'       => __( 'Pick a colour', 'snn' ),
-					'customColour'     => __( 'Custom colour', 'snn' ),
+					'colorError'       => __( 'Use a color of the palette, a variable (V), or a CSS color: #hex, rgb(), hsl(), transparent.', 'snn' ),
+					'pickColour'       => __( 'Pick a color', 'snn' ),
+					'customColour'     => __( 'Custom color', 'snn' ),
 					'paletteTitle'     => __( 'Palette', 'snn' ),
 					'colourHint'       => __( 'Or type #hex, rgb(), hsl(), transparent, or use V for a variable.', 'snn' ),
 					/* translators: 1: lowest number, 2: highest number */
@@ -1872,36 +1889,36 @@ class SNN_Global_Styles {
 				'disable_fullscreen'      => __( 'Keeps the WordPress admin menu visible in the editor.', 'snn' ),
 				'tablet'                  => __( 'The widest screen that uses the Tablet values of a block, in px.', 'snn' ),
 				'mobile'                  => __( 'The widest screen that uses the Mobile values. Narrower than Tablet.', 'snn' ),
-				'color_text'              => __( 'The colour of the text. Empty: inherited from the level above.', 'snn' ),
-				'color_background'        => __( 'The background colour. Empty: none, or the level above.', 'snn' ),
+				'color_text'              => __( 'The color of the text. Empty: inherited from the level above.', 'snn' ),
+				'color_background'        => __( 'The background color. Empty: none, or the level above.', 'snn' ),
 				'font'                    => __( 'The font family. Fonts come from the Typography tab.', 'snn' ),
 				'base_size'               => __( 'The size of normal text. rem sizes are measured from it.', 'snn' ),
 				'size'                    => __( 'The font size: a length such as 1rem, or a variable.', 'snn' ),
 				'line_height'             => __( 'The space between lines: a number (1.5 is one and a half times the text size), normal, a length such as 24px, or a variable.', 'snn' ),
 				'weight'                  => __( 'How bold the text is: 400 normal, 700 bold.', 'snn' ),
 				'underline'               => __( 'Whether links are underlined.', 'snn' ),
-				'hover_color_text'        => __( 'The text colour while the mouse is over it.', 'snn' ),
+				'hover_color_text'        => __( 'The text color while the mouse is over it.', 'snn' ),
 				'hover_underline'         => __( 'The underline while the mouse is over it.', 'snn' ),
 				'hover_color_background'  => __( 'The background while the mouse is over it.', 'snn' ),
 				'focus_color'             => __( 'The ring shown when it is reached with the Tab key. Keep it visible for keyboard users.', 'snn' ),
 				'focus_width'             => __( 'The thickness of the focus ring. 2px when empty.', 'snn' ),
 				'focus_offset'            => __( 'The space between the element and its focus ring.', 'snn' ),
-				'active_color_text'       => __( 'The text colour while it is pressed.', 'snn' ),
+				'active_color_text'       => __( 'The text color while it is pressed.', 'snn' ),
 				'active_color_background' => __( 'The background while it is pressed.', 'snn' ),
 				'padding'                 => __( 'The space inside the edge: one to four lengths, top right bottom left.', 'snn' ),
 				'max_width'               => __( 'The widest it gets. It stays centred.', 'snn' ),
 				'block_gap'               => __( 'The space between the blocks inside it.', 'snn' ),
 				'radius'                  => __( 'Round corners: one to four lengths.', 'snn' ),
-				'icon_color'              => __( 'The colour of the icon.', 'snn' ),
+				'icon_color'              => __( 'The color of the icon.', 'snn' ),
 				'icon_size'               => __( 'The size of the icon.', 'snn' ),
 				'body_class'              => __( 'Extra CSS classes on the body of this page only.', 'snn' ),
 				'dark_mode'               => __( 'Off; follow the visitor’s device setting; or only after a click on an element with the class snn-dark-toggle.', 'snn' ),
 			),
 			'controls' => array(
 				array( '.snn-gs-var .snn-gs-var-name, .snn-gs-var-add .snn-gs-var-name', __( 'Name', 'snn' ), __( 'The variable’s name. Use it as var(--name). Renaming updates the fields that use it.', 'snn' ) ),
-				array( '.snn-gs-var:not(.is-colour) input.snn-gs-var-value, .snn-gs-var-add input.snn-gs-var-value', __( 'Value', 'snn' ), __( 'Any CSS value: 24px, #ff5500, a shadow, a font stack.', 'snn' ) ),
-				array( '.snn-gs-colour-cell input.snn-gs-hex, .snn-gs-colour-cell input[type=color]', __( 'Colour', 'snn' ), __( 'The colour in light mode. Click the swatch for the picker, or type a hex code.', 'snn' ) ),
-				array( '.snn-gs-dark-cell', __( 'Dark', 'snn' ), __( 'The colour in dark mode. Empty: the same as light.', 'snn' ) ),
+				array( '.snn-gs-var:not(.is-color) input.snn-gs-var-value, .snn-gs-var-add input.snn-gs-var-value', __( 'Value', 'snn' ), __( 'Any CSS value: 24px, #ff5500, a shadow, a font stack.', 'snn' ) ),
+				array( '.snn-gs-color-cell input.snn-gs-hex, .snn-gs-color-cell input[type=color]', __( 'Color', 'snn' ), __( 'The color in light mode. Click the swatch for the picker, or type a hex code.', 'snn' ) ),
+				array( '.snn-gs-dark-cell', __( 'Dark', 'snn' ), __( 'The color in dark mode. Empty: the same as light.', 'snn' ) ),
 				array( '.snn-gs-shade-switch', __( 'Shades', 'snn' ), __( 'Adds ten lighter and darker shades as variables, from -50 to -900.', 'snn' ) ),
 				array( '.snn-gs-shade-row', __( 'Shades', 'snn' ), __( 'From 50, the lightest, to 900, the darkest. The second row is dark mode.', 'snn' ) ),
 				array( '.snn-gs-fluid-btn', __( 'Fluid', 'snn' ), __( 'Grows with the screen: a size on phones, another on desktops, and in between on the way.', 'snn' ) ),
@@ -1918,7 +1935,7 @@ class SNN_Global_Styles {
 				array( '.snn-gs-style-pill, .snn-gs-link', '', __( 'The style these fields edit. Default applies to the whole site.', 'snn' ) ),
 				array( '.snn-gs-page-more .snn-gs-small:not(:first-child)', '', __( 'CSS for this page only. It opens in the code drawer.', 'snn' ) ),
 				array( '.snn-gs-views > .snn-gs-button', __( 'Add breakpoint', 'snn' ), __( 'A new view, such as Laptop or Large phone. It gets a button in the top bar.', 'snn' ) ),
-				array( '.snn-gs-colour-add .snn-gs-primary, .snn-gs-var-add .snn-gs-primary', __( 'Add', 'snn' ), __( 'Adds it to the list. Enter does the same.', 'snn' ) ),
+				array( '.snn-gs-color-add .snn-gs-primary, .snn-gs-var-add .snn-gs-primary', __( 'Add', 'snn' ), __( 'Adds it to the list. Enter does the same.', 'snn' ) ),
 				array( '.snn-gs-dark-tools .snn-gs-switch', __( 'Dark preview', 'snn' ), __( 'Shows the page in dark mode here, in the editor only. Visitors are not affected.', 'snn' ) ),
 				array( '.snn-gs-cat', '', __( 'Shows only this category. The number is how many it holds.', 'snn' ) ),
 				array( '.snn-gs-cat-new', __( 'New category', 'snn' ), __( 'Type a name, then Enter.', 'snn' ) ),

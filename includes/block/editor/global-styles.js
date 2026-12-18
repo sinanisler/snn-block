@@ -280,7 +280,7 @@
 			return value === 'normal' || lengthOk( value, draft ) ? '' : t.lineError;
 		}
 		if ( field.type === 'color' ) {
-			return colourOk( value, draft ) ? '' : t.colorError || 'Use a colour of the palette, a variable (V), or a CSS colour: #hex, rgb(), hsl(), transparent.';
+			return colourOk( value, draft ) ? '' : t.colorError || 'Use a color of the palette, a variable (V), or a CSS color: #hex, rgb(), hsl(), transparent.';
 		}
 		if ( field.type === 'number' ) {
 			var n = value.replace( ',', '.' );
@@ -870,7 +870,7 @@
 			el( 'span', { text: t.shades } ),
 		] );
 		return el( 'div', { class: 'snn-gs-colour' }, [
-			el( 'div', { class: 'snn-gs-var is-colour' }, [
+			el( 'div', { class: 'snn-gs-var is-color' }, [
 				el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
 				name,
 				el( 'div', { class: 'snn-gs-colour-cell' }, [ picker, hex ] ),
@@ -1221,91 +1221,59 @@
 	}
 
 	/** The Variables page: categories on the left, the list on the right, search, and an add row. */
+	/**
+	 * The Variables tab: the scale generator (folded), then one list of every variable. Each category is a thin line
+	 * with its count, a + that adds to it, and rename and delete for the categories the user made. No side column:
+	 * the global search finds names, the "hide names with" box takes some out.
+	 */
 	function variablesEditor() {
 		var view = varView();
+		view.category = '*';
 		var draft = state.draft;
-		var cats = el( 'div', { class: 'snn-gs-cats' } );
 		var list = el( 'div', { class: 'snn-gs-var-list' } );
 		var title = el( 'h3', { class: 'snn-gs-vars-title' } );
+		var addCat = { value: '' };
 
-		function redraw( withCategories ) {
-			if ( withCategories ) {
-				drawCategories();
-			}
+		function redraw() {
 			drawList();
 		}
 
-		function catButton( id, label ) {
-			return el( 'button', {
-				type: 'button',
-				class: 'snn-gs-cat' + ( view.category === id ? ' is-active' : '' ),
-				'aria-pressed': view.category === id ? 'true' : 'false',
-				on: { click: function () {
-					view.category = id;
-					redraw( true );
-				} },
-			}, [ el( 'span', { class: 'snn-gs-cat-name', text: label } ), el( 'span', { class: 'snn-gs-count', text: String( categoryCount( id ) ) } ) ] );
-		}
-
-		function drawCategories() {
-			cats.innerHTML = '';
-			cats.appendChild( catButton( '*', t.all ) );
-			cats.appendChild( catButton( '#colors', t.colours ) );
-			draft.categories.forEach( function ( c ) {
-				cats.appendChild( catButton( c, c ) );
-			} );
-			cats.appendChild( catButton( '', t.uncategorised ) );
-			var input = el( 'input', {
-				type: 'text',
-				class: 'snn-gs-cat-new',
-				placeholder: t.newCategory,
-				maxlength: 40,
-				on: { keydown: function ( event ) {
-					if ( event.key !== 'Enter' ) {
+		function groupLine( id, label, count, own ) {
+			return el( 'div', { class: 'snn-gs-var-group' }, [
+				el( 'span', { class: 'snn-gs-var-group-name', text: label } ),
+				el( 'span', { class: 'snn-gs-count', text: String( count ) } ),
+				el( 'span', { class: 'snn-gs-var-group-space' } ),
+				own ? el( 'button', { type: 'button', class: 'snn-gs-link', text: t.rename, on: { click: function () {
+					var next = window.prompt( t.renameCategory, id ); // eslint-disable-line no-alert
+					next = next === null ? '' : next.trim().slice( 0, 40 );
+					if ( ! next || next === id || draft.categories.indexOf( next ) !== -1 ) {
 						return;
 					}
-					event.preventDefault();
-					var name = event.target.value.trim();
-					if ( ! name || draft.categories.indexOf( name ) !== -1 ) {
-						return;
-					}
-					draft.categories.push( name );
-					view.category = name;
-					redraw( true );
-				} },
-			} );
-			cats.appendChild( input );
-			// The selected category can be renamed or deleted (its variables become uncategorised).
-			if ( view.category !== '*' && view.category !== '' && view.category !== '#colors' ) {
-				var current = view.category;
-				cats.appendChild( el( 'div', { class: 'snn-gs-cat-actions' }, [
-					el( 'button', { type: 'button', class: 'snn-gs-link', text: t.rename, on: { click: function () {
-						var next = window.prompt( t.renameCategory, current ); // eslint-disable-line no-alert
-						next = next === null ? '' : next.trim().slice( 0, 40 );
-						if ( ! next || next === current || draft.categories.indexOf( next ) !== -1 ) {
-							return;
+					draft.categories[ draft.categories.indexOf( id ) ] = next;
+					draft.variables.forEach( function ( v ) {
+						if ( v.category === id ) {
+							v.category = next;
 						}
-						draft.categories[ draft.categories.indexOf( current ) ] = next;
-						draft.variables.forEach( function ( v ) {
-							if ( v.category === current ) {
-								v.category = next;
-							}
-						} );
-						view.category = next;
-						redraw( true );
-					} } } ),
-					el( 'button', { type: 'button', class: 'snn-gs-link', text: t.deleteCategory, on: { click: function () {
-						draft.categories.splice( draft.categories.indexOf( current ), 1 );
-						draft.variables.forEach( function ( v ) {
-							if ( v.category === current ) {
-								v.category = '';
-							}
-						} );
-						view.category = '*';
-						redraw( true );
-					} } } ),
-				] ) );
-			}
+					} );
+					redraw();
+				} } } ) : null,
+				own ? el( 'button', { type: 'button', class: 'snn-gs-link', text: t.deleteCategory, on: { click: function () {
+					draft.categories.splice( draft.categories.indexOf( id ), 1 );
+					draft.variables.forEach( function ( v ) {
+						if ( v.category === id ) {
+							v.category = '';
+						}
+					} );
+					redraw();
+				} } } ) : null,
+				el( 'button', { type: 'button', class: 'snn-gs-icon-button snn-gs-var-group-add', text: '+', title: ( t.addTo || 'Add to %s' ).replace( '%s', label ), on: { click: function () {
+					addCat.value = id;
+					catSelect.value = id;
+					newValue.placeholder = id === '#colors' ? '#7c5cff' : t.varValuePlaceholder;
+					newName.focus();
+					newName.scrollIntoView( { block: 'nearest' } );
+				} } } ),
+			] );
 		}
 
 		function drawList() {
@@ -1314,33 +1282,75 @@
 			list.innerHTML = '';
 			if ( ! shown.length ) {
 				list.appendChild( el( 'p', { class: 'snn-gs-hint snn-gs-empty', text: t.noVariables } ) );
+				return;
 			}
-			if ( shown.some( function ( item ) {
-				return item.variable && item.variable.fluid;
-			} ) ) {
-				list.appendChild( el( 'div', { class: 'snn-gs-var snn-gs-list-head' }, [ el( 'span' ), el( 'span', { text: t.varName } ), fluidHead(), el( 'span' ), el( 'span', { text: t.varCategory } ), el( 'span' ) ] ) );
-			}
-			shown.forEach( function ( item ) {
-				list.appendChild( item.colour ? colourRow( item.colour, redraw ) : variableRow( item.variable, redraw ) );
+			list.appendChild( el( 'div', { class: 'snn-gs-var snn-gs-list-head' }, [ el( 'span' ), el( 'span', { text: t.varName } ), fluidHead(), el( 'span' ), el( 'span', { text: t.varCategory } ), el( 'span' ) ] ) );
+			var groups = [ [ '#colors', t.colours, false ] ].concat( draft.categories.map( function ( c ) {
+				return [ c, c, true ];
+			} ) ).concat( [ [ '', t.uncategorised, false ] ] );
+			groups.forEach( function ( g ) {
+				var rows = shown.filter( function ( item ) {
+					return g[ 0 ] === '#colors' ? !! item.colour : item.variable && ( item.variable.category || '' ) === g[ 0 ];
+				} );
+				if ( ! rows.length && ! g[ 2 ] ) {
+					return;
+				}
+				list.appendChild( groupLine( g[ 0 ], g[ 1 ], rows.length, g[ 2 ] ) );
+				rows.forEach( function ( item ) {
+					list.appendChild( item.colour ? colourRow( item.colour, redraw ) : variableRow( item.variable, redraw ) );
+				} );
 			} );
 		}
 
-		function search( key, placeholder ) {
-			return el( 'input', {
-				type: 'search',
-				class: 'snn-gs-var-search',
-				placeholder: placeholder,
-				value: view[ key ],
-				on: { input: function ( event ) {
-					view[ key ] = event.target.value;
-					drawList();
-				} },
-			} );
-		}
+		var exclude = el( 'input', {
+			type: 'search',
+			class: 'snn-gs-var-search',
+			placeholder: t.searchExcludeShort || 'Hide names with…',
+			'aria-label': t.searchExclude,
+			value: view.exclude,
+			on: { input: function ( event ) {
+				view.exclude = event.target.value;
+				drawList();
+			} },
+		} );
+		view.include = '';
+		var newCat = el( 'input', {
+			type: 'text',
+			class: 'snn-gs-cat-new',
+			placeholder: t.newCategory,
+			maxlength: 40,
+			on: { keydown: function ( event ) {
+				if ( event.key !== 'Enter' ) {
+					return;
+				}
+				event.preventDefault();
+				var name = event.target.value.trim();
+				if ( ! name || draft.categories.indexOf( name ) !== -1 ) {
+					return;
+				}
+				draft.categories.push( name );
+				event.target.value = '';
+				drawCatSelect();
+				redraw();
+			} },
+		} );
 
-		// The add row: a name, a value, Add. The new variable goes into the selected category.
+		// The add row: a name, a value, its category, Add.
 		var newName = el( 'input', { type: 'text', class: 'snn-gs-var-name', placeholder: t.varNamePlaceholder, maxlength: 80, spellcheck: 'false', 'aria-label': t.varName } );
-		var newValue = el( 'input', { type: 'text', class: 'snn-gs-var-value', placeholder: view.category === '#colors' ? '#7c5cff' : t.varValuePlaceholder, spellcheck: 'false', 'aria-label': t.varValue } );
+		var newValue = el( 'input', { type: 'text', class: 'snn-gs-var-value', placeholder: t.varValuePlaceholder, spellcheck: 'false', 'aria-label': t.varValue } );
+		var catSelect = el( 'select', { class: 'snn-gs-var-cat', 'aria-label': t.varCategory, on: { change: function ( event ) {
+			addCat.value = event.target.value;
+			newValue.placeholder = addCat.value === '#colors' ? '#7c5cff' : t.varValuePlaceholder;
+		} } } );
+		function drawCatSelect() {
+			catSelect.innerHTML = '';
+			[ [ '', t.uncategorised ], [ '#colors', t.colours ] ].concat( draft.categories.map( function ( c ) {
+				return [ c, c ];
+			} ) ).forEach( function ( o ) {
+				catSelect.appendChild( el( 'option', { value: o[ 0 ], text: o[ 1 ], selected: addCat.value === o[ 0 ] ? true : null } ) );
+			} );
+		}
+		drawCatSelect();
 		function add() {
 			var name = cleanVarName( newName.value );
 			var value = newValue.value.trim();
@@ -1354,35 +1364,29 @@
 				newName.focus();
 				return;
 			}
-			if ( view.category === '#colors' || /^#[0-9a-fA-F]{6}$/.test( value ) && view.category === '#colors' ) {
+			if ( addCat.value === '#colors' ) {
 				if ( ! /^#[0-9a-fA-F]{6}$/.test( value ) ) {
 					setStatus( t.hexError, 'error' );
 					newValue.focus();
 					return;
 				}
 				draft.colors.push( { slug: name, color: value.toLowerCase() } );
-				newName.value = '';
-				newValue.value = '';
-				setStatus( '', '' );
-				redraw( true );
-				newName.focus();
-				return;
+			} else {
+				if ( ! cssValueOk( value ) ) {
+					setStatus( t.varValueError, 'error' );
+					newValue.focus();
+					return;
+				}
+				if ( draft.variables.length >= maxVariables ) {
+					setStatus( t.varLimit, 'error' );
+					return;
+				}
+				draft.variables.push( { name: name, value: value, category: addCat.value } );
 			}
-			if ( ! cssValueOk( value ) ) {
-				setStatus( t.varValueError, 'error' );
-				newValue.focus();
-				return;
-			}
-			if ( draft.variables.length >= maxVariables ) {
-				setStatus( t.varLimit, 'error' );
-				return;
-			}
-			var category = view.category === '*' ? '' : view.category;
-			draft.variables.push( { name: name, value: value, category: category } );
 			newName.value = '';
 			newValue.value = '';
 			setStatus( '', '' );
-			redraw( true );
+			redraw();
 			newName.focus();
 		}
 		[ newName, newValue ].forEach( function ( input ) {
@@ -1394,23 +1398,18 @@
 			} );
 		} );
 
-		drawCategories();
 		drawList();
 
 		return el( 'div', { class: 'snn-gs-vars' }, [
-			el( 'div', { class: 'snn-gs-vars-cols' }, [
-				el( 'aside', { class: 'snn-gs-cats-col' }, [ el( 'h3', { class: 'snn-gs-vars-title', text: t.categories } ), cats ] ),
-				el( 'div', { class: 'snn-gs-vars-main' }, [
-					scaleGenerator( redraw ),
-					el( 'div', { class: 'snn-gs-vars-bar' }, [ title, search( 'include', t.searchInclude ), search( 'exclude', t.searchExclude ) ] ),
-					list,
-					el( 'div', { class: 'snn-gs-var-add' }, [
-						el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
-						newName,
-						newValue,
-						el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-primary', text: t.add, on: { click: add } } ),
-					] ),
-				] ),
+			scaleGenerator( redraw ),
+			el( 'div', { class: 'snn-gs-vars-bar' }, [ title, el( 'span', { class: 'snn-gs-var-group-space' } ), exclude, newCat ] ),
+			list,
+			el( 'div', { class: 'snn-gs-var-add' }, [
+				el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
+				newName,
+				newValue,
+				catSelect,
+				el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-primary', text: t.add, on: { click: add } } ),
 			] ),
 		] );
 	}
@@ -1664,7 +1663,7 @@
 			'data-kind': 'color', // The V picker lists the colours first for this field.
 			placeholder: field.optional ? inherited || t.inherit : '',
 		} );
-		var swatch = el( 'button', { type: 'button', class: 'snn-gs-field-swatch snn-gs-colour-swatch', title: t.pickColour || 'Pick a colour', 'aria-label': ( t.pickColour || 'Pick a colour' ) + ': ' + field.label, 'aria-haspopup': 'dialog' } );
+		var swatch = el( 'button', { type: 'button', class: 'snn-gs-field-swatch snn-gs-color-swatch', title: t.pickColour || 'Pick a color', 'aria-label': ( t.pickColour || 'Pick a color' ) + ': ' + field.label, 'aria-haspopup': 'dialog' } );
 		function paint() {
 			var c = colourOf( text.value );
 			var below = c ? '' : colourOf( inherited );
@@ -1685,7 +1684,7 @@
 			}
 		} );
 		paint();
-		return el( 'div', { class: 'snn-gs-select-swatch snn-gs-colour' }, [ swatch, withPicker( text ) ] );
+		return el( 'div', { class: 'snn-gs-select-swatch snn-gs-color' }, [ swatch, withPicker( text ) ] );
 	}
 
 	/** The palette popover of a colour field: its colours and shades, then a custom colour. A pick tells the field. */
@@ -1703,10 +1702,10 @@
 			} } }, [ el( 'span', { class: 'snn-gs-palette-chip', style: 'background:' + c } ), el( 'span', { text: slug } ) ] );
 		} ) );
 		var start = colourOf( input.value );
-		var custom = el( 'input', { type: 'color', class: 'snn-gs-palette-custom', value: /^#[0-9a-f]{6}$/i.test( start ) ? start : '#000000', 'aria-label': t.customColour || 'Custom colour', on: { change: function ( event ) {
+		var custom = el( 'input', { type: 'color', class: 'snn-gs-palette-custom', value: /^#[0-9a-f]{6}$/i.test( start ) ? start : '#000000', 'aria-label': t.customColour || 'Custom color', on: { change: function ( event ) {
 			choose( event.target.value );
 		} } } );
-		var node = el( 'div', { class: 'snn-gs-v-pop snn-gs-palette-pop', role: 'dialog', 'aria-label': t.pickColour || 'Pick a colour', on: { keydown: function ( event ) {
+		var node = el( 'div', { class: 'snn-gs-v-pop snn-gs-palette-pop', role: 'dialog', 'aria-label': t.pickColour || 'Pick a color', on: { keydown: function ( event ) {
 			if ( event.key === 'Escape' ) {
 				event.stopPropagation();
 				closePicker();
@@ -1715,7 +1714,7 @@
 		} } }, [
 			el( 'div', { class: 'snn-gs-v-group', text: t.paletteTitle || 'Palette' } ),
 			grid,
-			el( 'label', { class: 'snn-gs-palette-custom-row' }, [ custom, el( 'span', { text: t.customColour || 'Custom colour' } ) ] ),
+			el( 'label', { class: 'snn-gs-palette-custom-row' }, [ custom, el( 'span', { text: t.customColour || 'Custom color' } ) ] ),
 			el( 'p', { class: 'snn-gs-hint', text: t.colourHint || 'Or type #hex, rgb(), hsl(), transparent, or use V for a variable.' } ),
 		] );
 		overlay.appendChild( node );
@@ -1757,7 +1756,7 @@
 	 */
 	function varGroups() {
 		var d = state.draft;
-		var groups = [ { key: 'color', label: t.paletteTitle || 'Colours', kind: 'color', items: paletteSlugs( d ).map( function ( slug ) {
+		var groups = [ { key: 'color', label: t.paletteTitle || 'Colors', kind: 'color', items: paletteSlugs( d ).map( function ( slug ) {
 			return { label: slug, value: 'var(--' + slug + ')', color: colourOf( slug ) };
 		} ) } ];
 		d.categories.concat( [ '' ] ).forEach( function ( category, i ) {
@@ -1942,7 +1941,7 @@
 			el( 'div', { class: 'snn-gs-var-list' }, colors.map( function ( c ) {
 				return colourRow( c, redraw );
 			} ) ),
-			el( 'div', { class: 'snn-gs-var-add snn-gs-colour-add' }, [
+			el( 'div', { class: 'snn-gs-var-add snn-gs-color-add' }, [
 				el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
 				name,
 				el( 'div', { class: 'snn-gs-colour-cell' }, [ picker, hex ] ),
@@ -2404,19 +2403,119 @@
 	 * A schema group: the font library, a collapsible card, or a plain section. A group holds its
 	 * own fields and/or nested groups (the blocks tab nests cards in sections).
 	 */
+	/*
+	 * Every group and block card is one accordion (details): a title row with what it holds and how many values it sets,
+	 * and the fields under it. Which ones are open is kept while the window lives, so a redraw does not fold them.
+	 */
+	var openAcc = {};
+	var accTabs = {};
+	var STATE_NAMES = { '': 'Default', ':hover': 'Hover', ':focus-visible': 'Focus', ':active': 'Pressed' };
+
+	function accordion( key, title, opts, body ) {
+		var on = key in openAcc ? openAcc[ key ] : !! opts.open;
+		var details = el( 'details', { class: 'snn-gs-acc' + ( opts.cls ? ' ' + opts.cls : '' ), open: on || state.query ? true : null, 'data-acc': key }, [
+			el( 'summary', { class: 'snn-gs-acc-head' }, [
+				el( 'span', { class: 'snn-gs-acc-title', text: title } ),
+				opts.tag ? el( 'code', { class: 'snn-gs-acc-tag', text: opts.tag } ) : null,
+				opts.count ? el( 'span', { class: 'snn-gs-acc-count', text: String( opts.count ) } ) : null,
+				el( 'span', { class: 'snn-gs-acc-meta' }, opts.meta || [] ),
+			] ),
+			el( 'div', { class: 'snn-gs-acc-body' }, body ),
+		] );
+		details.addEventListener( 'toggle', function () {
+			if ( ! state.query ) {
+				openAcc[ key ] = details.open;
+			}
+		} );
+		return details;
+	}
+
+	/** "3 set" and up to three swatches of the colours a card sets, for its title row. */
+	function setMeta( fields ) {
+		var set = ( fields || [] ).filter( function ( f ) {
+			var v = getField( f.path );
+			return f.path && f.optional && v !== '' && v !== null && v !== undefined && v !== false;
+		} );
+		if ( ! set.length ) {
+			return [];
+		}
+		return [ el( 'span', { class: 'snn-gs-acc-set', text: ( t.setCount || '%d set' ).replace( '%d', set.length ) } ) ].concat( set.filter( function ( f ) {
+			return f.type === 'color';
+		} ).slice( 0, 3 ).map( function ( f ) {
+			var c = colourOf( getField( f.path ) );
+			return c ? el( 'span', { class: 'snn-gs-acc-swatch', style: 'background:' + c } ) : null;
+		} ) );
+	}
+
+	/** The fields of a card, split by state (Default, Hover, Focus, Pressed) into small tabs when it has more than one. */
+	function stateFields( key, fields ) {
+		var states = [];
+		fields.forEach( function ( f ) {
+			if ( states.indexOf( f.state || '' ) === -1 ) {
+				states.push( f.state || '' );
+			}
+		} );
+		if ( states.length < 2 ) {
+			return [ el( 'div', { class: 'snn-gs-grid' }, fields.map( fieldNode ) ) ];
+		}
+		var q = state.query;
+		var cur = states.indexOf( accTabs[ key ] ) !== -1 ? accTabs[ key ] : states[ 0 ];
+		if ( q ) {
+			// While searching, the tab with a match is the one shown.
+			cur = states.filter( function ( st ) {
+				return fields.some( function ( f ) {
+					return ( f.state || '' ) === st && matchText( f.label );
+				} );
+			} )[ 0 ] || cur;
+		}
+		var grid = el( 'div', { class: 'snn-gs-grid' } );
+		var bar = el( 'div', { class: 'snn-gs-acc-tabs', role: 'tablist' } );
+		function draw() {
+			grid.innerHTML = '';
+			fields.filter( function ( f ) {
+				return ( f.state || '' ) === cur;
+			} ).forEach( function ( f ) {
+				grid.appendChild( fieldNode( f ) );
+			} );
+			Array.prototype.forEach.call( bar.children, function ( b ) {
+				b.setAttribute( 'aria-selected', b.getAttribute( 'data-state' ) === cur ? 'true' : 'false' );
+			} );
+		}
+		states.forEach( function ( st ) {
+			var n = fields.filter( function ( f ) {
+				return ( f.state || '' ) === st;
+			} ).length;
+			bar.appendChild( el( 'button', { type: 'button', role: 'tab', class: 'snn-gs-acc-tab', 'data-state': st, on: { click: function () {
+				cur = accTabs[ key ] = st;
+				draw();
+			} } }, [ ( t.states && t.states[ st ] ) || STATE_NAMES[ st ] || st, el( 'span', { class: 'snn-gs-acc-count', text: String( n ) } ) ] ) );
+		} );
+		draw();
+		return [ bar, grid ];
+	}
+
+	/**
+	 * A schema group: the font library, a block card, or a section. Each is an accordion; a group that only holds
+	 * other groups (the blocks list) draws them without a title of its own.
+	 */
 	function groupNode( group, top ) {
-		if ( top && currentSet() && STYLE_TABS.indexOf( state.tab ) !== -1 && ! group.set && ! group.headings && state.tab !== 'blocks' ) {
+		if ( top && currentSet() && STYLE_TABS.indexOf( state.tab ) !== -1 && ! group.set && ! group.styled && ! group.headings && state.tab !== 'blocks' ) {
 			return null; // The editor switches, the view widths and the fonts belong to the site, not to a style.
 		}
+		var key = state.tab + ':' + ( group.key || group.title );
 		if ( group.fonts ) {
-			return fontLibraryGroup( group );
+			return accordion( key, group.title, { open: group.open !== false, cls: 'is-fonts' }, [ fontLibraryGroup( group ) ] );
 		}
 		if ( group.headings ) {
-			return headingsGroup( group );
+			return accordion( key, group.title, { open: group.open !== false, count: 6, cls: 'is-headings' }, [ headingsGroup( group ) ] );
 		}
+		var fields = group.fields || [];
 		var children = [];
-		if ( group.fields && group.fields.length ) {
-			children.push( el( 'div', { class: 'snn-gs-grid' }, group.fields.map( fieldNode ) ) );
+		if ( group.collapsible && group.note ) {
+			children.push( el( 'p', { class: 'snn-gs-hint snn-gs-acc-note', text: group.note } ) );
+		}
+		if ( fields.length ) {
+			children = children.concat( group.collapsible ? stateFields( key, fields ) : [ el( 'div', { class: 'snn-gs-grid' }, fields.map( fieldNode ) ) ] );
 		}
 		if ( group.views ) {
 			children.push( viewsEditor() );
@@ -2424,21 +2523,21 @@
 		if ( group.dark ) {
 			children.push( darkTools() );
 		}
-		( group.groups || [] ).forEach( function ( child ) {
-			children.push( groupNode( child ) );
+		var subs = ( group.groups || [] ).map( function ( child ) {
+			return groupNode( child );
 		} );
-		var title = group.set && currentSet() ? t.styleSite.replace( '%s', currentSet().name ) : group.title;
-		var note = null; // Notes are hover titles on the group title (compact layout).
-		if ( group.collapsible ) {
-			// Cards are always open: one compact box each, no accordion.
-			return el( 'section', { class: 'snn-gs-card' }, [
-				el( 'h4', { class: 'snn-gs-card-title', text: group.title } ),
-				group.note ? el( 'p', { class: 'snn-gs-hint snn-gs-card-note', text: group.note } ) : null,
-			].concat( children ) );
+		if ( ! fields.length && ! group.views && ! group.dark && subs.length ) {
+			return el( 'div', { class: 'snn-gs-acc-list' }, subs ); // "Blocks": its cards are the list.
 		}
-		return el( 'section', { class: 'snn-gs-group' }, [
-			el( 'h3', { class: 'snn-gs-group-title', text: title, title: group.note || null } ),
-		].concat( children ) );
+		children = children.concat( subs );
+		var title = group.set && currentSet() ? t.styleSite.replace( '%s', currentSet().name ) : group.title;
+		return accordion( key, title, {
+			open: group.collapsible ? !! group.open : group.open !== false,
+			tag: group.key && group.key.indexOf( '/' ) !== -1 ? group.key : null,
+			count: fields.length || null,
+			meta: setMeta( fields ),
+			cls: group.collapsible ? 'is-card' : 'is-section',
+		}, children );
 	}
 
 	/**
@@ -2504,7 +2603,7 @@
 	function renderPanel( tabId ) {
 		if ( tabId === 'classes' && classManager() ) {
 			var cm = el( 'div', { class: 'snn-gs-panel snn-gs-panel-classes', role: 'tabpanel', id: 'snn-gs-panel-classes', 'aria-labelledby': 'snn-gs-tab-classes', tabindex: '0' } );
-			cm.appendChild( classManager().mount() );
+			cm.appendChild( classManager().mount( state.query ) );
 			return cm;
 		}
 		var tab = schema.filter( function ( item ) {
@@ -2527,8 +2626,11 @@
 		if ( tab.variables ) {
 			panel.appendChild( variablesEditor() );
 		}
-		if ( STYLE_TABS.indexOf( tabId ) !== -1 ) {
-			panel.appendChild( styleBar() );
+		if ( STYLE_TABS.indexOf( tabId ) !== -1 && ! state.query ) {
+			var bar = styleBar();
+			if ( bar ) {
+				panel.appendChild( bar );
+			}
 		}
 		( tab.groups || [] ).forEach( function ( group ) {
 			var node = groupNode( group, true );
@@ -2585,28 +2687,19 @@
 		return id;
 	}
 
+	/**
+	 * The style being edited is chosen in the header (styleSelect). A conditional style shows its name, switch and
+	 * conditions here, as one accordion at the top of the tab.
+	 */
 	function styleBar() {
 		var set = currentSet();
 		var sets = state.draft.sets;
-		var bar = el( 'div', { class: 'snn-gs-style-bar' }, [
-			el( 'span', { class: 'snn-gs-style-label', text: t.styleEdit } ),
-			el( 'div', { class: 'snn-gs-style-pills', role: 'group', 'aria-label': t.styleEdit }, stylePills().concat( [
-				el( 'button', { type: 'button', class: 'snn-gs-style-add', text: '+ ' + t.styleAdd, disabled: sets.length >= cond.max ? true : null, on: { click: function () {
-					addSet();
-					showTab( state.tab );
-					var name = overlay.querySelector( '.snn-gs-style-name' );
-					name.focus();
-					name.select();
-				} } } ),
-			] ) ),
-		] );
 		if ( ! set ) {
-			return el( 'section', { class: 'snn-gs-style' }, [ bar ] );
+			return null;
 		}
 		var name = el( 'input', { type: 'text', class: 'snn-gs-style-name', value: set.name, maxlength: 60, 'aria-label': t.styleName, on: {
 			input: function ( event ) {
 				set.name = event.target.value.trim() || t.styleNew;
-				bar.querySelector( '.snn-gs-style-pill.is-on .snn-gs-style-pill-name' ).textContent = set.name;
 				drawEditing();
 			},
 		} } );
@@ -2614,8 +2707,7 @@
 			set.on = event.target.checked;
 			redrawTab();
 		} } } );
-		return el( 'section', { class: 'snn-gs-style is-set' }, [
-			bar,
+		return accordion( 'style:' + set.id, t.styleSettings || 'Style settings', { open: true, cls: 'snn-gs-style is-set', meta: [ el( 'span', { class: 'snn-gs-acc-set', text: styleNote( set ) } ) ] }, [
 			el( 'div', { class: 'snn-gs-style-row' }, [
 				el( 'span', { class: 'snn-gs-style-label', text: t.styleName } ),
 				name,
@@ -2641,9 +2733,41 @@
 					redrawTab();
 				} } } ) ] ) ),
 			] ),
-			el( 'p', { class: 'snn-gs-hint snn-gs-style-note', text: styleNote( set ) } ),
 			el( 'p', { class: 'snn-gs-hint', text: t.styleHint } ),
 		] );
+	}
+
+	/** The style being edited, in the header: the default, every conditional style, and a new one. */
+	function styleSelect() {
+		var sets = state.draft.sets;
+		var known = state.pageId && state.matched;
+		var select = el( 'select', { class: 'snn-gs-style-select', 'aria-label': t.styleEdit, on: { change: function ( event ) {
+			var id = event.target.value;
+			if ( id === '+' ) {
+				addSet();
+				showTab( state.tab );
+				var input = overlay.querySelector( '.snn-gs-style-name' );
+				if ( input ) {
+					input.focus();
+					input.select();
+				}
+				return;
+			}
+			chooseSet( id );
+			showTab( state.tab );
+			overlay.querySelector( '.snn-gs-style-select' ).focus();
+		} } }, [ null ].concat( sets ).map( function ( st ) {
+			var id = st ? st.id : '';
+			var here = ! st || ( state.matched || [] ).indexOf( id ) !== -1;
+			var label = st ? st.name : t.styleDefault;
+			if ( st && ! st.on ) {
+				label += ' (' + t.styleOff + ')';
+			} else if ( st && known && here ) {
+				label += ' ●';
+			}
+			return el( 'option', { value: id, text: label, selected: state.set === id ? true : null } );
+		} ).concat( [ el( 'option', { value: '+', text: '+ ' + t.styleAdd, disabled: sets.length >= cond.max ? true : null } ) ] ) );
+		return el( 'label', { class: 'snn-gs-style-pick' }, [ el( 'span', { text: t.editing } ), select ] );
 	}
 
 	/** One button per style, the default first. The one being edited is filled; a dot marks the styles this page has. */
@@ -2710,7 +2834,11 @@
 		overlay.classList.toggle( 'is-style', !! set && styled );
 		Array.prototype.forEach.call( overlay.querySelectorAll( '.snn-gs-editing' ), function ( chip ) {
 			chip.innerHTML = '';
-			if ( styled ) {
+			if ( state.query && chip.closest( '.snn-gs-head' ) ) {
+				chip.appendChild( document.createTextNode( t.findResults || 'Results in all tabs' ) );
+			} else if ( styled && chip.closest( '.snn-gs-head' ) ) {
+				chip.appendChild( styleSelect() );
+			} else if ( styled ) {
 				chip.appendChild( document.createTextNode( t.editing + ' ' ) );
 				chip.appendChild( el( 'strong', { text: set ? set.name : t.styleDefault } ) );
 			} else if ( page ) {
@@ -3027,6 +3155,124 @@
 		}
 	}
 
+	/* ------------------------------------------------------------------
+	 * Search every tab: the menu's search box shows, from every tab, the fields, rows and cards that match
+	 * ---------------------------------------------------------------- */
+
+	function matchText( text ) {
+		return ! state.query || String( text || '' ).toLowerCase().indexOf( state.query ) !== -1;
+	}
+
+	function clearFind() {
+		if ( state && state.query ) {
+			state.query = '';
+			var box = overlay.querySelector( '.snn-gs-find-input' );
+			if ( box ) {
+				box.value = '';
+			}
+			overlay.classList.remove( 'is-finding' );
+		}
+	}
+
+	var findTimer = null;
+	function find( text ) {
+		window.clearTimeout( findTimer );
+		findTimer = window.setTimeout( function () {
+			state.query = String( text || '' ).trim().toLowerCase();
+			overlay.classList.toggle( 'is-finding', !! state.query );
+			showTab( state.tab );
+			overlay.querySelector( '.snn-gs-body' ).scrollTop = 0;
+		}, 120 );
+	}
+
+	/** The words of one item: its text and the values of its fields (a variable's name, a colour's hex). */
+	function itemText( node ) {
+		var words = node.textContent;
+		node.querySelectorAll( 'input, select' ).forEach( function ( input ) {
+			words += ' ' + ( input.tagName === 'SELECT' ? ( input.options[ input.selectedIndex ] || {} ).text || '' : input.value || '' );
+		} );
+		return words;
+	}
+
+	/** Hides what does not match in one tab's panel; returns how many matches it kept. */
+	function filterPanel( panel ) {
+		var hits = 0;
+		panel.querySelectorAll( '.snn-gs-acc' ).forEach( function ( acc ) {
+			if ( matchText( acc.querySelector( '.snn-gs-acc-title' ).textContent ) ) {
+				acc.classList.add( 'is-hit' );
+			}
+		} );
+		panel.querySelectorAll( '.snn-gs-field, .snn-gs-var:not(.snn-gs-list-head), .snn-gs-heading-row, .snn-cm-item' ).forEach( function ( item ) {
+			var keep = matchText( itemText( item ) ) || !! item.closest( '.snn-gs-acc.is-hit' );
+			item.hidden = ! keep;
+			hits += keep ? 1 : 0;
+		} );
+		// A category line stays only with a row under it.
+		panel.querySelectorAll( '.snn-gs-var-group' ).forEach( function ( line ) {
+			var next = line.nextElementSibling;
+			var any = false;
+			while ( next && ! next.classList.contains( 'snn-gs-var-group' ) ) {
+				any = any || ( ! next.hidden && next.classList.contains( 'snn-gs-var' ) );
+				next = next.nextElementSibling;
+			}
+			line.hidden = ! any;
+		} );
+		panel.querySelectorAll( '.snn-gs-acc' ).forEach( function ( acc ) {
+			var shown = acc.classList.contains( 'is-hit' ) || !! acc.querySelector( '.snn-gs-field:not([hidden]), .snn-gs-var:not([hidden]), .snn-gs-heading-row:not([hidden])' );
+			acc.hidden = ! shown;
+			hits += ! shown || acc.querySelector( '.snn-gs-field, .snn-gs-var' ) ? 0 : 1;
+		} );
+		panel.querySelectorAll( '.snn-cm-group' ).forEach( function ( line ) {
+			var next = line.nextElementSibling;
+			var any = false;
+			while ( next && ! next.classList.contains( 'snn-cm-group' ) ) {
+				any = any || ( ! next.hidden && next.classList.contains( 'snn-cm-item' ) );
+				next = next.nextElementSibling;
+			}
+			line.hidden = ! any;
+		} );
+		panel.querySelectorAll( '.snn-gs-vars-bar, .snn-gs-var-add, .snn-gs-scale, .snn-gs-style, .snn-gs-page-more, .snn-cm-tools, .snn-cm-add, .snn-cm-listhead' ).forEach( function ( node ) {
+			node.hidden = true;
+		} );
+		return hits;
+	}
+
+	/** Every tab's matches, one after the other under the tab's name; the menu dims the tabs without one. */
+	function renderFind( body ) {
+		var own = state.tab;
+		var any = false;
+		tabs().forEach( function ( tab ) {
+			state.tab = tab.id;
+			var panel = null;
+			var hits = 0;
+			try {
+				panel = renderPanel( tab.id );
+				hits = filterPanel( panel );
+			} catch ( error ) {
+				hits = 0;
+			}
+			var button = overlay.querySelector( '#snn-gs-tab-' + tab.id );
+			if ( button ) {
+				button.classList.toggle( 'is-dim', ! hits );
+			}
+			if ( hits ) {
+				any = true;
+				body.appendChild( el( 'div', { class: 'snn-gs-find-head' }, [
+					el( 'strong', { text: tab.label } ),
+					el( 'button', { type: 'button', class: 'snn-gs-link', text: t.findOpen || 'Open tab', on: { click: function () {
+						clearFind();
+						showTab( tab.id );
+					} } } ),
+				] ) );
+				body.appendChild( panel );
+			}
+		} );
+		state.tab = own;
+		if ( ! any ) {
+			body.appendChild( el( 'p', { class: 'snn-gs-hint snn-gs-empty', text: ( t.findNone || 'Nothing in any tab matches “%s”.' ).replace( '%s', state.query ) } ) );
+		}
+	}
+
 	function showTab( id ) {
 		state.tab = id;
 		closePicker();
@@ -3038,11 +3284,20 @@
 		} );
 		var body = overlay.querySelector( '.snn-gs-body' );
 		body.innerHTML = '';
-		body.appendChild( renderPanel( id ) );
+		if ( state.query ) {
+			renderFind( body );
+		} else {
+			body.appendChild( renderPanel( id ) );
+		}
 		// Reset puts the global values back, not the page styles or the classes: it is not offered on their tabs.
 		var tab = schema.filter( function ( item ) {
 			return item.id === id;
 		} )[ 0 ];
+		if ( ! state.query ) {
+			overlay.querySelectorAll( '.snn-gs-tab.is-dim' ).forEach( function ( b ) {
+				b.classList.remove( 'is-dim' );
+			} );
+		}
 		drawEditing();
 		overlay.querySelector( '.snn-gs-reset' ).hidden = ! tab || !! tab.page || ( !! currentSet() && STYLE_TABS.indexOf( id ) !== -1 );
 	}
@@ -3055,10 +3310,11 @@
 				type: 'button',
 				role: 'tab',
 				id: 'snn-gs-tab-' + tab.id,
-				class: 'snn-gs-tab',
+				class: 'snn-gs-tab' + ( tab.id === 'colors' ? ' is-split' : '' ),
 				'aria-controls': 'snn-gs-panel-' + tab.id,
 				text: tab.label,
 				on: { click: function () {
+					clearFind();
 					showTab( tab.id );
 				} },
 			} ) );
@@ -3415,7 +3671,7 @@
 
 	/** Draws the open tab again, with the scroll and the focused field (and its cursor) where they were. */
 	function redrawTab() {
-		if ( state.tab === 'classes' ) {
+		if ( state.tab === 'classes' && ! state.query ) {
 			return; // The Class Manager follows its own store.
 		}
 		var body = overlay.querySelector( '.snn-gs-body' );
@@ -3892,9 +4148,9 @@
 		} );
 		var index = ids.indexOf( state.tab );
 		var next = null;
-		if ( event.key === 'ArrowRight' ) {
+		if ( event.key === 'ArrowDown' || event.key === 'ArrowRight' ) {
 			next = ids[ ( index + 1 ) % ids.length ];
-		} else if ( event.key === 'ArrowLeft' ) {
+		} else if ( event.key === 'ArrowUp' || event.key === 'ArrowLeft' ) {
 			next = ids[ ( index - 1 + ids.length ) % ids.length ];
 		}
 		if ( next ) {
@@ -3955,18 +4211,35 @@
 			'aria-modal': 'true',
 			'aria-labelledby': 'snn-gs-title',
 		}, [
-			el( 'header', { class: 'snn-gs-head' }, [
-				el( 'div', {}, [
-					el( 'h2', { id: 'snn-gs-title', text: t.title } ),
-					el( 'p', { class: 'snn-gs-editing' } ),
+			// The tabs are a menu on the left, with the search of every tab at its foot.
+			el( 'nav', { class: 'snn-gs-nav' }, [
+				el( 'h2', { id: 'snn-gs-title', text: t.title } ),
+				el( 'div', { class: 'snn-gs-tabs', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': t.tabs, on: { keydown: tabKeys } } ),
+				el( 'div', { class: 'snn-gs-nav-space' } ),
+				el( 'div', { class: 'snn-gs-find' }, [
+					el( 'input', { type: 'search', class: 'snn-gs-find-input', placeholder: t.findAll || 'Search all settings', 'aria-label': t.findAll || 'Search all settings', on: {
+						input: function ( event ) {
+							find( event.target.value );
+						},
+						keydown: function ( event ) {
+							if ( event.key === 'Escape' && event.target.value ) {
+								event.stopPropagation();
+								event.target.value = '';
+								find( '' );
+							}
+						},
+					} } ),
 				] ),
+			] ),
+			el( 'div', { class: 'snn-gs-main' }, [
+			el( 'header', { class: 'snn-gs-head' }, [
+				el( 'div', { class: 'snn-gs-scope' }, [ el( 'p', { class: 'snn-gs-editing' } ) ] ),
 				el( 'div', { class: 'snn-gs-head-tools' }, [
 					historyButton( 'snn-gs-undo', t.undo, 'M9 7 4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-2', true ),
 					historyButton( 'snn-gs-redo', t.redo, 'M15 7l4.5 4.5L15 16M19 11.5h-9a5 5 0 0 0 0 10h2', false ),
 					close,
 				] ),
 			] ),
-			el( 'div', { class: 'snn-gs-tabs', role: 'tablist', 'aria-label': t.tabs, on: { keydown: tabKeys } } ),
 			el( 'div', { class: 'snn-gs-body' } ),
 			el( 'footer', { class: 'snn-gs-foot' }, [
 				el( 'div', { class: 'snn-gs-foot-left' }, [
@@ -3985,6 +4258,7 @@
 					} } } ),
 					el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-primary', text: t.save, on: { click: save } } ),
 				] ),
+			] ),
 			] ),
 		] );
 		var root = el( 'div', { class: 'snn-gs-overlay' }, [ dialog ] );

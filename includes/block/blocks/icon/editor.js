@@ -26,7 +26,7 @@
 				Group,
 				{ title: __( 'Icon', 'snn' ) },
 				h( Rest, { hovering }, h( Row, { label: __( 'Icon', 'snn' ), changed: isChanged( a, base, 'icon' ) }, h( IconField, { value: a.icon, onChange: ( v ) => pick( { icon: v } ) } ) ) ),
-				h( V, { a: sa, set: sset, device, k: 'iconColor', label: __( 'Colour', 'snn' ), kind: 'color' } ),
+				h( V, { a: sa, set: sset, device, k: 'iconColor', label: __( 'Color', 'snn' ), kind: 'color' } ),
 				h( V, { a: sa, set: sset, device, k: 'iconSize', label: __( 'Size', 'snn' ), unit: ' px', kind: 'size' } ),
 				a.linkUrl
 					? null

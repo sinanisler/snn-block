@@ -69,7 +69,7 @@
 								h( SwitchRow, { label: __( 'Space between', 'snn' ), checked: !! a.iconSpace, onChange: ( v ) => pick( { iconSpace: v } ) } )
 							),
 							h( V, { key: 'size', a: sa, set: sset, device, k: 'iconSize', label: __( 'Size', 'snn' ), unit: ' px', kind: 'size' } ),
-							h( V, { key: 'color', a: sa, set: sset, device, k: 'iconColor', label: __( 'Colour', 'snn' ), kind: 'color' } ),
+							h( V, { key: 'color', a: sa, set: sset, device, k: 'iconColor', label: __( 'Color', 'snn' ), kind: 'color' } ),
 					  ]
 					: null
 			)

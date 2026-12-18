@@ -57,7 +57,7 @@ try {
 	) );
 	$v = SNN_Global_Styles::get_values();
 	snn_gsa_check( ! is_wp_error( $res ) && true === $res['updated'], 'update answers updated' );
-	snn_gsa_check( in_array( 'ability-ink', array_column( $v['colors'], 'slug' ), true ), 'the new colour is in the option' );
+	snn_gsa_check( in_array( 'ability-ink', array_column( $v['colors'], 'slug' ), true ), 'the new color is in the option' );
 	snn_gsa_check( '1.5rem' === ( $v['sizes']['ability-space'] ?? '' ), 'the new variable is in the option' );
 	snn_gsa_check( 0 === strpos( $v['sizes']['ability-fluid'] ?? '', 'clamp(' ), 'a fluid variable becomes a clamp' );
 	snn_gsa_check( in_array( 'Ability test', $v['categories'], true ), 'its category is added' );

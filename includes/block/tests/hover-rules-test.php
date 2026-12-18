@@ -41,7 +41,7 @@ $base = array(
 	'states' => array( 'hover' => array( 'base' => array( 'color' => '#0000ff' ) ) ),
 );
 $css = SNN_Style::hover_rules( $base, $dyn );
-hover_check( 'a base hover colour: .%CLASS%:hover with the colour', '.%CLASS%:hover{color:#0000ff}' === $css, $css );
+hover_check( 'a base hover color: .%CLASS%:hover with the color', '.%CLASS%:hover{color:#0000ff}' === $css, $css );
 
 // A hover equal to the normal value adds nothing.
 $same = array(

@@ -743,7 +743,7 @@ function snn_render_ai_settings() {
                     </span>
                 </summary>
                 <p style="margin: 10px 0;">
-                    <?php esc_html_e('Send a minimal test message using your current settings. Works for both OpenRouter and Custom providers. The log below shows each step in real time with colour-coded results.', 'snn'); ?>
+                    <?php esc_html_e('Send a minimal test message using your current settings. Works for both OpenRouter and Custom providers. The log below shows each step in real time with color-coded results.', 'snn'); ?>
                 </p>
                 <p class="description"><?php esc_html_e('Tip: Save your settings first if you made changes, then run the test.', 'snn'); ?></p>
 

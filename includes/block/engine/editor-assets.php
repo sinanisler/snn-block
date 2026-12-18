@@ -335,7 +335,7 @@ class SNN_Block_Editor_Assets {
 		if ( $colors ) {
 			$groups[] = array(
 				'key'   => 'color',
-				'label' => __( 'Colours', 'snn' ),
+				'label' => __( 'Colors', 'snn' ),
 				'kind'  => 'color',
 				'items' => $colors,
 			);

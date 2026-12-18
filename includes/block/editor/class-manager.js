@@ -23,7 +23,7 @@
 	/** What the window found when it opened (JSON), for Cancel. */
 	let opened = null;
 	/** The manager's own state, kept while the window is open. */
-	const ui = { view: 'classes', cat: 'all', q: '', qx: '', sort: 'order', filter: 'all', sel: [], anchor: '', usage: null, error: '' };
+	const ui = { view: 'classes', cat: 'all', addCat: '', find: '', q: '', qx: '', sort: 'order', filter: 'all', sel: [], anchor: '', usage: null, error: '' };
 
 	function el( tag, attrs, children ) {
 		const node = document.createElement( tag );
@@ -129,7 +129,7 @@
 	 * ---------------------------------------------------------------- */
 
 	function shown( s, counts ) {
-		const inc = ui.q.trim().toLowerCase().replace( /^\./, '' );
+		const inc = ( ui.find || ui.q ).trim().toLowerCase().replace( /^\./, '' );
 		const exc = ui.qx.trim().toLowerCase().replace( /^\./, '' );
 		let list = s.classes.filter( ( c ) => {
 			if ( ui.cat === 'none' && c.category ) {
@@ -249,7 +249,9 @@
 	 * The page
 	 * ---------------------------------------------------------------- */
 
-	function mount() {
+	function mount( find ) {
+		ui.find = find || ''; // The window's search of every tab, while it runs.
+		ui.cat = 'all';
 		const root = el( 'div', { class: 'snn-cm' } );
 		let unsub = null;
 		let queued = false;
@@ -281,11 +283,7 @@
 		loadUsage( redraw );
 
 		// The toolbar is made once, so its fields keep their focus while the list redraws.
-		const search = el( 'input', { type: 'search', class: 'snn-cm-search', placeholder: __( 'Name contains', 'snn' ), 'aria-label': __( 'Show names that contain', 'snn' ), value: ui.q, on: { input: ( e ) => {
-			ui.q = e.target.value;
-			redraw();
-		} } } );
-		const exclude = el( 'input', { type: 'search', class: 'snn-cm-search', placeholder: __( 'Name does not contain', 'snn' ), 'aria-label': __( 'Hide names that contain', 'snn' ), value: ui.qx, on: { input: ( e ) => {
+		const exclude = el( 'input', { type: 'search', class: 'snn-cm-search', placeholder: __( 'Hide names with…', 'snn' ), 'aria-label': __( 'Hide names that contain', 'snn' ), value: ui.qx, on: { input: ( e ) => {
 			ui.qx = e.target.value;
 			redraw();
 		} } } );
@@ -318,8 +316,15 @@
 		const views = el( 'div', { class: 'snn-cm-views', role: 'group', 'aria-label': __( 'View', 'snn' ) } );
 		const tools = el( 'div', { class: 'snn-cm-tools' }, [
 			views,
-			search,
 			exclude,
+			el( 'input', { type: 'text', class: 'snn-cm-new snn-cm-cat-new', placeholder: __( 'New category, then Enter', 'snn' ), 'aria-label': __( 'New category name', 'snn' ), on: { keydown: ( e ) => {
+				if ( e.key === 'Enter' ) {
+					e.preventDefault();
+					if ( G().addCategory( e.target.value ) ) {
+						e.target.value = '';
+					}
+				}
+			} } } ),
 			sort,
 			filter,
 			el( 'button', { type: 'button', class: 'snn-cm-btn', title: __( 'Import classes from a JSON file', 'snn' ), on: { click: () => file.click() } }, [ __( 'Import', 'snn' ) ] ),
@@ -357,9 +362,8 @@
 				body.appendChild( logColumn( s ) );
 				return;
 			}
-			body.appendChild( categoriesColumn( s ) );
-			body.appendChild( classesColumn( s, list, counts ) );
-			body.appendChild( editColumn( s, byId, counts ) );
+			body.classList.add( 'is-single' );
+			body.appendChild( listColumn( s, list, counts, byId ) );
 		}
 
 		/* Trash ----------------------------------------------------------- */
@@ -428,80 +432,83 @@
 		}
 
 		/* Categories ------------------------------------------------------ */
-		function categoriesColumn( s ) {
-			const count = ( fn ) => s.classes.filter( fn ).length;
-			const item = ( id, name, n, removable ) =>
-				el( 'li', { class: 'snn-cm-cat' + ( ui.cat === id ? ' is-on' : '' ) }, [
-					el( 'button', { type: 'button', class: 'snn-cm-cat__pick', 'aria-pressed': ui.cat === id ? 'true' : 'false', on: { click: () => {
-						ui.cat = id;
-						redraw();
-					} } }, [ el( 'span', { text: name } ), el( 'span', { class: 'snn-cm-count', text: String( n ) } ) ] ),
-					removable
-						? el( 'button', { type: 'button', class: 'snn-cm-x', 'aria-label': sprintf( /* translators: %s: category */ __( 'Delete the category %s (its classes stay)', 'snn' ), name ), title: __( 'Delete category (its classes stay)', 'snn' ), on: { click: () => {
-							G().removeCategory( id );
-							if ( ui.cat === id ) {
-								ui.cat = 'all';
-							}
-						} } }, [ '×' ] )
-						: null,
-				] );
-			const input = el( 'input', { type: 'text', class: 'snn-cm-new', placeholder: __( 'New category, then Enter', 'snn' ), 'aria-label': __( 'New category name', 'snn' ), on: { keydown: ( e ) => {
-				if ( e.key === 'Enter' ) {
-					e.preventDefault();
-					const id = G().addCategory( e.target.value );
-					if ( id ) {
-						ui.cat = id;
-					}
-				}
-			} } } );
-			return el( 'section', { class: 'snn-cm-col snn-cm-cats' }, [
-				el( 'h3', { class: 'snn-cm-head', text: __( 'Categories', 'snn' ) } ),
-				el( 'ul', { class: 'snn-cm-list' }, [
-					item( 'all', __( 'All', 'snn' ), s.classes.length, false ),
-					item( 'none', __( 'Uncategorized', 'snn' ), count( ( c ) => ! c.category ), false ),
-				].concat( s.categories.map( ( cat ) => item( cat.id, cat.name, count( ( c ) => c.category === cat.id ), true ) ) ) ),
-				input,
-			] );
-		}
-
 		/* Classes --------------------------------------------------------- */
-		function classesColumn( s, list, counts ) {
-			const allOn = list.length && list.every( ( c ) => ui.sel.indexOf( c.id ) !== -1 );
+		/*
+		 * One list: each category is a thin line with its count, + and delete; under it its classes. A click on a class
+		 * opens its editor right under the row (a second click folds it). Ctrl, Shift or the boxes select several: their
+		 * shared editor shows above the list.
+		 */
+		function listColumn( s, list, counts, byId ) {
 			const pick = ( c, e ) => {
 				if ( e.shiftKey && ui.anchor ) {
 					const a = list.findIndex( ( x ) => x.id === ui.anchor );
 					const b = list.findIndex( ( x ) => x.id === c.id );
 					if ( a !== -1 && b !== -1 ) {
-						const range = list.slice( Math.min( a, b ), Math.max( a, b ) + 1 ).map( ( x ) => x.id );
-						ui.sel = Array.from( new Set( ui.sel.concat( range ) ) );
+						ui.sel = Array.from( new Set( ui.sel.concat( list.slice( Math.min( a, b ), Math.max( a, b ) + 1 ).map( ( x ) => x.id ) ) ) );
 						redraw();
 						return;
 					}
 				}
 				ui.anchor = c.id;
-				ui.sel = e.ctrlKey || e.metaKey || e.target.type === 'checkbox'
-					? ( ui.sel.indexOf( c.id ) !== -1 ? ui.sel.filter( ( x ) => x !== c.id ) : ui.sel.concat( [ c.id ] ) )
-					: [ c.id ];
+				if ( e.ctrlKey || e.metaKey || e.target.type === 'checkbox' ) {
+					ui.sel = ui.sel.indexOf( c.id ) !== -1 ? ui.sel.filter( ( x ) => x !== c.id ) : ui.sel.concat( [ c.id ] );
+				} else {
+					ui.sel = ui.sel.length === 1 && ui.sel[ 0 ] === c.id ? [] : [ c.id ];
+				}
 				redraw();
+			};
+			const cssLine = ( c ) => {
+				const own = ( c.style && c.style.css ) || '';
+				const made = G().classCss( c, 'Desktop' ) || '';
+				return ( made || own ).replace( /\s+/g, ' ' ).replace( /^[^{]*\{\s*/, '' ).replace( /\s*\}\s*$/, '' ).slice( 0, 140 );
 			};
 			const row = ( c ) => {
 				const on = ui.sel.indexOf( c.id ) !== -1;
+				const open = ui.sel.length === 1 && ui.sel[ 0 ] === c.id;
 				const saved = ui.usage && ui.usage[ c.id ] ? ui.usage[ c.id ].length : 0;
 				const here = counts[ c.id ] || 0;
-				return el( 'li', { class: 'snn-cm-row' + ( on ? ' is-on' : '' ) }, [
+				const items = [ el( 'li', { class: 'snn-cm-row snn-cm-item' + ( on ? ' is-on' : '' ) + ( open ? ' is-open' : '' ) }, [
 					el( 'input', { type: 'checkbox', class: 'snn-cm-check', checked: on, 'aria-label': sprintf( /* translators: %s: class */ __( 'Select %s', 'snn' ), c.name ), on: { click: ( e ) => pick( c, e ) } } ),
-					el( 'button', { type: 'button', class: 'snn-cm-row__name', on: { click: ( e ) => pick( c, e ) } }, [
+					el( 'button', { type: 'button', class: 'snn-cm-row__name', 'aria-expanded': open ? 'true' : 'false', on: { click: ( e ) => pick( c, e ) } }, [
+						el( 'span', { class: 'snn-cm-caret', 'aria-hidden': 'true' } ),
 						c.locked ? el( 'span', { class: 'snn-cm-lock', title: __( 'Locked', 'snn' ), text: '🔒' } ) : null,
 						el( 'code', { text: '.' + c.name } ),
 					] ),
+					el( 'code', { class: 'snn-cm-css-line', text: cssLine( c ) } ),
 					el( 'span', {
 						class: 'snn-cm-use' + ( saved || here ? '' : ' is-none' ),
 						title: sprintf( /* translators: 1: pages, 2: blocks */ __( 'Saved pages: %1$d. Blocks on this page: %2$d.', 'snn' ), saved, here ),
-						text: saved || here ? String( Math.max( saved, here ) ) : '—',
+						text: saved || here ? sprintf( /* translators: %d: count */ __( 'used %d×', 'snn' ), Math.max( saved, here ) ) : '—',
 					} ),
-				] );
+				] ) ];
+				if ( open ) {
+					items.push( el( 'li', { class: 'snn-cm-inline' }, [ editColumn( s, byId, counts ) ] ) );
+				}
+				return items;
 			};
-			const add = el( 'input', { type: 'text', class: 'snn-cm-new is-code', placeholder: __( 'New class, then Enter', 'snn' ), 'aria-label': __( 'New class name', 'snn' ), on: { keydown: ( e ) => {
+			const groups = s.categories.map( ( cat ) => [ cat.id, cat.name, true ] ).concat( [ [ '', __( 'Uncategorized', 'snn' ), false ] ] );
+			const out = [];
+			groups.forEach( ( [ id, name, removable ] ) => {
+				const mine = list.filter( ( c ) => ( c.category || '' ) === id );
+				if ( ! mine.length && ( ! removable || ui.find ) ) {
+					return;
+				}
+				out.push( el( 'li', { class: 'snn-cm-group' }, [
+					el( 'span', { class: 'snn-cm-group__name', text: name } ),
+					el( 'span', { class: 'snn-cm-count', text: String( mine.length ) } ),
+					el( 'span', { class: 'snn-cm-space' } ),
+					removable ? el( 'button', { type: 'button', class: 'snn-cm-link', title: __( 'Delete category (its classes stay)', 'snn' ), on: { click: () => G().removeCategory( id ) } }, [ __( 'Delete category', 'snn' ) ] ) : null,
+					el( 'button', { type: 'button', class: 'snn-cm-x snn-cm-plus', title: sprintf( /* translators: %s: category */ __( 'New class in %s', 'snn' ), name ), on: { click: () => {
+						ui.addCat = id;
+						const input = root.querySelector( '.snn-cm-add' );
+						input.placeholder = sprintf( /* translators: %s: category */ __( 'New class in %s, then Enter', 'snn' ), name );
+						input.focus();
+					} } }, [ '+' ] ),
+				] ) );
+				mine.forEach( ( c ) => row( c ).forEach( ( li ) => out.push( li ) ) );
+			} );
+			const allOn = list.length && list.every( ( c ) => ui.sel.indexOf( c.id ) !== -1 );
+			const add = el( 'input', { type: 'text', class: 'snn-cm-new snn-cm-add is-code', placeholder: __( 'New class, then Enter', 'snn' ), 'aria-label': __( 'New class name', 'snn' ), on: { keydown: ( e ) => {
 				if ( e.key === 'Enter' ) {
 					e.preventDefault();
 					const [ name, why ] = G().validName( e.target.value );
@@ -511,24 +518,24 @@
 						return;
 					}
 					ui.error = '';
-					const id = G().create( name, {}, ui.cat !== 'all' && ui.cat !== 'none' ? ui.cat : '' );
+					const id = G().create( name, {}, ui.addCat || '' );
 					ui.sel = [ id ];
 					ui.anchor = id;
 				}
 			} } } );
 			return el( 'section', { class: 'snn-cm-col snn-cm-classes' }, [
-				el( 'h3', { class: 'snn-cm-head' }, [
-					el( 'span', { text: sprintf( /* translators: 1: shown, 2: all */ __( 'Classes (%1$d of %2$d)', 'snn' ), list.length, s.classes.length ) } ),
+				ui.sel.length > 1 ? el( 'div', { class: 'snn-cm-bulk' }, [ editColumn( s, byId, counts ) ] ) : null,
+				el( 'div', { class: 'snn-cm-listhead' }, [
 					el( 'label', { class: 'snn-cm-all' }, [
 						el( 'input', { type: 'checkbox', checked: !! allOn, on: { change: ( e ) => {
 							ui.sel = e.target.checked ? list.map( ( c ) => c.id ) : [];
 							redraw();
 						} } } ),
-						__( 'All', 'snn' ),
+						sprintf( /* translators: 1: shown, 2: all */ __( 'Classes (%1$d of %2$d)', 'snn' ), list.length, s.classes.length ),
 					] ),
 				] ),
-				list.length
-					? el( 'ul', { class: 'snn-cm-list snn-cm-rows' }, list.map( row ) )
+				list.length || s.categories.length
+					? el( 'ul', { class: 'snn-cm-list snn-cm-rows' }, out )
 					: el( 'p', { class: 'snn-cm-empty', text: s.classes.length ? __( 'No class matches.', 'snn' ) : __( 'No classes yet. Add one below, or with + Class in a block’s panel.', 'snn' ) } ),
 				ui.error ? el( 'p', { class: 'snn-cm-error', role: 'alert', text: ui.error } ) : null,
 				add,

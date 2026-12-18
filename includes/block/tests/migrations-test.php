@@ -43,7 +43,7 @@ $cases = array(
 	'empty hover goes'                 => array( 'hoverStyle' => array( 'base' => array(), 'tablet' => array(), 'mobile' => array(), 'css' => '' ) ),
 	'hover as an empty list goes'      => array( 'hoverStyle' => array() ),
 	'pair becomes stops'               => $pair,
-	'pair with one colour goes'        => array( 'gradientColor1' => '#ff0000', 'gradientStop1' => '20' ),
+	'pair with one color goes'        => array( 'gradientColor1' => '#ff0000', 'gradientStop1' => '20' ),
 	'pair keeps existing stops'        => $pair + array( 'gradientStops' => '[{"color":"#000","stop":"0"},{"color":"#fff","stop":"100"}]' ),
 	'pair on a view, base filled in'   => $pair + array( 'responsive' => array( 'tablet' => array( 'gradientColor1' => '#00ff00' ), 'mobile' => array( 'gap' => '4' ) ) ),
 	'pair in a state level'            => array( 'gradientColor1' => '#ff0000', 'gradientColor2' => '#0000ff', 'states' => array( 'hover' => array( 'base' => array( 'gradientColor2' => '#ffffff' ) ) ) ),
@@ -65,7 +65,7 @@ mig_check( '#222222' === $r['states']['hover']['base']['color'] && '#333333' ===
 mig_check( array() === SNN_Style::clean_states( $out['empty hover goes']['states'] ?? array() ), 'an empty hover leaves no state after cleaning' );
 mig_check( ! isset( $out['hover as an empty list goes']['hoverStyle'] ) && ! isset( $out['hover as an empty list goes']['states'] ), 'an empty hover list goes' );
 mig_check( '[{"color":"#ff0000","stop":"10"},{"color":"#0000ff","stop":"100"}]' === ( $out['pair becomes stops']['gradientStops'] ?? '' ), 'the pair becomes stops (empty stop is 100)', wp_json_encode( $out['pair becomes stops'] ) );
-mig_check( ! isset( $out['pair with one colour goes']['gradientStops'] ) && ! isset( $out['pair with one colour goes']['gradientColor1'] ), 'one colour gives no stops (it printed nothing before)' );
+mig_check( ! isset( $out['pair with one color goes']['gradientStops'] ) && ! isset( $out['pair with one color goes']['gradientColor1'] ), 'one color gives no stops (it printed nothing before)' );
 mig_check( '[{"color":"#000","stop":"0"},{"color":"#fff","stop":"100"}]' === $out['pair keeps existing stops']['gradientStops'] && ! isset( $out['pair keeps existing stops']['gradientColor2'] ), 'existing stops win over the pair' );
 $r = $out['pair on a view, base filled in'];
 mig_check( '[{"color":"#00ff00","stop":"10"},{"color":"#0000ff","stop":"100"}]' === ( $r['responsive']['tablet']['gradientStops'] ?? '' ) && ! isset( $r['responsive']['mobile']['gradientStops'] ) && '4' === $r['responsive']['mobile']['gap'], 'a view gets the pair as it applied there', wp_json_encode( $r ) );

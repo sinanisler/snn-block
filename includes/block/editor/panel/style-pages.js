@@ -86,7 +86,7 @@
 		};
 		return h(
 			ViewRow,
-			{ label: __( 'Colour stops', 'snn' ), device, tip: 'gradientStops', own: ! typingAs && own !== undefined, onReset: () => resetValue( a, set, device, 'gradientStops' ) },
+			{ label: __( 'Color stops', 'snn' ), device, tip: 'gradientStops', own: ! typingAs && own !== undefined, onReset: () => resetValue( a, set, device, 'gradientStops' ) },
 			h(
 				'div',
 				{ className: 'snn-stops' },
@@ -112,7 +112,7 @@
 								setDrag( null );
 							},
 						},
-						h( TextField, { label: __( 'Colour', 'snn' ) + ' ' + ( i + 1 ), tip: 'gradientStops', value: s.color, kind: 'color', type: 'color', swatch: true, variables: VARIABLE_GROUPS, onChange: ( v ) => replace( i, { color: v } ) } ),
+						h( TextField, { label: __( 'Color', 'snn' ) + ' ' + ( i + 1 ), tip: 'gradientStops', value: s.color, kind: 'color', type: 'color', swatch: true, variables: VARIABLE_GROUPS, onChange: ( v ) => replace( i, { color: v } ) } ),
 						h( TextField, { label: __( 'Stop', 'snn' ) + ' ' + ( i + 1 ), tip: 'gradientStops', value: s.stop, unit: '%', type: 'percent', onChange: ( v ) => replace( i, { stop: v } ) } ),
 						h(
 							'span',
@@ -121,7 +121,7 @@
 								role: 'button',
 								tabIndex: 0,
 								draggable: true,
-								'aria-label': __( 'Move colour stop', 'snn' ) + ' ' + ( i + 1 ),
+								'aria-label': __( 'Move color stop', 'snn' ) + ' ' + ( i + 1 ),
 								title: __( 'Drag to reorder, or press the up and down arrow keys', 'snn' ),
 								onDragStart: ( e ) => {
 									e.dataTransfer.effectAllowed = 'move';
@@ -149,14 +149,14 @@
 							h( GripIcon )
 						),
 						stops.length > 2
-							? h( 'button', { type: 'button', className: 'snn-stop-remove', 'aria-label': __( 'Remove colour stop', 'snn' ), onClick: () => write( stops.filter( ( x, j ) => j !== i ) ) }, '×' )
+							? h( 'button', { type: 'button', className: 'snn-stop-remove', 'aria-label': __( 'Remove color stop', 'snn' ), onClick: () => write( stops.filter( ( x, j ) => j !== i ) ) }, '×' )
 							: null
 					)
 				),
 				h(
 					'button',
 					{ type: 'button', className: 'snn-stop-add', onClick: () => write( stops.concat( [ { color: stops[ stops.length - 1 ].color, stop: '' } ] ) ) },
-					__( 'Add colour stop', 'snn' )
+					__( 'Add color stop', 'snn' )
 				)
 			)
 		);
@@ -216,7 +216,7 @@
 			label: __( 'Background', 'snn' ),
 			glyph: 'background',
 			sections: [
-				{ tip: 'sec.colour', title: __( 'Colour', 'snn' ), rows: [ 'backgroundColor' ] },
+				{ tip: 'sec.colour', title: __( 'Color', 'snn' ), rows: [ 'backgroundColor' ] },
 				{ tip: 'sec.image', title: __( 'Image', 'snn' ), rows: [ 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat', 'backgroundAttachment', 'backgroundBlendMode' ] },
 				{ tip: 'sec.overlay', title: __( 'Overlay', 'snn' ), rows: [ 'overlayColor' ] },
 				{ tip: 'sec.layers', title: __( 'Layers', 'snn' ), rows: [ 'backgroundLayers' ] },
@@ -338,14 +338,14 @@
 		width: __( 'Width', 'snn' ), minWidth: __( 'Min. width', 'snn' ), maxWidth: __( 'Max. width', 'snn' ), height: __( 'Height', 'snn' ), minHeight: __( 'Min. height', 'snn' ), maxHeight: __( 'Max. height', 'snn' ), aspectRatio: __( 'Aspect ratio', 'snn' ),
 		position: __( 'Position', 'snn' ), top: __( 'Top', 'snn' ), right: __( 'Right', 'snn' ), bottom: __( 'Bottom', 'snn' ), left: __( 'Left', 'snn' ), zIndex: __( 'Z-index', 'snn' ), scrollSnapAlign: __( 'Snap align', 'snn' ),
 		opacity: __( 'Opacity', 'snn' ), overflow: __( 'Overflow', 'snn' ), overflowX: __( 'Overflow X', 'snn' ), overflowY: __( 'Overflow Y', 'snn' ), visibility: __( 'Visibility', 'snn' ), cursor: __( 'Cursor', 'snn' ), isolation: __( 'Isolation', 'snn' ), mixBlendMode: __( 'Blend mode', 'snn' ), pointerEvents: __( 'Pointer events', 'snn' ), perspective: __( 'Perspective', 'snn' ), perspectiveOrigin: __( 'Origin', 'snn' ),
-		color: __( 'Colour', 'snn' ), fontFamily: __( 'Font family', 'snn' ), fontSize: __( 'Font size', 'snn' ), fontWeight: __( 'Font weight', 'snn' ), fontStyle: __( 'Font style', 'snn' ), lineHeight: __( 'Line height', 'snn' ), letterSpacing: __( 'Letter spacing', 'snn' ), textAlign: __( 'Text align', 'snn' ), textTransform: __( 'Text transform', 'snn' ), textDecoration: __( 'Decoration', 'snn' ), textWrap: __( 'Text wrap', 'snn' ), whiteSpace: __( 'White space', 'snn' ), textShadow: __( 'Custom shadow', 'snn' ), textShadowX: __( 'Shadow x', 'snn' ), textShadowY: __( 'Shadow y', 'snn' ), textShadowBlur: __( 'Shadow blur', 'snn' ), textShadowColor: __( 'Shadow colour', 'snn' ), fontVariationSettings: __( 'Font axes', 'snn' ),
-		writingMode: __( 'Writing mode', 'snn' ), textOrientation: __( 'Letters', 'snn' ), columnCount: __( 'Columns', 'snn' ), columnWidth: __( 'Column width', 'snn' ), textColumnGap: __( 'Column gap', 'snn' ), columnRuleWidth: __( 'Line width', 'snn' ), columnRuleStyle: __( 'Line style', 'snn' ), columnRuleColor: __( 'Line colour', 'snn' ), columnsSpan: __( 'Span in columns', 'snn' ), breakInside: __( 'Break inside', 'snn' ),
-		outlineWidth: __( 'Outline width', 'snn' ), outlineStyle: __( 'Outline style', 'snn' ), outlineColor: __( 'Outline colour', 'snn' ), outlineOffset: __( 'Offset', 'snn' ), clipPath: __( 'Shape', 'snn' ),
+		color: __( 'Color', 'snn' ), fontFamily: __( 'Font family', 'snn' ), fontSize: __( 'Font size', 'snn' ), fontWeight: __( 'Font weight', 'snn' ), fontStyle: __( 'Font style', 'snn' ), lineHeight: __( 'Line height', 'snn' ), letterSpacing: __( 'Letter spacing', 'snn' ), textAlign: __( 'Text align', 'snn' ), textTransform: __( 'Text transform', 'snn' ), textDecoration: __( 'Decoration', 'snn' ), textWrap: __( 'Text wrap', 'snn' ), whiteSpace: __( 'White space', 'snn' ), textShadow: __( 'Custom shadow', 'snn' ), textShadowX: __( 'Shadow x', 'snn' ), textShadowY: __( 'Shadow y', 'snn' ), textShadowBlur: __( 'Shadow blur', 'snn' ), textShadowColor: __( 'Shadow color', 'snn' ), fontVariationSettings: __( 'Font axes', 'snn' ),
+		writingMode: __( 'Writing mode', 'snn' ), textOrientation: __( 'Letters', 'snn' ), columnCount: __( 'Columns', 'snn' ), columnWidth: __( 'Column width', 'snn' ), textColumnGap: __( 'Column gap', 'snn' ), columnRuleWidth: __( 'Line width', 'snn' ), columnRuleStyle: __( 'Line style', 'snn' ), columnRuleColor: __( 'Line color', 'snn' ), columnsSpan: __( 'Span in columns', 'snn' ), breakInside: __( 'Break inside', 'snn' ),
+		outlineWidth: __( 'Outline width', 'snn' ), outlineStyle: __( 'Outline style', 'snn' ), outlineColor: __( 'Outline color', 'snn' ), outlineOffset: __( 'Offset', 'snn' ), clipPath: __( 'Shape', 'snn' ),
 		backgroundLayers: __( 'Background layers', 'snn' ), backgroundVideo: __( 'Background video', 'snn' ), shapeTop: __( 'Top shape', 'snn' ), shapeBottom: __( 'Bottom shape', 'snn' ), shapeFront: __( 'Shapes in front', 'snn' ),
-		backgroundColor: __( 'Colour', 'snn' ), backgroundImage: __( 'Image URL', 'snn' ), backgroundSize: __( 'Size', 'snn' ), backgroundPosition: __( 'Position', 'snn' ), backgroundRepeat: __( 'Repeat', 'snn' ), backgroundAttachment: __( 'Attachment', 'snn' ), backgroundBlendMode: __( 'Blend mode', 'snn' ), overlayColor: __( 'Overlay colour', 'snn' ),
+		backgroundColor: __( 'Color', 'snn' ), backgroundImage: __( 'Image URL', 'snn' ), backgroundSize: __( 'Size', 'snn' ), backgroundPosition: __( 'Position', 'snn' ), backgroundRepeat: __( 'Repeat', 'snn' ), backgroundAttachment: __( 'Attachment', 'snn' ), backgroundBlendMode: __( 'Blend mode', 'snn' ), overlayColor: __( 'Overlay color', 'snn' ),
 		gradientApply: __( 'Apply to', 'snn' ), gradientType: __( 'Type', 'snn' ), gradientAngle: __( 'Angle', 'snn' ),
-		borderWidth: __( 'Border width', 'snn' ), borderTopWidth: __( 'Top width', 'snn' ), borderRightWidth: __( 'Right width', 'snn' ), borderBottomWidth: __( 'Bottom width', 'snn' ), borderLeftWidth: __( 'Left width', 'snn' ), borderStyle: __( 'Border style', 'snn' ), borderColor: __( 'Border colour', 'snn' ), borderRadius: __( 'Radius', 'snn' ),
-		boxShadowX: __( 'Shadow x', 'snn' ), boxShadowY: __( 'Shadow y', 'snn' ), boxShadowBlur: __( 'Shadow blur', 'snn' ), boxShadowSpread: __( 'Shadow spread', 'snn' ), boxShadowColor: __( 'Shadow colour', 'snn' ),
+		borderWidth: __( 'Border width', 'snn' ), borderTopWidth: __( 'Top width', 'snn' ), borderRightWidth: __( 'Right width', 'snn' ), borderBottomWidth: __( 'Bottom width', 'snn' ), borderLeftWidth: __( 'Left width', 'snn' ), borderStyle: __( 'Border style', 'snn' ), borderColor: __( 'Border color', 'snn' ), borderRadius: __( 'Radius', 'snn' ),
+		boxShadowX: __( 'Shadow x', 'snn' ), boxShadowY: __( 'Shadow y', 'snn' ), boxShadowBlur: __( 'Shadow blur', 'snn' ), boxShadowSpread: __( 'Shadow spread', 'snn' ), boxShadowColor: __( 'Shadow color', 'snn' ),
 		transformOrigin: __( 'Origin', 'snn' ), translateX: __( 'Move x', 'snn' ), translateY: __( 'Move y', 'snn' ), rotate: __( 'Rotate', 'snn' ), scale: __( 'Scale', 'snn' ), skewX: __( 'Skew x', 'snn' ), skewY: __( 'Skew y', 'snn' ),
 		filterBlur: __( 'Blur', 'snn' ), filterBrightness: __( 'Brightness', 'snn' ), filterContrast: __( 'Contrast', 'snn' ), filterGrayscale: __( 'Grayscale', 'snn' ), filterHueRotate: __( 'Hue rotate', 'snn' ), filterInvert: __( 'Invert', 'snn' ), filterSaturate: __( 'Saturate', 'snn' ), filterSepia: __( 'Sepia', 'snn' ), backdropBlur: __( 'Blur', 'snn' ), backdropSaturate: __( 'Saturate', 'snn' ), backdropBrightness: __( 'Brightness', 'snn' ), gradientPosition: __( 'Shape', 'snn' ), scrollSnapType: __( 'Snap type', 'snn' ), scrollbarWidth: __( 'Scroll bar', 'snn' ),
 		transitionProperty: __( 'Property', 'snn' ), transitionDuration: __( 'Duration', 'snn' ), transitionTiming: __( 'Timing', 'snn' ), transitionDelay: __( 'Delay', 'snn' ), animationName: __( 'Animation', 'snn' ), animationDuration: __( 'Duration', 'snn' ), animationDelay: __( 'Delay', 'snn' ), animationTiming: __( 'Timing', 'snn' ), animationIterations: __( 'Repeat', 'snn' ), animationDirection: __( 'Direction', 'snn' ), animationFill: __( 'Fill', 'snn' ), animationPlayState: __( 'Play state', 'snn' ),
@@ -469,7 +469,7 @@
 		gradient: { type: 'gradient', gradient: 'linear', angle: '180', stops: [ { color: 'rgba(0, 0, 0, 0)', stop: '0' }, { color: 'rgba(0, 0, 0, 0.6)', stop: '100' } ] },
 		color: { type: 'color', color: 'rgba(0, 0, 0, 0.3)' },
 	};
-	const LAYER_NAME = { image: __( 'Image', 'snn' ), gradient: __( 'Gradient', 'snn' ), color: __( 'Colour', 'snn' ) };
+	const LAYER_NAME = { image: __( 'Image', 'snn' ), gradient: __( 'Gradient', 'snn' ), color: __( 'Color', 'snn' ) };
 
 	/**
 	 * The background layers: a list, the first one on top (background_layers() in style-props.php). A layer is an image, a
@@ -513,7 +513,7 @@
 			if ( x.type === 'image' ) {
 				out.push( h( TextField, { key: 'image', label: __( 'Image URL', 'snn' ), value: x.image || '', media: true, placeholder: __( 'Choose an image', 'snn' ), onChange: ( v ) => patch( i, { image: v }, true ) } ) );
 			} else if ( x.type === 'color' ) {
-				out.push( h( TextField, { key: 'color', label: __( 'Colour', 'snn' ), value: x.color || '', kind: 'color', type: 'color', swatch: true, variables: VARIABLE_GROUPS, onChange: ( v ) => patch( i, { color: v }, true ) } ) );
+				out.push( h( TextField, { key: 'color', label: __( 'Color', 'snn' ), value: x.color || '', kind: 'color', type: 'color', swatch: true, variables: VARIABLE_GROUPS, onChange: ( v ) => patch( i, { color: v }, true ) } ) );
 			} else {
 				out.push(
 					h( LayerRow, { key: 'gradient', label: __( 'Type', 'snn' ) }, h( Select, { label: __( 'Type', 'snn' ), value: x.gradient || 'linear', options: [ { value: 'linear', label: __( 'Linear', 'snn' ) }, { value: 'radial', label: __( 'Radial', 'snn' ) } ], onChange: ( v ) => patch( i, { gradient: v } ) } ) ),
@@ -621,7 +621,7 @@
 			} } ) ),
 			now
 				? [
-						v( 'Color', __( 'Colour', 'snn' ), { kind: 'color', placeholder: '#ffffff' } ),
+						v( 'Color', __( 'Color', 'snn' ), { kind: 'color', placeholder: '#ffffff' } ),
 						v( 'Height', __( 'Height', 'snn' ), { kind: 'size', unit: ' px', placeholder: '80' } ),
 						v( 'Width', __( 'Width', 'snn' ), { unit: '%', placeholder: '100' } ),
 						v( 'Flip', __( 'Mirror', 'snn' ), { kind: 'switch' } ),

@@ -293,7 +293,7 @@ function snn_block_schema() {
         'style_props'  => $style,
         'values'       => array(
             'length'   => 'A CSS length: 16px, 1.5rem, 50%, 0, calc(...), clamp(...), or a variable var(--name). A bare number is px.',
-            'color'    => 'A hex colour, rgb(), rgba(), hsl(), hsla(), transparent, or a variable var(--name).',
+            'color'    => 'A hex color, rgb(), rgba(), hsl(), hsla(), transparent, or a variable var(--name).',
             'opacity'  => '0 to 100 (percent).',
             'gridColumns' => '1 to 12 (that many equal columns) or a track template such as 1fr 2fr or repeat(auto-fill, minmax(240px, 1fr)).',
             'dynamic'  => 'Text and most values take dynamic tags such as {post_title}; they are filled in when the page renders.',
