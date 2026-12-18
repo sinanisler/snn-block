@@ -9,12 +9,12 @@
  * consistent array. This includes determining the correct API key, model name, and API endpoint based on the
  * user's selected provider (OpenAI, OpenRouter, or Custom). This abstraction prevents the frontend overlay
  * script from needing to contain complex PHP logic for handling different providers. The function in this file
- * is called by `ai-overlay.php` to securely pass the necessary credentials and configuration to the client-side
- * JavaScript.
+ * is called by the AI features (block editor, SEO, agent) to pass the credentials and configuration to the
+ * client-side JavaScript.
  *
  * ---
  *
- * This file is part of a 3-file system:
+ * This file is part of a 2-file system:
  *
  * 1. ai-settings.php: Handles the backend WordPress admin settings UI and options saving.
  * - It saves the raw options like 'snn_ai_provider', 'snn_openai_api_key', etc., which this file reads.
@@ -22,10 +22,6 @@
  * 2. ai-api.php (This file): A helper file that prepares the necessary configuration for making API calls.
  * - Key Functions: snn_get_ai_api_config().
  * - It processes the raw settings and returns a structured array of API credentials for the frontend.
- *
- * 3. ai-overlay.php: Manages the frontend user interface that appears inside the Bricks builder.
- * - It calls this file's `snn_get_ai_api_config()` function to get the configuration it needs to make
- * the `fetch` request to the correct AI provider.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

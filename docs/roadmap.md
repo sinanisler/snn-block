@@ -94,7 +94,7 @@ clean-slate.php must keep `styles => elements => array()`: without it WooCommerc
 ## F. Tidying
 
 - [x] Console error "isFeatureActive" in the Site Editor: our own full screen switch. Fixed 17 Dec.
-- [ ] Bricks leftovers: the `?bricks=run` checks in features/interactions.php.
+- [x] Bricks leftovers: all Bricks code removed (ai-overlay, ?bricks=run checks, SEO extractor, activity log type, snippet templates, menu option, editor CSS); SVG sanitizer now bundled in lib/svg-sanitizer. Done 18 Dec (bricks-leftovers-report-2026-12-18).
 - [ ] findings-block-editor.md lists gaps of the old structure; recheck or archive.
 - [ ] Old Orbit pages on the dev site (7, 19, 21).
 - [x] Orbit (23) relied on stretch: Align set to Stretch on 56 blocks, same as before again. Done 17 Dec.

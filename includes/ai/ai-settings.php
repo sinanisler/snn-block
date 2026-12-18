@@ -13,7 +13,7 @@
  *
  * ---
  *
- * This file is part of a 3-file system:
+ * This file is part of a 2-file system:
  *
  * 1. ai-settings.php (This file): Handles the backend WordPress admin settings UI and options saving.
  * - Key Functions: snn_add_ai_settings_submenu(), snn_register_ai_settings(), snn_render_ai_settings().
@@ -24,12 +24,6 @@
  * - It reads the options saved by this settings file (e.g., 'snn_ai_provider', 'snn_openai_api_key') and
  * determines the correct API endpoint, key, and model to be used by the frontend overlay. This abstracts
  * the logic away from the overlay itself.
- *
- * 3. ai-overlay.php: Manages the frontend user interface that appears inside the Bricks builder.
- * - Key Functions: snn_add_ai_script_to_footer().
- * - It injects the "AI" button into builder controls, displays the AI assistant modal (both single and bulk),
- * and contains the primary client-side JavaScript for interacting with the AI. It makes the final `fetch`
- * request to the AI provider using the configuration prepared by `ai-api.php`.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
