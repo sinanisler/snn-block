@@ -1603,6 +1603,13 @@ class SNN_Global_Styles {
 		wp_enqueue_style( 'snn-global-styles', SNN_URL . $css, array(), $ver_css );
 		// The installed fonts, so the modal can preview each one in its own face.
 		wp_add_inline_style( 'snn-global-styles', self::font_faces_css( self::get_values() ) );
+		// The panel's quick tooltips. The block editor has them already; wp-admin screens get the same script here.
+		if ( ! $in_editor ) {
+			$tips = 'includes/block/controls/tooltips.js';
+			wp_enqueue_script( 'snn-tooltips', SNN_URL . $tips, array( 'wp-i18n' ), SNN_Block_Tools::version( $tips ), true );
+			wp_add_inline_script( 'snn-tooltips', 'window.snn=window.snn||{};', 'before' );
+			$deps[] = 'snn-tooltips';
+		}
 		wp_enqueue_script( 'snn-global-styles', SNN_URL . $js, $deps, $ver_js, true );
 		wp_localize_script(
 			'snn-global-styles',
@@ -1622,6 +1629,7 @@ class SNN_Global_Styles {
 				'conditions' => SNN_Style_Sets::editor_data(),
 				'subsets'   => self::SUBSETS,
 				'inEditor'  => (bool) $in_editor,
+				'tips'      => self::tips(),
 				'i18n'      => array(
 					'button'           => __( 'Global styles', 'snn' ),
 					'viewsTitle'       => __( 'More breakpoints', 'snn' ),
@@ -1828,6 +1836,82 @@ class SNN_Global_Styles {
 					'pageLoadError'    => __( 'Could not load the page styles. Reopen the editor and try again.', 'snn' ),
 				),
 			)
+		);
+	}
+
+	/**
+	 * The quick tooltips of the window (the panel's own, controls/tooltips.js): a short description per field, by the last
+	 * part of its path, and per control, by a CSS selector. The name is the field's own label.
+	 */
+	public static function tips() {
+		return array(
+			'fields'   => array(
+				'disable_core_blocks'     => __( 'Hides WordPress’s own blocks in the inserter. Pages that use them still work.', 'snn' ),
+				'enable_top_toolbar'      => __( 'Shows the block toolbar at the top of the editor instead of over the block.', 'snn' ),
+				'disable_fullscreen'      => __( 'Keeps the WordPress admin menu visible in the editor.', 'snn' ),
+				'tablet'                  => __( 'The widest screen that uses the Tablet values of a block, in px.', 'snn' ),
+				'mobile'                  => __( 'The widest screen that uses the Mobile values. Narrower than Tablet.', 'snn' ),
+				'color_text'              => __( 'The colour of the text. Empty: inherited from the level above.', 'snn' ),
+				'color_background'        => __( 'The background colour. Empty: none, or the level above.', 'snn' ),
+				'font'                    => __( 'The font family. Fonts come from the Typography tab.', 'snn' ),
+				'base_size'               => __( 'The size of normal text. rem sizes are measured from it.', 'snn' ),
+				'size'                    => __( 'The font size: a length such as 1rem, or a variable.', 'snn' ),
+				'line_height'             => __( 'The space between lines, as a number: 1.5 is one and a half times the text size.', 'snn' ),
+				'weight'                  => __( 'How bold the text is: 400 normal, 700 bold.', 'snn' ),
+				'underline'               => __( 'Whether links are underlined.', 'snn' ),
+				'hover_color_text'        => __( 'The text colour while the mouse is over it.', 'snn' ),
+				'hover_underline'         => __( 'The underline while the mouse is over it.', 'snn' ),
+				'hover_color_background'  => __( 'The background while the mouse is over it.', 'snn' ),
+				'focus_color'             => __( 'The ring shown when it is reached with the Tab key. Keep it visible for keyboard users.', 'snn' ),
+				'focus_width'             => __( 'The thickness of the focus ring. 2px when empty.', 'snn' ),
+				'focus_offset'            => __( 'The space between the element and its focus ring.', 'snn' ),
+				'active_color_text'       => __( 'The text colour while it is pressed.', 'snn' ),
+				'active_color_background' => __( 'The background while it is pressed.', 'snn' ),
+				'padding'                 => __( 'The space inside the edge: one to four lengths, top right bottom left.', 'snn' ),
+				'max_width'               => __( 'The widest it gets. It stays centred.', 'snn' ),
+				'block_gap'               => __( 'The space between the blocks inside it.', 'snn' ),
+				'radius'                  => __( 'Round corners: one to four lengths.', 'snn' ),
+				'icon_color'              => __( 'The colour of the icon.', 'snn' ),
+				'icon_size'               => __( 'The size of the icon.', 'snn' ),
+				'body_class'              => __( 'Extra CSS classes on the body of this page only.', 'snn' ),
+				'dark_mode'               => __( 'Off; follow the visitor’s device setting; or only after a click on an element with the class snn-dark-toggle.', 'snn' ),
+			),
+			'controls' => array(
+				array( '.snn-gs-var .snn-gs-var-name, .snn-gs-var-add .snn-gs-var-name', __( 'Name', 'snn' ), __( 'The variable’s name. Use it as var(--name). Renaming updates the fields that use it.', 'snn' ) ),
+				array( '.snn-gs-var:not(.is-colour) input.snn-gs-var-value, .snn-gs-var-add input.snn-gs-var-value', __( 'Value', 'snn' ), __( 'Any CSS value: 24px, #ff5500, a shadow, a font stack.', 'snn' ) ),
+				array( '.snn-gs-colour-cell input.snn-gs-hex, .snn-gs-colour-cell input[type=color]', __( 'Colour', 'snn' ), __( 'The colour in light mode. Click the swatch for the picker, or type a hex code.', 'snn' ) ),
+				array( '.snn-gs-dark-cell', __( 'Dark', 'snn' ), __( 'The colour in dark mode. Empty: the same as light.', 'snn' ) ),
+				array( '.snn-gs-shade-switch', __( 'Shades', 'snn' ), __( 'Adds ten lighter and darker shades as variables, from -50 to -900.', 'snn' ) ),
+				array( '.snn-gs-shade-row', __( 'Shades', 'snn' ), __( 'From 50, the lightest, to 900, the darkest. The second row is dark mode.', 'snn' ) ),
+				array( '.snn-gs-fluid-btn', __( 'Fluid', 'snn' ), __( 'Grows with the screen: a size on phones, another on desktops, and in between on the way.', 'snn' ) ),
+				array( '.snn-gs-var-cat', __( 'Category', 'snn' ), __( 'The group the variable is listed in, here and in the V picker.', 'snn' ) ),
+				array( '.snn-gs-icon-button, .snn-gs-clear', __( 'Remove', 'snn' ), '' ),
+				array( '.snn-gs-v', __( 'Variables', 'snn' ), __( 'Pick a variable of this site.', 'snn' ) ),
+				array( '.snn-gs-view input[inputmode=numeric]', __( 'Up to (px)', 'snn' ), __( 'The widest screen this breakpoint covers. Its values apply there and on narrower screens.', 'snn' ) ),
+				array( '.snn-gs-view input:not([inputmode])', __( 'Name', 'snn' ), __( 'The name of the view in the top bar and the panel.', 'snn' ) ),
+				array( '.snn-gs-tab', '', __( 'Ctrl + arrow keys move between the tabs.', 'snn' ) ),
+				array( '.snn-gs-close', __( 'Close', 'snn' ), __( 'Closes the window. Unsaved changes are asked about first.', 'snn' ) ),
+				array( '.snn-gs-foot .snn-gs-cancel', __( 'Cancel', 'snn' ), __( 'Closes the window and puts back what it found.', 'snn' ) ),
+				array( '.snn-gs-foot .snn-gs-primary', '', __( 'Keeps your changes. In the block editor they are stored with the page’s Save.', 'snn' ) ),
+				array( '.snn-gs-style-add, .snn-gs-page-more .snn-gs-small:first-child', __( 'Conditional style', 'snn' ), __( 'A second set of these values that applies only where its conditions match, such as one page or all posts.', 'snn' ) ),
+				array( '.snn-gs-style-pill, .snn-gs-link', '', __( 'The style these fields edit. Default applies to the whole site.', 'snn' ) ),
+				array( '.snn-gs-page-more .snn-gs-small:not(:first-child)', '', __( 'CSS for this page only. It opens in the code drawer.', 'snn' ) ),
+				array( '.snn-gs-views > .snn-gs-button', __( 'Add breakpoint', 'snn' ), __( 'A new view, such as Laptop or Large phone. It gets a button in the top bar.', 'snn' ) ),
+				array( '.snn-gs-colour-add .snn-gs-primary, .snn-gs-var-add .snn-gs-primary', __( 'Add', 'snn' ), __( 'Adds it to the list. Enter does the same.', 'snn' ) ),
+				array( '.snn-gs-dark-tools .snn-gs-switch', __( 'Dark preview', 'snn' ), __( 'Shows the page in dark mode here, in the editor only. Visitors are not affected.', 'snn' ) ),
+				array( '.snn-gs-cat', '', __( 'Shows only this category. The number is how many it holds.', 'snn' ) ),
+				array( '.snn-gs-cat-new', __( 'New category', 'snn' ), __( 'Type a name, then Enter.', 'snn' ) ),
+				array( '.snn-gs-var-search', __( 'Search', 'snn' ), __( 'Shows only the names that contain or leave out this text.', 'snn' ) ),
+				array( '.snn-gs-scale-prefix', __( 'Names', 'snn' ), __( 'The start of every name, then a number: size-1, size-2 …', 'snn' ) ),
+				array( '.snn-gs-scale .snn-gs-num, .snn-gs-scale-cat, .snn-gs-ratio', '', __( 'A setting of the scale. Each step is the one before times the ratio; mobile and desktop can grow at different ratios.', 'snn' ) ),
+				array( '.snn-gs-scale .snn-gs-primary', '', __( 'Adds the scale as fluid variables. Existing names are replaced.', 'snn' ) ),
+				array( '.snn-gs-font-input', __( 'Font family', 'snn' ), __( 'Type a Google Fonts name. The files are saved on this site, so visitors never contact Google.', 'snn' ) ),
+				array( '.snn-gs-font-add .snn-gs-primary', '', __( 'Downloads the chosen weights to this site.', 'snn' ) ),
+				array( '.snn-gs-upload-file', __( 'Upload font files', 'snn' ), __( 'WOFF2, WOFF, TTF or OTF files from your computer. The weight and italic are read from the file names.', 'snn' ) ),
+				array( '.snn-gs-heading-row input', __( 'Heading size', 'snn' ), __( 'The font size of this heading level, or a fluid size with the button next to it.', 'snn' ) ),
+				array( '.snn-gs-peek', __( 'Peek', 'snn' ), __( 'Hides the window for a moment so you can see the page with your changes.', 'snn' ) ),
+				array( '.snn-gs-reset', __( 'Reset to defaults', 'snn' ), __( 'Loads the theme defaults. Nothing is lost until you save.', 'snn' ) ),
+			),
 		);
 	}
 

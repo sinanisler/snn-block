@@ -1592,3 +1592,9 @@
 	.snn-gs-colour > .is-colour > :nth-child(5) { grid-column: 3; grid-row: 2; }
 	.snn-gs-colour > .is-colour > :nth-child(6) { grid-column: 4; grid-row: 1; }
 }
+
+/* The quick tooltips over the window: the panel's own look (controls.css), above the window. */
+body .snn-tip { position: fixed; top: 0; left: 0; z-index: 100300; box-sizing: border-box; max-width: 240px; padding: 5px; background: #fff; color: #1e1e1e; border: 1px solid #c3c4c7; border-radius: 3px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); font-size: 12px; line-height: 1.35; text-align: left; pointer-events: none; opacity: 0; transition: opacity 0.1s ease; }
+body .snn-tip.is-shown { opacity: 1; }
+.snn-tip-name { display: block; font-weight: 600; }
+.snn-tip-text { display: block; color: #3c434a; }

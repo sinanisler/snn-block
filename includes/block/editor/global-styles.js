@@ -2119,6 +2119,56 @@
 		].concat( children ) );
 	}
 
+	/**
+	 * The quick tooltips (controls/tooltips.js): every control of the window gets a name and a description, shown after a
+	 * tenth of a second, as in the block panel. A field: its label and its description (cfg.tips.fields, or its hint). Other
+	 * controls: by selector (cfg.tips.controls). A title the window gave a control becomes its description, so no slow
+	 * browser title is left.
+	 */
+	function tipify( root ) {
+		var tips = cfg.tips || { fields: {}, controls: [] };
+		var set = function ( node, name, text ) {
+			if ( name || text ) {
+				node.setAttribute( 'data-snn-tip-name', name || text );
+				node.setAttribute( 'data-snn-tip-text', name ? text || '' : '' );
+			}
+			node.removeAttribute( 'title' );
+		};
+		root.querySelectorAll( '.snn-gs-field' ).forEach( function ( field ) {
+			var control = field.querySelector( 'input, select, textarea' );
+			var label = field.querySelector( 'label' );
+			var key = control && control.id ? control.id.split( '-' ).pop() : '';
+			var path = control && control.id ? control.id.replace( /^snn-gs-/, '' ) : '';
+			var text = '';
+			Object.keys( tips.fields ).forEach( function ( k ) {
+				if ( path === k || path.slice( -k.length - 1 ) === '-' + k ) {
+					text = tips.fields[ k ];
+				}
+			} );
+			set( field, label ? label.textContent : key, text || field.getAttribute( 'title' ) || '' );
+		} );
+		( tips.controls || [] ).forEach( function ( c ) {
+			root.querySelectorAll( c[ 0 ] ).forEach( function ( node ) {
+				set( node, c[ 1 ] || node.textContent.trim(), c[ 2 ] || node.getAttribute( 'title' ) || '' );
+			} );
+		} );
+		root.querySelectorAll( '[title]' ).forEach( function ( node ) {
+			var title = node.getAttribute( 'title' );
+			var name = node.getAttribute( 'aria-label' ) || node.textContent.trim();
+			set( node, name && name !== title && name.length < 40 ? name : title, name && name !== title && name.length < 40 ? title : '' );
+		} );
+	}
+	var tipQueued = 0;
+	function watchTips( root ) {
+		tipify( root );
+		new MutationObserver( function () {
+			tipQueued = tipQueued || window.requestAnimationFrame( function () {
+				tipQueued = 0;
+				tipify( root );
+			} );
+		} ).observe( root, { childList: true, subtree: true, attributes: true, attributeFilter: [ 'title' ] } );
+	}
+
 	/** The Class Manager (class-manager.js), in the block editor only: the Classes page edits the editor's class store. */
 	function classManager() {
 		return inEditor() && window.snn && window.snn.classManager && window.snn.globalClasses ? window.snn.classManager : null;
@@ -3669,6 +3719,7 @@
 		}
 		overlay = buildShell();
 		document.body.appendChild( overlay );
+		watchTips( overlay );
 		setStatus( t.loading, '' );
 		// In the block editor: the site record (edits included), so the modal opens on the unsaved values too.
 		var site = Promise.resolve( null );
