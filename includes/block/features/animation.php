@@ -64,8 +64,19 @@ class SNN_Animation {
 	/** Where a stagger starts. */
 	const STAGGER_FROM = array( 'start', 'center', 'end', 'edges', 'random' );
 
-	/** The screens (the runtime's media queries: desktop 991px and up, tablet 768 to 990, mobile up to 767). */
-	const DEVICES = array( 'desktop', 'tablet', 'mobile' );
+	/** The screens besides desktop are the views of Global styles (SNN_Global_Styles::views()): Tablet, Mobile and the added ones. */
+	const VIEW_ID = '/^(tablet|mobile|bp-[a-z0-9]{2,16})$/';
+
+	/** The timing a screen may set for itself; empty keeps the wider screen's. */
+	const TIMING = array( 'start', 'duration', 'stagger', 'staggerFrom', 'ease' );
+
+	/** The Scroll Trigger settings a screen may set for itself. */
+	const SCROLL_VIEW = array( 'start', 'end', 'scrub', 'once', 'pin' );
+
+	/** Every screen id: desktop and the views, widest first. */
+	public static function devices() {
+		return array_merge( array( 'desktop' ), array_keys( SNN_Style::view_widths() ) );
+	}
 
 	/** The preset list, once read. */
 	private static $rows = null;
@@ -109,7 +120,7 @@ class SNN_Animation {
 			'moreProps'   => self::MORE_PROPS,
 			'splits'      => self::SPLITS,
 			'staggerFrom' => self::STAGGER_FROM,
-			'devices'     => self::DEVICES,
+			'devices'     => self::devices(),
 		);
 	}
 
@@ -153,28 +164,83 @@ class SNN_Animation {
 			'to'          => self::clean_values( $row['to'] ?? array() ),
 		);
 		$has = array() !== $tween['from'] || array() !== $tween['to'];
-		foreach ( array( 'tablet', 'mobile' ) as $device ) {
-			$o = isset( $row[ $device ] ) && is_array( $row[ $device ] ) ? $row[ $device ] : array();
-			$d = array(
+		// A screen's own values: kept for any view id (a breakpoint removed later keeps its values until it comes back).
+		foreach ( $row as $device => $o ) {
+			if ( ! is_string( $device ) || ! preg_match( self::VIEW_ID, $device ) || ! is_array( $o ) ) {
+				continue;
+			}
+			$d = array_filter( array(
 				'from' => self::clean_values( $o['from'] ?? array() ),
 				'to'   => self::clean_values( $o['to'] ?? array() ),
-			);
-			if ( array() !== $d['from'] || array() !== $d['to'] ) {
+			) );
+			$has = $has || array() !== $d;
+			$d  += self::clean_timing( $o );
+			if ( array() !== $d ) {
 				$tween[ $device ] = $d;
-				$has              = true;
 			}
 		}
 		return $has ? $tween : null;
+	}
+
+	/** The timing a screen sets for itself: only what it sets. */
+	private static function clean_timing( array $o ) {
+		$out = array();
+		if ( isset( $o['start'] ) && is_numeric( $o['start'] ) ) {
+			$out['start'] = self::number( $o['start'], 0, 120, 0 );
+		}
+		if ( isset( $o['duration'] ) && is_numeric( $o['duration'] ) ) {
+			$out['duration'] = self::number( $o['duration'], 0.01, 60, 1 );
+		}
+		if ( isset( $o['stagger'] ) && is_numeric( $o['stagger'] ) ) {
+			$out['stagger'] = self::number( $o['stagger'], 0, 10, 0 );
+		}
+		if ( in_array( $o['staggerFrom'] ?? '', self::STAGGER_FROM, true ) ) {
+			$out['staggerFrom'] = $o['staggerFrom'];
+		}
+		if ( isset( $o['ease'] ) && is_string( $o['ease'] ) && self::ease( $o['ease'] ) === trim( (string) $o['ease'] ) ) {
+			$out['ease'] = self::ease( $o['ease'] );
+		}
+		return $out;
 	}
 
 	/** The Scroll Trigger of a block. */
 	public static function clean_scroll( $value ) {
 		$v       = is_array( $value ) ? $value : array();
 		$devices = array();
-		foreach ( self::DEVICES as $d ) {
-			$devices[ $d ] = self::flag( isset( $v['devices'] ) && is_array( $v['devices'] ) ? $v['devices'] : array(), $d, true );
+		$given   = isset( $v['devices'] ) && is_array( $v['devices'] ) ? $v['devices'] : array();
+		foreach ( $given as $d => $on ) {
+			if ( 'desktop' === $d || ( is_string( $d ) && preg_match( self::VIEW_ID, $d ) ) ) {
+				$devices[ $d ] = self::flag( $given, $d, true );
+			}
 		}
-		return array(
+		foreach ( self::devices() as $d ) {
+			$devices[ $d ] = $devices[ $d ] ?? true;
+		}
+		// A screen's own start, end, scrub, play once and pin.
+		$views = array();
+		foreach ( isset( $v['views'] ) && is_array( $v['views'] ) ? $v['views'] : array() as $d => $o ) {
+			if ( ! is_string( $d ) || ! preg_match( self::VIEW_ID, $d ) || ! is_array( $o ) ) {
+				continue;
+			}
+			$own = array();
+			foreach ( array( 'start', 'end' ) as $k ) {
+				if ( isset( $o[ $k ] ) && '' !== self::position( $o[ $k ], '' ) ) {
+					$own[ $k ] = self::position( $o[ $k ], '' );
+				}
+			}
+			if ( isset( $o['scrub'] ) ) {
+				$own['scrub'] = self::scrub( $o['scrub'] );
+			}
+			foreach ( array( 'once', 'pin' ) as $k ) {
+				if ( isset( $o[ $k ] ) ) {
+					$own[ $k ] = self::flag( $o, $k, false );
+				}
+			}
+			if ( $own ) {
+				$views[ $d ] = $own;
+			}
+		}
+		$out = array(
 			'on'      => self::flag( $v, 'on', true ),
 			'start'   => self::position( $v['start'] ?? '', 'top 80%' ),
 			'end'     => self::position( $v['end'] ?? '', 'bottom 20%' ),
@@ -186,6 +252,15 @@ class SNN_Animation {
 			'trigger' => self::target( $v['trigger'] ?? '', array( 'self', 'parent' ), 'self' ),
 			'devices' => $devices,
 		);
+		if ( $views ) {
+			$out['views'] = $views;
+		}
+		return $out;
+	}
+
+	/** The screens of the runtime, widest first: id => the widest width it covers in px (0: desktop, no limit). */
+	public static function runtime_views() {
+		return array( 'desktop' => 0 ) + SNN_Style::view_widths();
 	}
 
 	/* ------------------------------------------------------------------

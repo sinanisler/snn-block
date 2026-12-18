@@ -275,6 +275,10 @@ function snn_enqueue_gsap_scripts() {
         }
         $file = get_template_directory() . '/assets/js/snn-animate.js';
         wp_enqueue_script('snn-animate-js', SNN_URL_ASSETS . 'js/snn-animate.js', $deps, file_exists($file) ? (string) filemtime($file) : null, true);
+        // The screens are the views of Global styles, the same widths the styles use.
+        if (class_exists('SNN_Animation')) {
+            wp_add_inline_script('snn-animate-js', 'window.snnAnimateViews=' . wp_json_encode(SNN_Animation::runtime_views()) . ';', 'before');
+        }
     }
 }
 add_action('wp_enqueue_scripts', 'snn_enqueue_gsap_scripts');

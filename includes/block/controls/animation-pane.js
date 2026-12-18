@@ -18,7 +18,7 @@
  */
 ( function ( wp, C ) {
 	const { createElement: h, createPortal, Fragment, useState, useRef, useEffect, useLayoutEffect } = wp.element;
-	const { __ } = wp.i18n;
+	const { __, sprintf } = wp.i18n;
 	const { ResizableBox } = wp.components;
 	const { dispatch, useSelect } = wp.data;
 	const { getBlockType } = wp.blocks;
@@ -80,12 +80,38 @@
 		loop: false,
 		pin: false,
 		trigger: 'self',
-		devices: { desktop: true, tablet: true, mobile: true },
+		devices: {},
 	};
+
+	/** The screens of the animations: desktop and the views of Global styles, widest first. */
+	const screenIds = () => [ 'desktop' ].concat( snn.views.ids() );
+	const screenName = ( id ) => ( id === 'desktop' ? __( 'Desktop', 'snn' ) : snn.views.name( snn.views.device( id ) ) );
+	/** The view the editor shows, as a screen id. */
+	const useScreen = () => useSelect( ( select ) => snn.views.key( snn.views.now( select ) ) || 'desktop', [] );
+	/** The screens a screen inherits from, widest first (itself not included). */
+	const wider = ( id ) => ( id === 'desktop' ? [] : snn.views.ids().slice( 0, Math.max( 0, snn.views.ids().indexOf( id ) ) ) );
+	const TIMING = [ 'start', 'duration', 'stagger', 'staggerFrom', 'ease' ];
+	/** A tween as a screen plays it, from desktop down to the screen (upto: true includes the screen itself). */
+	function tweenAt( t, id, upto ) {
+		const out = { ...t, from: { ...( t.from || {} ) }, to: { ...( t.to || {} ) } };
+		wider( id ).concat( upto && id !== 'desktop' ? [ id ] : [] ).forEach( ( v ) => {
+			const own = t[ v ] || {};
+			TIMING.forEach( ( k ) => own[ k ] !== undefined && ( out[ k ] = own[ k ] ) );
+			Object.assign( out.from, own.from || {} );
+			Object.assign( out.to, own.to || {} );
+		} );
+		return out;
+	}
+	/** The Scroll Trigger as a screen uses it (upto: with the screen's own values). */
+	function scrollAt( sc, id, upto ) {
+		const out = { ...sc };
+		wider( id ).concat( upto && id !== 'desktop' ? [ id ] : [] ).forEach( ( v ) => Object.assign( out, ( sc.views || {} )[ v ] || {} ) );
+		return out;
+	}
 
 	function hasMotion( t ) {
 		const filled = ( o ) => !! o && Object.keys( o ).length > 0;
-		return filled( t.from ) || filled( t.to ) || [ 'tablet', 'mobile' ].some( ( d ) => t[ d ] && ( filled( t[ d ].from ) || filled( t[ d ].to ) ) );
+		return filled( t.from ) || filled( t.to ) || Object.keys( t ).some( ( d ) => /^(tablet|mobile|bp-)/.test( d ) && t[ d ] && ( filled( t[ d ].from ) || filled( t[ d ].to ) ) );
 	}
 
 	/** What the pane shows for a block: its tweens and Scroll Trigger. */
@@ -295,7 +321,7 @@
 	 * when at least one block can play. Nothing is built again while the lanes and their elements stay the same.
 	 */
 	function buildPreview( list ) {
-		const key = list.map( ( x ) => x.clientId + '|' + JSON.stringify( x.spec ) ).join( '\n' );
+		const key = ( preview.screen || 'desktop' ) + '\n' + list.map( ( x ) => x.clientId + '|' + JSON.stringify( x.spec ) ).join( '\n' );
 		if ( key === preview.key && preview.items.every( ( it ) => it.el.isConnected ) ) {
 			return preview.items.length > 0;
 		}
@@ -311,7 +337,7 @@
 				return;
 			}
 			// A children target means the child blocks here: WordPress puts wrappers and style tags between them.
-			const inst = window.snnAnimate.preview( el, x.spec, { children: childBlocks( el ) } );
+			const inst = window.snnAnimate.preview( el, x.spec, { children: childBlocks( el ), device: preview.screen || 'desktop' } );
 			if ( ! inst ) {
 				return;
 			}
@@ -451,6 +477,8 @@
 			parentOf[ c.clientId ] = b.clientId;
 		} ) );
 		const picked = usePickedTween( clientId );
+		// The preview plays the timeline of the view the editor shows.
+		preview.screen = useScreen();
 		const [ playing, setPlaying ] = useState( preview.playing );
 		const [ width, setWidth ] = useState( 600 );
 		const [ drag, setDrag ] = useState( null );
@@ -869,8 +897,9 @@
 		const [ , bump ] = useState( 0 );
 		const [ dockHeight, setDockHeight ] = useState( loadDockHeight );
 		const [ dockHost, setDockHost ] = useState( null );
-		// The screen whose values Properties edits: desktop (the tween's own from and to), tablet or mobile.
-		const [ device, setDevice ] = useState( 'desktop' );
+		// The screen the fields edit: the view the editor shows (the top bar, or the buttons above Properties).
+		const device = useScreen();
+		const setDevice = ( id ) => snn.views.go( id === 'desktop' ? 'Desktop' : snn.views.device( id ) );
 		// Properties added in this session that have no value yet, so their row shows.
 		const [ added, setAdded ] = useState( [] );
 		const [ newKey, setNewKey ] = useState( '' );
@@ -889,11 +918,11 @@
 
 		useEffect( () => {
 			try {
-				drawCurve( curveRef.current, tween ? tween.ease : 'none' );
+				drawCurve( curveRef.current, tween ? tweenAt( tween, device, true ).ease : 'none' );
 			} catch ( e ) {
 				// An ease GSAP does not know yet (still being typed): no curve.
 			}
-		}, [ tween ? tween.ease : '', cur ] );
+		}, [ tween ? tweenAt( tween, device, true ).ease : '', cur, device ] );
 
 		/*
 		 * The timeline dock: a box at the bottom of the editor's content column, between the list view and the sidebar,
@@ -947,19 +976,42 @@
 
 		/* The from and to of the screen being edited: the tween's own (desktop), or its tablet or mobile values. */
 		const levelOf = ( t ) => ( device === 'desktop' ? { from: t.from || {}, to: t.to || {} } : { from: ( t[ device ] || {} ).from || {}, to: ( t[ device ] || {} ).to || {} } );
-		const writeLevel = ( from, to ) => {
-			if ( device === 'desktop' ) {
-				setTween( cur, { from, to } );
-				return;
-			}
-			const empty = ! Object.keys( from ).length && ! Object.keys( to ).length;
+		/** Writes the screen's own part of the tween: a patch of its keys; an empty one is taken away, and so is an empty screen. */
+		const writeScreen = ( own ) => {
+			const next = { ...( tween[ device ] || {} ), ...own };
+			Object.keys( next ).forEach( ( k ) => ( next[ k ] === null || next[ k ] === undefined || ( typeof next[ k ] === 'object' && ! Object.keys( next[ k ] ).length ) ) && delete next[ k ] );
 			const patch = { ...tween };
-			if ( empty ) {
-				delete patch[ device ];
+			if ( Object.keys( next ).length ) {
+				patch[ device ] = next;
 			} else {
-				patch[ device ] = { from, to };
+				delete patch[ device ];
 			}
 			commit( tweens.map( ( t, j ) => ( j === cur ? patch : t ) ) );
+		};
+		const writeLevel = ( from, to ) => ( device === 'desktop' ? setTween( cur, { from, to } ) : writeScreen( { from, to } ) );
+		/* A timing field: the tween's own on desktop, the screen's own elsewhere (null: back to the wider screen's). */
+		const under = tween ? tweenAt( tween, device, false ) : {};
+		const timingOf = ( k ) => ( device === 'desktop' ? tween[ k ] : ( tween[ device ] || {} )[ k ] );
+		const setTiming = ( k, v ) => ( device === 'desktop' ? v !== null && setTween( cur, { [ k ]: v } ) : writeScreen( { [ k ]: v } ) );
+		const timingHint = ( k ) => ( device === 'desktop' || under[ k ] === undefined ? undefined : String( under[ k ] ) );
+		const scrollUnder = scrollAt( scroll, device, false );
+		const scrollNow = scrollAt( scroll, device, true );
+		const ownScroll = device === 'desktop' ? null : ( scroll.views || {} )[ device ] || {};
+		/* A Scroll Trigger setting: the block's own on desktop, the screen's own elsewhere (null: back to the wider screen's). */
+		const setScrollAt = ( k, v ) => {
+			if ( device === 'desktop' ) {
+				setScroll( { [ k ]: v } );
+				return;
+			}
+			const mine = { ...ownScroll, [ k ]: v };
+			if ( v === null || v === '' ) {
+				delete mine[ k ];
+			}
+			const views = { ...( scroll.views || {} ), [ device ]: mine };
+			if ( ! Object.keys( mine ).length ) {
+				delete views[ device ];
+			}
+			setScroll( { views } );
 		};
 
 		/* A property: its from or to value. On desktop the other side takes the default when it has none. */
@@ -1014,10 +1066,10 @@
 					),
 					h( 'p', { key: 'preset-hint', className: 'snn-anp-hint' }, __( 'A preset writes its values into Properties; edit them there.', 'snn' ) ),
 					h( Row, { key: 'start', label: __( 'Start', 'snn' ), tip: 'anim.start' },
-						h( NumField, { value: tween.start, label: __( 'Start', 'snn' ), tip: 'anim.start', onCommit: ( v ) => v !== null && setTween( cur, { start: Math.max( 0, v ) } ) } )
+						h( NumField, { value: timingOf( 'start' ), placeholder: timingHint( 'start' ), label: __( 'Start', 'snn' ), tip: 'anim.start', onCommit: ( v ) => setTiming( 'start', v === null ? null : Math.max( 0, v ) ) } )
 					),
 					h( Row, { key: 'duration', label: __( 'Duration', 'snn' ), tip: 'anim.duration' },
-						h( NumField, { value: tween.duration, label: __( 'Duration', 'snn' ), tip: 'anim.duration', onCommit: ( v ) => v !== null && setTween( cur, { duration: Math.max( 0.01, v ) } ) } )
+						h( NumField, { value: timingOf( 'duration' ), placeholder: timingHint( 'duration' ), label: __( 'Duration', 'snn' ), tip: 'anim.duration', onCommit: ( v ) => setTiming( 'duration', v === null ? null : Math.max( 0.01, v ) ) } )
 					),
 					h( Row, { key: 'target', label: __( 'Target', 'snn' ), changed: !! tween.target && tween.target !== 'self' },
 						h( TargetField, {
@@ -1041,15 +1093,15 @@
 						} )
 					),
 					h( Row, { key: 'stagger', label: __( 'Stagger', 'snn' ), tip: 'anim.stagger' },
-						h( NumField, { value: tween.stagger, label: __( 'Stagger', 'snn' ), tip: 'anim.stagger', onCommit: ( v ) => v !== null && setTween( cur, { stagger: Math.max( 0, v ) } ) } )
+						h( NumField, { value: timingOf( 'stagger' ), placeholder: timingHint( 'stagger' ), label: __( 'Stagger', 'snn' ), tip: 'anim.stagger', onCommit: ( v ) => setTiming( 'stagger', v === null ? null : Math.max( 0, v ) ) } )
 					),
-					tween.stagger > 0
+					tweenAt( tween, device, true ).stagger > 0
 						? h( Row, { key: 'sfrom', label: __( 'Stagger from', 'snn' ), changed: !! tween.staggerFrom && tween.staggerFrom !== 'start' },
 								h( Select, {
-									value: tween.staggerFrom || 'start',
+									value: tweenAt( tween, device, true ).staggerFrom || 'start',
 									options: ( DATA.staggerFrom || [ 'start', 'center', 'end', 'edges', 'random' ] ).map( ( v ) => ( { value: v, label: v } ) ),
 									label: __( 'Stagger from', 'snn' ),
-									onChange: ( v ) => setTween( cur, { staggerFrom: v } ),
+									onChange: ( v ) => setTiming( 'staggerFrom', v ),
 								} )
 						  )
 						: null,
@@ -1059,10 +1111,11 @@
 								type: 'text',
 								className: 'snn-input',
 								list: 'snn-anp-eases',
-								value: tween.ease,
+								value: timingOf( 'ease' ) || '',
+								placeholder: timingHint( 'ease' ),
 								spellCheck: false,
 								'aria-label': __( 'Ease', 'snn' ),
-								onChange: ( e ) => setTween( cur, { ease: e.target.value.replace( /[^a-zA-Z0-9.(), ]/g, '' ) } ),
+								onChange: ( e ) => setTiming( 'ease', e.target.value.replace( /[^a-zA-Z0-9.(), ]/g, '' ) || ( device === 'desktop' ? 'none' : null ) ),
 							} ),
 							h( 'datalist', { id: 'snn-anp-eases' }, EASES.map( ( e ) => h( 'option', { key: e, value: e } ) ) )
 						)
@@ -1083,7 +1136,7 @@
 
 		/* ---------- the properties ---------- */
 		const lv = tween ? levelOf( tween ) : { from: {}, to: {} };
-		const desk = tween ? { from: tween.from || {}, to: tween.to || {} } : { from: {}, to: {} };
+		const desk = tween ? tweenAt( tween, device, false ) : { from: {}, to: {} };
 		const extraKeys = tween
 			? [ ...new Set( Object.keys( desk.from ).concat( Object.keys( desk.to ), Object.keys( lv.from ), Object.keys( lv.to ), added ) ) ].filter( ( k ) => BASE_KEYS.indexOf( k ) === -1 )
 			: [];
@@ -1119,7 +1172,7 @@
 					h(
 						'div',
 						{ className: 'snn-anp-devices', role: 'group', 'aria-label': __( 'Screen', 'snn' ) },
-						[ [ 'desktop', __( 'Desktop', 'snn' ) ], [ 'tablet', __( 'Tablet', 'snn' ) ], [ 'mobile', __( 'Mobile', 'snn' ) ] ].map( ( [ d, label ] ) =>
+						screenIds().map( ( d ) => [ d, screenName( d ) ] ).map( ( [ d, label ] ) =>
 							h(
 								'button',
 								{
@@ -1133,7 +1186,7 @@
 							)
 						)
 					),
-					device !== 'desktop' ? h( 'p', { className: 'snn-anp-hint' }, __( 'Values here replace the desktop ones on this screen. Empty fields keep desktop.', 'snn' ) ) : null,
+					device !== 'desktop' ? h( 'p', { className: 'snn-anp-hint' }, __( 'Values here apply on this screen and every narrower one. Empty fields keep the value of the wider screen, shown in grey. This switch is the editor’s view switch.', 'snn' ) ) : null,
 					h(
 						'div',
 						{ className: 'snn-anp-grid' },
@@ -1170,7 +1223,7 @@
 
 		/* ---------- the Scroll Trigger (one for the block) ---------- */
 		const scrollChanged = JSON.stringify( scroll ) !== JSON.stringify( DEFAULT_SCROLL );
-		const scrubOn = scroll.scrub === true || Number( scroll.scrub ) > 0;
+		const scrubOn = scrollNow.scrub === true || Number( scrollNow.scrub ) > 0;
 		const scrollBody = h(
 			Fragment,
 			null,
@@ -1193,29 +1246,29 @@
 					'div',
 					{ className: 'snn-anp-two' },
 					h( 'label', { className: 'snn-anp-field' }, h( 'span', { className: 'snn-row-label', ...tipAttr( 'scroll.start' ) }, __( 'Start', 'snn' ) ),
-						h( 'input', { type: 'text', className: 'snn-input', value: scroll.start, maxLength: 40, spellCheck: false, 'aria-label': __( 'Start', 'snn' ), onChange: ( e ) => setScroll( { start: e.target.value.replace( /[^a-z0-9 %+\-.=]/gi, '' ) } ) } )
+						h( 'input', { type: 'text', className: 'snn-input', value: ownScroll ? ownScroll.start || '' : scroll.start, placeholder: ownScroll ? scrollUnder.start : undefined, maxLength: 40, spellCheck: false, 'aria-label': __( 'Start', 'snn' ), onChange: ( e ) => setScrollAt( 'start', e.target.value.replace( /[^a-z0-9 %+\-.=]/gi, '' ) ) } )
 					),
 					h( 'label', { className: 'snn-anp-field' }, h( 'span', { className: 'snn-row-label', ...tipAttr( 'scroll.end' ) }, __( 'End', 'snn' ) ),
-						h( 'input', { type: 'text', className: 'snn-input', value: scroll.end, maxLength: 40, spellCheck: false, 'aria-label': __( 'End', 'snn' ), onChange: ( e ) => setScroll( { end: e.target.value.replace( /[^a-z0-9 %+\-.=]/gi, '' ) } ) } )
+						h( 'input', { type: 'text', className: 'snn-input', value: ownScroll ? ownScroll.end || '' : scroll.end, placeholder: ownScroll ? scrollUnder.end : undefined, maxLength: 40, spellCheck: false, 'aria-label': __( 'End', 'snn' ), onChange: ( e ) => setScrollAt( 'end', e.target.value.replace( /[^a-z0-9 %+\-.=]/gi, '' ) ) } )
 					)
 				),
 				h( Row, { label: __( 'Scrub with scroll', 'snn' ), changed: scrubOn, tip: 'scroll.scrub' },
-					h( Switch, { checked: scrubOn, label: __( 'Scrub with scroll', 'snn' ), tip: 'scroll.scrub', onChange: ( v ) => setScroll( { scrub: v } ) } )
+					h( Switch, { checked: scrubOn, label: __( 'Scrub with scroll', 'snn' ), tip: 'scroll.scrub', onChange: ( v ) => setScrollAt( 'scrub', ownScroll && v === ( scrollUnder.scrub === true || Number( scrollUnder.scrub ) > 0 ) ? null : v ) } )
 				),
 				scrubOn
-					? h( Row, { label: __( 'Smoothing (s)', 'snn' ), changed: scroll.scrub !== true },
+					? h( Row, { label: __( 'Smoothing (s)', 'snn' ), changed: scrollNow.scrub !== true },
 							h( NumField, {
-								value: scroll.scrub === true ? '' : scroll.scrub,
+								value: scrollNow.scrub === true ? '' : scrollNow.scrub,
 								placeholder: __( 'none', 'snn' ),
 								label: __( 'Smoothing (s)', 'snn' ),
-								onCommit: ( v ) => setScroll( { scrub: v === null || v <= 0 ? true : Math.min( 10, v ) } ),
+								onCommit: ( v ) => setScrollAt( 'scrub', v === null || v <= 0 ? true : Math.min( 10, v ) ),
 							} )
 					  )
-					: h( Row, { label: __( 'Play once', 'snn' ), changed: ! scroll.once, tip: 'scroll.once' },
-							h( Switch, { checked: scroll.once, label: __( 'Play once', 'snn' ), tip: 'scroll.once', onChange: ( v ) => setScroll( { once: v } ) } )
+					: h( Row, { label: __( 'Play once', 'snn' ), changed: ownScroll ? ownScroll.once !== undefined : ! scroll.once, tip: 'scroll.once' },
+							h( Switch, { checked: !! scrollNow.once, label: __( 'Play once', 'snn' ), tip: 'scroll.once', onChange: ( v ) => setScrollAt( 'once', ownScroll && v === !! scrollUnder.once ? null : v ) } )
 					  ),
-				h( Row, { label: __( 'Pin', 'snn' ), changed: scroll.pin },
-					h( Switch, { checked: !! scroll.pin, label: __( 'Pin', 'snn' ), onChange: ( v ) => setScroll( { pin: v } ) } )
+				h( Row, { label: __( 'Pin', 'snn' ), changed: ownScroll ? ownScroll.pin !== undefined : scroll.pin },
+					h( Switch, { checked: !! scrollNow.pin, label: __( 'Pin', 'snn' ), onChange: ( v ) => setScrollAt( 'pin', ownScroll && v === !! scrollUnder.pin ? null : v ) } )
 				),
 				h( Row, { label: __( 'Show markers', 'snn' ), changed: scroll.markers, tip: 'scroll.markers' },
 					h( Switch, { checked: scroll.markers, label: __( 'Show markers', 'snn' ), tip: 'scroll.markers', onChange: ( v ) => setScroll( { markers: v } ) } )
@@ -1228,7 +1281,8 @@
 					h( Switch, { checked: scroll.loop, label: __( 'Loop timeline', 'snn' ), tip: 'scroll.loop', onChange: ( v ) => setScroll( { loop: v } ) } )
 				)
 			),
-			[ [ 'desktop', __( 'Play on desktop', 'snn' ) ], [ 'tablet', __( 'Play on tablet', 'snn' ) ], [ 'mobile', __( 'Play on mobile', 'snn' ) ] ].map( ( [ d, label ] ) =>
+			ownScroll ? h( 'p', { key: 'own', className: 'snn-anp-hint' }, sprintf( /* translators: %s: view name */ __( 'Start, end, scrub, play once and pin set here apply on %s and narrower screens. Empty fields keep the wider screen’s value.', 'snn' ), screenName( device ) ) ) : null,
+			screenIds().map( ( d ) => [ d, sprintf( /* translators: %s: view name */ __( 'Play on %s', 'snn' ), screenName( d ) ) ] ).map( ( [ d, label ] ) =>
 				h( Row, { key: d, label, changed: scroll.devices[ d ] === false },
 					h( Switch, { checked: scroll.devices[ d ] !== false, label, onChange: ( v ) => setScroll( { devices: { ...scroll.devices, [ d ]: v } } ) } )
 				)

@@ -30,7 +30,7 @@ Controls:
 - [x] Background layers and background video (files only, no YouTube or Vimeo). Done 18 Dec.
 - [x] Shape dividers (the block's ::after) and masonry (front/masonry.js). Done 18 Dec.
 - [x] Outline, clip-path, text columns, writing mode. Done 18 Dec.
-- [x] More than two breakpoints: up to six added in Global styles, Site, Responsive. Done 18 Dec. The GSAP animations still use their own fixed screens.
+- [x] More than two breakpoints: up to six added in Global styles, Site, Responsive. Done 18 Dec. GSAP animations use the same screens since 18 Dec (animation-screens-report-2026-12-18): values fall from wider screens to narrower, the editor preview plays the view shown, and timing, start/end, scrub, play once and pin can differ per screen. The timeline bars still show Desktop timing.
 - [ ] Two-way sync between custom CSS and the controls (today one way: Move to controls).
 - [ ] Interaction triggers: focus, form events, browser scroll, mouse leaves window. Actions: set attribute, browser storage.
 - [ ] Condition types Bricks has and we do not: post parent, author, date, featured image, time of day, user ID, browser, URL, referrer.

@@ -47,7 +47,7 @@ anim_check( 1 === count( $t ), 'a tween with nothing to play is dropped', wp_jso
 anim_check( 40.0 === $t[0]['from']['y'] && '#e3dccf' === $t[0]['from']['color'] && 'circle(0% at 50% 50%)' === $t[0]['from']['clipPath'], 'numbers and texts are kept', wp_json_encode( $t[0]['from'] ) );
 anim_check( 'random(-8,8)' === $t[0]['from']['rotation'] && '-overflow' === $t[0]['from']['x'], 'random() and -overflow are kept' );
 anim_check( 'elastic.out(1,0.4)' === $t[0]['ease'] && 'children' === $t[0]['target'] && 'words' === $t[0]['split'], 'any ease, target and split are kept' );
-anim_check( array( 'from' => array( 'y' => 20.0 ), 'to' => array() ) == $t[0]['mobile'] && ! isset( $t[0]['tablet'] ), 'a screen with values is kept, an empty one is not' );
+anim_check( array( 'from' => array( 'y' => 20.0 ) ) == $t[0]['mobile'] && ! isset( $t[0]['tablet'] ), 'a screen with values is kept, an empty one is not' );
 
 $bad = SNN_Animation::clean_values( array( 'onComplete' => 'x', 'duration' => 3, 'innerHTML' => 'a', 'width' => 'url(x)', 'height' => '<b>', '9x' => 1, 'top' => true, 'left' => '10px' ) );
 anim_check( array( 'left' => '10px' ) === $bad, 'callbacks, options, unsafe texts and bad keys are dropped', wp_json_encode( $bad ) );

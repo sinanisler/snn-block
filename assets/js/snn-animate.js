@@ -3,12 +3,13 @@
  * SNN_Animation::block_attribute in includes/block/features/animation.php) gets one GSAP timeline:
  *
  *   { trigger: { on, start, end, scrub, once, markers, loop, pin, trigger, devices },
- *     tweens:  [ { start, duration, stagger, staggerFrom, ease, target, split, decimals, from, to, tablet, mobile } ] }
+ *     tweens:  [ { start, duration, stagger, staggerFrom, ease, target, split, decimals, from, to, <screen>: { timing, from, to } } ] }
  *
  * Each tween is placed on the timeline at its start. Its targets are the element, its children, or a selector inside it;
  * a split cuts the text into words, chars or lines first. from and to take any GSAP property; blur is the filter blur in
  * px, counter counts the number in the text, and the value -overflow (or overflow) is how far the element runs past its
- * parent. Tablet and mobile values replace the others on those screens (gsap.matchMedia rebuilds on a change).
+ * parent. A screen (a view of Global styles) can set its own timing, values and Scroll Trigger; they apply there and on
+ * every narrower screen, as the styles do (gsap.matchMedia rebuilds on a change).
  *
  * The Scroll Trigger plays the timeline (scrub off), or ties it to the scroll (scrub on, or the seconds it lags), between
  * start and end, and may pin. Off, the timeline plays once the element comes into view, and Loop repeats it.
@@ -19,11 +20,71 @@
 ( function () {
 	'use strict';
 
-	const MEDIA = {
-		desktop: '(min-width: 991px)',
-		tablet: '(min-width: 768px) and (max-width: 990.98px)',
-		mobile: '(max-width: 767.98px)',
-	};
+	/**
+	 * The screens: desktop and the views of Global styles, widest first, each id => the widest width it covers
+	 * (window.snnAnimateViews, from SNN_Animation::runtime_views(); the editor reads snn.data.breakpoints). A value set on a
+	 * screen is used there and on every narrower screen, as the styles do.
+	 */
+	function screens() {
+		let v = window.snnAnimateViews;
+		if ( ! v && window.snn && window.snn.data && window.snn.data.breakpoints ) {
+			v = Object.assign( { desktop: 0 }, window.snn.data.breakpoints );
+		}
+		v = v || { desktop: 0, tablet: 991, mobile: 478 };
+		return Object.keys( v ).filter( ( k ) => k !== 'desktop' ).sort( ( a, b ) => v[ b ] - v[ a ] ).reduce( ( out, k ) => ( out[ k ] = v[ k ], out ), { desktop: 0 } );
+	}
+
+	/** The media query of each screen: from just above the next narrower one, up to its own width. */
+	function media() {
+		const s = screens();
+		const ids = Object.keys( s );
+		const out = {};
+		ids.forEach( ( id, i ) => {
+			const below = ids[ i + 1 ] ? s[ ids[ i + 1 ] ] : 0;
+			const parts = [];
+			if ( below ) {
+				parts.push( '(min-width: ' + ( below + 0.02 ) + 'px)' );
+			}
+			if ( id !== 'desktop' ) {
+				parts.push( '(max-width: ' + s[ id ] + 'px)' );
+			}
+			out[ id ] = parts.join( ' and ' ) || 'all';
+		} );
+		return out;
+	}
+
+	/** The screens whose own values count on a screen, widest first: every one at least as wide, then itself. */
+	function layers( device ) {
+		const ids = Object.keys( screens() ).filter( ( id ) => id !== 'desktop' );
+		const at = ids.indexOf( device );
+		return at < 0 ? [] : ids.slice( 0, at + 1 );
+	}
+
+	/** A tween as a screen plays it: its timing and values with those of the wider screens and its own laid over them. */
+	function tweenOn( tw, device ) {
+		const out = Object.assign( {}, tw, { from: Object.assign( {}, tw.from || {} ), to: Object.assign( {}, tw.to || {} ) } );
+		layers( device ).forEach( ( id ) => {
+			const o = tw[ id ];
+			if ( ! o ) {
+				return;
+			}
+			[ 'start', 'duration', 'stagger', 'staggerFrom', 'ease' ].forEach( ( k ) => {
+				if ( o[ k ] !== undefined && o[ k ] !== '' ) {
+					out[ k ] = o[ k ];
+				}
+			} );
+			Object.assign( out.from, o.from || {} );
+			Object.assign( out.to, o.to || {} );
+		} );
+		return out;
+	}
+
+	/** The Scroll Trigger as a screen uses it. */
+	function triggerOn( trigger, device ) {
+		const out = Object.assign( {}, TRIGGER_DEFAULTS, trigger || {} );
+		layers( device ).forEach( ( id ) => Object.assign( out, ( ( trigger && trigger.views ) || {} )[ id ] || {} ) );
+		return out;
+	}
 	const TRIGGER_DEFAULTS = { on: true, start: 'top 80%', end: 'bottom 20%', scrub: false, once: true, markers: false, loop: false, pin: false, trigger: 'self', devices: {} };
 
 	function gsapReady() {
@@ -175,14 +236,6 @@
 		return out;
 	}
 
-	/** The from and to of a tween on a screen: the tablet or mobile values replace the others. */
-	function sidesOf( tw, device ) {
-		const o = device && tw[ device ] ? tw[ device ] : null;
-		return {
-			from: Object.assign( {}, tw.from || {}, o && o.from ? o.from : {} ),
-			to: Object.assign( {}, tw.to || {}, o && o.to ? o.to : {} ),
-		};
-	}
 
 	/** Writes a counted number into the target's text, in place of its first number (the prefix and suffix stay). */
 	function counterSetter( target, decimals ) {
@@ -207,7 +260,8 @@
 		const tl = gsap.timeline( { paused: true } );
 		const reverts = [];
 		const touched = new Set();
-		( spec.tweens || [] ).forEach( ( tw ) => {
+		( spec.tweens || [] ).forEach( ( raw ) => {
+			const tw = tweenOn( raw, device );
 			let targets;
 			if ( tw.split ) {
 				const host = targetsOf( el, tw.target === 'children' ? 'self' : tw.target, opts );
@@ -223,7 +277,7 @@
 			} else {
 				targets = targetsOf( el, tw.target, opts );
 			}
-			const sides = sidesOf( tw, device );
+			const sides = { from: tw.from, to: tw.to };
 			const at = Number( tw.start ) || 0;
 			const duration = Math.max( 0.01, Number( tw.duration ) || 1 );
 			const ease = tw.ease || 'power2.out';
@@ -293,7 +347,7 @@
 
 	/** Builds one element on one screen, with its Scroll Trigger (or play when in view). */
 	function setup( el, spec, device ) {
-		const trig = Object.assign( {}, TRIGGER_DEFAULTS, spec.trigger || {} );
+		const trig = triggerOn( spec.trigger, device );
 		const built = buildTimeline( el, spec, device, null );
 		const tl = built.tl;
 		const watch = triggerElement( el, trig.trigger );
@@ -362,11 +416,12 @@
 			}
 			const devices = Object.assign( {}, ( spec.trigger && spec.trigger.devices ) || {} );
 			const mm = gsap.matchMedia();
-			Object.keys( MEDIA ).forEach( ( device ) => {
+			const queries = media();
+			Object.keys( queries ).forEach( ( device ) => {
 				if ( devices[ device ] === false ) {
 					return;
 				}
-				mm.add( MEDIA[ device ], () => setup( el, spec, device ) );
+				mm.add( queries[ device ], () => setup( el, spec, device ) );
 			} );
 			el._snnAnim = mm;
 		} );
@@ -382,7 +437,7 @@
 		ctx.add( () => {
 			built = buildTimeline( el, spec, ( opts && opts.device ) || 'desktop', opts || null );
 		} );
-		const trig = Object.assign( {}, TRIGGER_DEFAULTS, spec.trigger || {} );
+		const trig = triggerOn( spec.trigger, ( opts && opts.device ) || 'desktop' );
 		if ( ! trig.on && trig.loop ) {
 			built.tl.repeat( -1 ).yoyo( true );
 		}
@@ -395,7 +450,7 @@
 		};
 	}
 
-	window.snnAnimate = { init, preview, buildTimeline, version: 2 };
+	window.snnAnimate = { init, preview, buildTimeline, tweenOn, triggerOn, layers, media, version: 3 };
 
 	function start() {
 		// The editor builds its own previews; the canvas never plays by itself.
