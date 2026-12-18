@@ -978,31 +978,80 @@
 	/** The generator's settings, kept while the modal is open. Names are prefix + number; the prefix is free. */
 	function scaleSettings() {
 		if ( ! state.scale ) {
-			state.scale = { prefix: 'size-', from: 1, steps: 9, base: 4, minBase: 16, minRatio: 1.2, maxBase: 20, maxRatio: 1.333, minVp: 380, maxVp: 1400, category: 'Spacing', open: false };
+			// Linear by default (snn-brx style): step n is n × the px per step, whole numbers, desktop never below mobile.
+			state.scale = { mode: 'linear', prefix: 'size-', from: 1, steps: 10, base: 4, minStep: 4, maxStep: 8, minBase: 16, minRatio: 1.2, maxBase: 20, maxRatio: 1.333, minVp: 380, maxVp: 1400, category: 'Spacing', open: false, one: { name: '', min: 16, max: 24 } };
 		}
 		return state.scale;
 	}
 
-	/** The steps of a scale: name, min px and max px. Null when a setting is out of range. */
+	/**
+	 * The steps of a scale: name, min px and max px, whole pixels. Null when a setting is out of range.
+	 * Linear: step n is n × minStep on mobile and n × maxStep on desktop (1 → 4/8, 10 → 40/80). Ratio: the musical scale
+	 * around the base step, rounded; the desktop value is never smaller than the mobile one (below the base step a larger
+	 * desktop ratio used to shrink faster, giving 9.26 → 8.44 px).
+	 */
 	function scaleSteps( c ) {
-		var nums = [ c.from, c.steps, c.base, c.minBase, c.minRatio, c.maxBase, c.maxRatio, c.minVp, c.maxVp ];
+		var nums = [ c.from, c.steps, c.minVp, c.maxVp ].concat( c.mode === 'ratio' ? [ c.base, c.minBase, c.minRatio, c.maxBase, c.maxRatio ] : [ c.minStep, c.maxStep ] );
 		if ( nums.some( function ( n ) {
 			return typeof n !== 'number' || ! isFinite( n );
-		} ) || c.steps < 1 || c.steps > 30 || c.minBase <= 0 || c.maxBase <= 0 || c.minRatio < 1 || c.minRatio > 3 ||
-			c.maxRatio < 1 || c.maxRatio > 3 || c.minVp === c.maxVp || c.minVp < 1 || c.maxVp > 4000 ) {
+		} ) || c.steps < 1 || c.steps > 30 || c.minVp === c.maxVp || c.minVp < 1 || c.maxVp > 4000 ) {
+			return null;
+		}
+		if ( c.mode === 'ratio' ? ( c.minBase <= 0 || c.maxBase <= 0 || c.minRatio < 1 || c.minRatio > 3 || c.maxRatio < 1 || c.maxRatio > 3 ) : ( c.minStep <= 0 || c.maxStep <= 0 || c.from < 0 ) ) {
 			return null;
 		}
 		var out = [];
 		for ( var i = 0; i < c.steps; i++ ) {
 			var n = c.from + i;
-			var power = n - c.base;
-			out.push( {
-				name: c.prefix + n,
-				min: round2( c.minBase * Math.pow( c.minRatio, power ) ),
-				max: round2( c.maxBase * Math.pow( c.maxRatio, power ) ),
-			} );
+			var min;
+			var max;
+			if ( c.mode === 'ratio' ) {
+				min = Math.max( 1, Math.round( c.minBase * Math.pow( c.minRatio, n - c.base ) ) );
+				max = Math.max( min, Math.round( c.maxBase * Math.pow( c.maxRatio, n - c.base ) ) );
+			} else {
+				min = round2( n * c.minStep );
+				max = Math.max( min, round2( n * c.maxStep ) );
+			}
+			out.push( { name: c.prefix + n, min: min, max: max } );
 		}
 		return out;
+	}
+
+	/** Write fluid variables into the draft (a variable with the same name is replaced). '' or the error text. */
+	function putFluid( steps, c, category ) {
+		var draft = state.draft;
+		if ( steps.some( function ( x ) {
+			return ! VAR_NAME_RE.test( cleanVarName( x.name ) );
+		} ) ) {
+			return t.varNameError;
+		}
+		if ( steps.some( function ( x ) {
+			return draft.colors.some( function ( col ) {
+				return col.slug === cleanVarName( x.name );
+			} );
+		} ) ) {
+			return t.varNameTaken;
+		}
+		if ( category && draft.categories.indexOf( category ) === -1 ) {
+			draft.categories.push( category );
+		}
+		steps.forEach( function ( x ) {
+			var name = cleanVarName( x.name );
+			var f = { min: x.min, max: x.max, minVp: c.minVp, maxVp: c.maxVp };
+			var v = { name: name, value: fluidCss( f ), category: category, fluid: f };
+			var at = -1;
+			draft.variables.forEach( function ( old, i ) {
+				if ( old.name === name ) {
+					at = i;
+				}
+			} );
+			if ( at === -1 ) {
+				draft.variables.push( v );
+			} else {
+				draft.variables[ at ] = v;
+			}
+		} );
+		return '';
 	}
 
 	/**
@@ -1064,39 +1113,12 @@
 
 		go.addEventListener( 'click', function () {
 			var steps = scaleSteps( c );
-			var draft = state.draft;
 			var category = String( c.category || '' ).trim().slice( 0, 40 );
-			if ( ! steps || ! VAR_NAME_RE.test( cleanVarName( steps[ 0 ].name ) ) || ! VAR_NAME_RE.test( cleanVarName( steps[ steps.length - 1 ].name ) ) ) {
-				setStatus( steps ? t.varNameError : t.scaleError, 'error' );
+			var why = steps ? putFluid( steps, c, category ) : t.scaleError;
+			if ( why ) {
+				setStatus( why, 'error' );
 				return;
 			}
-			if ( steps.some( function ( x ) {
-				return draft.colors.some( function ( col ) {
-					return col.slug === cleanVarName( x.name );
-				} );
-			} ) ) {
-				setStatus( t.varNameTaken, 'error' );
-				return;
-			}
-			if ( category && draft.categories.indexOf( category ) === -1 ) {
-				draft.categories.push( category );
-			}
-			steps.forEach( function ( x ) {
-				var name = cleanVarName( x.name );
-				var f = { min: x.min, max: x.max, minVp: c.minVp, maxVp: c.maxVp };
-				var v = { name: name, value: fluidCss( f ), category: category, fluid: f };
-				var at = -1;
-				draft.variables.forEach( function ( old, i ) {
-					if ( old.name === name ) {
-						at = i;
-					}
-				} );
-				if ( at === -1 ) {
-					draft.variables.push( v );
-				} else {
-					draft.variables[ at ] = v;
-				}
-			} );
 			varView().category = category || '';
 			setStatus( t.scaleDone.replace( '%d', String( steps.length ) ), 'ok' );
 			redraw( true );
@@ -1113,6 +1135,56 @@
 			return el( 'option', { value: name } );
 		} ) );
 
+		// Linear (whole numbers) or the musical ratio scale.
+		var mode = el( 'select', { class: 'snn-gs-ratio', 'aria-label': t.scaleMode || 'Scale', on: { change: function ( event ) {
+			c.mode = event.target.value;
+			details.replaceWith( scaleGenerator( redraw ) ); // The size line differs per mode.
+		} } }, [
+			el( 'option', { value: 'linear', text: t.scaleLinear || 'Linear: n × px', selected: c.mode !== 'ratio' ? true : null } ),
+			el( 'option', { value: 'ratio', text: t.scaleRatio || 'Ratio (type scale)', selected: c.mode === 'ratio' ? true : null } ),
+		] );
+		var sizeLine = c.mode === 'ratio' ? [
+			label( t.scaleBase ), num( 'base', { 'aria-label': t.scaleBase, title: t.scaleBase } ),
+			label( t.scaleMobile ), num( 'minBase', { 'aria-label': t.scaleMobile + ' px' } ), label( 'px' ), ratio( 'minRatio' ),
+			label( t.scaleDesktop ), num( 'maxBase', { 'aria-label': t.scaleDesktop + ' px' } ), label( 'px' ), ratio( 'maxRatio' ),
+		] : [
+			label( t.scaleMobile ), num( 'minStep', { 'aria-label': t.scaleMobile + ' px', title: t.scalePerStep || 'px per step' } ), label( t.scalePerStepShort || 'px × n' ),
+			label( t.scaleDesktop ), num( 'maxStep', { 'aria-label': t.scaleDesktop + ' px', title: t.scalePerStep || 'px per step' } ), label( t.scalePerStepShort || 'px × n' ),
+		];
+
+		// One fluid variable: a name, mobile and desktop px (the snn-brx clamp tool), using the viewports above.
+		var oneMsg = el( 'span', { class: 'snn-gs-row-meta' } );
+		function oneInput( key, attrs ) {
+			return cellInput( Object.assign( { class: key === 'name' ? 'snn-gs-var-name snn-gs-scale-prefix' : 'snn-gs-num', value: String( c.one[ key ] ) }, attrs ), function ( event ) {
+				c.one[ key ] = key === 'name' ? event.target.value.trim().replace( /^--/, '' ) : toNumber( event.target.value );
+				oneMsg.textContent = '';
+			} );
+		}
+		var oneLine = el( 'div', { class: 'snn-gs-scale-line snn-gs-scale-one' }, [
+			label( t.scaleOne || 'Single variable' ), el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ),
+			oneInput( 'name', { placeholder: 'size-99', 'aria-label': t.scaleOne || 'Single variable' } ),
+			label( t.scaleMobile ), oneInput( 'min', { inputmode: 'decimal', 'aria-label': t.scaleMobile + ' px' } ), label( 'px' ),
+			label( t.scaleDesktop ), oneInput( 'max', { inputmode: 'decimal', 'aria-label': t.scaleDesktop + ' px' } ), label( 'px' ),
+			el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-small', text: t.add, on: { click: function () {
+				var o = c.one;
+				if ( ! o.name || ! ( o.min > 0 ) || ! ( o.max > 0 ) || c.minVp === c.maxVp ) {
+					setStatus( t.scaleError, 'error' );
+					return;
+				}
+				var category = String( c.category || '' ).trim().slice( 0, 40 );
+				var why = putFluid( [ { name: o.name, min: round2( o.min ), max: round2( o.max ) } ], c, category );
+				if ( why ) {
+					setStatus( why, 'error' );
+					return;
+				}
+				varView().category = category || '';
+				setStatus( ( t.scaleOneDone || 'Added --%s' ).replace( '%s', cleanVarName( o.name ) ), 'ok' );
+				o.name = '';
+				redraw( true );
+			} } } ),
+			oneMsg,
+		] );
+
 		refresh();
 		var details = el( 'details', { class: 'snn-gs-scale', open: c.open ? true : null, on: { toggle: function () {
 			c.open = details.open;
@@ -1123,16 +1195,14 @@
 					label( t.scaleNames ), el( 'span', { class: 'snn-gs-var-dashes', text: '--' } ), prefix,
 					label( t.scaleFrom ), num( 'from', { 'aria-label': t.scaleFrom } ),
 					label( t.scaleSteps ), num( 'steps', { 'aria-label': t.scaleSteps } ),
-					label( t.scaleBase ), num( 'base', { 'aria-label': t.scaleBase, title: t.scaleBase } ),
 					label( t.scaleCategory ), category, catList,
 				] ),
-				el( 'div', { class: 'snn-gs-scale-line' }, [
-					label( t.scaleMobile ), num( 'minBase', { 'aria-label': t.scaleMobile + ' px' } ), label( 'px' ), ratio( 'minRatio' ),
-					label( t.scaleDesktop ), num( 'maxBase', { 'aria-label': t.scaleDesktop + ' px' } ), label( 'px' ), ratio( 'maxRatio' ),
+				el( 'div', { class: 'snn-gs-scale-line' }, [ mode ].concat( sizeLine, [
 					label( t.scaleViewports ), num( 'minVp', { 'aria-label': t.minVpShort } ), label( '→' ), num( 'maxVp', { 'aria-label': t.maxVpShort } ),
-				] ),
+				] ) ),
 				preview,
 				el( 'div', { class: 'snn-gs-scale-actions' }, [ go ] ),
+				oneLine,
 			] ),
 		] );
 		return details;

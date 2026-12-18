@@ -1654,3 +1654,5 @@ body .snn-tip.is-shown { opacity: 1; }
 /* Colours in the V picker: a chip before the name. */
 .snn-gs-v-colour { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .snn-gs-v-item:disabled { opacity: .45; cursor: not-allowed; }
+
+.snn-gs-scale-one { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e0e0e0; }
