@@ -80,6 +80,35 @@
 		return !! attrs && attrs.htmlId === id;
 	}
 
+	/**
+	 * Blocks that need a new ID, set together: every block drawn in the same moment (a page that opens with blocks
+	 * that have none, a paste of many blocks) gets its ID in one store update, not one update per block. The server
+	 * gives any block that is still without one its ID when the page is saved (engine/ids.php).
+	 */
+	const pendingIds = new Map();
+	function giveId( clientId ) {
+		if ( pendingIds.has( clientId ) ) {
+			return;
+		}
+		pendingIds.set( clientId, newBlockId() );
+		if ( pendingIds.size === 1 ) {
+			setTimeout( () => {
+				const ids = [ ...pendingIds.keys() ];
+				const attrs = {};
+				pendingIds.forEach( ( id, c ) => {
+					attrs[ c ] = { htmlId: id };
+				} );
+				pendingIds.clear();
+				const be = wp.data.dispatch( 'core/block-editor' );
+				// Not an edit of the author's: no undo step, and a page that is only opened is not marked as changed.
+				if ( be.__unstableMarkNextChangeAsNotPersistent ) {
+					be.__unstableMarkNextChangeAsNotPersistent();
+				}
+				be.updateBlockAttributes( ids, attrs, { uniqueByBlock: true } );
+			}, 0 );
+		}
+	}
+
 	/** A CSS ID for a block: 'snn-' and eight lowercase letters or digits. */
 	function newBlockId() {
 		const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -175,18 +204,24 @@
 				// Every block gets its CSS ID by default: a new one when it has none, and a new one when another block
 				// already holds this one (a copy). The first block to hold an ID keeps it, so the original of a copy keeps
 				// its ID and its interactions still find it (see idOwners). The ID is saved with the block.
-				const idScope = useSelect( ( select ) => select( 'core/block-editor' ).getBlockParentsByBlockName( clientId, 'core/block', true )[ 0 ] || '', [ clientId ] );
+				// The nearest synced pattern around the block: a plain walk up the parents (cheap; it runs on every store update).
+				const idScope = useSelect( ( select ) => {
+					const be = select( 'core/block-editor' );
+					const up = be.getBlockParents( clientId, true );
+					for ( let i = 0; i < up.length; i++ ) {
+						if ( be.getBlockName( up[ i ] ) === 'core/block' ) {
+							return up[ i ];
+						}
+					}
+					return '';
+				}, [ clientId ] );
 				useEffect( () => {
 					const id = a.htmlId;
 					const key = idScope + '|' + id;
 					const owner = id ? idOwners.get( key ) : undefined;
 					if ( ! id || ( owner && owner !== clientId && holdsId( owner, id ) ) ) {
 						// Not an edit of the author's: no undo step, and a page that is only opened is not marked as changed.
-						const be = wp.data.dispatch( 'core/block-editor' );
-						if ( be.__unstableMarkNextChangeAsNotPersistent ) {
-							be.__unstableMarkNextChangeAsNotPersistent();
-						}
-						setAttributes( { htmlId: newBlockId() } );
+						giveId( clientId );
 						return undefined;
 					}
 					idOwners.set( key, clientId );
