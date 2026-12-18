@@ -87,7 +87,7 @@ class SNN_Page_Styles {
 		$input = is_array( $input ) ? $input : array();
 		$global = SNN_Global_Styles::get_values();
 		$refs   = array(
-			'colors' => array_column( $global['colors'], 'slug' ),
+			'colors' => SNN_Global_Styles::colour_slugs( $global['colors'] ), // Shades too, as in Global styles.
 			'fonts'  => array_merge( array( 'system' ), array_column( $global['fonts'], 'slug' ) ),
 			'sizes'  => array_keys( $global['sizes'] ),
 		);
@@ -138,10 +138,10 @@ class SNN_Page_Styles {
 	public static function declarations( array $v ) {
 		$out = array();
 		if ( isset( $v['color_background'] ) ) {
-			$out[] = 'background-color:var(--' . $v['color_background'] . ')';
+			$out[] = 'background-color:' . SNN_Block_Defaults::color_css( $v['color_background'] );
 		}
 		if ( isset( $v['color_text'] ) ) {
-			$out[] = 'color:var(--' . $v['color_text'] . ')';
+			$out[] = 'color:' . SNN_Block_Defaults::color_css( $v['color_text'] );
 		}
 		if ( isset( $v['font'] ) ) {
 			$out[] = 'font-family:' . self::font_stack( $v['font'] );

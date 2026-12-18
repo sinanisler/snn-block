@@ -150,14 +150,52 @@ class SNN_Block_Defaults {
 		return (string) SNN_Global_Styles::length( $value, '' );
 	}
 
+	/**
+	 * A colour: a palette colour or shade (stored by its slug, as before), var(--name) of a palette colour or of any
+	 * variable of the site, or a CSS colour (hex, rgb(), hsl(), transparent, currentColor). '' when it is none of these.
+	 */
+	private static function clean_color( $value, array $refs ) {
+		$colors = $refs['colors'] ?? array();
+		$vars   = $refs['sizes'] ?? array(); // Every variable's name (SNN_Global_Styles::sanitize()).
+		if ( in_array( $value, $colors, true ) ) {
+			return $value;
+		}
+		if ( preg_match( '/^var\(\s*--([A-Za-z0-9_-]+)\s*\)$/', $value, $m ) ) {
+			if ( in_array( $m[1], $colors, true ) ) {
+				return $m[1]; // The palette's own form: the slug.
+			}
+			return in_array( $m[1], $vars, true ) ? 'var(--' . $m[1] . ')' : '';
+		}
+		if ( preg_match( '/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $value ) ) {
+			return strtolower( $value );
+		}
+		if ( preg_match( '/^(rgba?|hsla?)\(\s*[0-9.,%\s\/+-]{1,60}\)$/i', $value ) ) {
+			return strtolower( $value );
+		}
+		$word = strtolower( $value );
+		return in_array( $word, array( 'transparent', 'currentcolor' ), true ) ? ( 'currentcolor' === $word ? 'currentColor' : $word ) : '';
+	}
+
+	/** The CSS of a stored colour: a palette slug becomes var(--slug); anything else is already CSS. */
+	public static function color_css( $value ) {
+		$value = (string) $value;
+		return preg_match( '/^[a-z0-9][a-z0-9-]*$/', $value ) && 'transparent' !== $value ? 'var(--' . $value . ')' : $value;
+	}
+
 	public static function clean_value( $type, $value, $default, array $refs ) {
 		$value = trim( (string) $value );
 		if ( '' === $value ) {
 			return '';
 		}
+		if ( 'color' === $type ) {
+			$clean = self::clean_color( $value, $refs );
+			if ( '' !== $clean ) {
+				return $clean;
+			}
+			return '' !== $default && '' !== self::clean_color( $default, $refs ) ? $default : '';
+		}
 		$lists = array(
-			'color' => $refs['colors'],
-			'font'  => $refs['fonts'],
+			'font' => $refs['fonts'],
 		);
 		if ( isset( $lists[ $type ] ) ) {
 			if ( in_array( $value, $lists[ $type ], true ) ) {

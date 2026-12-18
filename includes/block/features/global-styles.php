@@ -971,7 +971,7 @@ class SNN_Global_Styles {
 	}
 
 	/** Every colour name a field can hold: the palette and its shades. */
-	private static function colour_slugs( array $colors ) {
+	public static function colour_slugs( array $colors ) {
 		$out = array();
 		foreach ( $colors as $c ) {
 			$out[] = $c['slug'];
@@ -1055,7 +1055,7 @@ class SNN_Global_Styles {
 				}
 				switch ( $fields[ $name ]['type'] ) {
 					case 'color':
-						$value = 'var(--' . $value . ')';
+						$value = SNN_Block_Defaults::color_css( $value );
 						break;
 					case 'font':
 						$value = 'var(--font-' . $value . ')';
@@ -1537,7 +1537,8 @@ class SNN_Global_Styles {
 			);
 			switch ( $fields[ $name ]['type'] ) {
 				case 'color':
-					$item += array( 'type' => 'select', 'options_from' => 'palette' );
+					// A palette colour or shade, a variable (V), or any CSS colour from the picker or typed.
+					$item += array( 'type' => 'color', 'options_from' => 'palette', 'variables' => true );
 					break;
 				case 'font':
 					$item += array( 'type' => 'select', 'options_from' => 'fonts' );
@@ -1800,6 +1801,11 @@ class SNN_Global_Styles {
 					'paletteHint'      => __( 'Each colour is a variable named by its name, for example --black. It is used in every colour field, on the front end and in the editor.', 'snn' ),
 					'nameNeeded'       => __( 'Every colour needs a name.', 'snn' ),
 					'lengthError'      => __( 'Use a number with a unit, for example 1rem, 16px or 0, or a variable of this site.', 'snn' ),
+					'colorError'       => __( 'Use a colour of the palette, a variable (V), or a CSS colour: #hex, rgb(), hsl(), transparent.', 'snn' ),
+					'pickColour'       => __( 'Pick a colour', 'snn' ),
+					'customColour'     => __( 'Custom colour', 'snn' ),
+					'paletteTitle'     => __( 'Palette', 'snn' ),
+					'colourHint'       => __( 'Or type #hex, rgb(), hsl(), transparent, or use V for a variable.', 'snn' ),
 					/* translators: 1: lowest number, 2: highest number */
 					'rangeError'       => __( 'Use a number from %1$s to %2$s.', 'snn' ),
 					'fontsHint'        => __( 'Google Fonts with open licences can be downloaded here. The files are saved on this site, so the page never asks Google for them. Every font then appears in the font menu of every block.', 'snn' ),

@@ -277,7 +277,9 @@
 						[ p[ 0 ], p[ 1 ] || p[ 0 ], p[ 2 ] || p[ 0 ], p[ 3 ] || p[ 1 ] || p[ 0 ] ].forEach( ( v, i ) => ( out[ GLOBAL_KEYS.padding[ i ] ] = v ) );
 						return;
 					}
-					GLOBAL_KEYS[ field ].forEach( ( k ) => ( out[ k ] = GLOBAL_VAR[ field ] ? 'var(' + GLOBAL_VAR[ field ] + value + ')' : String( value ) ) );
+					// A colour is a palette slug (var(--slug)) or already CSS (hex, rgb(), var(--x)): SNN_Block_Defaults::color_css().
+					const bare = /^[a-z0-9][a-z0-9-]*$/.test( String( value ) ) && value !== 'transparent';
+					GLOBAL_KEYS[ field ].forEach( ( k ) => ( out[ k ] = GLOBAL_VAR[ field ] && bare ? 'var(' + GLOBAL_VAR[ field ] + value + ')' : String( value ) ) );
 				}
 			} );
 		} );

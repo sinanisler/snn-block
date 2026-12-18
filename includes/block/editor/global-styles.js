@@ -204,6 +204,54 @@
 		} ) : LENGTH_RE.test( value.toLowerCase() );
 	}
 
+	/** Every palette slug, shades included (the stored form of a palette colour). */
+	function paletteSlugs( draft ) {
+		return draft.colors.reduce( function ( all, c ) {
+			return all.concat( [ c.slug ], Object.keys( shadesOf( c ) ).map( function ( step ) {
+				return c.slug + '-' + step;
+			} ) );
+		}, [] );
+	}
+
+	/** A colour field's value: the same rule as SNN_Block_Defaults::clean_color(). */
+	function colourOk( value, draft ) {
+		value = String( value ).trim();
+		if ( paletteSlugs( draft ).indexOf( value ) !== -1 ) {
+			return true;
+		}
+		var m = /^var\(\s*--([A-Za-z0-9_-]+)\s*\)$/.exec( value );
+		if ( m ) {
+			return paletteSlugs( draft ).indexOf( m[ 1 ] ) !== -1 || draft.variables.some( function ( v ) {
+				return v.name === m[ 1 ];
+			} );
+		}
+		return /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test( value ) ||
+			/^(rgba?|hsla?)\(\s*[0-9.,%\s\/+-]{1,60}\)$/i.test( value ) ||
+			/^(transparent|currentcolor)$/i.test( value );
+	}
+
+	/** The colour a stored value paints, for a swatch: a palette slug or shade, var(--x), or the CSS colour itself. */
+	function colourOf( value ) {
+		var v = String( value || '' ).trim();
+		if ( ! v ) {
+			return '';
+		}
+		var m = /^var\(\s*--([A-Za-z0-9_-]+)\s*\)$/.exec( v );
+		var name = m ? m[ 1 ] : v;
+		var found = state.draft.colors.reduce( function ( hit, x ) {
+			var shade = name.indexOf( x.slug + '-' ) === 0 ? shadesOf( x )[ name.slice( x.slug.length + 1 ) ] : '';
+			return hit || ( x.slug === name ? x.color : shade || '' );
+		}, '' );
+		if ( found ) {
+			return found;
+		}
+		if ( m ) {
+			var r = resolveVar( v );
+			return r !== v ? colourOf( r ) : '';
+		}
+		return colourOk( v, state.draft ) ? v : '';
+	}
+
 	/** What is wrong with one field's value, or ''. The same check marks the field while typing and stops Done and Save. */
 	function fieldError( field, raw, draft ) {
 		var value = String( raw === null || raw === undefined ? '' : raw ).trim();
@@ -218,6 +266,9 @@
 			return parts.length <= 4 && parts.every( function ( part ) {
 				return lengthOk( part, draft );
 			} ) ? '' : t.boxError;
+		}
+		if ( field.type === 'color' ) {
+			return colourOk( value, draft ) ? '' : t.colorError || 'Use a colour of the palette, a variable (V), or a CSS colour: #hex, rgb(), hsl(), transparent.';
 		}
 		if ( field.type === 'number' ) {
 			var n = value.replace( ',', '.' );
@@ -1370,6 +1421,8 @@
 					selected: String( option.value ) === current ? true : null,
 				} );
 			} ) );
+		} else if ( field.type === 'color' ) {
+			input = colourField( field, id, current, inherited, update );
 		} else if ( field.type === 'number' ) {
 			// A text field, not type=number: some locales show and type a comma, so a comma is read as a dot.
 			input = el( 'input', {
@@ -1395,7 +1448,7 @@
 			} );
 		}
 
-		if ( field.type !== 'select' ) {
+		if ( field.type !== 'select' && field.type !== 'color' ) {
 			var control = input; // The field itself: input becomes the box around it when it has a V button.
 			var mark = function () {
 				markInvalid( control, fieldError( field, control.value, state.draft ) );
@@ -1408,7 +1461,7 @@
 			paint( current );
 			input = el( 'div', { class: 'snn-gs-select-swatch' }, [ swatch, input ] );
 		}
-		if ( field.variables ) {
+		if ( field.variables && field.type !== 'color' ) {
 			input = withPicker( input );
 		}
 		var wrap = el( 'div', { class: 'snn-gs-field' + ( field.optional && current !== '' ? ' has-value' : '' ), title: field.hint || null }, [
@@ -1439,6 +1492,95 @@
 		}
 	}
 
+	/**
+	 * A colour field, like the block panel's: a swatch that opens the palette (every colour and shade, and a custom
+	 * colour picker), a text field for a slug, #hex, rgb(), hsl() or var(--x), and the V button for any variable.
+	 */
+	function colourField( field, id, current, inherited, update ) {
+		var text = el( 'input', {
+			id: id,
+			type: 'text',
+			value: current,
+			spellcheck: 'false',
+			autocomplete: 'off',
+			'data-kind': 'color', // The V picker lists the colours first for this field.
+			placeholder: field.optional ? inherited || t.inherit : '',
+		} );
+		var swatch = el( 'button', { type: 'button', class: 'snn-gs-field-swatch snn-gs-colour-swatch', title: t.pickColour || 'Pick a colour', 'aria-label': ( t.pickColour || 'Pick a colour' ) + ': ' + field.label, 'aria-haspopup': 'dialog' } );
+		function paint() {
+			var c = colourOf( text.value );
+			var below = c ? '' : colourOf( inherited );
+			swatch.style.background = c || below || 'transparent';
+			swatch.classList.toggle( 'is-empty', ! c && ! below );
+			swatch.classList.toggle( 'is-inherited', !! below );
+			markInvalid( text, fieldError( field, text.value, state.draft ) );
+		}
+		text.addEventListener( 'input', function () {
+			update( text.value.trim() );
+			paint();
+		} );
+		swatch.addEventListener( 'click', function () {
+			var mine = picker && picker.input === text;
+			closePicker();
+			if ( ! mine ) {
+				openPalette( text, swatch );
+			}
+		} );
+		paint();
+		return el( 'div', { class: 'snn-gs-select-swatch snn-gs-colour' }, [ swatch, withPicker( text ) ] );
+	}
+
+	/** The palette popover of a colour field: its colours and shades, then a custom colour. A pick tells the field. */
+	function openPalette( input, button ) {
+		function choose( value ) {
+			closePicker();
+			input.value = value;
+			input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+			input.focus();
+		}
+		var grid = el( 'div', { class: 'snn-gs-palette-grid' }, paletteSlugs( state.draft ).map( function ( slug ) {
+			var c = colourOf( slug );
+			return el( 'button', { type: 'button', class: 'snn-gs-v-item snn-gs-palette-item' + ( input.value === slug ? ' is-current' : '' ), title: slug + ' · ' + c, on: { click: function () {
+				choose( slug );
+			} } }, [ el( 'span', { class: 'snn-gs-palette-chip', style: 'background:' + c } ), el( 'span', { text: slug } ) ] );
+		} ) );
+		var start = colourOf( input.value );
+		var custom = el( 'input', { type: 'color', class: 'snn-gs-palette-custom', value: /^#[0-9a-f]{6}$/i.test( start ) ? start : '#000000', 'aria-label': t.customColour || 'Custom colour', on: { change: function ( event ) {
+			choose( event.target.value );
+		} } } );
+		var node = el( 'div', { class: 'snn-gs-v-pop snn-gs-palette-pop', role: 'dialog', 'aria-label': t.pickColour || 'Pick a colour', on: { keydown: function ( event ) {
+			if ( event.key === 'Escape' ) {
+				event.stopPropagation();
+				closePicker();
+				button.focus();
+			}
+		} } }, [
+			el( 'div', { class: 'snn-gs-v-group', text: t.paletteTitle || 'Palette' } ),
+			grid,
+			el( 'label', { class: 'snn-gs-palette-custom-row' }, [ custom, el( 'span', { text: t.customColour || 'Custom colour' } ) ] ),
+			el( 'p', { class: 'snn-gs-hint', text: t.colourHint || 'Or type #hex, rgb(), hsl(), transparent, or use V for a variable.' } ),
+		] );
+		overlay.appendChild( node );
+		var at = button.getBoundingClientRect();
+		var below = window.innerHeight - at.bottom - 12;
+		node.style.left = Math.max( 8, Math.min( at.left, window.innerWidth - node.offsetWidth - 8 ) ) + 'px';
+		if ( below < node.offsetHeight && at.top > below ) {
+			node.style.bottom = window.innerHeight - at.top + 4 + 'px';
+		} else {
+			node.style.top = at.bottom + 4 + 'px';
+		}
+		picker = { node: node, input: input, outside: function ( event ) {
+			if ( ! node.contains( event.target ) && event.target !== button ) {
+				closePicker();
+			}
+		} };
+		document.addEventListener( 'mousedown', picker.outside, true );
+		var first = grid.querySelector( '.is-current' ) || grid.querySelector( 'button' );
+		if ( first ) {
+			first.focus();
+		}
+	}
+
 	/** A text field with the V button at its end. A pick replaces the value, as in the block panel, and tells the field. */
 	function withPicker( input ) {
 		var button = el( 'button', { type: 'button', class: 'snn-gs-v', text: 'V', title: t.pickVariable, 'aria-label': t.pickVariable, 'aria-haspopup': 'dialog', on: { click: function () {
@@ -1463,6 +1605,28 @@
 		function draw() {
 			var q = search.value.trim().toLowerCase();
 			list.innerHTML = '';
+			// One list of every variable of the site: the colours (palette and shades) are variables too. A colour field
+			// shows them first; any other field shows them after the sizes.
+			var isColour = input.getAttribute( 'data-kind' ) === 'color';
+			function colours() {
+				var slugs = paletteSlugs( state.draft ).filter( function ( s ) {
+					return s.toLowerCase().indexOf( q ) !== -1;
+				} );
+				if ( ! slugs.length ) {
+					return;
+				}
+				list.appendChild( el( 'div', { class: 'snn-gs-v-group', text: t.paletteTitle || 'Colours' } ) );
+				slugs.forEach( function ( slug ) {
+					var c = colourOf( slug );
+					// Shown in every field, as all are variables; only a colour field can take one (a padding of a colour is not CSS).
+					list.appendChild( el( 'button', { type: 'button', class: 'snn-gs-v-item', disabled: ! isColour, title: isColour ? c : c + ' · ' + ( t.colourOnly || 'A colour: for colour fields only' ), on: { click: function () {
+						choose( { name: slug } );
+					} } }, [ el( 'span', { class: 'snn-gs-v-colour' }, [ el( 'span', { class: 'snn-gs-palette-chip', style: 'background:' + c } ), el( 'span', { text: '--' + slug } ) ] ), el( 'span', { class: 'snn-gs-row-meta', text: c } ) ] ) );
+				} );
+			}
+			if ( isColour ) {
+				colours();
+			}
 			state.draft.categories.concat( [ '' ] ).forEach( function ( category ) {
 				var items = state.draft.variables.filter( function ( v ) {
 					return ( v.category || '' ) === category && v.name.toLowerCase().indexOf( q ) !== -1;
@@ -1477,6 +1641,9 @@
 					} } }, [ el( 'span', { text: '--' + v.name } ), el( 'span', { class: 'snn-gs-row-meta', text: v.fluid ? v.fluid.min + ' → ' + v.fluid.max + ' px' : v.value } ) ] ) );
 				} );
 			} );
+			if ( ! isColour ) {
+				colours();
+			}
 			if ( ! list.children.length ) {
 				list.appendChild( el( 'p', { class: 'snn-gs-hint snn-gs-empty', text: t.noMatch } ) );
 			}

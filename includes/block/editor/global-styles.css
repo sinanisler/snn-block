@@ -1067,6 +1067,58 @@
 .snn-gs-field-swatch.is-empty {
 	background: repeating-linear-gradient(45deg, #fff 0 4px, #f0f0f1 4px 8px) !important;
 }
+/* Colour fields: the swatch is a button that opens the palette; the text field takes any colour or var(). */
+.snn-gs-colour-swatch {
+	padding: 0;
+	cursor: pointer;
+}
+.snn-gs-colour-swatch:focus-visible {
+	outline: 2px solid #2271b1;
+	outline-offset: 1px;
+}
+.snn-gs-palette-pop {
+	width: 280px;
+}
+.snn-gs-palette-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	max-height: 260px;
+	overflow: auto;
+}
+.snn-gs-palette-item {
+	justify-content: flex-start !important;
+	align-items: center;
+	font-size: 12px;
+}
+.snn-gs-palette-item.is-current {
+	background: #f0f6fc;
+	font-weight: 600;
+}
+.snn-gs-palette-chip {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	border: 1px solid rgba(0, 0, 0, 0.15);
+	border-radius: 3px;
+}
+.snn-gs-palette-custom-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px;
+	border-top: 1px solid #e0e0e0;
+	cursor: pointer;
+}
+.snn-gs-palette-custom {
+	width: 28px;
+	height: 24px;
+	padding: 0;
+	border: 1px solid #dcdcde;
+}
+.snn-gs-palette-pop .snn-gs-hint {
+	margin: 0;
+	padding: 0 10px 8px;
+}
 /* Cards: always open, a slim title bar. */
 .snn-gs-card {
 	margin: 0 0 8px;
@@ -1598,3 +1650,7 @@ body .snn-tip { position: fixed; top: 0; left: 0; z-index: 100300; box-sizing: b
 body .snn-tip.is-shown { opacity: 1; }
 .snn-tip-name { display: block; font-weight: 600; }
 .snn-tip-text { display: block; color: #3c434a; }
+
+/* Colours in the V picker: a chip before the name. */
+.snn-gs-v-colour { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.snn-gs-v-item:disabled { opacity: .45; cursor: not-allowed; }
