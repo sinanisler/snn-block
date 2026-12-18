@@ -53,6 +53,7 @@ class SNN_Block_Editor_Assets {
 			'snn-migrations'     => 'includes/block/editor/migrations.js',
 			'snn-canvas-styles'  => 'includes/block/editor/canvas-styles.js',
 			'snn-tooltips'       => 'includes/block/controls/tooltips.js',
+			'snn-var-order'      => 'includes/block/controls/var-order.js', // The V picker's order (also used by Global styles).
 			'snn-controls'       => 'includes/block/controls/controls.js',
 			'snn-layout-icons'   => 'includes/block/editor/layout-icons.js',
 			'snn-style-props'    => 'includes/block/editor/style-props.js',

@@ -1656,3 +1656,12 @@ body .snn-tip.is-shown { opacity: 1; }
 .snn-gs-v-item:disabled { opacity: .45; cursor: not-allowed; }
 
 .snn-gs-scale-one { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e0e0e0; }
+
+/* Box fields: the one-line value, a button for each side, and the four sides under it. */
+.snn-gs-box { min-width: 0; }
+.snn-gs-box-line { display: grid; grid-template-columns: minmax(0, 1fr) 26px; gap: 4px; align-items: center; }
+.snn-gs-box-toggle { width: 26px; height: 26px; font-size: 15px; line-height: 1; }
+.snn-gs-box-toggle[aria-expanded="true"] { color: #2271b1; }
+.snn-gs-box-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.snn-gs-box-sides[hidden] { display: none; }
+.snn-gs-box-cell { display: grid; gap: 2px; font-size: 11px; color: #646970; }

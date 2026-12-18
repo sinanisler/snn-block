@@ -444,12 +444,9 @@
 	 * exact name can still be found and clicked.
 	 */
 	function VariablePicker( { groups, kind, onPick, popRef } ) {
-		// A colour field sees colour variables only. A size field lists sizes first and the colours closed at the bottom.
-		// Every other field (numbers, text, and so on) sees all the variables in one list.
-		const own = kind === 'color' || kind === 'size' ? groups.filter( ( g ) => g.kind === kind ) : groups;
-		const same = own;
-		const other = kind === 'size' ? groups.filter( ( g ) => g.kind !== 'size' ) : [];
-		const otherLabel = __( 'Colours', 'snn' );
+		// Every field sees every variable; only the order follows the field (window.snn.varOrder, var-order.js), the same
+		// rule as the Global styles window.
+		const same = window.snn.varOrder ? window.snn.varOrder( groups, kind ) : groups;
 		const group = ( g ) =>
 			h(
 				Fragment,
@@ -472,14 +469,6 @@
 				'div',
 				{ className: 'snn-pop-list' },
 				same.map( group ),
-				other.length
-					? h(
-							'details',
-							{ className: 'snn-pop-more' },
-							h( 'summary', Object.assign( { className: 'snn-pop-group snn-pop-more-title' }, tipAttr( 'variablesMore' ) ), otherLabel ),
-							other.map( group )
-					  )
-					: null,
 				groups.length === 0 ? h( 'div', { className: 'snn-pop-empty' }, __( 'No variables yet.', 'snn' ) ) : null
 			)
 		);

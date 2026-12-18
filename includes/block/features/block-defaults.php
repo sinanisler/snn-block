@@ -138,6 +138,14 @@ class SNN_Block_Defaults {
 		return $out;
 	}
 
+	/** A variable the site has: a variable, a palette colour or shade, or a font (font-system, font-{slug}). */
+	private static function known_var( $name, array $refs ) {
+		if ( in_array( $name, $refs['sizes'] ?? array(), true ) || in_array( $name, $refs['colors'] ?? array(), true ) ) {
+			return true;
+		}
+		return 0 === strpos( $name, 'font-' ) && in_array( substr( $name, 5 ), $refs['fonts'] ?? array( 'system' ), true );
+	}
+
 	/** A length, or a variable of the site. A bare variable name (text-m) is how a size was stored before: it becomes var(--text-m). */
 	private static function clean_length( $value, array $refs ) {
 		$sizes = $refs['sizes'] ?? array();
@@ -145,8 +153,8 @@ class SNN_Block_Defaults {
 			return 'var(--' . $value . ')';
 		}
 		if ( preg_match( '/^var\(\s*--([A-Za-z0-9_-]+)\s*\)$/', $value, $m ) ) {
-			// Any variable of the site, colours included: the V picker offers them all in every field.
-			return in_array( $m[1], $sizes, true ) || in_array( $m[1], $refs['colors'] ?? array(), true ) ? 'var(--' . $m[1] . ')' : '';
+			// Any variable of the site, colours and fonts included: the V picker offers them all in every field.
+			return self::known_var( $m[1], $refs ) ? 'var(--' . $m[1] . ')' : '';
 		}
 		return (string) SNN_Global_Styles::length( $value, '' );
 	}
@@ -165,7 +173,7 @@ class SNN_Block_Defaults {
 			if ( in_array( $m[1], $colors, true ) ) {
 				return $m[1]; // The palette's own form: the slug.
 			}
-			return in_array( $m[1], $vars, true ) ? 'var(--' . $m[1] . ')' : '';
+			return self::known_var( $m[1], $refs ) ? 'var(--' . $m[1] . ')' : '';
 		}
 		if ( preg_match( '/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $value ) ) {
 			return strtolower( $value );
@@ -208,10 +216,14 @@ class SNN_Block_Defaults {
 			case 'weight':
 				return in_array( $value, $refs['weights'], true ) ? $value : '';
 			case 'underline':
-				return in_array( $value, array( 'none', 'underline' ), true ) ? $value : '';
+				return in_array( $value, array( 'none', 'underline', 'line-through', 'overline' ), true ) ? $value : '';
 			case 'line':
-				$value = str_replace( ',', '.', $value ); // A comma is a decimal separator in some locales.
-				return is_numeric( $value ) ? SNN_Global_Styles::number( $value, 0.8, 3 ) : '';
+				// A number (0.8 to 3), normal, a variable of the site, or a length (24px, 1.5rem).
+				$num = str_replace( ',', '.', $value ); // A comma is a decimal separator in some locales.
+				if ( is_numeric( $num ) ) {
+					return SNN_Global_Styles::number( $num, 0.8, 3 );
+				}
+				return 'normal' === $value ? $value : self::clean_length( $value, $refs );
 			case 'length':
 				$clean = self::clean_length( $value, $refs );
 				return '' !== $clean ? $clean : $default;

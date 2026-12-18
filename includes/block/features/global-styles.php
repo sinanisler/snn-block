@@ -174,7 +174,7 @@ class SNN_Global_Styles {
 
 	/** Heading and button weights. */
 	public static function weights() {
-		return array( '300', '400', '500', '600', '700', '800', '900' );
+		return array( '100', '200', '300', '400', '500', '600', '700', '800', '900' );
 	}
 
 	/** The stored values, sanitised. Fonts come from the stored list. */
@@ -1544,13 +1544,15 @@ class SNN_Global_Styles {
 					$item += array( 'type' => 'select', 'options_from' => 'fonts' );
 					break;
 				case 'weight':
-					$item += array( 'type' => 'select', 'options' => $weights );
+					// The weights the chosen font has (the block sidebar does the same); every weight when it is unknown.
+					$item += array( 'type' => 'select', 'options' => $weights, 'options_from' => 'weights' );
 					break;
 				case 'underline':
-					$item += array( 'type' => 'select', 'options' => array( array( 'value' => 'underline', 'label' => __( 'Underline', 'snn' ) ), array( 'value' => 'none', 'label' => __( 'None', 'snn' ) ) ) );
+					$item += array( 'type' => 'select', 'options' => array( array( 'value' => 'underline', 'label' => __( 'Underline', 'snn' ) ), array( 'value' => 'none', 'label' => __( 'None', 'snn' ) ), array( 'value' => 'line-through', 'label' => __( 'Line through', 'snn' ) ), array( 'value' => 'overline', 'label' => __( 'Overline', 'snn' ) ) ) );
 					break;
 				case 'line':
-					$item += array( 'type' => 'number', 'step' => 0.05, 'min' => 0.8, 'max' => 3 );
+					// A number (0.8 to 3), normal, a length or a variable (V): what the block sidebar's line height takes.
+					$item += array( 'type' => 'line', 'variables' => true, 'min' => 0.8, 'max' => 3 );
 					break;
 				case 'box':
 					$item += array( 'type' => 'box', 'variables' => true );
@@ -1611,6 +1613,10 @@ class SNN_Global_Styles {
 			wp_add_inline_script( 'snn-tooltips', 'window.snn=window.snn||{};', 'before' );
 			$deps[] = 'snn-tooltips';
 		}
+		// The V picker's one ordering rule, shared with the block sidebar (it guards against a second load).
+		$order = 'includes/block/controls/var-order.js';
+		wp_enqueue_script( 'snn-var-order-gs', SNN_URL . $order, array(), SNN_Block_Tools::version( $order ), true );
+		$deps[] = 'snn-var-order-gs';
 		wp_enqueue_script( 'snn-global-styles', SNN_URL . $js, $deps, $ver_js, true );
 		wp_localize_script(
 			'snn-global-styles',
@@ -1808,6 +1814,8 @@ class SNN_Global_Styles {
 					'scalePerStepShort' => __( 'px × n', 'snn' ),
 					'scaleOne'         => __( 'Single variable', 'snn' ),
 					'scaleOneDone'     => __( 'Added --%s', 'snn' ),
+					'lineError'        => __( 'Use a number from 0.8 to 3, normal, a length such as 24px, or a variable.', 'snn' ),
+					'fontsTitle'       => __( 'Fonts', 'snn' ),
 					'colorError'       => __( 'Use a colour of the palette, a variable (V), or a CSS colour: #hex, rgb(), hsl(), transparent.', 'snn' ),
 					'pickColour'       => __( 'Pick a colour', 'snn' ),
 					'customColour'     => __( 'Custom colour', 'snn' ),
@@ -1869,7 +1877,7 @@ class SNN_Global_Styles {
 				'font'                    => __( 'The font family. Fonts come from the Typography tab.', 'snn' ),
 				'base_size'               => __( 'The size of normal text. rem sizes are measured from it.', 'snn' ),
 				'size'                    => __( 'The font size: a length such as 1rem, or a variable.', 'snn' ),
-				'line_height'             => __( 'The space between lines, as a number: 1.5 is one and a half times the text size.', 'snn' ),
+				'line_height'             => __( 'The space between lines: a number (1.5 is one and a half times the text size), normal, a length such as 24px, or a variable.', 'snn' ),
 				'weight'                  => __( 'How bold the text is: 400 normal, 700 bold.', 'snn' ),
 				'underline'               => __( 'Whether links are underlined.', 'snn' ),
 				'hover_color_text'        => __( 'The text colour while the mouse is over it.', 'snn' ),

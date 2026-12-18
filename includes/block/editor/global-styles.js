@@ -199,9 +199,7 @@
 	function lengthOk( value, draft ) {
 		value = String( value ).trim();
 		var m = /^var\(\s*--([A-Za-z0-9_-]+)\s*\)$/.exec( value );
-		return m ? draft.variables.some( function ( v ) {
-			return v.name === m[ 1 ];
-		} ) || paletteSlugs( draft ).indexOf( m[ 1 ] ) !== -1 : LENGTH_RE.test( value.toLowerCase() );
+		return m ? knownVar( m[ 1 ], draft ) : LENGTH_RE.test( value.toLowerCase() );
 	}
 
 	/** Every palette slug, shades included (the stored form of a palette colour). */
@@ -213,6 +211,15 @@
 		}, [] );
 	}
 
+	/** A variable this site has: a variable, a palette colour or shade, or a font (font-system, font-slug). */
+	function knownVar( name, draft ) {
+		return draft.variables.some( function ( v ) {
+			return v.name === name;
+		} ) || paletteSlugs( draft ).indexOf( name ) !== -1 || name === 'font-system' || ( draft.fonts || [] ).some( function ( f ) {
+			return 'font-' + f.slug === name;
+		} );
+	}
+
 	/** A colour field's value: the same rule as SNN_Block_Defaults::clean_color(). */
 	function colourOk( value, draft ) {
 		value = String( value ).trim();
@@ -221,9 +228,7 @@
 		}
 		var m = /^var\(\s*--([A-Za-z0-9_-]+)\s*\)$/.exec( value );
 		if ( m ) {
-			return paletteSlugs( draft ).indexOf( m[ 1 ] ) !== -1 || draft.variables.some( function ( v ) {
-				return v.name === m[ 1 ];
-			} );
+			return knownVar( m[ 1 ], draft );
 		}
 		return /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test( value ) ||
 			/^(rgba?|hsla?)\(\s*[0-9.,%\s\/+-]{1,60}\)$/i.test( value ) ||
@@ -266,6 +271,13 @@
 			return parts.length <= 4 && parts.every( function ( part ) {
 				return lengthOk( part, draft );
 			} ) ? '' : t.boxError;
+		}
+		if ( field.type === 'line' ) {
+			var ln = value.replace( ',', '.' );
+			if ( /^\d+(\.\d+)?$/.test( ln ) ) {
+				return parseFloat( ln ) >= field.min && parseFloat( ln ) <= field.max ? '' : t.lineError;
+			}
+			return value === 'normal' || lengthOk( value, draft ) ? '' : t.lineError;
 		}
 		if ( field.type === 'color' ) {
 			return colourOk( value, draft ) ? '' : t.colorError || 'Use a colour of the palette, a variable (V), or a CSS colour: #hex, rgb(), hsl(), transparent.';
@@ -1422,6 +1434,19 @@
 				}, [] ).map( function ( slug ) {
 					return { value: slug, label: slug };
 				} ) );
+			case 'weights':
+				// The weights of the font this entry uses (its own Font field, else the font it inherits); all when unknown.
+				var fontSlug = String( getField( field.path.replace( /\.weight$/, '.font' ) ) || getPath( state.draft, 'blocks.site.font' ) || '' );
+				var font = ( draft.fonts || [] ).filter( function ( f ) {
+					return f.slug === fontSlug;
+				} )[ 0 ];
+				var have = font ? ( font.faces || [] ).map( function ( face ) {
+					return String( face.weight || '' );
+				} ).filter( Boolean ) : [];
+				var own = String( getField( field.path ) || '' );
+				return list.concat( ( field.options || [] ).filter( function ( o ) {
+					return ! have.length || have.indexOf( String( o.value ) ) !== -1 || String( o.value ) === own;
+				} ) );
 			case 'fonts':
 				return list.concat( [ { value: 'system', label: t.system } ], ( draft.fonts || [] ).map( function ( f ) {
 					return { value: f.slug, label: f.name };
@@ -1483,6 +1508,9 @@
 				on: { change: function ( event ) {
 					update( event.target.value );
 					paint( event.target.value );
+					if ( field.options_from === 'fonts' ) {
+						redrawTab(); // The Weight lists follow the font.
+					}
 				} },
 			}, fieldOptions( field, inherited ).map( function ( option ) {
 				return el( 'option', {
@@ -1534,10 +1562,11 @@
 		if ( field.variables && field.type !== 'color' ) {
 			input = withPicker( input );
 		}
-		var wrap = el( 'div', { class: 'snn-gs-field' + ( field.optional && current !== '' ? ' has-value' : '' ), title: field.hint || null }, [
+		var sides = field.type === 'box' ? boxSides( control, field ) : null;
+		var wrap = el( 'div', { class: 'snn-gs-field' + ( field.optional && current !== '' ? ' has-value' : '' ) + ( sides ? ' has-sides' : '' ), title: field.hint || null }, [
 			el( 'label', { for: id, text: field.label } ),
 			el( 'div', { class: 'snn-gs-control' }, [
-				input,
+				sides ? el( 'div', { class: 'snn-gs-box' }, [ el( 'div', { class: 'snn-gs-box-line' }, [ input, sides.toggle ] ), sides.panel ] ) : input,
 				// One click back to the inherited value; shown while the field holds its own.
 				field.optional ? el( 'button', { type: 'button', class: 'snn-gs-icon-button snn-gs-clear', text: '×', title: t.clearField, 'aria-label': t.clearField + ': ' + field.label, on: { click: function () {
 					update( '' );
@@ -1546,6 +1575,65 @@
 			] ),
 		] );
 		return wrap;
+	}
+
+	/**
+	 * The four sides of a box field (padding, corner radius), as in the block sidebar: a button opens top, right, bottom
+	 * and left (for a radius: the corners from top left, clockwise), each with its V. They write the one-line CSS value
+	 * of the field, and the field writes them: the two always agree.
+	 */
+	function boxSides( text, field ) {
+		var radius = /radius/.test( field.path );
+		var names = radius ? [ t.cornerTL || 'Top left', t.cornerTR || 'Top right', t.cornerBR || 'Bottom right', t.cornerBL || 'Bottom left' ] : [ t.sideTop || 'Top', t.sideRight || 'Right', t.sideBottom || 'Bottom', t.sideLeft || 'Left' ];
+		function split( v ) {
+			var p = String( v || '' ).trim() === '' ? [] : String( v ).trim().split( /\s+(?![^(]*\))/ );
+			return p.length ? [ p[ 0 ], p[ 1 ] || p[ 0 ], p[ 2 ] || p[ 0 ], p[ 3 ] || p[ 1 ] || p[ 0 ] ] : [ '', '', '', '' ];
+		}
+		function join( p ) {
+			if ( p.every( function ( x ) {
+				return x === '';
+			} ) ) {
+				return '';
+			}
+			p = p.map( function ( x ) {
+				return x === '' ? '0' : x;
+			} );
+			// The shortest CSS form: 1, 2, 3 or 4 values.
+			if ( p[ 3 ] === p[ 1 ] ) {
+				if ( p[ 2 ] === p[ 0 ] ) {
+					return p[ 1 ] === p[ 0 ] ? p[ 0 ] : p[ 0 ] + ' ' + p[ 1 ];
+				}
+				return p[ 0 ] + ' ' + p[ 1 ] + ' ' + p[ 2 ];
+			}
+			return p.join( ' ' );
+		}
+		var inputs = names.map( function ( name ) {
+			var one = el( 'input', { type: 'text', class: 'snn-gs-box-side', spellcheck: 'false', placeholder: '0', 'aria-label': field.label + ': ' + name, title: name } );
+			one.addEventListener( 'input', function () {
+				text.value = join( inputs.map( function ( i ) {
+					return i.value.trim();
+				} ) );
+				text.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+			} );
+			return one;
+		} );
+		function fill() {
+			split( text.value ).forEach( function ( v, i ) {
+				if ( document.activeElement !== inputs[ i ] ) {
+					inputs[ i ].value = v;
+				}
+			} );
+		}
+		text.addEventListener( 'input', fill );
+		fill();
+		var panel = el( 'div', { class: 'snn-gs-box-sides', hidden: true }, inputs.map( function ( i, n ) {
+			return el( 'label', { class: 'snn-gs-box-cell' }, [ el( 'span', { text: names[ n ] } ), withPicker( i ) ] );
+		} ) );
+		var toggle = el( 'button', { type: 'button', class: 'snn-gs-icon-button snn-gs-box-toggle', text: '⊞', title: t.eachSide || 'Each side', 'aria-label': ( t.eachSide || 'Each side' ) + ': ' + field.label, 'aria-expanded': 'false', on: { click: function () {
+			panel.hidden = ! panel.hidden;
+			toggle.setAttribute( 'aria-expanded', panel.hidden ? 'false' : 'true' );
+		} } } );
+		return { panel: panel, toggle: toggle };
 	}
 
 	/* ------------------------------------------------------------------
@@ -1663,57 +1751,54 @@
 		return el( 'div', { class: 'snn-gs-with-v' }, [ input, button ] );
 	}
 
+	/**
+	 * Every variable of the draft, as the block sidebar's groups (SNN_Editor_Assets::variables()): colours with their
+	 * shades, one group per category of variables, then the fonts. Built from the draft, so unsaved edits show.
+	 */
+	function varGroups() {
+		var d = state.draft;
+		var groups = [ { key: 'color', label: t.paletteTitle || 'Colours', kind: 'color', items: paletteSlugs( d ).map( function ( slug ) {
+			return { label: slug, value: 'var(--' + slug + ')', color: colourOf( slug ) };
+		} ) } ];
+		d.categories.concat( [ '' ] ).forEach( function ( category, i ) {
+			var items = d.variables.filter( function ( v ) {
+				return ( v.category || '' ) === category;
+			} ).map( function ( v ) {
+				return { label: v.name, value: 'var(--' + v.name + ')', hint: v.fluid ? v.fluid.min + ' → ' + v.fluid.max + ' px' : v.value };
+			} );
+			if ( items.length ) {
+				groups.push( { key: 'var-' + i, label: category || t.uncategorised, kind: 'size', items: items } );
+			}
+		} );
+		groups.push( { key: 'font', label: t.fontsTitle || 'Fonts', kind: 'font', items: [ { label: 'font-system', value: 'var(--font-system)', hint: t.system } ].concat( ( d.fonts || [] ).map( function ( f ) {
+			return { label: 'font-' + f.slug, value: 'var(--font-' + f.slug + ')', hint: f.name };
+		} ) ) } );
+		return groups.filter( function ( g ) {
+			return g.items.length;
+		} );
+	}
+
 	function openPicker( input, button ) {
 		var list = el( 'div', { class: 'snn-gs-v-list' } );
 		var search = el( 'input', { type: 'search', class: 'snn-gs-v-search', placeholder: t.searchVariables, 'aria-label': t.searchVariables, on: { input: draw } } );
-		function choose( v ) {
+		function choose( value ) {
 			closePicker();
-			input.value = 'var(--' + v.name + ')';
+			input.value = value;
 			input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 			input.focus();
 		}
 		function draw() {
-			var q = search.value.trim().toLowerCase();
 			list.innerHTML = '';
-			// One list of every variable of the site: the colours (palette and shades) are variables too. A colour field
-			// shows them first; any other field shows them after the sizes.
-			var isColour = input.getAttribute( 'data-kind' ) === 'color';
-			function colours() {
-				var slugs = paletteSlugs( state.draft ).filter( function ( s ) {
-					return s.toLowerCase().indexOf( q ) !== -1;
-				} );
-				if ( ! slugs.length ) {
-					return;
-				}
-				list.appendChild( el( 'div', { class: 'snn-gs-v-group', text: t.paletteTitle || 'Colours' } ) );
-				slugs.forEach( function ( slug ) {
-					var c = colourOf( slug );
-					// Every field can take a colour variable (owner: no blocking); the order already puts them last outside colour fields.
-					list.appendChild( el( 'button', { type: 'button', class: 'snn-gs-v-item', title: c, on: { click: function () {
-						choose( { name: slug } );
-					} } }, [ el( 'span', { class: 'snn-gs-v-colour' }, [ el( 'span', { class: 'snn-gs-palette-chip', style: 'background:' + c } ), el( 'span', { text: '--' + slug } ) ] ), el( 'span', { class: 'snn-gs-row-meta', text: c } ) ] ) );
-				} );
-			}
-			if ( isColour ) {
-				colours();
-			}
-			state.draft.categories.concat( [ '' ] ).forEach( function ( category ) {
-				var items = state.draft.variables.filter( function ( v ) {
-					return ( v.category || '' ) === category && v.name.toLowerCase().indexOf( q ) !== -1;
-				} );
-				if ( ! items.length ) {
-					return;
-				}
-				list.appendChild( el( 'div', { class: 'snn-gs-v-group', text: category || t.uncategorised } ) );
-				items.forEach( function ( v ) {
-					list.appendChild( el( 'button', { type: 'button', class: 'snn-gs-v-item', title: v.value, on: { click: function () {
-						choose( v );
-					} } }, [ el( 'span', { text: '--' + v.name } ), el( 'span', { class: 'snn-gs-row-meta', text: v.fluid ? v.fluid.min + ' → ' + v.fluid.max + ' px' : v.value } ) ] ) );
+			// The same groups and order as the block sidebar's picker (window.snn.varOrder in var-order.js).
+			var groups = window.snn.varFilter( window.snn.varOrder( varGroups(), input.getAttribute( 'data-kind' ) || 'size' ), search.value );
+			groups.forEach( function ( g ) {
+				list.appendChild( el( 'div', { class: 'snn-gs-v-group', text: g.label } ) );
+				g.items.forEach( function ( it ) {
+					list.appendChild( el( 'button', { type: 'button', class: 'snn-gs-v-item', title: it.hint || it.color || it.value, on: { click: function () {
+						choose( it.value );
+					} } }, [ el( 'span', { class: 'snn-gs-v-colour' }, [ it.color ? el( 'span', { class: 'snn-gs-palette-chip', style: 'background:' + it.color } ) : null, el( 'span', { text: '--' + it.label } ) ] ), el( 'span', { class: 'snn-gs-row-meta', text: it.hint || it.color || '' } ) ] ) );
 				} );
 			} );
-			if ( ! isColour ) {
-				colours();
-			}
 			if ( ! list.children.length ) {
 				list.appendChild( el( 'p', { class: 'snn-gs-hint snn-gs-empty', text: t.noMatch } ) );
 			}
