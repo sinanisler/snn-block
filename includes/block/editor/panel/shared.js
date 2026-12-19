@@ -111,7 +111,8 @@
 	const VARIABLE_GROUPS = data.variables || [];
 
 	// A colour: the one rule of controls/color-picker.js (every CSS colour format, color-mix(), relative colours, var() inside).
-	const COLOR_OK = { test: ( v ) => !! ( window.snn && snn.colorPicker && snn.colorPicker.valid( v ) ) };
+	// Without the picker (it loads first; a late or missing script) hex and var(--x) still pass, so colors never vanish.
+	const COLOR_OK = { test: ( v ) => ( window.snn && snn.colorPicker ? snn.colorPicker.valid( v ) : /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|var\(\s*--[\w-]+\s*\))$/i.test( String( v || '' ).trim() ) ) };
 
 	/** Options from [value, label] pairs, each with its picture (layout-icons.js). */
 	function options( pairs, glyph ) {

@@ -24,6 +24,7 @@ globalThis.wp = {
 	element: { createElement: () => null, useEffect: () => {}, useMemo: ( f ) => f() },
 };
 const editor = path.join( __dirname, '..', 'editor' );
+vm.runInThisContext( fs.readFileSync( path.join( editor, '..', 'controls', 'color-picker.js' ), 'utf8' ) ); // the color rule, loaded first as in the editor
 vm.runInThisContext( fs.readFileSync( path.join( editor, 'style-props.js' ), 'utf8' ) );
 vm.runInThisContext( fs.readFileSync( path.join( editor, 'global-classes.js' ), 'utf8' ) );
 const G = globalThis.snn.globalClasses;

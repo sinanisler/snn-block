@@ -106,6 +106,7 @@ check( 'child tablet rule', false !== strpos( $css, '@media (max-width:' . SNN_S
 // 5. Parity with the editor (node): the same selectors and the same base rule.
 $js = <<<'JS'
 global.window = global; global.snn = { data: { states: {}, styleTable: JSON.parse(process.argv[2]) } };
+require(process.argv[3].replace(/editor\/style-props\.js$/, 'controls/color-picker.js')); // the color rule first, as in the editor
 require(process.argv[3]);
 const p = snn.styleProps, out = {};
 for (const t of JSON.parse(process.argv[4])) out[t] = p.selState(t);

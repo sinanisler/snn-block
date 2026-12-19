@@ -15,7 +15,10 @@ if ( ! file ) {
 const data = JSON.parse( fs.readFileSync( file, 'utf8' ) );
 
 // The editor's copy, as the browser loads it: it sets globalThis.snn.styleProps.
+globalThis.window = globalThis;
 globalThis.snn = { data: { styleTable: data.table } };
+// The color rule comes from the picker, as in the editor (it loads before style-props.js).
+vm.runInThisContext( fs.readFileSync( path.join( __dirname, '..', 'controls', 'color-picker.js' ), 'utf8' ) );
 vm.runInThisContext( fs.readFileSync( path.join( __dirname, '..', 'editor', 'style-props.js' ), 'utf8' ) );
 const sp = globalThis.snn.styleProps;
 
