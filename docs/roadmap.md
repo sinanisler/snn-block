@@ -40,6 +40,10 @@ Blocks:
 - [x] Core blocks are off by default, the core theme blocks (Site Title, Query Loop ...) too (owner, 19 Dec). Onboarding may turn some on later (dynamic_blocks saved on).
 - [x] WooCommerce blocks stay in the inserter (owner, 19 Dec).
 
+Audit of 19 Dec (blocks-audit-report-2026-12-19, fixes in fixes-report-2026-12-19):
+- [x] High and medium done 19 Dec: Image alt text + Decorative; JS/PHP parity harnesses fixed; removed palette colors clear their fields; animations clip sideways overflow; Style tab split (Layout, Spacing, Size, Position + More) with names on the rail; braces icon for variables; 11px minimum; drawn margin/padding box; Global styles counters, labels, red Reset; colors by name; Orbit phone values.
+- [ ] Low, open: U5 Align self row and reverse icon, U6 Image capitals and Object fit Fill, U8 Global styles tabs at 390px, U10 way back from Conditions/Interactions/Animations, U11 search at the top, U12 ID row, B6 old audit scripts, F2-F4. Block styles have no per-screen values (Section 64px padding on the dev site).
+
 Global classes, owner's call: load order, sub-selectors, AI abilities, utility classes, Site Editor test.
 
 Checks done 17 Dec (states-fonts-a11y-report-2026-12-17): the Site Editor with our panel, Firefox and WebKit (front end and editor), keyboard only, editing with an Editor's rights.
