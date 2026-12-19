@@ -54,6 +54,7 @@ class SNN_Block_Editor_Assets {
 			'snn-canvas-styles'  => 'includes/block/editor/canvas-styles.js',
 			'snn-tooltips'       => 'includes/block/controls/tooltips.js',
 			'snn-var-order'      => 'includes/block/controls/var-order.js', // The V picker's order (also used by Global styles).
+			'snn-color-picker'   => 'includes/block/controls/color-picker.js', // The one color popover (also used by Global styles).
 			'snn-controls'       => 'includes/block/controls/controls.js',
 			'snn-layout-icons'   => 'includes/block/editor/layout-icons.js',
 			'snn-style-props'    => 'includes/block/editor/style-props.js',
@@ -95,6 +96,7 @@ class SNN_Block_Editor_Assets {
 	/** The editor stylesheets: handle => file. Each block's editor.css follows the shared ones. */
 	private static function styles() {
 		$out = array(
+			'snn-color-picker'   => 'includes/block/controls/color-picker.css',
 			'snn-controls'       => 'includes/block/controls/controls.css',
 			'snn-animation-pane' => 'includes/block/controls/animation-pane.css',
 			'snn-icon-picker'    => 'includes/block/controls/icon-picker.css',

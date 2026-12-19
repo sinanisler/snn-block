@@ -2404,7 +2404,17 @@
 	right: 4px;
 }
 
-/* Narrow top bar: the view switch takes too much room below 600 px; the core preview button stays. */
+/* The core preview button (Desktop / Tablet / Mobile dropdown) does the same as the view switch, which also has the
+   extra breakpoints and the dots, so it is hidden. It stays in the page (display only): view-toolbar.js places the
+   switch before it. "View page" (the link icon) is a separate button and stays. */
+@media (min-width: 600px) {
+	.editor-header__settings .editor-preview-dropdown,
+	.editor-header__settings .block-editor-post-preview__dropdown {
+		display: none !important;
+	}
+}
+
+/* Narrow top bar: the view switch takes too much room below 600 px; the core preview button shows there instead. */
 @media (max-width: 599px) {
 	.snn-header-views {
 		display: none;

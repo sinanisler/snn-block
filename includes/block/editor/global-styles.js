@@ -817,6 +817,41 @@
 	}
 
 	/** A colour on one line: -- name | light | dark | shades | remove, and its shades under it. */
+	/**
+	 * A swatch that opens the theme's one color popover (controls/color-picker.js), in place of the browser's color input.
+	 * It behaves like that input for the code around it: .value reads and sets the #rrggbb, and onInput gets { target }.
+	 */
+	function swatchInput( value, label, onInput ) {
+		var b = el( 'button', { type: 'button', class: 'snn-gs-swatch-in snn-cp-trigger', title: label, 'aria-label': label, 'aria-haspopup': 'dialog' } );
+		var v = value;
+		Object.defineProperty( b, 'value', { get: function () {
+			return v;
+		}, set: function ( next ) {
+			v = next;
+			b.style.background = next;
+		} } );
+		b.value = value;
+		b.addEventListener( 'click', function () {
+			var cp = window.snn && window.snn.colorPicker;
+			if ( ! cp ) {
+				return;
+			}
+			if ( cp.isOpenFor( b ) ) {
+				cp.close();
+				return;
+			}
+			var tell = function ( next ) {
+				var c = cp.parse( next );
+				if ( c ) {
+					b.value = cp.format( c, 'hex' );
+					onInput( { target: b } );
+				}
+			};
+			cp.open( { anchor: b, value: v, alpha: false, tab: 'custom', label: label, onInput: tell, onChange: tell } );
+		} );
+		return b;
+	}
+
 	function colourRow( c, redraw ) {
 		var name = cellInput( { class: 'snn-gs-var-name', value: c.slug, maxlength: 80, 'aria-label': t.varName } );
 		name.addEventListener( 'change', function ( event ) {
@@ -840,19 +875,19 @@
 				markInvalid( hex, t.hexError );
 			}
 		} );
-		var picker = el( 'input', { type: 'color', class: 'snn-gs-swatch-in', value: c.color, title: t.colourValue, 'aria-label': t.colourValue, on: { input: function ( event ) {
+		var picker = swatchInput( c.color, t.colourValue, function ( event ) {
 			c.color = event.target.value;
 			hex.value = c.color;
 			markInvalid( hex, '' );
 			strip.draw();
-		} } } );
+		} );
 		var strip = shadeStrip( c );
-		var darkPicker = el( 'input', { type: 'color', class: 'snn-gs-swatch-in', value: c.dark || c.color, title: t.darkTip, 'aria-label': t.darkValue + ' --' + c.slug, on: { input: function ( event ) {
+		var darkPicker = swatchInput( c.dark || c.color, t.darkValue + ' --' + c.slug, function ( event ) {
 			c.dark = event.target.value;
 			darkText.textContent = c.dark;
 			clear.hidden = false;
 			strip.draw();
-		} } } );
+		} );
 		var darkText = el( 'span', { class: 'snn-gs-dark-text', text: c.dark || t.darkValue } );
 		var clear = el( 'button', { type: 'button', class: 'snn-gs-icon-button', text: '×', title: t.darkClear, 'aria-label': t.darkClear + ': --' + c.slug, hidden: c.dark ? null : true, on: { click: function () {
 			delete c.dark;
@@ -1677,70 +1712,56 @@
 			paint();
 		} );
 		swatch.addEventListener( 'click', function () {
-			var mine = picker && picker.input === text;
 			closePicker();
-			if ( ! mine ) {
-				openPalette( text, swatch );
-			}
+			openPalette( text, swatch );
 		} );
 		paint();
 		return el( 'div', { class: 'snn-gs-select-swatch snn-gs-color' }, [ swatch, withPicker( text ) ] );
 	}
 
-	/** The palette popover of a colour field: its colours and shades, then a custom colour. A pick tells the field. */
-	function openPalette( input, button ) {
-		function choose( value ) {
-			closePicker();
+	/**
+	 * The color popover of a colour field (controls/color-picker.js, the same as the block sidebar's): the palette and
+	 * its shades first, Custom one click away. A palette pick stores the slug; a custom color its code. A move tells the
+	 * field at once, so the preview follows the drag.
+	 */
+	function openPalette( input, button, tab ) {
+		var cp = window.snn && window.snn.colorPicker;
+		if ( ! cp ) {
+			return;
+		}
+		if ( cp.isOpenFor( button ) ) {
+			cp.close();
+			return;
+		}
+		var groups = [ { key: 'palette', label: t.paletteTitle || 'Palette', items: paletteSlugs( state.draft ).map( function ( slug ) {
+			return { label: slug, value: slug, color: colourOf( slug ) };
+		} ) } ];
+		var tell = function ( value ) {
 			input.value = value;
 			input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
-			input.focus();
-		}
-		var grid = el( 'div', { class: 'snn-gs-palette-grid' }, paletteSlugs( state.draft ).map( function ( slug ) {
-			var c = colourOf( slug );
-			return el( 'button', { type: 'button', class: 'snn-gs-v-item snn-gs-palette-item' + ( input.value === slug ? ' is-current' : '' ), title: slug + ' · ' + c, on: { click: function () {
-				choose( slug );
-			} } }, [ el( 'span', { class: 'snn-gs-palette-chip', style: 'background:' + c } ), el( 'span', { text: slug } ) ] );
-		} ) );
-		var start = colourOf( input.value );
-		var custom = el( 'input', { type: 'color', class: 'snn-gs-palette-custom', value: /^#[0-9a-f]{6}$/i.test( start ) ? start : '#000000', 'aria-label': t.customColour || 'Custom color', on: { change: function ( event ) {
-			choose( event.target.value );
-		} } } );
-		var node = el( 'div', { class: 'snn-gs-v-pop snn-gs-palette-pop', role: 'dialog', 'aria-label': t.pickColour || 'Pick a color', on: { keydown: function ( event ) {
-			if ( event.key === 'Escape' ) {
-				event.stopPropagation();
-				closePicker();
-				button.focus();
-			}
-		} } }, [
-			el( 'div', { class: 'snn-gs-v-group', text: t.paletteTitle || 'Palette' } ),
-			grid,
-			el( 'label', { class: 'snn-gs-palette-custom-row' }, [ custom, el( 'span', { text: t.customColour || 'Custom color' } ) ] ),
-			el( 'p', { class: 'snn-gs-hint', text: t.colourHint || 'Or type #hex, rgb(), hsl(), transparent, or use V for a variable.' } ),
-		] );
-		overlay.appendChild( node );
-		var at = button.getBoundingClientRect();
-		var below = window.innerHeight - at.bottom - 12;
-		node.style.left = Math.max( 8, Math.min( at.left, window.innerWidth - node.offsetWidth - 8 ) ) + 'px';
-		if ( below < node.offsetHeight && at.top > below ) {
-			node.style.bottom = window.innerHeight - at.top + 4 + 'px';
-		} else {
-			node.style.top = at.bottom + 4 + 'px';
-		}
-		picker = { node: node, input: input, outside: function ( event ) {
-			if ( ! node.contains( event.target ) && event.target !== button ) {
-				closePicker();
-			}
-		} };
-		document.addEventListener( 'mousedown', picker.outside, true );
-		var first = grid.querySelector( '.is-current' ) || grid.querySelector( 'button' );
-		if ( first ) {
-			first.focus();
-		}
+		};
+		cp.open( {
+			anchor: button,
+			keepOpen: [ input ],
+			value: input.value.trim(),
+			groups: groups,
+			tab: tab,
+			resolve: colourOf,
+			label: t.pickColour || 'Pick a color',
+			onInput: tell,
+			onChange: tell,
+		} );
 	}
 
 	/** A text field with the V button at its end. A pick replaces the value, as in the block panel, and tells the field. */
 	function withPicker( input ) {
 		var button = el( 'button', { type: 'button', class: 'snn-gs-v', text: 'V', title: t.pickVariable, 'aria-label': t.pickVariable, 'aria-haspopup': 'dialog', on: { click: function () {
+			if ( input.getAttribute( 'data-kind' ) === 'color' && window.snn && window.snn.colorPicker ) {
+				closePicker();
+				var sw = input.closest( '.snn-gs-color' );
+				openPalette( input, ( sw && sw.querySelector( '.snn-gs-color-swatch' ) ) || button, 'vars' );
+				return;
+			}
 			var mine = picker && picker.input === input;
 			closePicker();
 			if ( ! mine ) {
@@ -1901,9 +1922,9 @@
 		};
 		var name = el( 'input', { type: 'text', class: 'snn-gs-var-name', placeholder: t.varNamePlaceholder, maxlength: 80, spellcheck: 'false', 'aria-label': t.varName } );
 		var hex = el( 'input', { type: 'text', class: 'snn-gs-var-value snn-gs-hex', value: '#7c5cff', maxlength: 7, spellcheck: 'false', 'aria-label': t.colourValue } );
-		var picker = el( 'input', { type: 'color', class: 'snn-gs-swatch-in', value: '#7c5cff', 'aria-label': t.colourValue, on: { input: function ( event ) {
+		var picker = swatchInput( '#7c5cff', t.colourValue, function ( event ) {
 			hex.value = event.target.value;
-		} } } );
+		} );
 		hex.addEventListener( 'input', function () {
 			if ( /^#[0-9a-fA-F]{6}$/.test( hex.value ) ) {
 				picker.value = hex.value.toLowerCase();

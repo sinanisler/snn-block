@@ -1,7 +1,8 @@
 /**
  * SNN block editor: the view switch (Desktop, Tablet, Mobile) in the editor's top bar, just left of the core
  * preview button. It sets the editor's own device (core/editor setDeviceType), so the canvas width, the core preview
- * button and the values the panel edits always move together. The core button stays as it is.
+ * button and the values the panel edits always move together. The core button is hidden from 600 px up (controls.css):
+ * the switch does all it did, and stays the anchor.
  *
  * The switch used to sit in the block panel's head (one row on every block); the panel now only names the view when
  * it is not Desktop (ViewNote in panel/view.js).

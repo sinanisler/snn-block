@@ -21,6 +21,7 @@ $lang = __DIR__ . '/';
 // The editor scripts: handle => file. The same handles as the wp_set_script_translations() list in layout-blocks.php.
 $scripts = array(
 	'snn-tooltips'             => 'includes/block/controls/tooltips.js',
+	'snn-color-picker'         => 'includes/block/controls/color-picker.js',
 	'snn-controls'             => 'includes/block/controls/controls.js',
 	'snn-block-tools'          => 'includes/block/controls/block-tools.js',
 	'snn-animation-pane'       => 'includes/block/controls/animation-pane.js',

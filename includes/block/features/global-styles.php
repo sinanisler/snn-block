@@ -1634,6 +1634,11 @@ class SNN_Global_Styles {
 		$order = 'includes/block/controls/var-order.js';
 		wp_enqueue_script( 'snn-var-order-gs', SNN_URL . $order, array(), SNN_Block_Tools::version( $order ), true );
 		$deps[] = 'snn-var-order-gs';
+		// The one color popover, the same as the block sidebar's (it guards against a second load).
+		$cp = 'includes/block/controls/color-picker';
+		wp_enqueue_style( 'snn-color-picker-gs', SNN_URL . $cp . '.css', array(), SNN_Block_Tools::version( $cp . '.css' ) );
+		wp_enqueue_script( 'snn-color-picker-gs', SNN_URL . $cp . '.js', array( 'wp-i18n' ), SNN_Block_Tools::version( $cp . '.js' ), true );
+		$deps[] = 'snn-color-picker-gs';
 		wp_enqueue_script( 'snn-global-styles', SNN_URL . $js, $deps, $ver_js, true );
 		wp_localize_script(
 			'snn-global-styles',
