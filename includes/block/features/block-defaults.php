@@ -32,7 +32,7 @@ class SNN_Block_Defaults {
 			'color_text'       => array( 'label' => __( 'Text color', 'snn' ), 'type' => 'color', 'path' => 'color.text' ),
 			'color_background' => array( 'label' => __( 'Background color', 'snn' ), 'type' => 'color', 'path' => 'color.background' ),
 			'font'             => array( 'label' => __( 'Font', 'snn' ), 'type' => 'font', 'path' => 'typography.fontFamily' ),
-			'base_size'        => array( 'label' => __( 'Base size (body and html)', 'snn' ), 'type' => 'length', 'path' => 'typography.fontSize' ),
+			'base_size'        => array( 'label' => __( 'Base font size', 'snn' ), 'type' => 'length', 'path' => 'typography.fontSize' ),
 			'size'             => array( 'label' => __( 'Size', 'snn' ), 'type' => 'length', 'path' => 'typography.fontSize' ),
 			'weight'           => array( 'label' => __( 'Weight', 'snn' ), 'type' => 'weight', 'path' => 'typography.fontWeight' ),
 			'line_height'      => array( 'label' => __( 'Line height', 'snn' ), 'type' => 'line', 'path' => 'typography.lineHeight' ),
@@ -63,7 +63,7 @@ class SNN_Block_Defaults {
 	 */
 	public static function entries() {
 		$entries = array(
-			'site'           => array( 'label' => __( 'Global Site Styles', 'snn' ), 'target' => 'styles', 'open' => true, 'fields' => array( 'color_text', 'color_background', 'font', 'base_size', 'line_height', 'letter_spacing' ) ),
+			'site'           => array( 'label' => __( 'Site styles', 'snn' ), 'target' => 'styles', 'open' => true, 'fields' => array( 'color_text', 'color_background', 'font', 'base_size', 'line_height', 'letter_spacing' ) ),
 			'link'           => array( 'label' => __( 'Links', 'snn' ), 'target' => 'elements.link', 'fields' => array( 'color_text', 'underline', 'hover_color_text', 'hover_underline', 'focus_color', 'focus_width', 'focus_offset' ) ),
 			'heading'        => array( 'label' => __( 'Headings, all levels', 'snn' ), 'target' => 'elements.heading', 'fields' => array( 'color_text', 'font', 'weight', 'line_height', 'letter_spacing', 'transform' ) ),
 			// One card per heading level (Typography tab). Its values come after "Headings, all levels", so a level wins.

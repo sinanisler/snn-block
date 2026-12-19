@@ -55,6 +55,15 @@
 	}
 
 	/** A small picture: the media library button of an image field. */
+	/** The variables button: braces, the sign of a token (it was a bold V). */
+	function VarIcon() {
+		return h(
+			'svg',
+			{ className: 'snn-var-icon', viewBox: '0 0 16 16', width: 14, height: 14, 'aria-hidden': 'true', focusable: 'false' },
+			h( 'path', { d: 'M5.5 2.5C4 2.5 4 3.5 4 5s-.2 2.5-1.5 3C3.8 8.5 4 9.5 4 11s0 2.5 1.5 2.5M10.5 2.5c1.5 0 1.5 1 1.5 2.5s.2 2.5 1.5 3c-1.3.5-1.5 1.5-1.5 3s0 2.5-1.5 2.5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' } )
+		);
+	}
+
 	function ImageIcon() {
 		return h(
 			'svg',
@@ -696,7 +705,7 @@
 			window.addEventListener( 'pointerup', up );
 			window.addEventListener( 'pointercancel', up );
 		};
-		return h( 'span', { className: 'snn-unit snn-scrub', 'aria-hidden': 'true', title: __( 'Drag left or right. Shift: faster, Alt: finer.', 'snn' ), onPointerDown: down }, unit || '↔' );
+		return h( 'span', { className: 'snn-unit snn-scrub', 'aria-hidden': 'true', title: __( 'Drag left or right. Shift: faster, Alt: finer.', 'snn' ), onPointerDown: down }, unit || h( 'svg', { viewBox: '0 0 16 16', width: 12, height: 12, 'aria-hidden': 'true', focusable: 'false', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' }, h( 'path', { d: 'M2 8h12M4.5 5.5 2 8l2.5 2.5M11.5 5.5 14 8l-2.5 2.5' } ) ) );
 	}
 
 	function TextField( { value, onChange, label, placeholder, variables, kind, inputMode, unit, swatch, tip, media, type, dynamic } ) {
@@ -738,7 +747,8 @@
 					type: 'text',
 					className: 'snn-input',
 					value: current,
-					placeholder,
+					// A color inherited from a palette variable shows its name (primary), not var(--primary).
+					placeholder: swatch && /^var\(\s*--[\w-]+\s*\)$/.test( String( placeholder || '' ) ) ? String( placeholder ).replace( /^var\(\s*--([\w-]+)\s*\)$/, '$1' ) : placeholder,
 					inputMode,
 					'aria-label': label,
 					spellCheck: false,
@@ -788,7 +798,7 @@
 									setPicker( picker === 'vars' ? null : 'vars' );
 								},
 							},
-							h( 'span', { className: 'snn-tool-text', 'aria-hidden': 'true' }, 'V' )
+							h( VarIcon )
 					  )
 					: null,
 				showDynamic

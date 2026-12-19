@@ -301,6 +301,8 @@
 				n.className = v;
 			} else if ( k === 'text' ) {
 				n.textContent = v;
+			} else if ( k === 'html' ) {
+				n.innerHTML = v; // fixed markup of this file only (icons), never user text
 			} else if ( k === 'style' ) {
 				Object.assign( n.style, v );
 			} else if ( k.indexOf( 'on' ) === 0 ) {
@@ -474,10 +476,11 @@
 		const search = el( 'input', { type: 'search', class: 'snn-cp-search', placeholder: __( 'Search colors' ), 'aria-label': __( 'Search colors' ), spellcheck: 'false', oninput: () => drawVars() } );
 		const varList = el( 'div', { class: 'snn-cp-vars' } );
 		const varName = el( 'div', { class: 'snn-cp-varname' } );
-		let view = store.get( 'view', 'grid' );
+		// The list shows each color's name (the grid only on hover); the list is the start, the grid one click away.
+		let view = store.get( 'view2', 'list' );
 		const viewBtn = el( 'button', { type: 'button', class: 'snn-cp-icon', title: __( 'Grid or list' ), 'aria-label': __( 'Grid or list' ), onclick: () => {
 			view = view === 'grid' ? 'list' : 'grid';
-			store.set( 'view', view );
+			store.set( 'view2', view );
 			drawVars();
 		} } );
 		function showName( it ) {
@@ -679,7 +682,7 @@
 			[ __( 'Light/dark' ), () => `light-dark(${ baseExpr() }, ${ allItems[ 0 ] ? varOf( allItems[ 0 ] ) : 'white' })` ],
 		];
 		const varMenu = el( 'div', { class: 'snn-cp-varmenu', hidden: true } );
-		const insertVar = el( 'button', { type: 'button', class: 'snn-cp-mini', text: 'V', title: __( 'Insert a variable at the cursor' ), 'aria-label': __( 'Insert a variable at the cursor' ), onmousedown: ( e ) => e.preventDefault(), onclick: () => {
+		const insertVar = el( 'button', { type: 'button', class: 'snn-cp-mini', html: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M5.5 2.5C4 2.5 4 3.5 4 5s-.2 2.5-1.5 3C3.8 8.5 4 9.5 4 11s0 2.5 1.5 2.5M10.5 2.5c1.5 0 1.5 1 1.5 2.5s.2 2.5 1.5 3c-1.3.5-1.5 1.5-1.5 3s0 2.5-1.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>', title: __( 'Insert a variable at the cursor' ), 'aria-label': __( 'Insert a variable at the cursor' ), onmousedown: ( e ) => e.preventDefault(), onclick: () => {
 			varMenu.hidden = ! varMenu.hidden;
 			if ( ! varMenu.hidden ) {
 				varMenu.innerHTML = '';

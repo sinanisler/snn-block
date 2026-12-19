@@ -326,7 +326,7 @@
 	margin-left: 6px;
 	vertical-align: 1px;
 	padding: 1px 6px;
-	font-size: 9px;
+	font-size: 11px;
 	font-weight: 600;
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
@@ -722,7 +722,7 @@
 }
 
 .snn-bt-join {
-	font-size: 10px;
+	font-size: 11px;
 	font-weight: 600;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
@@ -1014,7 +1014,7 @@
 }
 
 .snn-group-title {
-	font-size: 10px;
+	font-size: 11px;
 	font-weight: 600;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
@@ -1109,12 +1109,12 @@
 	justify-content: center;
 	flex: 0 0 auto;
 	width: 0;
-	height: 13px;
+	height: 16px;
 	overflow: hidden;
 	border: 1px solid currentColor;
 	border-radius: 50%;
 	color: var(--wp-admin-theme-color, #3858e9);
-	font-size: 9px;
+	font-size: 11px;
 	font-weight: 600;
 	line-height: 1;
 	text-decoration: none;
@@ -1123,7 +1123,7 @@
 
 .snn-row-title:hover .snn-row-help,
 .snn-row-help:focus-visible {
-	width: 13px;
+	width: 16px;
 	opacity: 1;
 }
 
@@ -1258,7 +1258,7 @@
 	margin: 0;
 	padding: 0;
 	font: inherit;
-	font-size: 10px;
+	font-size: 11px;
 	color: var(--wp-admin-theme-color, #3858e9);
 	background: none;
 	border: 0;
@@ -1323,7 +1323,7 @@
 
 .snn-pop-group {
 	padding: 6px 10px 2px;
-	font-size: 10px;
+	font-size: 11px;
 	font-weight: 600;
 	letter-spacing: 0.05em;
 	text-transform: uppercase;
@@ -1361,7 +1361,7 @@
 
 .snn-pop-hint {
 	flex-basis: 100%;
-	font-size: 10px;
+	font-size: 11px;
 	color: #646970;
 }
 
@@ -1817,7 +1817,7 @@
 	display: inline-block;
 	margin-left: 6px;
 	padding: 0 6px;
-	font-size: 10px;
+	font-size: 11px;
 	line-height: 16px;
 	color: var(--wp-admin-theme-color, #3858e9);
 	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07);
@@ -2024,7 +2024,7 @@
 
 .snn-state-group {
 	padding: 6px 10px 2px;
-	font-size: 10px;
+	font-size: 11px;
 	font-weight: 600;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
@@ -2046,7 +2046,7 @@
 .snn-state-sel {
 	padding: 0;
 	background: none;
-	font-size: 10px;
+	font-size: 11px;
 	color: #757575;
 }
 
@@ -2076,7 +2076,7 @@
 .snn-class-form__input.is-code, .snn-class-form__sel { font-family: Menlo, Consolas, monospace; }
 .snn-class-form__sel { font-size: 11px; color: var(--wp-admin-theme-color, #3858e9); background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07); padding: 4px 6px; border-radius: 4px; }
 .snn-class-form__chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.snn-class-form__hint { width: 100%; font-size: 10px; color: #757575; }
+.snn-class-form__hint { width: 100%; font-size: 11px; color: #757575; }
 .snn-class-chip { padding: 2px 8px; border: 1px solid #ccc; border-radius: 20px; background: #fff; font-size: 11px; font-family: Menlo, Consolas, monospace; cursor: pointer; }
 .snn-class-chip.is-on, .snn-class-chip:hover { border-color: var(--wp-admin-theme-color, #3858e9); color: var(--wp-admin-theme-color, #3858e9); }
 .snn-class-seg { display: flex; border: 1px solid #ccc; border-radius: 4px; overflow: hidden; }
@@ -2162,7 +2162,7 @@
 	text-decoration: line-through;
 }
 .snn-gc-lock {
-	font-size: 9px;
+	font-size: 11px;
 }
 .snn-gc-add {
 	padding: 4px 8px;
@@ -2270,7 +2270,7 @@
 	max-width: 70px;
 	margin-left: 4px;
 	font-family: Menlo, Consolas, monospace;
-	font-size: 10px;
+	font-size: 11px;
 	color: #8c8f94;
 	white-space: nowrap;
 	text-overflow: ellipsis;
@@ -2367,7 +2367,7 @@
 	padding: 0;
 	background: none;
 	color: #757575;
-	font-size: 10px;
+	font-size: 11px;
 }
 .snn-parent-item.is-on {
 	color: var(--wp-admin-theme-color, #3858e9);
@@ -2869,3 +2869,99 @@
 .snn-drawn-clip { display: block; width: 20px; height: 20px; background: currentColor; }
 .snn-layer-tool:focus-visible,
 .snn-drawn-item:focus-visible { outline: 2px solid var(--wp-admin-theme-color, #3858e9); outline-offset: 1px; }
+
+/* The rail: two rows, each group an icon with its short name under it (the names were only in tooltips). */
+.snn-rail .snn-seg {
+	display: grid;
+	/* auto columns: each as wide as its longest name, the spare width shared out, so no name is cut. */
+	grid-template-columns: repeat(6, auto);
+	height: auto;
+	gap: 2px;
+	background: none;
+	padding: 0 6px;
+}
+.snn-rail .snn-seg-btn {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	height: 40px;
+	min-width: 0;
+	padding: 3px 2px;
+	border-radius: 4px;
+	background: #f6f7f7;
+}
+.snn-rail .snn-seg-btn.is-on {
+	background: var(--wp-admin-theme-color, #3858e9);
+	color: #fff;
+}
+.snn-rail .snn-rail-label {
+	/* The whole name: the column grows to it (a clipped label would give the column no width of its own). */
+	min-width: max-content;
+	font-size: 11px;
+	line-height: 1.1;
+	white-space: nowrap;
+}
+.snn-rail .snn-glyph-text {
+	font-size: 11px;
+	font-weight: 600;
+}
+
+/* A folded "More" section of rare settings. */
+.snn-more-sec {
+	border-top: 1px solid #f0f0f0;
+}
+.snn-more-toggle {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	padding: 10px var(--snn-inset, 12px);
+	border: 0;
+	background: none;
+	color: #1e1e1e;
+	font-size: 11px;
+	font-weight: 600;
+	text-align: left;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+}
+.snn-more-toggle:disabled {
+	cursor: default;
+}
+.snn-more-names {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	color: #757575;
+	font-weight: 400;
+	text-transform: none;
+	letter-spacing: 0;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.snn-more-chev {
+	margin-left: auto;
+	font-size: 14px;
+}
+.snn-tool-vars { display: inline-flex; align-items: center; justify-content: center; }
+.snn-var-icon { display: block; }
+
+/* The margin and padding box: drawn as a dashed frame (the block's edge) with top and bottom centred on it and
+ * left and right on its sides, so each field keeps half the width. */
+.snn-box-grid.is-sides {
+	gap: 6px 10px;
+	margin: 0 var(--snn-inset);
+	padding: 8px;
+	border: 1px dashed #c3c4c7;
+	border-radius: 4px;
+	background: #fbfbfb;
+}
+.snn-box-grid.is-sides .snn-box-top,
+.snn-box-grid.is-sides .snn-box-bottom {
+	justify-self: center;
+	width: calc(50% - 5px);
+}
+

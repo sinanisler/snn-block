@@ -1831,3 +1831,12 @@ body .snn-tip.is-shown { opacity: 1; }
 .snn-gs-import-msg:empty { display: none; }
 .snn-gs-hscale { margin: 0 0 10px; }
 .snn-gs-hscale > .snn-gs-scale-form > .snn-gs-hint { margin: 0 0 6px; }
+
+/* The variables button holds the braces icon now: centre it. */
+.snn-gs-v { display: inline-flex; align-items: center; justify-content: center; }
+.snn-gs-v svg { display: block; }
+
+/* Reset to defaults is destructive: red, and set apart from Export and Import by a line. */
+.snn-gs-foot .snn-gs-reset { color: #b32d2e; }
+.snn-gs-foot .snn-gs-reset:hover { color: #8a2424; }
+.snn-gs-foot .snn-gs-export { margin-left: 4px; padding-left: 12px; border-left: 1px solid #dcdcde; }

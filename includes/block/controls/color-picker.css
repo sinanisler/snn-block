@@ -43,7 +43,7 @@ html.snn-cp-dragging, html.snn-cp-dragging * { cursor: grabbing !important; user
 .snn-cp-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; border: 1px solid var(--cp-line); border-radius: 6px; background: #fff; color: var(--cp-muted) !important; }
 .snn-cp-icon:hover { color: var(--cp-ink) !important; border-color: #d4d4d8; background: var(--cp-soft); }
 .snn-cp-vars { max-height: 220px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; scrollbar-width: thin; }
-.snn-cp-group { display: block; margin: 6px 0 5px; color: var(--cp-muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.snn-cp-group { display: block; margin: 6px 0 5px; color: var(--cp-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .snn-cp-group:first-child { margin-top: 0; }
 .snn-cp-items { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
 .snn-cp-var { position: relative; display: block; padding: 0; border: 0; border-radius: 6px; background: none; aspect-ratio: 1; }
@@ -90,7 +90,7 @@ html.snn-cp-dragging, html.snn-cp-dragging * { cursor: grabbing !important; user
 .snn-cp-fields { flex: 1; display: flex; gap: 4px; min-width: 0; }
 .snn-cp-numwrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; margin: 0; }
 .snn-cp-numwrap.is-hex { flex: 2.4; position: relative; }
-.snn-cp-numwrap > span:last-child { color: var(--cp-muted); font-size: 10px; }
+.snn-cp-numwrap > span:last-child { color: var(--cp-muted); font-size: 11px; }
 .snn-cp-num, .snn-cp-hex { width: 100%; height: 28px !important; min-height: 0 !important; padding: 0 4px !important; border: 1px solid var(--cp-line) !important; border-radius: 6px !important; background: #fff !important; text-align: center; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace !important; box-shadow: none !important; }
 .snn-cp-hex { padding-left: 16px !important; text-align: left; text-transform: lowercase; }
 .snn-cp-hash { position: absolute; top: 6px; left: 7px; color: var(--cp-muted); font: 12px ui-monospace, monospace; pointer-events: none; }
@@ -114,7 +114,7 @@ html.snn-cp-dragging, html.snn-cp-dragging * { cursor: grabbing !important; user
 .snn-cp-link-x:hover { background: rgba(0, 0, 0, 0.06); }
 .snn-cp-codebox { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--cp-line); position: relative; }
 .snn-cp-coderow { display: flex; align-items: center; gap: 4px; }
-.snn-cp-code-label { flex: none; width: 30px; color: var(--cp-muted); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; }
+.snn-cp-code-label { flex: none; width: 30px; color: var(--cp-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
 .snn-cp-code { flex: 1; min-width: 0; height: 28px !important; min-height: 0 !important; padding: 0 7px !important; border: 1px solid var(--cp-line) !important; border-radius: 6px !important; background: #fff !important; font: 11.5px ui-monospace, SFMono-Regular, Menlo, monospace !important; box-shadow: none !important; }
 .snn-cp-code:focus { border-color: var(--cp-accent) !important; outline: none; }
 .snn-cp-code.is-invalid { border-color: #cc1818 !important; }
@@ -140,3 +140,5 @@ html.snn-cp-dragging, html.snn-cp-dragging * { cursor: grabbing !important; user
 .snn-cp-coderow { align-items: flex-start; }
 .snn-cp-code-label { padding-top: 8px; }
 .snn-cp-code { height: auto !important; min-height: 44px !important; padding: 5px 7px !important; line-height: 1.4 !important; resize: none; word-break: break-all; }
+.snn-cp-mini { display: inline-flex; align-items: center; justify-content: center; }
+.snn-cp-mini svg { display: block; }

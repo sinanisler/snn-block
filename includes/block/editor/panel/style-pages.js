@@ -189,18 +189,47 @@
 		{
 			id: 'layout',
 			label: __( 'Layout', 'snn' ),
+			short: __( 'Layout', 'snn' ),
 			glyph: 'layout',
 			sections: [
 				{ tip: 'sec.flexgrid', title: __( 'Flex and grid', 'snn' ), rows: [ 'LAYOUT' ] },
+			],
+		},
+		{
+			id: 'spacing',
+			label: __( 'Spacing', 'snn' ),
+			short: __( 'Spacing', 'snn' ),
+			glyph: 'spacing',
+			sections: [
 				{ tip: 'sec.spacing', title: __( 'Spacing', 'snn' ), rows: [ BOX_MARGIN, BOX_PADDING, 'gap' ] },
-				{ tip: 'sec.sizing', title: __( 'Sizing', 'snn' ), rows: [ 'width', 'minWidth', 'maxWidth', 'maxWidthOff', 'height', 'minHeight', 'maxHeight', 'aspectRatio' ] },
-				{ tip: 'sec.positioning', title: __( 'Positioning', 'snn' ), rows: [ 'position', 'top', 'right', 'bottom', 'left', 'zIndex', 'scrollSnapAlign' ] },
-				{ tip: 'sec.misc', title: __( 'Misc', 'snn' ), rows: [ 'opacity', 'overflow', 'scrollSnapType', 'scrollbarWidth', 'visibility', 'cursor', 'isolation', 'mixBlendMode', 'pointerEvents', 'perspective', 'perspectiveOrigin' ] },
+			],
+		},
+		{
+			id: 'size',
+			label: __( 'Size', 'snn' ),
+			short: __( 'Size', 'snn' ),
+			glyph: 'size',
+			sections: [
+				{ tip: 'sec.sizing', title: __( 'Size', 'snn' ), rows: [ 'width', 'minWidth', 'maxWidth', 'maxWidthOff', 'height', 'minHeight', 'maxHeight', 'aspectRatio' ] },
+			],
+		},
+		{
+			id: 'position',
+			label: __( 'Position and effects', 'snn' ),
+			short: __( 'Position', 'snn' ),
+			glyph: 'position',
+			sections: [
+				{ tip: 'sec.positioning', title: __( 'Position', 'snn' ), rows: [ 'position', 'top', 'right', 'bottom', 'left', 'zIndex' ] },
+				{ tip: 'sec.effects', title: __( 'Visibility', 'snn' ), rows: [ 'opacity', 'overflow', 'visibility' ] },
+				{ tip: 'sec.snap', title: __( 'Scrolling', 'snn' ), rows: [ 'scrollSnapType', 'scrollSnapAlign', 'scrollbarWidth' ] },
+				// Rare rules: folded until opened or until one of them holds a value.
+				{ tip: 'sec.misc', title: __( 'More', 'snn' ), more: true, rows: [ 'cursor', 'pointerEvents', 'mixBlendMode', 'isolation', 'perspective', 'perspectiveOrigin' ] },
 			],
 		},
 		{
 			id: 'typography',
 			label: __( 'Typography', 'snn' ),
+			short: __( 'Text', 'snn' ),
 			glyph: 'typography',
 			sections: [
 				{ tip: 'sec.text', title: __( 'Text', 'snn' ), rows: [ 'color', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariationSettings' ] },
@@ -213,6 +242,7 @@
 		},
 		{
 			id: 'background',
+			short: __( 'Backgr.', 'snn' ),
 			label: __( 'Background', 'snn' ),
 			glyph: 'background',
 			sections: [
@@ -226,6 +256,7 @@
 		},
 		{
 			id: 'gradient',
+			short: __( 'Gradient', 'snn' ),
 			label: __( 'Gradient', 'snn' ),
 			glyph: 'gradient',
 			sections: [
@@ -234,6 +265,7 @@
 		},
 		{
 			id: 'border',
+			short: __( 'Border', 'snn' ),
 			label: __( 'Border', 'snn' ),
 			glyph: 'border',
 			sections: [
@@ -245,6 +277,7 @@
 		},
 		{
 			id: 'transform',
+			short: __( 'Transform', 'snn' ),
 			label: __( 'Transform', 'snn' ),
 			glyph: 'transform',
 			sections: [
@@ -253,6 +286,7 @@
 		},
 		{
 			id: 'filters',
+			short: __( 'Filters', 'snn' ),
 			label: __( 'Filters', 'snn' ),
 			glyph: 'filters',
 			sections: [
@@ -262,6 +296,7 @@
 		},
 		{
 			id: 'motion',
+			short: __( 'Motion', 'snn' ),
 			label: __( 'Motion', 'snn' ),
 			glyph: 'motion',
 			sections: [
@@ -271,6 +306,7 @@
 		},
 		{
 			id: 'css',
+			short: __( 'CSS', 'snn' ),
 			label: __( 'CSS', 'snn' ),
 			text: 'CSS',
 			kind: 'css',
@@ -281,6 +317,9 @@
 	/** The paths of the icons: the rail's group icons, the text align and transform rows, and the link toggle. */
 	const GLYPHS = {
 		layout: [ 'M2.5 2.5h11v11h-11z', 'M2.5 6.5h11', 'M6.5 6.5v7' ],
+		spacing: [ { d: 'M2.5 2.5h11v11h-11z', dash: true }, 'M5.5 5.5h5v5h-5z' ],
+		size: [ 'M2.5 13.5 13.5 2.5', 'M9 2.5h4.5V7', 'M7 13.5H2.5V9' ],
+		position: [ 'M8 1.5v3', 'M8 11.5v3', 'M1.5 8h3', 'M11.5 8h3', 'M8 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6z' ],
 		typography: [ 'M3 13.5 7 2.5l4 11', 'M4.7 9.5h4.6' ],
 		background: [ 'M2.5 2.5h11v11h-11z', 'M3.5 12 6.3 8.6l2.2 2.3 1.5-1.5 2.5 2.6' ],
 		gradient: [ { d: 'M8 2.5a5.5 5.5 0 0 1 0 11z', fill: true }, 'M8 2.5a5.5 5.5 0 0 0 0 11 5.5 5.5 0 0 0 0-11z' ],
@@ -884,7 +923,7 @@ function pageKeys( page ) {
 			),
 			h(
 				'div',
-				{ className: 'snn-box-grid' + ( box.corners ? ' is-corners' : '' ) },
+				{ className: 'snn-box-grid' + ( box.corners ? ' is-corners' : ' is-sides' ) },
 				keys.map( ( k, i ) => {
 					const side = setHere( a, device, k );
 					const own = side !== undefined ? side : ownAll;
@@ -912,7 +951,7 @@ function pageKeys( page ) {
 						} )
 					);
 				} )
-			)
+			),
 		);
 	}
 
