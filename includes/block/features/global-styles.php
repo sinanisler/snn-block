@@ -1597,29 +1597,15 @@ class SNN_Global_Styles {
 			'label'  => __( 'Site', 'snn' ),
 			'groups' => array_merge(
 				array(
-					array(
-						'title'  => $cards['site']['title'],
-						'set'    => true,
-						'open'   => true,
-						'fields' => $cards['site']['fields'],
-					),
-				),
-				array_map(
-					function ( $card ) {
-						return $card + array( 'styled' => true ); // Links and headings: style fields, shown in every style.
-					},
-					$cards['global']
-				),
 				array(
-				array(
-					'title'  => __( 'Editor', 'snn' ),
-					'open'   => false,
+					'title'  => __( 'Editor and blocks', 'snn' ),
+					'open'   => true,
 					'fields' => array(
 						array(
 							'path'  => 'editor.disable_core_blocks',
 							'label' => __( 'Disable core blocks', 'snn' ),
 							'type'  => 'switch',
-							'hint'  => __( 'Core blocks are not offered in the inserter. Content that already uses them still shows and edits.', 'snn' ),
+							'hint'  => __( 'On by default. WordPress’s own blocks, theme blocks like Site Title and Query Loop too, are not offered in the inserter. WooCommerce blocks and ours stay. Content that already uses them still shows and edits.', 'snn' ),
 						),
 						array(
 							'path'  => 'editor.enable_top_toolbar',
@@ -1635,6 +1621,20 @@ class SNN_Global_Styles {
 						),
 					),
 				),
+					array(
+						'title'  => $cards['site']['title'],
+						'set'    => true,
+						'open'   => true,
+						'fields' => $cards['site']['fields'],
+					),
+				),
+				array_map(
+					function ( $card ) {
+						return $card + array( 'styled' => true ); // Links and headings: style fields, shown in every style.
+					},
+					$cards['global']
+				),
+				array(
 				array(
 					'title'  => __( 'Breakpoints', 'snn' ),
 					'open'   => false,
