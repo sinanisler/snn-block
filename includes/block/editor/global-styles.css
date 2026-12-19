@@ -1840,3 +1840,30 @@ body .snn-tip.is-shown { opacity: 1; }
 .snn-gs-foot .snn-gs-reset { color: #b32d2e; }
 .snn-gs-foot .snn-gs-reset:hover { color: #8a2424; }
 .snn-gs-foot .snn-gs-export { margin-left: 4px; padding-left: 12px; border-left: 1px solid #dcdcde; }
+
+/* 19 Dec (audit U8): phones. The tab strip shows a fade where more tabs are hidden, and the footer is one row:
+   Reset, Export and Import fold behind the ⋯ button, the hint line is one line. */
+.snn-gs-more { display: none; }
+@media (max-width: 600px) {
+	.snn-gs-nav { scroll-behavior: smooth; scrollbar-width: none; }
+	.snn-gs-nav::-webkit-scrollbar { display: none; }
+	.snn-gs-nav.has-more-end { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+	.snn-gs-nav.has-more-start { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px); mask-image: linear-gradient(to right, transparent, #000 36px); }
+	.snn-gs-nav.has-more-start.has-more-end { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+	.snn-gs-foot { position: relative; flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; padding-top: 8px; padding-bottom: 8px; }
+	.snn-gs-foot-left { flex: 1 1 100%; min-width: 0; gap: 8px; }
+	/* The standing hint is left out on a phone; a message (an error, "Saved") still shows, on a line of its own. */
+	.snn-gs-status:not(.is-error):not(.is-ok) { display: none; }
+	.snn-gs-foot:not(.is-more) .snn-gs-foot-left:not(:has(.snn-gs-status.is-error, .snn-gs-status.is-ok)) { display: none; }
+	.snn-gs-foot-left > .snn-gs-reset,
+	.snn-gs-foot-left > .snn-gs-export,
+	.snn-gs-foot-left > .snn-gs-import-btn { display: none; }
+	.snn-gs-foot.is-more .snn-gs-foot-left > .snn-gs-reset,
+	.snn-gs-foot.is-more .snn-gs-foot-left > .snn-gs-export,
+	.snn-gs-foot.is-more .snn-gs-foot-left > .snn-gs-import-btn { display: inline-flex; }
+	.snn-gs-foot .snn-gs-export { margin-left: 0; padding-left: 8px; }
+	.snn-gs-status { font-size: 12px; line-height: 16px; }
+	.snn-gs-foot-right { flex: none; flex-wrap: nowrap; gap: 6px; }
+	.snn-gs-more { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; padding: 0 8px; font-size: 18px; line-height: 1; }
+	.snn-gs-foot-right .snn-gs-button { padding-left: 10px; padding-right: 10px; }
+}

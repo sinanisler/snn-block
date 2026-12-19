@@ -2100,6 +2100,7 @@ class SNN_Global_Styles {
 					'fontLimit'        => __( 'Remove a font before adding another.', 'snn' ),
 					'system'           => __( 'System', 'snn' ),
 					'tabs'             => __( 'Global styles sections', 'snn' ),
+					'moreActions'      => __( 'More actions', 'snn' ),
 					'pageNone'         => __( 'Open a page or post in the block editor to style it. Its styles apply to that page only.', 'snn' ),
 					'pageLoadError'    => __( 'Could not load the page styles. Reopen the editor and try again.', 'snn' ),
 				),

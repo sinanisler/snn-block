@@ -3442,6 +3442,15 @@
 			var on = button.id === 'snn-gs-tab-' + id;
 			button.setAttribute( 'aria-selected', on ? 'true' : 'false' );
 			button.tabIndex = on ? 0 : -1;
+			// On a phone the tabs are a strip that scrolls sideways: the chosen one comes into view.
+			var nav = button.closest( '.snn-gs-nav' );
+			if ( on && nav && nav.scrollWidth > nav.clientWidth + 1 ) {
+				var r = button.getBoundingClientRect();
+				var n = nav.getBoundingClientRect();
+				if ( r.left < n.left || r.right > n.right ) {
+					nav.scrollLeft += r.left < n.left ? r.left - n.left - 24 : r.right - n.right + 24;
+				}
+			}
 		} );
 		var body = overlay.querySelector( '.snn-gs-body' );
 		body.innerHTML = '';
@@ -3463,8 +3472,26 @@
 		overlay.querySelector( '.snn-gs-reset' ).hidden = ! tab || !! tab.page || ( !! currentSet() && STYLE_TABS.indexOf( id ) !== -1 );
 	}
 
+	/** The tab strip on a phone: a fade on the side that has more tabs, so a cut-off tab reads as "scroll for more". */
+	function edgeTabs() {
+		var nav = overlay && overlay.querySelector( '.snn-gs-nav' );
+		if ( ! nav ) {
+			return;
+		}
+		var more = nav.scrollWidth > nav.clientWidth + 1;
+		nav.classList.toggle( 'has-more-end', more && nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2 );
+		nav.classList.toggle( 'has-more-start', more && nav.scrollLeft > 2 );
+	}
+
 	function renderTabs() {
 		var bar = overlay.querySelector( '.snn-gs-tabs' );
+		var nav = overlay.querySelector( '.snn-gs-nav' );
+		if ( nav && ! nav.dataset.edges ) {
+			nav.dataset.edges = '1';
+			nav.addEventListener( 'scroll', edgeTabs, { passive: true } );
+			window.addEventListener( 'resize', edgeTabs );
+		}
+		window.setTimeout( edgeTabs, 50 );
 		bar.innerHTML = '';
 		tabs().forEach( function ( tab ) {
 			bar.appendChild( el( 'button', {
@@ -4567,6 +4594,13 @@
 					el( 'p', { class: 'snn-gs-status', role: 'status', 'aria-live': 'polite' } ),
 				] ),
 				el( 'div', { class: 'snn-gs-foot-right' }, [
+					// Phones: Reset, Export and Import fold behind this button, so the footer is one row (global-styles.css).
+					el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-more', 'aria-expanded': 'false', 'aria-label': t.moreActions || 'More actions', title: t.moreActions || 'More actions', text: '⋯', on: { click: function ( event ) {
+						var foot = event.currentTarget.closest( '.snn-gs-foot' );
+						var open = ! foot.classList.contains( 'is-more' );
+						foot.classList.toggle( 'is-more', open );
+						event.currentTarget.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+					} } } ),
 					inEditor() ? el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-peek', 'aria-pressed': 'false', text: t.peek, on: { click: togglePeek } } ) : null,
 					el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-cancel', text: t.cancel, on: { click: function () {
 						if ( state && state.entity ) {
