@@ -23,7 +23,7 @@ function check( $name, $ok, $info = '' ) {
 // A post with a parent, a term, an excerpt, a custom field and a featured image.
 $parent = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Cond parent', 'post_status' => 'publish' ) );
 $child  = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Cond child', 'post_name' => 'cond-child', 'post_status' => 'publish', 'post_parent' => $parent, 'post_excerpt' => 'Short', 'post_author' => 1, 'post_date' => '2026-01-15 10:00:00' ) );
-$post   = wp_insert_post( array( 'post_type' => 'post', 'post_title' => 'Cond post', 'post_status' => 'publish', 'post_author' => 1 ) );
+$post   = $cond_post_id = wp_insert_post( array( 'post_type' => 'post', 'post_title' => 'Cond post', 'post_status' => 'publish', 'post_author' => 1 ) );
 $cat    = wp_insert_term( 'Cond news', 'category', array( 'slug' => 'cond-news' ) );
 $cat_id = is_wp_error( $cat ) ? (int) get_term_by( 'slug', 'cond-news', 'category' )->term_id : (int) $cat['term_id'];
 wp_set_post_terms( $post, array( $cat_id ), 'category' );
@@ -150,7 +150,7 @@ check( 'or of two sets, and inside', true === SNN_Block_Tools::passes( $sets ) )
 
 wp_delete_post( $child, true );
 wp_delete_post( $parent, true );
-wp_delete_post( $post, true );
+wp_delete_post( $cond_post_id, true );
 wp_delete_term( $cat_id, 'category' );
 
 echo "\n$pass passed, $fail failed\n";
