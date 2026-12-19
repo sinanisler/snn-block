@@ -98,8 +98,9 @@ try {
 	$res = wp_get_ability( 'snn/update-global-styles' )->execute( array( 'breakpoints' => array( 'tablet' => 990 ) ) );
 	ss_check( ! is_wp_error( $res ) && 2 === count( SNN_Global_Styles::get_values()['sets'] ), 'an AI update of something else keeps them' );
 	SNN_Global_Styles::patch( array( 'colors' => array( array( 'slug' => 'only', 'color' => '#111111' ) ) ) );
-	$v['sets'][0]['blocks']['site']['color_text'] = $colour;
-	ss_check( ! isset( SNN_Global_Styles::sanitize( array( 'colors' => array( array( 'slug' => 'only', 'color' => '#111111' ) ) ) + $v )['sets'][0]['blocks']['site']['color_text'] ), 'a color that is gone leaves the styles too' );
+	$after = SNN_Global_Styles::get_values()['sets'];
+	ss_check( ! isset( $after[0]['blocks']['site']['color_text'] ), 'a color that is gone leaves the styles too' );
+	ss_check( '#111111' === SNN_Global_Styles::sanitize( array( 'colors' => array( array( 'slug' => 'only', 'color' => '#111111' ) ), 'blocks' => array( 'site' => array( 'color_text' => '#111111' ) ) ) )['blocks']['site']['color_text'], 'a plain color value is not touched' );
 
 	// The search of the conditions editor.
 	$req = new WP_REST_Request( 'GET', '/snn/v1/style-sets/search' );

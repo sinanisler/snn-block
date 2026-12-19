@@ -258,6 +258,17 @@ class SNN_Global_Styles {
 			$sizes[ $var['name'] ] = $var['value'];
 		}
 
+		// Palette colors removed by this save: values that point to them (the slug or var(--slug)) go too, in the block
+		// defaults and in the conditional styles. Without this a removed "black" would live on as #000000.
+		$gone = array_diff( self::colour_slugs( self::stored_colors() ), self::colour_slugs( $colors ) );
+		if ( $gone ) {
+			foreach ( array( 'blocks', 'sets' ) as $part ) {
+				if ( isset( $input[ $part ] ) && is_array( $input[ $part ] ) ) {
+					$input[ $part ] = self::drop_colours( $input[ $part ], $gone );
+				}
+			}
+		}
+
 		// Block defaults, against the choices above.
 		$refs   = array(
 			'colors'  => self::colour_slugs( $colors ),
@@ -309,6 +320,38 @@ class SNN_Global_Styles {
 	 *
 	 * @return array{categories: string[], variables: array[]}
 	 */
+	/** The palette as stored now (before this save), for the colors a save removes. */
+	private static function stored_colors() {
+		$stored = get_option( self::OPTION, array() );
+		return is_array( $stored ) && is_array( $stored['colors'] ?? null ) ? $stored['colors'] : array();
+	}
+
+	/** The keys of the color fields (text, background, hover, focus ring ...): only these can name a palette color. */
+	private static function colour_keys() {
+		static $keys = null;
+		if ( null === $keys ) {
+			$keys = array_keys( array_filter( SNN_Block_Defaults::fields(), function ( $f ) {
+				return 'color' === ( $f['type'] ?? '' );
+			} ) );
+		}
+		return $keys;
+	}
+
+	/** $values without the color fields that name one of the $gone palette slugs (as the slug or as var(--slug)). */
+	private static function drop_colours( array $values, array $gone ) {
+		foreach ( $values as $k => $v ) {
+			if ( is_array( $v ) ) {
+				$values[ $k ] = self::drop_colours( $v, $gone );
+			} elseif ( is_string( $v ) && in_array( $k, self::colour_keys(), true ) ) {
+				$name = preg_match( '/^var\(\s*--([A-Za-z0-9_-]+)\s*\)$/', trim( $v ), $m ) ? $m[1] : trim( $v );
+				if ( in_array( $name, $gone, true ) ) {
+					unset( $values[ $k ] );
+				}
+			}
+		}
+		return $values;
+	}
+
 	public static function sanitize_variables( array $input, array $d, array $color_names ) {
 		$raw_vars = null;
 		if ( isset( $input['variables'] ) && is_array( $input['variables'] ) ) {

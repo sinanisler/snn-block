@@ -934,6 +934,7 @@
 				shades,
 				state.draft.colors.length > 1 ? removeButton( c.slug, function () {
 					state.draft.colors.splice( state.draft.colors.indexOf( c ), 1 );
+					retarget( 'palette', c.slug, '' ); // the fields that used it are cleared, as the save does (PHP drop_colours())
 					redraw( true );
 				} ) : el( 'span' ),
 			] ),
