@@ -6,16 +6,17 @@
  *
  * Both switches are on by default. A switch that was never saved takes its default.
  *
- *  disable_core_blocks  Core blocks are not offered in the inserter. Content that already uses
- *                       them still shows and edits. Our own blocks are not affected. The dynamic
- *                       blocks (DYNAMIC below: template, content, title, archive) are never removed
- *                       by this switch.
+ *  disable_core_blocks  Core blocks are not offered in the inserter, on by default (owner, 19 Dec 2026).
+ *                       This includes the core theme blocks (DYNAMIC below: Site Title, Query Loop ...).
+ *                       Content that already uses them still shows and edits. Our own blocks and blocks
+ *                       of plugins (WooCommerce) are not affected.
  *  enable_top_toolbar   The top toolbar in the block editor, with all blocks and document tools
  *                       in one place.
  *  disable_fullscreen   Full screen mode is off in the block editor.
  *
- * Dynamic blocks have their own checkboxes (dynamic_blocks in the same option). A dynamic block is enabled
- * unless its checkbox was saved off, and it is never listed in the per-block list of the settings page.
+ * Dynamic blocks have their own checkboxes (dynamic_blocks in the same option). While core blocks are off, a
+ * dynamic block shows only when its checkbox was saved on (for onboarding later). While core blocks are on, it
+ * shows unless its checkbox was saved off.
  *
  * Always on (not behind the feature toggle), so the switches work whether or not the settings
  * page feature is switched on.
@@ -115,42 +116,44 @@ class SNN_Block_Editor_Settings {
 	}
 
 	/**
-	 * Whether a dynamic block is enabled. Its checkbox is on unless it was saved off, so a block that was never
-	 * saved is enabled.
+	 * Whether a dynamic block is enabled. A saved checkbox wins. One never saved follows the core switch: hidden
+	 * while core blocks are off, shown while they are on.
 	 */
 	public static function dynamic_enabled( $name ) {
 		$raw = get_option( self::OPTION, array() );
 		$raw = is_array( $raw ) ? $raw : array();
 		$dyn = isset( $raw['dynamic_blocks'] ) && is_array( $raw['dynamic_blocks'] ) ? $raw['dynamic_blocks'] : array();
-		return ! array_key_exists( $name, $dyn ) || ! empty( $dyn[ $name ] );
+		if ( array_key_exists( $name, $dyn ) ) {
+			return ! empty( $dyn[ $name ] );
+		}
+		return ! self::enabled( 'disable_core_blocks' );
 	}
 
 	/**
-	 * Core blocks are removed from the allowed list, when the switch is on. Blocks from other plugins and our own
-	 * blocks stay. The dynamic blocks are not removed by the switch; a dynamic block is removed only when its own
-	 * checkbox is off.
+	 * Core blocks are removed from the allowed list when the switch is on, the dynamic ones too unless their own
+	 * checkbox was saved on. Blocks of plugins (WooCommerce) and our own blocks always stay.
 	 */
 	public static function allowed_block_types( $allowed ) {
 		if ( false === $allowed ) {
 			return $allowed;
 		}
-		$core_off  = self::enabled( 'disable_core_blocks' );
-		$dynamic   = self::dynamic_names();
-		$unchecked = array_values( array_filter( $dynamic, function ( $name ) {
+		$core_off = self::enabled( 'disable_core_blocks' );
+		$dynamic  = self::dynamic_names();
+		$hidden   = array_values( array_filter( $dynamic, function ( $name ) {
 			return ! self::dynamic_enabled( $name );
 		} ) );
-		if ( ! $core_off && array() === $unchecked ) {
+		if ( ! $core_off && array() === $hidden ) {
 			return $allowed;
 		}
 		$names = true === $allowed
 			? array_keys( WP_Block_Type_Registry::get_instance()->get_all_registered() )
 			: (array) $allowed;
-		return array_values( array_filter( $names, function ( $name ) use ( $core_off, $dynamic, $unchecked ) {
+		return array_values( array_filter( $names, function ( $name ) use ( $core_off, $dynamic, $hidden ) {
 			$name = (string) $name;
-			if ( in_array( $name, $unchecked, true ) ) {
-				return false;
+			if ( in_array( $name, $dynamic, true ) ) {
+				return ! in_array( $name, $hidden, true );
 			}
-			return ! ( $core_off && 0 === strpos( $name, 'core/' ) && ! in_array( $name, $dynamic, true ) );
+			return ! ( $core_off && 0 === strpos( $name, 'core/' ) );
 		} ) );
 	}
 

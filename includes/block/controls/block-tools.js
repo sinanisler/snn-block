@@ -25,6 +25,44 @@
 	const CLASS_ACTIONS = data.classActions || [];
 	const GROUP_ACTIONS = data.groupActions || [];
 	const INTERVAL = data.intervalMs || { default: 5000, min: 500, max: 60000 };
+	const ATTR_ACTIONS = data.attrActions || [];
+	const STORAGE_ACTIONS = data.storageActions || [];
+	const STORAGE_CHECKS = data.storageChecks || [];
+	/** Triggers that can run once or every time. */
+	const REPEATABLE = [ 'enterView', 'leaveView', 'scroll' ];
+	const STORES = [
+		{ value: 'local', label: __( 'Kept (local storage)', 'snn' ) },
+		{ value: 'session', label: __( 'This visit (session storage)', 'snn' ) },
+	];
+
+	/** A browser storage key: letters, digits and - _ . */
+	function sanitizeKey( v ) {
+		return String( v || '' ).replace( /[^A-Za-z0-9_.-]/g, '' ).slice( 0, 60 );
+	}
+
+	/** An attribute name: lower case letters, digits and - _ : . ; on… and style are refused by the server too. */
+	function sanitizeAttr( v ) {
+		return String( v || '' ).toLowerCase().replace( /[^a-z0-9_:.-]/g, '' ).slice( 0, 60 );
+	}
+
+	function attrRefused( name ) {
+		return !! name && ( name.indexOf( 'on' ) === 0 || [ 'style', 'srcdoc', 'formaction', 'xlink:href' ].indexOf( name ) !== -1 || ! /^[a-z]/.test( name ) );
+	}
+
+	/** A plain text input of the interaction card. */
+	function Plain( { value, placeholder, label, tip, onChange, prefix } ) {
+		const input = h( 'input', {
+			type: 'text',
+			className: 'snn-input',
+			value: value || '',
+			placeholder,
+			spellCheck: false,
+			'aria-label': label,
+			...tipAttr( tip ),
+			onChange: ( e ) => onChange( e.target.value ),
+		} );
+		return prefix ? h( 'div', { className: 'snn-bt-idwrap' }, h( 'span', { className: 'snn-bt-hash', 'aria-hidden': 'true' }, prefix ), input ) : input;
+	}
 
 	/* ------------------------------------------------------------------
 	 * Helpers
@@ -291,13 +329,18 @@
 
 	/** The value field of a condition, by its kind: a date, a choice, or free text with the dynamic data button. */
 	function valueField( def, c, onPatch ) {
-		if ( def.value === 'date' ) {
+		// A yes or no check, and is empty / is not empty, need no value.
+		if ( def.value === 'none' || c.compare === 'empty' || c.compare === 'empty_not' ) {
+			return null;
+		}
+		const inputs = { date: 'date', time: 'time', datetime: 'datetime-local' };
+		if ( inputs[ def.value ] ) {
 			return h( 'input', {
-				type: 'date',
+				type: inputs[ def.value ],
 				className: 'snn-input',
 				value: c.value || '',
 				'aria-label': def.label,
-						...tipAttr( 'conditionValue' ),
+				...tipAttr( 'conditionValue' ),
 				onChange: ( e ) => onPatch( { value: e.target.value } ),
 			} );
 		}
@@ -312,7 +355,8 @@
 		return h( TextField, { tip: 'conditionValue',
 			label: def.label,
 			value: c.value || '',
-			placeholder: __( 'value', 'snn' ),
+			placeholder: def.placeholder || __( 'value', 'snn' ),
+			inputMode: def.value === 'number' ? 'decimal' : undefined,
 			onChange: ( v ) => onPatch( { value: v } ),
 		} );
 	}
@@ -352,12 +396,24 @@
 				? h(
 						'div',
 						{ className: 'snn-bt-cond-line' },
-						h( TextField, {
-							label: __( 'Dynamic data', 'snn' ), tip: 'conditionField',
-							value: c.dynamic || '',
-							placeholder: '{post_title}',
-							onChange: ( v ) => onPatch( { dynamic: v } ),
-						} )
+						def.leftLabel
+							? h( 'input', {
+									type: 'text',
+									className: 'snn-input',
+									value: c.dynamic || '',
+									placeholder: def.leftPlaceholder || '',
+									spellCheck: false,
+									'aria-label': def.leftLabel,
+									title: def.leftLabel,
+									...tipAttr( 'conditionLeft' ),
+									onChange: ( e ) => onPatch( { dynamic: e.target.value.replace( /[^A-Za-z0-9_.:\-\[\]]/g, '' ) } ),
+							  } )
+							: h( TextField, {
+									label: __( 'Dynamic data', 'snn' ), tip: 'conditionField',
+									value: c.dynamic || '',
+									placeholder: '{post_title}',
+									onChange: ( v ) => onPatch( { dynamic: v } ),
+							  } )
 				  )
 				: null,
 			h(
@@ -461,6 +517,16 @@
 			const prev = list[ i ] || {};
 			const keep = CLASS_ACTIONS.indexOf( v ) !== -1 && CLASS_ACTIONS.indexOf( prev.action ) !== -1;
 			const change = { action: v, value: keep ? prev.value : '' };
+			if ( ATTR_ACTIONS.indexOf( v ) === -1 ) {
+				change.attr = undefined;
+			}
+			if ( STORAGE_ACTIONS.indexOf( v ) === -1 ) {
+				change.key = undefined;
+				change.store = undefined;
+			} else {
+				change.store = prev.store || 'local';
+				change.key = prev.key || '';
+			}
 			if ( v === 'startAnimation' ) {
 				change.trigger = 'enterView';
 				change.duration = prev.duration !== undefined ? prev.duration : msDefault;
@@ -479,6 +545,9 @@
 			list.map( ( it, i ) => {
 				const isClass = CLASS_ACTIONS.indexOf( it.action ) !== -1;
 				const isGroup = GROUP_ACTIONS.indexOf( it.action ) !== -1;
+				const isAttr = ATTR_ACTIONS.indexOf( it.action ) !== -1;
+				const isStorage = STORAGE_ACTIONS.indexOf( it.action ) !== -1;
+				const check = it.if || null;
 				const byClass = typeof it.target === 'string' && it.target.charAt( 0 ) === '.';
 				const custom = it.target !== 'self' && ! byClass;
 				const group = String( it.value || '' ).split( /\s+/ ).filter( Boolean );
@@ -491,7 +560,18 @@
 						h( 'span', null, __( 'Interaction', 'snn' ) + ' ' + ( i + 1 ) ),
 						h( RemoveButton, { label: __( 'Remove interaction', 'snn' ), tip: 'interactionRemove', onClick: () => removeAt( i ) } )
 					),
-					h( Row, { label: __( 'When', 'snn' ), tip: 'interactionTrigger' }, h( Select, { value: it.trigger, options: triggers, tip: 'interactionTrigger', label: __( 'Trigger', 'snn' ), onChange: ( v ) => setAt( i, v === 'interval' ? { trigger: v, every: it.every || INTERVAL.default } : { trigger: v } ) } ) ),
+					h( Row, { label: __( 'When', 'snn' ), tip: 'interactionTrigger' }, h( Select, { value: it.trigger, options: triggers, tip: 'interactionTrigger', label: __( 'Trigger', 'snn' ), onChange: ( v ) => setAt( i, v === 'interval' ? { trigger: v, every: it.every || INTERVAL.default } : v === 'scroll' ? { trigger: v, offset: it.offset || '300px', dir: it.dir || 'down' } : { trigger: v } ) } ) ),
+					it.trigger === 'scroll'
+						? h(
+								Fragment,
+								{ key: 'scroll' },
+								h( Row, { label: __( 'At', 'snn' ), tip: 'interactionOffset' }, h( Plain, { value: it.offset, placeholder: '300px', label: __( 'Scroll point', 'snn' ), tip: 'interactionOffset', onChange: ( v ) => setAt( i, { offset: v.replace( /[^0-9pxvh%]/gi, '' ).toLowerCase() } ) } ) ),
+								h( Row, { label: __( 'Going', 'snn' ), tip: 'interactionDir' }, h( Select, { value: it.dir || 'down', options: [ { value: 'down', label: __( 'Down past it', 'snn' ) }, { value: 'up', label: __( 'Back up past it', 'snn' ) } ], label: __( 'Direction', 'snn' ), tip: 'interactionDir', onChange: ( v ) => setAt( i, { dir: v } ) } ) )
+						  )
+						: null,
+					REPEATABLE.indexOf( it.trigger ) !== -1
+						? h( Row, { label: __( 'Runs', 'snn' ), tip: 'interactionRepeat' }, h( Select, { value: it.repeat ? '1' : '', options: [ { value: '', label: __( 'Once', 'snn' ) }, { value: '1', label: __( 'Every time', 'snn' ) } ], label: __( 'Runs', 'snn' ), tip: 'interactionRepeat', onChange: ( v ) => setAt( i, { repeat: v ? true : undefined } ) } ) )
+						: null,
 					it.trigger === 'interval'
 						? h(
 								Row,
@@ -500,7 +580,7 @@
 						  )
 						: null,
 					h( Row, { label: __( 'Do', 'snn' ), tip: 'interactionAction' }, h( Select, { value: it.action, options: actions, tip: 'interactionAction', label: __( 'Action', 'snn' ), onChange: ( v ) => changeAction( i, v ) } ) ),
-					h(
+					isStorage ? null : h(
 						Row,
 						{ label: __( 'On', 'snn' ), tip: 'interactionTarget' },
 						h( Select, {
@@ -514,7 +594,7 @@
 							onChange: ( v ) => setAt( i, { target: v === 'self' ? 'self' : v === 'class' ? '.' : '' } ),
 						} )
 					),
-					custom
+					custom && ! isStorage
 						? h(
 								Row,
 								{ label: __( 'ID', 'snn' ), tip: 'interactionTargetId' },
@@ -535,7 +615,7 @@
 								)
 						  )
 						: null,
-					byClass
+					byClass && ! isStorage
 						? h(
 								Row,
 								{ label: __( 'Class', 'snn' ), tip: 'interactionTargetClass' },
@@ -626,6 +706,50 @@
 									tip: 'interactionState',
 									onChange: ( v ) => setAt( i, { state: v || undefined } ),
 								} )
+						  )
+						: null,
+					isAttr
+						? h(
+								Fragment,
+								{ key: 'attr' },
+								h( Row, { label: __( 'Attribute', 'snn' ), tip: 'interactionAttr' }, h( Plain, { value: it.attr, placeholder: 'aria-expanded', label: __( 'Attribute name', 'snn' ), tip: 'interactionAttr', onChange: ( v ) => setAt( i, { attr: sanitizeAttr( v ) } ) } ) ),
+								attrRefused( it.attr ) ? h( 'p', { className: 'snn-hint snn-bt-warn' }, __( 'Event handlers (on…) and style cannot be set here. Use an attribute name such as aria-expanded, data-state or hidden.', 'snn' ) ) : null,
+								it.action === 'setAttribute'
+									? h( Row, { label: __( 'Value', 'snn' ), tip: 'interactionAttrValue' }, h( Plain, { value: it.value, placeholder: 'true', label: __( 'Attribute value', 'snn' ), tip: 'interactionAttrValue', onChange: ( v ) => setAt( i, { value: v } ) } ) )
+									: null
+						  )
+						: null,
+					isStorage
+						? h(
+								Fragment,
+								{ key: 'store' },
+								h( Row, { label: __( 'Storage', 'snn' ), tip: 'interactionStore' }, h( Select, { value: it.store || 'local', options: STORES, label: __( 'Storage', 'snn' ), tip: 'interactionStore', onChange: ( v ) => setAt( i, { store: v } ) } ) ),
+								h( Row, { label: __( 'Key', 'snn' ), tip: 'interactionKey' }, h( Plain, { value: it.key, placeholder: 'popup-seen', label: __( 'Storage key', 'snn' ), tip: 'interactionKey', onChange: ( v ) => setAt( i, { key: sanitizeKey( v ) } ) } ) ),
+								it.action === 'storageSet'
+									? h( Row, { label: __( 'Value', 'snn' ), tip: 'interactionKeyValue' }, h( Plain, { value: it.value, placeholder: '1', label: __( 'Storage value', 'snn' ), tip: 'interactionKeyValue', onChange: ( v ) => setAt( i, { value: v } ) } ) )
+									: null
+						  )
+						: null,
+					h(
+						Row,
+						{ label: __( 'Only if', 'snn' ), tip: 'interactionIf' },
+						h( Select, {
+							value: check ? check.compare : '',
+							options: [ { value: '', label: __( 'Always', 'snn' ) } ].concat( STORAGE_CHECKS.map( ( x ) => ( { value: x.value, label: __( 'Storage key', 'snn' ) + ' ' + x.label } ) ) ),
+							label: __( 'Only if', 'snn' ),
+							tip: 'interactionIf',
+							onChange: ( v ) => setAt( i, { if: v ? { store: check ? check.store : 'local', key: check ? check.key : '', compare: v, value: check ? check.value : '' } : undefined } ),
+						} )
+					),
+					check
+						? h(
+								Fragment,
+								{ key: 'if' },
+								h( Row, { label: __( 'Storage', 'snn' ), tip: 'interactionStore' }, h( Select, { value: check.store || 'local', options: STORES, label: __( 'Storage', 'snn' ), tip: 'interactionStore', onChange: ( v ) => setAt( i, { if: { ...check, store: v } } ) } ) ),
+								h( Row, { label: __( 'Key', 'snn' ), tip: 'interactionKey' }, h( Plain, { value: check.key, placeholder: 'popup-seen', label: __( 'Storage key to check', 'snn' ), tip: 'interactionKey', onChange: ( v ) => setAt( i, { if: { ...check, key: sanitizeKey( v ) } } ) } ) ),
+								check.compare !== 'exists' && check.compare !== 'missing'
+									? h( Row, { label: __( 'Value', 'snn' ), tip: 'interactionKeyValue' }, h( Plain, { value: check.value, placeholder: '3', label: __( 'Value to compare', 'snn' ), tip: 'interactionKeyValue', onChange: ( v ) => setAt( i, { if: { ...check, value: v } } ) } ) )
+									: null
 						  )
 						: null,
 					it.action === 'setClass'

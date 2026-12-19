@@ -874,6 +874,12 @@ class SNN_Global_Styles {
 			'styles'           => 'body',
 			'elements.link'    => ':where(a)',
 			'elements.heading' => ':where(h1,h2,h3,h4,h5,h6)',
+			'elements.h1'      => ':where(h1)',
+			'elements.h2'      => ':where(h2)',
+			'elements.h3'      => ':where(h3)',
+			'elements.h4'      => ':where(h4)',
+			'elements.h5'      => ':where(h5)',
+			'elements.h6'      => ':where(h6)',
 			'blocks.core/paragraph' => ':where(p)',
 			'blocks.core/list'      => ':where(ul,ol)',
 			'blocks.core/quote'     => ':where(blockquote)',
@@ -914,6 +920,8 @@ class SNN_Global_Styles {
 		'outline.color'         => 'outline-color',
 		'outline.width'         => 'outline-width',
 		'outline.offset'        => 'outline-offset',
+		'typography.letterSpacing' => 'letter-spacing',
+		'typography.textTransform' => 'text-transform',
 	);
 
 	/** The CSS stack of a font slug: the system stack, or the installed family with a fallback. */
@@ -1191,6 +1199,20 @@ class SNN_Global_Styles {
 		);
 		register_rest_route(
 			self::REST_NS,
+			self::REST_ROUTE . '/import',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'rest_import' ),
+				'permission_callback' => array( __CLASS__, 'can_edit' ),
+				'args'                => array(
+					'data'  => array( 'type' => 'object', 'required' => true ),
+					'parts' => array( 'type' => 'array', 'default' => array(), 'items' => array( 'type' => 'string' ) ),
+					'base'  => array( 'type' => 'object' ),
+				),
+			)
+		);
+		register_rest_route(
+			self::REST_NS,
 			self::REST_ROUTE . '/fonts',
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
@@ -1229,6 +1251,118 @@ class SNN_Global_Styles {
 				'permission_callback' => array( __CLASS__, 'can_edit' ),
 			)
 		);
+	}
+
+	/* ------------------------------------------------------------------
+	 * Import and export as JSON
+	 * ---------------------------------------------------------------- */
+
+	const EXPORT_FORMAT = 'snn-global-styles';
+
+	/** The parts of an export, and the keys of the values each one holds. Fonts are files of a site: they are listed, never written. */
+	public static function export_parts() {
+		return array(
+			'colors'      => array( 'colors', 'dark_mode' ),
+			'variables'   => array( 'variables', 'categories' ),
+			'typography'  => array( 'typography', 'fluid' ),
+			'blocks'      => array( 'blocks' ),
+			'sets'        => array( 'sets' ),
+			'breakpoints' => array( 'breakpoints' ),
+			'editor'      => array( 'editor' ),
+		);
+	}
+
+	/** A JSON-ready export of the saved values (or of the given ones). */
+	public static function export_data( $values = null ) {
+		$values = is_array( $values ) ? $values : self::get_values();
+		$out    = array();
+		foreach ( self::export_parts() as $keys ) {
+			foreach ( $keys as $key ) {
+				if ( array_key_exists( $key, $values ) ) {
+					$out[ $key ] = $values[ $key ];
+				}
+			}
+		}
+		return array(
+			'format'   => self::EXPORT_FORMAT,
+			'version'  => 1,
+			'exported' => gmdate( 'c' ),
+			'site'     => home_url( '/' ),
+			'fonts'    => array_values( array_map( function ( $f ) {
+				return array( 'name' => $f['name'], 'slug' => $f['slug'] );
+			}, $values['fonts'] ?? array() ) ),
+			'values'   => $out,
+		);
+	}
+
+	/**
+	 * Read an export into values. $base: the values it lands on (the window's draft; the saved values when null). Only the
+	 * chosen parts are taken (every part in the file when none is chosen). Everything is cleaned as a save cleans it, so a
+	 * value this site cannot use (a font it has not installed, a broken colour) falls back as it would on a save.
+	 *
+	 * @return array|WP_Error { values, parts, missing_fonts, editor }
+	 */
+	public static function import_data( $data, array $parts = array(), $base = null ) {
+		if ( ! is_array( $data ) ) {
+			return new WP_Error( 'snn_import_format', __( 'This file is not a Global styles export.', 'snn' ), array( 'status' => 400 ) );
+		}
+		// A bare set of values (no wrapper) is read too.
+		$in = isset( $data['format'] ) ? $data['values'] ?? null : $data;
+		if ( isset( $data['format'] ) && self::EXPORT_FORMAT !== $data['format'] ) {
+			return new WP_Error( 'snn_import_format', __( 'This file is not a Global styles export.', 'snn' ), array( 'status' => 400 ) );
+		}
+		if ( isset( $data['version'] ) && (int) $data['version'] > 1 ) {
+			return new WP_Error( 'snn_import_version', __( 'This file comes from a newer version of the theme. Update the theme first.', 'snn' ), array( 'status' => 400 ) );
+		}
+		$known = self::export_parts();
+		$found = array();
+		foreach ( $known as $part => $keys ) {
+			foreach ( $keys as $key ) {
+				if ( is_array( $in ) && array_key_exists( $key, $in ) ) {
+					$found[] = $part;
+					break;
+				}
+			}
+		}
+		if ( ! $found ) {
+			return new WP_Error( 'snn_import_empty', __( 'Nothing to import: the file holds no colors, variables, typography, block styles, conditional styles, breakpoints or editor switches.', 'snn' ), array( 'status' => 400 ) );
+		}
+		$take   = $parts ? array_values( array_intersect( $found, $parts ) ) : $found;
+		if ( ! $take ) {
+			return new WP_Error( 'snn_import_none', __( 'Choose at least one part that the file holds.', 'snn' ), array( 'status' => 400 ) );
+		}
+		$merged = is_array( $base ) ? $base : self::get_values();
+		foreach ( $take as $part ) {
+			foreach ( $known[ $part ] as $key ) {
+				if ( array_key_exists( $key, $in ) ) {
+					$merged[ $key ] = $in[ $key ];
+				}
+			}
+		}
+		// Colors and variables are read before the fields that use them, so one import can bring both.
+		$clean  = self::sanitize( $merged );
+		$editor = in_array( 'editor', $take, true ) && is_array( $in['editor'] ?? null ) ? array_intersect_key( array_map( 'rest_sanitize_boolean', $in['editor'] ), array_flip( SNN_Block_Editor_Settings::SWITCHES ) ) : null;
+		$clean['editor'] = array_merge( SNN_Block_Editor_Settings::values(), is_array( $base['editor'] ?? null ) ? array_map( 'rest_sanitize_boolean', $base['editor'] ) : array(), $editor ?: array() );
+		$have    = array_column( $clean['fonts'], 'slug' );
+		$missing = array();
+		foreach ( (array) ( $data['fonts'] ?? array() ) as $f ) {
+			if ( is_array( $f ) && ! in_array( sanitize_title( (string) ( $f['slug'] ?? '' ) ), $have, true ) ) {
+				$missing[] = sanitize_text_field( (string) ( $f['name'] ?? $f['slug'] ?? '' ) );
+			}
+		}
+		return array(
+			'values'        => $clean,
+			'parts'         => $take,
+			'found'         => $found,
+			'missing_fonts' => array_values( array_filter( $missing ) ),
+		);
+	}
+
+	/** POST snn/v1/global-styles/import: the values an export gives, cleaned, without saving them. The window shows them; Done saves. */
+	public static function rest_import( WP_REST_Request $request ) {
+		$base = $request->get_param( 'base' );
+		$out  = self::import_data( $request->get_param( 'data' ), array_map( 'sanitize_key', (array) $request->get_param( 'parts' ) ), is_array( $base ) ? $base : null );
+		return is_wp_error( $out ) ? $out : rest_ensure_response( $out );
 	}
 
 	public static function rest_read() {
@@ -1415,6 +1549,13 @@ class SNN_Global_Styles {
 						'title'    => __( 'Heading sizes', 'snn' ),
 						'headings' => true,
 					),
+					array(
+						'title'  => __( 'Each heading level', 'snn' ),
+						'styled' => true,
+						'open'   => true,
+						'note'   => __( 'Weight, line height, letter spacing and case of one level. Empty fields take Site, Headings, all levels.', 'snn' ),
+						'groups' => $cards['levels'],
+					),
 				),
 			),
 		);
@@ -1430,10 +1571,13 @@ class SNN_Global_Styles {
 			'global' => array(),
 			'ours'   => array(),
 			'core'   => array(),
+			'levels' => array(),
 		);
 		foreach ( SNN_Block_Defaults::entries() as $key => $entry ) {
 			$card = self::entry_card( $key, $entry, $weights );
-			if ( 0 === strpos( $key, 'core/' ) ) {
+			if ( $entry['level'] ) {
+				$cards['levels'][] = $card + array( 'styled' => true );
+			} elseif ( 0 === strpos( $key, 'core/' ) ) {
 				$cards['core'][] = $card;
 			} elseif ( 0 === strpos( $key, 'snn/' ) ) {
 				$cards['ours'][] = $card;
@@ -1566,6 +1710,13 @@ class SNN_Global_Styles {
 				case 'underline':
 					$item += array( 'type' => 'select', 'options' => array( array( 'value' => 'underline', 'label' => __( 'Underline', 'snn' ) ), array( 'value' => 'none', 'label' => __( 'None', 'snn' ) ), array( 'value' => 'line-through', 'label' => __( 'Line through', 'snn' ) ), array( 'value' => 'overline', 'label' => __( 'Overline', 'snn' ) ) ) );
 					break;
+				case 'transform':
+					$item += array( 'type' => 'select', 'options' => array( array( 'value' => 'none', 'label' => __( 'As typed', 'snn' ) ), array( 'value' => 'uppercase', 'label' => __( 'UPPERCASE', 'snn' ) ), array( 'value' => 'lowercase', 'label' => __( 'lowercase', 'snn' ) ), array( 'value' => 'capitalize', 'label' => __( 'Capitalize Words', 'snn' ) ) ) );
+					break;
+				case 'letter':
+					// normal, a length below or above zero (-0.02em), or a variable (V).
+					$item += array( 'type' => 'letter', 'variables' => true );
+					break;
 				case 'line':
 					// A number (0.8 to 3), normal, a length or a variable (V): what the block sidebar's line height takes.
 					$item += array( 'type' => 'line', 'variables' => true, 'min' => 0.8, 'max' => 3 );
@@ -1645,6 +1796,7 @@ class SNN_Global_Styles {
 			'snnGlobalStyles',
 			array(
 				'restUrl'   => rest_url( self::REST_NS . self::REST_ROUTE ),
+				'siteUrl'   => home_url( '/' ),
 					'pageUrl'   => rest_url( SNN_Page_Styles::REST_NS . '/page-styles/' ),
 				'nonce'     => wp_create_nonce( 'wp_rest' ),
 				'defaults'  => self::defaults(),
@@ -1828,6 +1980,36 @@ class SNN_Global_Styles {
 					'colourValue'      => __( 'Color value', 'snn' ),
 					'paletteHint'      => __( 'Each color is a variable named by its name, for example --black. It is used in every color field, on the front end and in the editor.', 'snn' ),
 					'nameNeeded'       => __( 'Every color needs a name.', 'snn' ),
+					'exportJson'       => __( 'Export', 'snn' ),
+					'importJson'       => __( 'Import', 'snn' ),
+					'exportDone'       => __( 'Exported. Unsaved changes in the window are in the file too.', 'snn' ),
+					'importTitle'      => __( 'Import Global styles', 'snn' ),
+					'importFrom'       => __( 'From %s. The parts you tick replace the same parts here. Nothing is saved until you press Done; Undo goes back.', 'snn' ),
+					'importApply'      => __( 'Import', 'snn' ),
+					'importing'        => __( 'Importing…', 'snn' ),
+					'importNone'       => __( 'Tick at least one part.', 'snn' ),
+					'importDone'       => __( 'Imported: %s. Press Done to keep it.', 'snn' ),
+					'importFonts'      => __( 'Fonts not installed here (install them in Typography): %s.', 'snn' ),
+					'importFailed'     => __( 'The import failed.', 'snn' ),
+					'importNotJson'    => __( 'This file is not valid JSON.', 'snn' ),
+					'importFormat'     => __( 'This file is not a Global styles export.', 'snn' ),
+					'importEmpty'      => __( 'Nothing to import in this file.', 'snn' ),
+					'importTooBig'     => __( 'The file is larger than 2 MB.', 'snn' ),
+					'parts'            => array(
+						'colors'      => __( 'Colors and dark mode', 'snn' ),
+						'variables'   => __( 'Variables', 'snn' ),
+						'typography'  => __( 'Heading sizes', 'snn' ),
+						'blocks'      => __( 'Site and block styles', 'snn' ),
+						'sets'        => __( 'Conditional styles', 'snn' ),
+						'breakpoints' => __( 'Breakpoints', 'snn' ),
+						'editor'      => __( 'Editor switches', 'snn' ),
+					),
+					'hscaleTitle'      => __( 'Heading scale', 'snn' ),
+					'hscaleHint'       => __( 'H6 is the base size. Each level above is one ratio step larger. Mobile and desktop can have their own base and ratio; between the two widths the sizes grow smoothly.', 'snn' ),
+					'hscaleApply'      => __( 'Apply to H1–H6', 'snn' ),
+					'hscaleDone'       => __( 'H1 to H6 now follow the scale.', 'snn' ),
+					'hscaleError'      => __( 'Base sizes above 0 (up to 200px), ratios from 1 to 3, and the small screen narrower than the wide one.', 'snn' ),
+					'letterError'      => __( 'Use normal, a length such as -0.02em, 0.05em or 1px (up to 2em or 40px), or a variable (V).', 'snn' ),
 					'lengthError'      => __( 'Use a number with a unit, for example 1rem, 16px or 0, or a variable of this site.', 'snn' ),
 					'scaleMode'        => __( 'Scale', 'snn' ),
 					'scaleLinear'      => __( 'Linear: n × px', 'snn' ),
@@ -1889,7 +2071,7 @@ class SNN_Global_Styles {
 	public static function tips() {
 		return array(
 			'fields'   => array(
-				'disable_core_blocks'     => __( 'Hides WordPress’s own blocks in the inserter. Pages that use them still work.', 'snn' ),
+				'disable_core_blocks'     => __( 'Hides WordPress’s own blocks in the inserter, theme blocks like Site Title and Query Loop too. Blocks of plugins such as WooCommerce stay. Pages that use them still work.', 'snn' ),
 				'enable_top_toolbar'      => __( 'Shows the block toolbar at the top of the editor instead of over the block.', 'snn' ),
 				'disable_fullscreen'      => __( 'Keeps the WordPress admin menu visible in the editor.', 'snn' ),
 				'tablet'                  => __( 'The widest screen that uses the Tablet values of a block, in px.', 'snn' ),
@@ -1902,6 +2084,8 @@ class SNN_Global_Styles {
 				'line_height'             => __( 'The space between lines: a number (1.5 is one and a half times the text size), normal, a length such as 24px, or a variable.', 'snn' ),
 				'weight'                  => __( 'How bold the text is: 400 normal, 700 bold.', 'snn' ),
 				'underline'               => __( 'Whether links are underlined.', 'snn' ),
+				'letter_spacing'          => __( 'The space between letters: normal, a length such as -0.02em (tighter) or 0.05em (wider), or a variable. em follows the text size.', 'snn' ),
+				'transform'               => __( 'Shows the text in capitals, small letters or with each word capitalized. The text itself stays as typed.', 'snn' ),
 				'hover_color_text'        => __( 'The text color while the mouse is over it.', 'snn' ),
 				'hover_underline'         => __( 'The underline while the mouse is over it.', 'snn' ),
 				'hover_color_background'  => __( 'The background while the mouse is over it.', 'snn' ),

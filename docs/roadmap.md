@@ -1,6 +1,6 @@
 # SNN Block: roadmap and future notes
 
-The one list of what is open. Updated 18 Dec 2026. Details of finished work are in the research files and reports.
+The one list of what is open. Updated 19 Dec 2026. Details of finished work are in the research files and reports.
 Background for this list, with screenshots next to Bricks: https://prototype.sinan.im/snn-block/next-phase-report-2026-12-17/index.html
 
 **Order (owner, 17 Dec 2026): first perfect the 8 blocks and the controls we have. Do NOT start new blocks until the
@@ -19,10 +19,10 @@ owner says so.** Part A is now. Parts B to E are notes for later.
 
 Global styles audit:
 - [x] Links: hover, focus, underline. Button states. (3) Done 17 Dec.
-- [ ] Import and export as JSON. (4)
+- [x] Import and export as JSON. (4) Done 19 Dec (controls-report-2026-12-19): Export and Import in the window's footer; import picks parts, cleans like a save, Undo goes back, lists fonts not installed.
 - [x] Font upload (WOFF2, WOFF, TTF, OTF, variable) and italics in the window. (5) Done 17 Dec.
 - [x] Colour shades and dark mode. (6) Done 18 Dec (design-controls-report-2026-12-18). Shades are opt-in per colour (--name-50 to -900); dark value per colour; off, auto or button (class snn-dark-toggle).
-- [ ] Heading letter-spacing and weight, body scale. (8)
+- [x] Heading letter-spacing and weight, body scale. (8) Done 19 Dec: Letter spacing (site, all headings, each level) and Letter case; Typography > Each heading level (H1–H6: weight, line height, letter spacing, case, font, color); Heading scale (mobile and desktop base + ratio, fluid H1–H6).
 
 Controls:
 - [x] Style panel live preview: all 132 fields tested on the canvas while typing; numbers drag at their unit; palette colours and variables draw at the next frame. Done 18 Dec.
@@ -31,15 +31,14 @@ Controls:
 - [x] Shape dividers (the block's ::after) and masonry (front/masonry.js). Done 18 Dec.
 - [x] Outline, clip-path, text columns, writing mode. Done 18 Dec.
 - [x] More than two breakpoints: up to six added in Global styles, Site, Responsive. Done 18 Dec. GSAP animations use the same screens since 18 Dec (animation-screens-report-2026-12-18): values fall from wider screens to narrower, the editor preview plays the view shown, and timing, start/end, scrub, play once and pin can differ per screen. The timeline bars still show Desktop timing.
-- [ ] Two-way sync between custom CSS and the controls (today one way: Move to controls).
-- [ ] Interaction triggers: focus, form events, browser scroll, mouse leaves window. Actions: set attribute, browser storage.
-- [ ] Condition types Bricks has and we do not: post parent, author, date, featured image, time of day, user ID, browser, URL, referrer.
+- [x] Interaction triggers: focus, blur, double click, leaves viewport, page scrolled to (px, %, vh; down/up; once/every time), mouse leaves window, form sent/changed/typing. Actions: show/hide toggle, set/remove/toggle attribute (no on… or style), browser storage save/remove/count up, move focus. "Only if" a storage check. Done 19 Dec.
+- [x] Condition types: 50 in 6 groups (post, page and archive, user, date and time, visitor and browser, other), WordPress's own functions and the dynamic tags' data. Done 19 Dec (tests/conditions-test.php). Visitor conditions need a page cache that varies, or none.
 - Skipped by the owner on 8 Dec: "only set values" filter, grid editing on the canvas.
 
 Blocks:
 - [x] Icon-only buttons warn without a label; toggles say open/closed or on/off; clickable divs work with the keyboard. Done 17 Dec.
-- [ ] Core theme blocks (Site Title, Query Loop ...) still show in the inserter while "disable core blocks" is on, by design (own checkboxes). Decide if they stay.
-- [ ] With WooCommerce on, 34 WooCommerce blocks show in the inserter. Decide which.
+- [x] Core blocks are off by default, the core theme blocks (Site Title, Query Loop ...) too (owner, 19 Dec). Onboarding may turn some on later (dynamic_blocks saved on).
+- [x] WooCommerce blocks stay in the inserter (owner, 19 Dec).
 
 Global classes, owner's call: load order, sub-selectors, AI abilities, utility classes, Site Editor test.
 

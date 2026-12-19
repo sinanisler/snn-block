@@ -256,6 +256,25 @@
 		return colourOk( v, state.draft ) ? v : '';
 	}
 
+	/** A letter spacing: normal, a variable, or a length below or above zero (the same rule as SNN_Block_Defaults 'letter'). */
+	function letterOk( value, draft ) {
+		var v = String( value ).trim().toLowerCase().replace( ',', '.' );
+		if ( v === 'normal' ) {
+			return true;
+		}
+		if ( /^var\(/.test( v ) ) {
+			return lengthOk( v, draft );
+		}
+		var m = /^-?(\d*\.?\d+)(px|rem|em|ch)?$/.exec( v );
+		if ( ! m ) {
+			return false;
+		}
+		if ( ! m[ 2 ] ) {
+			return parseFloat( m[ 1 ] ) === 0;
+		}
+		return Math.abs( parseFloat( v ) ) <= ( m[ 2 ] === 'px' ? 40 : 2 );
+	}
+
 	/** What is wrong with one field's value, or ''. The same check marks the field while typing and stops Done and Save. */
 	function fieldError( field, raw, draft ) {
 		var value = String( raw === null || raw === undefined ? '' : raw ).trim();
@@ -277,6 +296,9 @@
 				return parseFloat( ln ) >= field.min && parseFloat( ln ) <= field.max ? '' : t.lineError;
 			}
 			return value === 'normal' || lengthOk( value, draft ) ? '' : t.lineError;
+		}
+		if ( field.type === 'letter' ) {
+			return letterOk( value, draft ) ? '' : t.letterError || 'Use normal, a length such as -0.02em, 0.05em or 1px (up to 2em or 40px), or a variable (V).';
 		}
 		if ( field.type === 'color' ) {
 			return colourOk( value, draft ) ? '' : t.colorError || 'Use a color of the palette, a variable (V), or a CSS color: #hex, rgb(), hsl(), transparent.';
@@ -2319,6 +2341,123 @@
 		return m[ 2 ] === 'px' || ( base && base !== 1 ) ? round2( parseFloat( m[ 1 ] ) * ( base || 16 ) ) : round2( parseFloat( m[ 1 ] ) * 16 );
 	}
 
+	/** The heading scale's settings, kept while the window is open. H6 is the base size; each level up is one ratio step larger. */
+	function headingScaleSettings() {
+		if ( ! state.hscale ) {
+			state.hscale = { minBase: 16, minRatio: 1.2, maxBase: 18, maxRatio: 1.333, minVp: 380, maxVp: 1400, open: false };
+		}
+		return state.hscale;
+	}
+
+	/** The six sizes of a heading scale, H1 first: { tag, min, max } in px, or null when a number is wrong. */
+	function headingScaleSteps( c ) {
+		var nums = [ c.minBase, c.minRatio, c.maxBase, c.maxRatio, c.minVp, c.maxVp ];
+		if ( nums.some( function ( n ) {
+			return typeof n !== 'number' || ! isFinite( n );
+		} ) || c.minBase <= 0 || c.maxBase <= 0 || c.minBase > 200 || c.maxBase > 200 || c.minRatio < 1 || c.minRatio > 3 || c.maxRatio < 1 || c.maxRatio > 3 || c.minVp < 1 || c.maxVp > 4000 || c.minVp >= c.maxVp ) {
+			return null;
+		}
+		return [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ].map( function ( tag, i ) {
+			var steps = 5 - i;
+			var min = round2( c.minBase * Math.pow( c.minRatio, steps ) );
+			var max = Math.max( min, round2( c.maxBase * Math.pow( c.maxRatio, steps ) ) );
+			return { tag: tag, min: min, max: max };
+		} );
+	}
+
+	/** Write a heading scale into the style being edited: every level fluid (or a fixed size when mobile and desktop are equal). */
+	function applyHeadingScale( steps, c ) {
+		var map = fluidMap();
+		steps.forEach( function ( x ) {
+			var key = 'typography.headings.' + x.tag;
+			if ( x.min === x.max ) {
+				delete map[ key ];
+				setField( key, x.max + 'px' );
+				return;
+			}
+			var f = { min: x.min, max: x.max, minVp: c.minVp, maxVp: c.maxVp };
+			map[ key ] = f;
+			setField( key, fluidCss( f ) );
+		} );
+	}
+
+	/**
+	 * The heading scale: a folded line above the heading sizes. Mobile and desktop base size (the H6) and ratio, the two
+	 * screen widths, a preview of the six sizes, and Apply, which fills H1 to H6 at once (one undo step back).
+	 */
+	function headingScale() {
+		var c = headingScaleSettings();
+		var preview = el( 'div', { class: 'snn-gs-scale-preview snn-gs-hscale-preview' } );
+		var go = el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-primary snn-gs-small snn-gs-hscale-apply', text: t.hscaleApply || 'Apply to H1–H6' } );
+		function num( key, label ) {
+			return cellInput( { class: 'snn-gs-num', inputmode: 'decimal', value: String( c[ key ] ), 'aria-label': label }, function ( event ) {
+				c[ key ] = toNumber( event.target.value );
+				refresh();
+			} );
+		}
+		function ratio( key, label ) {
+			var known = RATIOS.some( function ( r ) {
+				return parseFloat( r[ 0 ] ) === c[ key ];
+			} );
+			return el( 'select', { class: 'snn-gs-ratio', 'aria-label': label, on: { change: function ( event ) {
+				c[ key ] = parseFloat( event.target.value );
+				refresh();
+			} } }, RATIOS.map( function ( r ) {
+				return el( 'option', { value: r[ 0 ], text: r[ 0 ] + ' ' + r[ 1 ], selected: parseFloat( r[ 0 ] ) === c[ key ] ? true : null } );
+			} ).concat( known ? [] : [ el( 'option', { value: String( c[ key ] ), text: String( c[ key ] ), selected: true } ) ] ) );
+		}
+		function label( text ) {
+			return el( 'span', { class: 'snn-gs-scale-label', text: text } );
+		}
+		function refresh() {
+			var steps = headingScaleSteps( c );
+			preview.innerHTML = '';
+			go.disabled = ! steps;
+			if ( ! steps ) {
+				preview.appendChild( el( 'p', { class: 'snn-gs-hint', text: t.hscaleError || 'Base sizes above 0 (up to 200px), ratios from 1 to 3, and the small screen narrower than the wide one.' } ) );
+				return;
+			}
+			var top = steps[ 0 ].max || 1;
+			steps.forEach( function ( x ) {
+				preview.appendChild( el( 'div', { class: 'snn-gs-scale-row' }, [
+					el( 'code', { text: x.tag.toUpperCase() } ),
+					el( 'span', { class: 'snn-gs-row-meta', text: x.min + ' → ' + x.max + ' px' } ),
+					el( 'span', { class: 'snn-gs-scale-bars' }, [
+						el( 'span', { class: 'snn-gs-bar is-min', style: 'width:' + ( 100 * x.min / top ) + '%' } ),
+						el( 'span', { class: 'snn-gs-bar is-max', style: 'width:' + ( 100 * x.max / top ) + '%' } ),
+					] ),
+				] ) );
+			} );
+		}
+		go.addEventListener( 'click', function () {
+			var steps = headingScaleSteps( c );
+			if ( ! steps ) {
+				setStatus( t.hscaleError || 'Check the scale numbers.', 'error' );
+				return;
+			}
+			applyHeadingScale( steps, c );
+			setStatus( t.hscaleDone || 'H1 to H6 now follow the scale.', 'ok' );
+			showTab( state.tab );
+		} );
+		refresh();
+		var details = el( 'details', { class: 'snn-gs-scale snn-gs-hscale', open: c.open ? true : null, on: { toggle: function () {
+			c.open = details.open;
+		} } }, [
+			el( 'summary', { text: t.hscaleTitle || 'Heading scale' } ),
+			el( 'div', { class: 'snn-gs-scale-form' }, [
+				el( 'p', { class: 'snn-gs-hint', text: t.hscaleHint || 'H6 is the base size. Each level above is one ratio step larger. Mobile and desktop can have their own base and ratio; between the two widths the sizes grow smoothly.' } ),
+				el( 'div', { class: 'snn-gs-scale-line' }, [
+					label( t.scaleMobile ), num( 'minBase', t.scaleMobile + ' px' ), label( 'px' ), ratio( 'minRatio', t.scaleMobile + ' ratio' ),
+					label( t.scaleDesktop ), num( 'maxBase', t.scaleDesktop + ' px' ), label( 'px' ), ratio( 'maxRatio', t.scaleDesktop + ' ratio' ),
+					label( t.scaleViewports ), num( 'minVp', t.minVpShort ), label( '→' ), num( 'maxVp', t.maxVpShort ),
+				] ),
+				preview,
+				el( 'div', { class: 'snn-gs-scale-actions' }, [ go ] ),
+			] ),
+		] );
+		return details;
+	}
+
 	/** Heading sizes: one line per level, with a fixed value or the four fluid numbers, its size in px and a preview. */
 	function headingsGroup( group ) {
 		var tags = [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ];
@@ -2407,6 +2546,7 @@
 		drawSamples();
 		return el( 'section', { class: 'snn-gs-group snn-gs-compact' }, [
 			el( 'h3', { class: 'snn-gs-group-title', text: group.title } ),
+			headingScale(),
 			el( 'div', { class: 'snn-gs-rows' }, ( anyFluid ? [ el( 'div', { class: 'snn-gs-row snn-gs-heading-row snn-gs-list-head' }, [ el( 'span' ), fluidHead(), el( 'span' ), el( 'span' ), el( 'span', { text: t.preview2 } ) ] ) ] : [] ).concat( rows ) ),
 		] );
 	}
@@ -2531,7 +2671,7 @@
 		}
 		var fields = group.fields || [];
 		var children = [];
-		if ( group.collapsible && group.note ) {
+		if ( group.note ) {
 			children.push( el( 'p', { class: 'snn-gs-hint snn-gs-acc-note', text: group.note } ) );
 		}
 		if ( fields.length ) {
@@ -2546,7 +2686,7 @@
 		var subs = ( group.groups || [] ).map( function ( child ) {
 			return groupNode( child );
 		} );
-		if ( ! fields.length && ! group.views && ! group.dark && subs.length ) {
+		if ( ! fields.length && ! group.views && ! group.dark && ! group.note && subs.length ) {
 			return el( 'div', { class: 'snn-gs-acc-list' }, subs ); // "Blocks": its cards are the list.
 		}
 		children = children.concat( subs );
@@ -4027,6 +4167,162 @@
 		window.location.reload();
 	}
 
+	/* ------------------------------------------------------------------
+	 * Import and export as JSON (SNN_Global_Styles::export_data() / import_data() write and read the same shape)
+	 * ---------------------------------------------------------------- */
+
+	var EXPORT_PARTS = {
+		colors: [ 'colors', 'dark_mode' ],
+		variables: [ 'variables', 'categories' ],
+		typography: [ 'typography', 'fluid' ],
+		blocks: [ 'blocks' ],
+		sets: [ 'sets' ],
+		breakpoints: [ 'breakpoints' ],
+		editor: [ 'editor' ],
+	};
+
+	function partLabel( part ) {
+		return ( t.parts && t.parts[ part ] ) || part;
+	}
+
+	/** The window's values as an export file: what is in the window now, so unsaved changes go with it. */
+	function exportJson() {
+		var v = globalValues( state.draft );
+		var values = {};
+		Object.keys( EXPORT_PARTS ).forEach( function ( part ) {
+			EXPORT_PARTS[ part ].forEach( function ( key ) {
+				if ( v[ key ] !== undefined ) {
+					values[ key ] = v[ key ];
+				}
+			} );
+		} );
+		var data = {
+			format: 'snn-global-styles',
+			version: 1,
+			exported: new Date().toISOString(),
+			site: cfg.siteUrl || window.location.origin,
+			fonts: ( state.draft.fonts || [] ).map( function ( f ) {
+				return { name: f.name, slug: f.slug };
+			} ),
+			values: values,
+		};
+		var blob = new window.Blob( [ JSON.stringify( data, null, 2 ) ], { type: 'application/json' } );
+		var a = el( 'a', { href: URL.createObjectURL( blob ), download: 'snn-global-styles-' + new Date().toISOString().slice( 0, 10 ) + '.json' } );
+		document.body.appendChild( a );
+		a.click();
+		window.setTimeout( function () {
+			URL.revokeObjectURL( a.href );
+			a.remove();
+		}, 500 );
+		setStatus( t.exportDone || 'Exported. Unsaved changes in the window are in the file too.', 'ok' );
+	}
+
+	/** The parts a parsed file holds. */
+	function partsIn( data ) {
+		var v = data && data.format ? data.values : data;
+		return Object.keys( EXPORT_PARTS ).filter( function ( part ) {
+			return v && typeof v === 'object' && EXPORT_PARTS[ part ].some( function ( key ) {
+				return v[ key ] !== undefined;
+			} );
+		} );
+	}
+
+	/** Import: pick a file, choose its parts, and the cleaned values replace those parts in the window. Done saves; Undo goes back. */
+	function importJson() {
+		var input = el( 'input', { type: 'file', accept: 'application/json,.json', class: 'snn-gs-import-file', hidden: true } );
+		input.addEventListener( 'change', function () {
+			var file = input.files && input.files[ 0 ];
+			input.remove();
+			if ( ! file ) {
+				return;
+			}
+			if ( file.size > 2 * 1024 * 1024 ) {
+				setStatus( t.importTooBig || 'The file is larger than 2 MB.', 'error' );
+				return;
+			}
+			file.text().then( function ( text ) {
+				var data;
+				try {
+					data = JSON.parse( text );
+				} catch ( error ) {
+					setStatus( t.importNotJson || 'This file is not valid JSON.', 'error' );
+					return;
+				}
+				if ( ! data || typeof data !== 'object' || Array.isArray( data ) || ( data.format && data.format !== 'snn-global-styles' ) ) {
+					setStatus( t.importFormat || 'This file is not a Global styles export.', 'error' );
+					return;
+				}
+				var found = partsIn( data );
+				if ( ! found.length ) {
+					setStatus( t.importEmpty || 'Nothing to import in this file.', 'error' );
+					return;
+				}
+				importChooser( data, found, file.name );
+			} );
+		} );
+		overlay.appendChild( input );
+		input.click();
+	}
+
+	/** The small dialog that says what a file holds and lets the user take some parts of it. */
+	function importChooser( data, found, name ) {
+		var boxes = found.map( function ( part ) {
+			return el( 'label', { class: 'snn-gs-import-part' }, [
+				el( 'input', { type: 'checkbox', value: part, checked: part === 'editor' ? null : true } ),
+				el( 'span', { text: partLabel( part ) } ),
+			] );
+		} );
+		var msg = el( 'p', { class: 'snn-gs-hint snn-gs-import-msg', role: 'status' } );
+		var apply = el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-primary snn-gs-small snn-gs-import-apply', text: t.importApply || 'Import' } );
+		var cancel = el( 'button', { type: 'button', class: 'snn-gs-button snn-gs-small', text: t.cancel } );
+		var box = el( 'div', { class: 'snn-gs-import', role: 'dialog', 'aria-modal': 'true', 'aria-label': t.importTitle || 'Import Global styles' }, [
+			el( 'h3', { text: t.importTitle || 'Import Global styles' } ),
+			el( 'p', { class: 'snn-gs-hint', text: ( t.importFrom || 'From %s. The parts you tick replace the same parts here. Nothing is saved until you press Done; Undo goes back.' ).replace( '%s', name + ( data.site ? ' (' + data.site + ')' : '' ) ) } ),
+			el( 'div', { class: 'snn-gs-import-parts' }, boxes ),
+			msg,
+			el( 'div', { class: 'snn-gs-import-actions' }, [ cancel, apply ] ),
+		] );
+		var back = el( 'div', { class: 'snn-gs-import-back' }, [ box ] );
+		function close() {
+			back.remove();
+		}
+		cancel.addEventListener( 'click', close );
+		back.addEventListener( 'keydown', function ( event ) {
+			if ( event.key === 'Escape' ) {
+				event.stopPropagation();
+				close();
+			}
+		} );
+		apply.addEventListener( 'click', function () {
+			var parts = checkedValues( boxes );
+			if ( ! parts.length ) {
+				msg.textContent = t.importNone || 'Tick at least one part.';
+				return;
+			}
+			apply.disabled = true;
+			msg.textContent = t.importing || 'Importing…';
+			api( { url: cfg.restUrl + '/import', method: 'POST', data: { data: data, parts: parts, base: globalValues( state.draft ) } } ).then( function ( out ) {
+				var keep = { fonts: state.draft.fonts, page: state.draft.page };
+				var next = prepare( out.values );
+				next.fonts = keep.fonts;
+				next.page = keep.page;
+				state.draft = next;
+				close();
+				showTab( state.tab );
+				var text = ( t.importDone || 'Imported: %s. Press Done to keep it.' ).replace( '%s', out.parts.map( partLabel ).join( ', ' ) );
+				if ( out.missing_fonts && out.missing_fonts.length ) {
+					text += ' ' + ( t.importFonts || 'Fonts not installed here (install them in Typography): %s.' ).replace( '%s', out.missing_fonts.join( ', ' ) );
+				}
+				setStatus( text, 'ok' );
+			} ).catch( function ( error ) {
+				apply.disabled = false;
+				msg.textContent = ( error && error.message ) || t.importFailed || 'The import failed.';
+			} );
+		} );
+		overlay.appendChild( back );
+		apply.focus();
+	}
+
 	function resetDraft() {
 		// It replaces the values of every tab, so it says what goes first.
 		if ( ! window.confirm( String( t.resetAsk ).replace( '%1$d', state.draft.variables.length ).replace( '%2$d', state.draft.colors.length ).replace( '%3$d', state.draft.sets.length ) ) ) {
@@ -4265,6 +4561,8 @@
 				el( 'div', { class: 'snn-gs-foot-left' }, [
 					el( 'p', { class: 'snn-gs-editing' } ), // Shown while the window is folded away (Peek).
 					el( 'button', { type: 'button', class: 'snn-gs-link snn-gs-reset', text: t.reset, on: { click: resetDraft } } ),
+					state && state.entity ? null : el( 'button', { type: 'button', class: 'snn-gs-link snn-gs-export', text: t.exportJson || 'Export', on: { click: exportJson } } ),
+					state && state.entity ? null : el( 'button', { type: 'button', class: 'snn-gs-link snn-gs-import-btn', text: t.importJson || 'Import', on: { click: importJson } } ),
 					el( 'p', { class: 'snn-gs-status', role: 'status', 'aria-live': 'polite' } ),
 				] ),
 				el( 'div', { class: 'snn-gs-foot-right' }, [

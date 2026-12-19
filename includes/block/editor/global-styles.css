@@ -1812,3 +1812,22 @@ body .snn-tip.is-shown { opacity: 1; }
 	.snn-gs-main { min-height: 0; }
 	.snn-gs-acc-tag { display: none; }
 }
+
+/* Import and export (footer links, the part chooser) */
+.snn-gs-foot-left .snn-gs-export,
+.snn-gs-foot-left .snn-gs-import-btn { white-space: nowrap; }
+.snn-gs-import-back {
+	position: absolute; inset: 0; z-index: 30; display: grid; place-items: center;
+	background: rgba(0, 0, 0, .35);
+}
+.snn-gs-import {
+	width: min(440px, calc(100% - 32px)); background: #fff; border-radius: 8px; padding: 18px 20px;
+	box-shadow: 0 12px 40px rgba(0, 0, 0, .25); display: grid; gap: 10px;
+}
+.snn-gs-import h3 { margin: 0; font-size: 15px; }
+.snn-gs-import-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.snn-gs-import-part { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.snn-gs-import-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.snn-gs-import-msg:empty { display: none; }
+.snn-gs-hscale { margin: 0 0 10px; }
+.snn-gs-hscale > .snn-gs-scale-form > .snn-gs-hint { margin: 0 0 6px; }

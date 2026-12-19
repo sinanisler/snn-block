@@ -17,6 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 class SNN_Block_Defaults {
 
 	/** The browser's own font stack, the default for the whole site and the headings. */
+	/** The fields of one heading level. Its size is in Typography, Heading sizes (typography.headings). */
+	const LEVEL_FIELDS = array( 'weight', 'line_height', 'letter_spacing', 'transform', 'font', 'color_text' );
+
 	const SYSTEM_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 	/**
@@ -40,6 +43,8 @@ class SNN_Block_Defaults {
 			'icon_color'       => array( 'label' => __( 'Icon color', 'snn' ), 'type' => 'color', 'path' => 'icon.color' ),
 			'icon_size'        => array( 'label' => __( 'Icon size', 'snn' ), 'type' => 'length', 'path' => 'icon.size' ),
 			'underline'        => array( 'label' => __( 'Underline', 'snn' ), 'type' => 'underline', 'path' => 'typography.textDecoration' ),
+			'letter_spacing'   => array( 'label' => __( 'Letter spacing', 'snn' ), 'type' => 'letter', 'path' => 'typography.letterSpacing' ),
+			'transform'        => array( 'label' => __( 'Letter case', 'snn' ), 'type' => 'transform', 'path' => 'typography.textTransform' ),
 			// The fields of a state: the same properties, on the element while it is hovered, focused with the keyboard or pressed.
 			'hover_color_text'        => array( 'label' => __( 'Hover text', 'snn' ), 'type' => 'color', 'path' => 'color.text', 'state' => ':hover' ),
 			'hover_color_background'  => array( 'label' => __( 'Hover background', 'snn' ), 'type' => 'color', 'path' => 'color.background', 'state' => ':hover' ),
@@ -58,9 +63,16 @@ class SNN_Block_Defaults {
 	 */
 	public static function entries() {
 		$entries = array(
-			'site'           => array( 'label' => __( 'Global Site Styles', 'snn' ), 'target' => 'styles', 'open' => true, 'fields' => array( 'color_text', 'color_background', 'font', 'base_size', 'line_height' ) ),
+			'site'           => array( 'label' => __( 'Global Site Styles', 'snn' ), 'target' => 'styles', 'open' => true, 'fields' => array( 'color_text', 'color_background', 'font', 'base_size', 'line_height', 'letter_spacing' ) ),
 			'link'           => array( 'label' => __( 'Links', 'snn' ), 'target' => 'elements.link', 'fields' => array( 'color_text', 'underline', 'hover_color_text', 'hover_underline', 'focus_color', 'focus_width', 'focus_offset' ) ),
-			'heading'        => array( 'label' => __( 'Headings, all levels', 'snn' ), 'target' => 'elements.heading', 'fields' => array( 'color_text', 'font', 'weight', 'line_height' ) ),
+			'heading'        => array( 'label' => __( 'Headings, all levels', 'snn' ), 'target' => 'elements.heading', 'fields' => array( 'color_text', 'font', 'weight', 'line_height', 'letter_spacing', 'transform' ) ),
+			// One card per heading level (Typography tab). Its values come after "Headings, all levels", so a level wins.
+			'h1'             => array( 'label' => 'H1', 'target' => 'elements.h1', 'level' => true, 'fields' => self::LEVEL_FIELDS ),
+			'h2'             => array( 'label' => 'H2', 'target' => 'elements.h2', 'level' => true, 'fields' => self::LEVEL_FIELDS ),
+			'h3'             => array( 'label' => 'H3', 'target' => 'elements.h3', 'level' => true, 'fields' => self::LEVEL_FIELDS ),
+			'h4'             => array( 'label' => 'H4', 'target' => 'elements.h4', 'level' => true, 'fields' => self::LEVEL_FIELDS ),
+			'h5'             => array( 'label' => 'H5', 'target' => 'elements.h5', 'level' => true, 'fields' => self::LEVEL_FIELDS ),
+			'h6'             => array( 'label' => 'H6', 'target' => 'elements.h6', 'level' => true, 'fields' => self::LEVEL_FIELDS ),
 			'core/paragraph' => array( 'label' => __( 'Paragraph', 'snn' ), 'fields' => array( 'color_text', 'font', 'size', 'weight', 'line_height' ) ),
 			'core/list'      => array( 'label' => __( 'List', 'snn' ), 'fields' => array( 'color_text', 'font', 'size', 'line_height' ) ),
 			'core/quote'     => array( 'label' => __( 'Quote', 'snn' ), 'fields' => array( 'color_text', 'color_background', 'font', 'size', 'padding' ) ),
@@ -78,6 +90,7 @@ class SNN_Block_Defaults {
 			$entries[ $key ]['target'] = $entry['target'] ?? 'blocks.' . $key;
 			$entries[ $key ]['open']   = ! empty( $entry['open'] );
 			$entries[ $key ]['planned'] = ! empty( $entry['planned'] );
+			$entries[ $key ]['level']   = ! empty( $entry['level'] );
 		}
 		return apply_filters( 'snn/block_defaults', $entries );
 	}
@@ -223,6 +236,22 @@ class SNN_Block_Defaults {
 				return in_array( $value, $refs['weights'], true ) ? $value : '';
 			case 'underline':
 				return in_array( $value, array( 'none', 'underline', 'line-through', 'overline' ), true ) ? $value : '';
+			case 'transform':
+				return in_array( $value, array( 'none', 'uppercase', 'lowercase', 'capitalize' ), true ) ? $value : '';
+			case 'letter':
+				// normal, a variable of the site, or a length that may be below zero (-0.02em, 1px): up to 2em/rem/ch, 40px.
+				$value = strtolower( str_replace( ',', '.', $value ) );
+				if ( 'normal' === $value ) {
+					return $value;
+				}
+				if ( preg_match( '/^-?(\d*\.?\d+)(px|rem|em|ch)?$/', $value, $m ) ) {
+					$unit = $m[2] ?? '';
+					if ( '' === $unit ) {
+						return 0.0 === (float) $m[1] ? '0' : '';
+					}
+					return abs( (float) $value ) <= ( 'px' === $unit ? 40 : 2 ) ? $value : '';
+				}
+				return 0 === strpos( $value, 'var(' ) ? self::clean_length( $value, $refs ) : '';
 			case 'line':
 				// A number (0.8 to 3), normal, a variable of the site, or a length (24px, 1.5rem).
 				$num = str_replace( ',', '.', $value ); // A comma is a decimal separator in some locales.
