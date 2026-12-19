@@ -106,12 +106,7 @@
 		'attrRemove': [ 'Remove attribute', 'Deletes this attribute.' ],
 
 		// Style tab: groups (the rail) and their titles
-		'style.layout': [ 'Layout', 'Flex and grid: direction, wrap, align and gaps.' ],
-		'style.spacing': [ 'Spacing', 'Margin, padding and gap.' ],
-		'style.size': [ 'Size', 'Width, height and their limits.' ],
-		'style.position': [ 'Position and effects', 'Position, offsets, opacity, overflow, scrolling and rare rules.' ],
-		'sec.effects': [ 'Visibility', 'Opacity, overflow and visibility.' ],
-		'sec.snap': [ 'Scrolling', 'Scroll snap and the scroll bar.' ],
+		'style.layout': [ 'Layout', 'Spacing, sizing, position and misc rules.' ],
 		'style.typography': [ 'Typography', 'Text color, font, size, alignment and spacing.' ],
 		'style.background': [ 'Background', 'Background color and image.' ],
 		'style.gradient': [ 'Gradient', 'A two-color blend for the background.' ],
@@ -123,7 +118,7 @@
 		'sec.spacing': [ 'Spacing', 'Margin, padding and gap.' ],
 		'sec.sizing': [ 'Sizing', 'Width, height and their limits.' ],
 		'sec.positioning': [ 'Positioning', 'Where the block sits, and its offsets.' ],
-		'sec.misc': [ 'More', 'Cursor, pointer events, blend mode, isolation and perspective.' ],
+		'sec.misc': [ 'Misc', 'Opacity, overflow, cursor and other rules.' ],
 		'sec.text': [ 'Text', 'Color, font, weight and style.' ],
 		'sec.alignment': [ 'Alignment', 'Text align and text transform.' ],
 		'sec.textSpacing': [ 'Spacing', 'Line height and letter spacing.' ],

@@ -1105,28 +1105,6 @@
 	 * The Content tab of a block without its own pane: its element (the tag), its link (the a tag), its layout (only the
 	 * layout blocks that hold children: Section, Container, Div) and its query loop (only the blocks that offer one).
 	 */
-	/**
-	 * A folded section of rare settings ("More"): closed until opened, open by itself while one of its rows holds a
-	 * value, so nothing that is set hides.
-	 */
-	function MoreSection( { section, set, rows } ) {
-		const [ open, setOpen ] = useState( false );
-		const show = open || set;
-		const names = section.rows.map( ( k ) => ( typeof k === 'string' ? STYLE_LABEL[ k ] || k : k.label ) ).join( ', ' );
-		return h(
-			'div',
-			{ className: 'snn-more-sec' + ( show ? ' is-open' : '' ) },
-			h(
-				'button',
-				{ type: 'button', className: 'snn-more-toggle', 'aria-expanded': show ? 'true' : 'false', disabled: set, onClick: () => setOpen( ! open ) },
-				h( 'span', { className: 'snn-more-title' }, section.title ),
-				show ? null : h( 'span', { className: 'snn-more-names' }, names ),
-				set ? h( 'span', { className: 'snn-dot', 'aria-hidden': 'true' } ) : h( 'span', { className: 'snn-more-chev', 'aria-hidden': 'true' }, show ? '−' : '+' )
-			),
-			show ? h( Group, { title: '', tip: section.tip }, rows ) : null
-		);
-	}
-
 	function GenericPane( { a, set, def, parent, device, base, layoutA, layoutSet, hovering, stateLabel, onAllLayout } ) {
 		const [ openQuery, setOpenQuery ] = useState( false );
 		const q = a.query;
@@ -1626,12 +1604,7 @@
 					options: pages.map( ( p ) => ( {
 						value: p.id,
 						label: p.label,
-						glyph: h(
-							Fragment,
-							null,
-							p.text ? h( 'span', { className: 'snn-glyph-text', 'aria-hidden': 'true' }, p.text ) : h( Glyph, { name: p.glyph } ),
-							p.text ? null : h( 'span', { className: 'snn-rail-label', 'aria-hidden': 'true' }, p.short || p.label )
-						),
+						glyph: p.text ? h( 'span', { className: 'snn-glyph-text', 'aria-hidden': 'true' }, p.text ) : h( Glyph, { name: p.glyph } ),
 						changed: groupChanged( sa, p, typeDefaults ),
 						tip: 'style.' + p.id,
 					} ) ),
@@ -1661,11 +1634,7 @@
 						: h( 'p', { className: 'snn-hint snn-find-none' }, __( 'No setting matches. Try another word, such as radius, shadow or gap.', 'snn' ) )
 					: page.kind === 'css'
 					? h( CssPane, { a: sa, set: sset, editor: data.cssEditor, views: ! clsNow && ! hovering, scope: clsNow ? '.' + clsNow.name : hovering ? stateLabel : '' } )
-					: page.sections.map( ( s ) =>
-							s.more
-								? h( MoreSection, { key: s.title, section: s, set: groupChanged( sa, { sections: [ s ] }, typeDefaults ), rows: s.rows.map( rowFor ) } )
-								: h( Group, { key: s.title, title: s.title === page.label ? '' : s.title, tip: s.tip }, s.rows.map( rowFor ) )
-					  )
+					: page.sections.map( ( s ) => h( Group, { key: s.title, title: s.title === page.label ? '' : s.title, tip: s.tip }, s.rows.map( rowFor ) ) )
 			)
 		);
 
