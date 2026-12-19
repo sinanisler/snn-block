@@ -279,6 +279,13 @@ function snn_enqueue_gsap_scripts() {
         if (class_exists('SNN_Animation')) {
             wp_add_inline_script('snn-animate-js', 'window.snnAnimateViews=' . wp_json_encode(SNN_Animation::runtime_views()) . ';', 'before');
         }
+        // An animation that moves a block sideways (x: 200 and the like) must not make the page scroll sideways on a
+        // phone. Clip, not hidden, so position: sticky and pinning keep working; :where() so any own rule wins.
+        if (!is_admin()) {
+            add_action('wp_head', function () {
+                echo "<style id=\"snn-animate-clip\">:where(html){overflow-x:clip}</style>\n";
+            }, 20);
+        }
     }
 }
 add_action('wp_enqueue_scripts', 'snn_enqueue_gsap_scripts');
