@@ -643,10 +643,13 @@
 
 .snn-bt-x {
 	display: flex;
+	flex: 0 0 auto;
 	align-items: center;
 	justify-content: center;
-	width: 18px;
-	height: 18px;
+	width: 24px;
+	height: 24px;
+	font-size: 16px;
+	line-height: 1;
 	margin: 0;
 	padding: 0;
 	color: #50575e;
@@ -2890,3 +2893,86 @@
 	width: calc(50% - 5px);
 }
 
+
+/* 19 Dec (audit U12): the ID line is quieter. Plain, no box, grey, 24px high: it is there for the few who need it,
+   and it turns back into a framed field when a class or a state is the target (those rules above still apply). */
+.snn-panel:not(.is-cls) .snn-state-bar:not(.is-state) .snn-state-id {
+	height: 24px;
+	border-color: transparent;
+	background: #f6f7f7;
+	color: #757575;
+}
+.snn-panel:not(.is-cls) .snn-state-bar:not(.is-state) .snn-state-id:hover,
+.snn-panel:not(.is-cls) .snn-state-bar:not(.is-state) .snn-state-id:focus-within {
+	border-color: #dcdcde;
+	background: #fff;
+	color: #50575e;
+}
+
+/* 19 Dec (audit U11): Search settings sits at the top, under Content / Style, and stays there while the panel scrolls. */
+.snn-panel .snn-find {
+	top: 0;
+	bottom: auto;
+	margin-top: 0;
+	padding: 8px var(--snn-inset) 8px;
+	border-top: 0;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+/* 19 Dec (audit U10): Conditions, Interactions and Animations have a clear way back to the block's tabs. */
+.snn-sub-back-row {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	min-height: 36px;
+	margin: 0;
+	padding: 0 var(--snn-inset, 16px);
+	border: 0;
+	border-bottom: 1px solid #dcdcde;
+	background: #fff;
+	color: var(--wp-admin-theme-color, #3858e9);
+	font-size: 13px;
+	font-weight: 500;
+	text-align: left;
+	cursor: pointer;
+}
+.snn-sub-back-row:hover {
+	background: #f6f7f7;
+}
+.snn-sub-back-row:focus-visible {
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
+	outline-offset: -2px;
+}
+.snn-sub-back-arrow {
+	font-size: 15px;
+	line-height: 1;
+}
+
+/* 19 Dec (audit U10): the number on the Conditions, Interactions and Animations icons. */
+.snn-bt-head-count {
+	position: absolute;
+	top: -6px;
+	right: -6px;
+	min-width: 14px;
+	height: 14px;
+	padding: 0 3px;
+	box-sizing: border-box;
+	border-radius: 7px;
+	background: var(--wp-admin-theme-color, #3858e9);
+	box-shadow: 0 0 0 1.5px #fff;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 14px;
+	text-align: center;
+	pointer-events: none;
+}
+.snn-bt-head-btn.is-on .snn-bt-head-count {
+	background: #fff;
+	color: var(--wp-admin-theme-color, #3858e9);
+	box-shadow: 0 0 0 1.5px var(--wp-admin-theme-color, #3858e9);
+}

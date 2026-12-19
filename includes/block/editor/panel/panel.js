@@ -1654,6 +1654,13 @@
 						h( HeadIcons, { conditions: conditions.length, interactions: interactions.length, animations: gsapCount, open: sub, onOpen: setSub } )
 					)
 				),
+				// The clear way back: Content and Style come back (the icon above does the same).
+				h(
+					'button',
+					{ type: 'button', className: 'snn-sub-back-row', onClick: () => setSub( null ) },
+					h( 'span', { className: 'snn-sub-back-arrow', 'aria-hidden': 'true' }, '←' ),
+					sprintf( /* translators: %s: the block name, such as Div */ __( 'Back to %s', 'snn' ), def.title )
+				),
 				h(
 					'div',
 					{ className: 'snn-bt-sub-body' },
@@ -1671,7 +1678,7 @@
 			{ className: 'snn-panel' + ( clsNow ? ' is-cls' : '' ) },
 			header,
 			h( 'div', { className: 'snn-tabs', role: 'tablist' }, tabButton( 'default', __( 'Content', 'snn' ) ), tabButton( 'style', __( 'Style', 'snn' ) ) ),
-			tabNow === 'default' ? defaultPane : stylePane,
+			// Search settings: at the top, under the tabs, and sticky, so it is there without scrolling to the end.
 			h(
 				'div',
 				{ className: 'snn-find' + ( findQ ? ' is-on' : '' ) },
@@ -1696,7 +1703,8 @@
 						}
 					},
 				} )
-			)
+			),
+			tabNow === 'default' ? defaultPane : stylePane
 		);
 	}
 

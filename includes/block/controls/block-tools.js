@@ -17,7 +17,7 @@
  */
 ( function ( wp, C ) {
 	const { createElement: h, Fragment, useState, useRef } = wp.element;
-	const { __ } = wp.i18n;
+	const { __, sprintf } = wp.i18n;
 	const { Row, Select, TextField, tipAttr } = C;
 	const data = snn.data.blockTools || {};
 	const CATALOG = data.conditions || [];
@@ -146,10 +146,10 @@
 			  )
 			: null;
 		const items = [
-			{ key: 'conditions', label: __( 'Conditions', 'snn' ), used: conditions > 0, name: 'conditions' },
-			{ key: 'interactions', label: __( 'Interactions', 'snn' ), used: interactions > 0, name: 'interactions' },
-			...( data.gsap ? [ { key: 'animations', label: __( 'Animations', 'snn' ), used: animations > 0, name: 'animations' } ] : [] ),
-		];
+			{ key: 'conditions', label: __( 'Conditions', 'snn' ), count: conditions, name: 'conditions' },
+			{ key: 'interactions', label: __( 'Interactions', 'snn' ), count: interactions, name: 'interactions' },
+			...( data.gsap ? [ { key: 'animations', label: __( 'Animations', 'snn' ), count: animations, name: 'animations' } ] : [] ),
+		].map( ( it ) => ( { ...it, used: it.count > 0 } ) );
 		return h(
 			'div',
 			{ className: 'snn-bt-head-icons', role: 'group', 'aria-label': __( 'Element settings', 'snn' ) },
@@ -162,12 +162,14 @@
 						type: 'button',
 						className: 'snn-bt-head-btn' + ( open === it.key ? ' is-on' : '' ) + ( it.used ? ' is-used' : '' ),
 						...tipAttr( 'head.' + it.key ),
-						'aria-label': it.label,
+						// The count is part of the name, so a screen reader hears "Conditions, 2 set".
+						'aria-label': it.used ? sprintf( /* translators: 1: Conditions, Interactions or Animations, 2: how many */ __( '%1$s, %2$d set', 'snn' ), it.label, it.count ) : it.label,
 						'aria-pressed': open === it.key ? 'true' : 'false',
 						onClick: () => onOpen( open === it.key ? null : it.key ),
 					},
 					glyph( it.name ),
-					it.used ? h( 'span', { className: 'snn-bt-head-dot', 'aria-hidden': 'true' } ) : null
+					// A small number on the icon: how many conditions, interactions or animations the block has.
+					it.used ? h( 'span', { className: 'snn-bt-head-count', 'aria-hidden': 'true' }, it.count > 9 ? '9+' : String( it.count ) ) : null
 				)
 			)
 		);
