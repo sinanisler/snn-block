@@ -474,11 +474,24 @@
 		);
 	}
 
-	/** The colour a value stands for: a colour as typed, or the colour of a variable from the list. Empty when none. */
+	/**
+	 * The colour a value stands for: a colour as typed, or the colour of a variable from the list. An expression with
+	 * variables inside (color-mix(), oklch(from var(--x) ...)) gets each known variable's colour, so the swatch can paint
+	 * it here (the variables live in the canvas, not in this window). Empty when none.
+	 */
 	function colourOf( value, variables ) {
 		const v = String( value || '' ).trim();
-		if ( v.indexOf( 'var(' ) !== 0 ) {
-			return v;
+		if ( v.indexOf( 'var(' ) !== 0 || /^var\([^()]*\)./.test( v ) ) {
+			if ( v.indexOf( 'var(' ) === -1 ) {
+				return v;
+			}
+			const known = {};
+			( variables || [] ).forEach( ( g ) => g.items.forEach( ( it ) => {
+				if ( it.color ) {
+					known[ it.value ] = it.color;
+				}
+			} ) );
+			return v.replace( /var\(\s*--[\w-]+\s*\)/g, ( m ) => known[ m.replace( /\s+/g, '' ) ] || m );
 		}
 		let found = '';
 		( variables || [] ).forEach( ( g ) =>

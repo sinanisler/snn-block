@@ -161,7 +161,8 @@ class SNN_Block_Defaults {
 
 	/**
 	 * A colour: a palette colour or shade (stored by its slug, as before), var(--name) of a palette colour or of any
-	 * variable of the site, or a CSS colour (hex, rgb(), hsl(), transparent, currentColor). '' when it is none of these.
+	 * variable of the site, or any CSS colour (SNN_Style::color(): every format, color-mix(), relative colours, var() inside).
+	 * '' when it is none of these.
 	 */
 	private static function clean_color( $value, array $refs ) {
 		$colors = $refs['colors'] ?? array();
@@ -178,11 +179,16 @@ class SNN_Block_Defaults {
 		if ( preg_match( '/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $value ) ) {
 			return strtolower( $value );
 		}
-		if ( preg_match( '/^(rgba?|hsla?)\(\s*[0-9.,%\s\/+-]{1,60}\)$/i', $value ) ) {
-			return strtolower( $value );
+		$word  = strtolower( $value );
+		$named = SNN_Style::named_colors();
+		if ( 'transparent' === $word || 'currentcolor' === $word ) {
+			return 'currentcolor' === $word ? 'currentColor' : $word;
 		}
-		$word = strtolower( $value );
-		return in_array( $word, array( 'transparent', 'currentcolor' ), true ) ? ( 'currentcolor' === $word ? 'currentColor' : $word ) : '';
+		if ( isset( $named[ $word ] ) ) {
+			return $named[ $word ]; // A bare word would read as a palette slug (color_css()), so it is kept as its hex.
+		}
+		// Any other CSS colour: rgb() to oklch(), color-mix(), relative colours, var() inside (SNN_Style::color()).
+		return SNN_Style::color( $value );
 	}
 
 	/** The CSS of a stored colour: a palette slug becomes var(--slug); anything else is already CSS. */

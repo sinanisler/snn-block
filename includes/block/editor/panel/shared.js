@@ -110,7 +110,8 @@
 	// All the variable groups: colours and sizes. Each group has a kind, which the picker uses (controls.js).
 	const VARIABLE_GROUPS = data.variables || [];
 
-	const COLOR_OK = /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgba?|hsla?)\([0-9a-z.,%\s\/+-]{1,60}\)|var\(--[a-z][a-z0-9-]*\)|transparent)$/i;
+	// A colour: the one rule of controls/color-picker.js (every CSS colour format, color-mix(), relative colours, var() inside).
+	const COLOR_OK = { test: ( v ) => !! ( window.snn && snn.colorPicker && snn.colorPicker.valid( v ) ) };
 
 	/** Options from [value, label] pairs, each with its picture (layout-icons.js). */
 	function options( pairs, glyph ) {

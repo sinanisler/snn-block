@@ -14,7 +14,8 @@
 	const SIZE_WORDS = [ 'auto', 'max-content', 'min-content', 'fit-content' ];
 	const MAX_STOPS = 12; // The most colour stops a gradient takes (MAX_STOPS in style-props.php).
 	const VAR_OK = /^var\(--[a-z][a-z0-9-]*\)$/;
-	const COLOR_OK = /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgba?|hsla?)\([0-9a-z.,%\s\/+-]{1,60}\)|var\(--[a-z][a-z0-9-]*\)|transparent)$/i;
+	// A colour: the one rule of controls/color-picker.js (every CSS colour format, color-mix(), relative colours, var() inside).
+	const COLOR_OK = { test: ( v ) => !! ( window.snn && snn.colorPicker && snn.colorPicker.valid( v ) ) };
 	const DISPLAYS = [ 'block', 'inline-block', 'inline', 'flex', 'inline-flex', 'grid', 'inline-grid', 'none' ];
 	const FLEX_WRAP = [ 'nowrap', 'wrap', 'wrap-reverse' ];
 	const GRID_FLOW = [ 'row', 'column' ];

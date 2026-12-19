@@ -230,9 +230,8 @@
 		if ( m ) {
 			return knownVar( m[ 1 ], draft );
 		}
-		return /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test( value ) ||
-			/^(rgba?|hsla?)\(\s*[0-9.,%\s\/+-]{1,60}\)$/i.test( value ) ||
-			/^(transparent|currentcolor)$/i.test( value );
+		// Any CSS colour: the one rule of controls/color-picker.js (SNN_Style::color() in PHP).
+		return window.snn && snn.colorPicker ? snn.colorPicker.valid( value ) : /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test( value );
 	}
 
 	/** The colour a stored value paints, for a swatch: a palette slug or shade, var(--x), or the CSS colour itself. */
@@ -847,7 +846,7 @@
 					onInput( { target: b } );
 				}
 			};
-			cp.open( { anchor: b, value: v, alpha: false, tab: 'custom', label: label, onInput: tell, onChange: tell } );
+			cp.open( { anchor: b, value: v, alpha: false, free: false, formats: [ 'hex', 'rgb', 'hsl', 'hwb', 'lab', 'lch', 'oklab', 'oklch' ], tab: 'custom', label: label, onInput: tell, onChange: tell } );
 		} );
 		return b;
 	}
