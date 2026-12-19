@@ -194,7 +194,7 @@
 	function Segmented( { value, options, onChange, label, tip } ) {
 		return h(
 			'div',
-			{ className: 'snn-seg' + ( options.length > 5 ? ' is-many' : '' ), role: 'group', 'aria-label': label },
+			{ className: 'snn-seg' + ( options.length > 6 ? ' is-many' : '' ), role: 'group', 'aria-label': label },
 			options.map( ( o ) =>
 				h(
 					'button',

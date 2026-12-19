@@ -35,13 +35,13 @@
 		row: [ [ 1.5, 2, 2.6, 10 ], [ 5.7, 2, 2.6, 10 ], [ 9.9, 2, 2.6, 10 ] ],
 	};
 
-	/** Reverse: a clockwise arrow round the centre, an arc with its arrowhead, as Bricks draws it. */
+	/** Reverse: two arrows pointing opposite ways (the order flips), not a turning arrow (which reads as "refresh"). */
 	function reversePic() {
 		return h(
 			'svg',
-			{ className: 'snn-pic', viewBox: '0 0 14 14', 'aria-hidden': 'true', focusable: 'false' },
-			h( 'path', { d: 'M10.81 5.23A4.2 4.2 0 1 1 8.78 3.19', fill: 'none' } ),
-			h( 'path', { d: 'M10.77 4.12L6.76 4.67L8.62 0.69Z' } )
+			{ className: 'snn-pic snn-pic-reverse', viewBox: '0 0 14 14', 'aria-hidden': 'true', focusable: 'false' },
+			h( 'path', { d: 'M1.5 4.5h10M9 2l2.5 2.5L9 7', fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } ),
+			h( 'path', { d: 'M12.5 9.5h-10M5 7l-2.5 2.5L5 12', fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } )
 		);
 	}
 
