@@ -1,6 +1,6 @@
 # SNN Block: roadmap and future notes
 
-The one list of what is open. Updated 19 Dec 2026. Details of finished work are in the research files and reports.
+The one list of what is open. Updated 19 Dec 2026 (evening: low items done, see low-items-report-2026-12-19/). Details of finished work are in the research files and reports.
 Background for this list, with screenshots next to Bricks: https://prototype.sinan.im/snn-block/next-phase-report-2026-12-17/index.html
 
 **Order (owner, 17 Dec 2026): first perfect the 8 blocks and the controls we have. Do NOT start new blocks until the
@@ -43,7 +43,9 @@ Blocks:
 Audit of 19 Dec (blocks-audit-report-2026-12-19, fixes in fixes-report-2026-12-19):
 - [x] High and medium done 19 Dec: Image alt text + Decorative; JS/PHP parity harnesses fixed; removed palette colors clear their fields; animations clip sideways overflow; braces icon for variables; 11px minimum; drawn margin/padding box; Global styles counters, labels, red Reset; colors by name; Orbit phone values.
 - Owner 19 Dec: the Style tab keeps its 9 icons in one row (tooltips on hover); no split, no names under the icons.
-- [ ] Low, open: U5 Align self row and reverse icon, U6 Image capitals and Object fit Fill, U8 Global styles tabs at 390px, U10 way back from Conditions/Interactions/Animations, U11 search at the top, U12 ID row, B6 old audit scripts, F2-F4. Block styles have no per-screen values (Section 64px padding on the dev site).
+- [x] Low items done 19 Dec (low-items-report-2026-12-19/): U5 Align self row and reverse icon, U6 Image capitals, hint and Object fit Cover, Icon size placeholder and × 24px, U8 Global styles on a phone (tab fade, footer ⋯), U10 back row and counts, U11 search at the top (sticky), U12 quieter ID line, B6 audit scripts run again, F2 main landmark and skip link, F3 named demo colours, F4 tap targets.
+- [ ] Open from the low items: F3 other low-contrast text on the demos (logo labels, step labels, hero line); the window's X after an invalid value (audit run, not resolved).
+- [ ] Block styles per screen (Global styles, Blocks tab): a value for Desktop, Tablet and Mobile per block default. Changes storage, CSS output, live preview and parity tests; its own step. Block styles have no per-screen values (Section 64px padding on the dev site).
 
 Global classes, owner's call: load order, sub-selectors, AI abilities, utility classes, Site Editor test.
 
