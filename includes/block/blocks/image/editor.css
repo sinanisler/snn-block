@@ -21,8 +21,6 @@
 	color: #3c434a;
 	font-size: 11px;
 	font-weight: 600;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
 	overflow: hidden;
 	cursor: pointer;
 }
@@ -243,8 +241,8 @@
 
 /* The hint under Sources sits under the fields, not at the panel's edge; the alt warning is amber. */
 .snn-img-hint {
-	padding: 0 0 8px;
-	margin-left: calc(var(--snn-label, 40%) + 8px);
+	padding: 0 var(--snn-inset, 12px) 8px calc(var(--snn-inset, 12px) + var(--snn-label, 98px) + var(--snn-label-gap, 6px));
+	margin-left: 0;
 }
 .snn-img-hint.is-warn {
 	margin: 0 0 8px;

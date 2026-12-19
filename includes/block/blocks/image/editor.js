@@ -197,7 +197,7 @@
 				Group,
 				{ title: __( 'Picture', 'snn' ) },
 				h( V, { a: sa, set: sset, device, k: 'pictureAspectRatio', label: __( 'Aspect ratio', 'snn' ), placeholder: '16 / 9' } ),
-				h( V, { a: sa, set: sset, device, k: 'objectFit', label: __( 'Object fit', 'snn' ), kind: 'select', options: OBJECT_FIT_OPTIONS } ),
+				h( V, { a: sa, set: sset, device, k: 'objectFit', label: __( 'Object fit', 'snn' ), kind: 'select', options: OBJECT_FIT_OPTIONS, fallback: 'cover' } ),
 				h( V, { a: sa, set: sset, device, k: 'objectPosition', label: __( 'Object position', 'snn' ), placeholder: '50% 50%' } )
 			),
 			h(

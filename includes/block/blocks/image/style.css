@@ -2,7 +2,7 @@
 
 /* The picture reads its object fit, position and aspect ratio from its block (the variables --snn-object-fit, --snn-object-position and --snn-picture-ratio). */
 .wp-block-snn-image img {
-	object-fit: var(--snn-object-fit, fill);
+	object-fit: var(--snn-object-fit, cover);
 	object-position: var(--snn-object-position, 50% 50%);
 	aspect-ratio: var(--snn-picture-ratio, auto);
 }
