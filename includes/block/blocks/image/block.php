@@ -93,6 +93,9 @@ class SNN_Image_Block extends SNN_Block {
 			// From a photo search (image-search.php): the alt text of the photo, and where it came from (kept as data, not printed).
 			'imageAlt'       => array( 'type' => 'string', 'default' => '' ),
 			'imageSource'    => array( 'type' => 'object', 'default' => array() ),
+			// The alt text of this use of the picture (dynamic tags work), and Decorative: an empty alt on purpose.
+			'altText'        => array( 'type' => 'string', 'default' => '' ),
+			'altDecorative'  => array( 'type' => 'boolean', 'default' => false ),
 		);
 	}
 
@@ -117,6 +120,8 @@ class SNN_Image_Block extends SNN_Block {
 		$out['linkNewTab']     = self::flag( $out['linkNewTab'] );
 		$out['imageAlt']       = self::text( $out['imageAlt'], 300 );
 		$out['imageSource']    = self::clean_source( $out['imageSource'] );
+		$out['altText']        = self::text( $out['altText'], 300 );
+		$out['altDecorative']  = self::flag( $out['altDecorative'] );
 		return $out;
 	}
 
@@ -129,7 +134,7 @@ class SNN_Image_Block extends SNN_Block {
 		if ( null === $main ) {
 			return '';
 		}
-		$html    = self::img_tag( $main, $a, self::img_style( $a ) );
+		$html    = self::img_tag( $main, $a, self::img_style( $a ), self::alt( $a, $dyn, $main ) );
 		$sources = self::sources_html( $a['sources'] );
 		if ( '' !== $sources ) {
 			$html = '<picture>' . $sources . $html . '</picture>';
@@ -193,23 +198,41 @@ class SNN_Image_Block extends SNN_Block {
 	}
 
 	/**
-	 * The img element. A library picture comes from WordPress, with its sizes and alt text. A URL gets an empty alt,
-	 * as the panel has no alt field for it.
+	 * The alt text: empty when the picture is decorative; else the panel's Alt text (dynamic tags resolved); else the
+	 * library's alt text for a library picture; else the alt kept from a photo search or an import (imageAlt).
 	 */
-	private static function img_tag( array $main, array $a, $style ) {
+	public static function alt( array $a, array $dyn, array $main ) {
+		if ( $a['altDecorative'] ) {
+			return '';
+		}
+		if ( '' !== $a['altText'] ) {
+			$alt = trim( wp_strip_all_tags( SNN_Dynamic_Data::render( $a['altText'], $dyn, 'plain' ) ) );
+			if ( '' !== $alt ) {
+				return $alt;
+			}
+		}
+		if ( $main['id'] ) {
+			return trim( (string) get_post_meta( $main['id'], '_wp_attachment_image_alt', true ) );
+		}
+		return $a['imageAlt'];
+	}
+
+	/** The img element. A library picture comes from WordPress, with its sizes; the alt is always ours (alt()). */
+	private static function img_tag( array $main, array $a, $style, $alt ) {
 		if ( $main['id'] ) {
 			return wp_get_attachment_image(
 				$main['id'],
 				'full',
 				false,
 				array(
+					'alt'      => $alt,
 					'loading'  => $a['loading'],
 					'decoding' => 'async',
 					'style'    => $style,
 				)
 			);
 		}
-		return '<img src="' . esc_url( $main['url'] ) . '" alt="' . esc_attr( $a['imageAlt'] ) . '" loading="' . esc_attr( $a['loading'] ) . '" decoding="async" style="' . esc_attr( $style ) . '">';
+		return '<img src="' . esc_url( $main['url'] ) . '" alt="' . esc_attr( $alt ) . '" loading="' . esc_attr( $a['loading'] ) . '" decoding="async" style="' . esc_attr( $style ) . '">';
 	}
 
 	/**

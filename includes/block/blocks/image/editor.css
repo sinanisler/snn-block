@@ -240,3 +240,16 @@
 	display: flex;
 	gap: 4px;
 }
+
+/* The hint under Sources sits under the fields, not at the panel's edge; the alt warning is amber. */
+.snn-img-hint {
+	padding: 0 0 8px;
+	margin-left: calc(var(--snn-label, 40%) + 8px);
+}
+.snn-img-hint.is-warn {
+	margin: 0 0 8px;
+	padding: 6px 8px;
+	border-radius: 4px;
+	background: #fcf9e8;
+	color: #8a5a00;
+}

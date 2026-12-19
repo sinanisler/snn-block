@@ -93,6 +93,8 @@
 		const ch = ( k ) => isChanged( a, base, k );
 		const sources = Array.isArray( a.sources ) ? a.sources : [];
 		const hasSources = sources.length > 0;
+		const libMedia = useMedia( a.imageId || 0 );
+		const libAlt = ( libMedia && libMedia.alt_text ) || '';
 		return h(
 			'div',
 			{ className: 'snn-pane' },
@@ -137,6 +139,23 @@
 					{ label: __( 'Custom URL', 'snn' ), changed: ch( 'imageCustomUrl' ) },
 					h( TextField, { value: a.imageCustomUrl || '', label: __( 'Custom URL', 'snn' ), placeholder: 'https://', onChange: ( v ) => set( { imageCustomUrl: v } ) } )
 				),
+				// The alt text of this use. Empty: the library's alt text (shown as the placeholder). Decorative: alt="".
+				a.altDecorative
+					? null
+					: h(
+							Row,
+							{ label: __( 'Alt text', 'snn' ), changed: ch( 'altText' ) },
+							h( TextField, {
+								value: a.altText || '',
+								label: __( 'Alt text', 'snn' ),
+								placeholder: libAlt || ( a.imageAlt || __( 'Describe the picture', 'snn' ) ),
+								onChange: ( v ) => set( { altText: v } ),
+							} )
+					  ),
+				h( SwitchRow, { label: __( 'Decorative', 'snn' ), title: __( 'Decorative: an empty alt, screen readers skip the picture', 'snn' ), checked: !! a.altDecorative, onChange: ( v ) => pick( { altDecorative: v } ) } ),
+				! a.altDecorative && ! ( a.altText || libAlt || a.imageAlt ) && ( a.imageId || a.imageUrl || a.imageCustomUrl || a.imageDynamic )
+					? h( 'div', { className: 'snn-img-hint is-warn' }, __( 'No alt text: screen readers will skip this picture. Describe it, or mark it decorative.', 'snn' ) )
+					: null,
 				// The tag of the element. With sources the picture element goes inside it, so the tag stays (block.php render()).
 				h( TagRow, { a, set: pick, def } ),
 				h(
@@ -232,11 +251,12 @@
 		const dynamicOut = useResolved( a.imageDynamic || '' );
 		const customOut = useResolved( a.imageCustomUrl || '' );
 		const captionOut = useResolved( a.captionCustom || '' );
+		const altOut = useResolved( a.altText || '' );
 		const media = useMedia( a.imageId || 0 );
 		const dynamicUrl = shownOf( a.imageDynamic || '', dynamicOut );
 		const customUrl = shownOf( a.imageCustomUrl || '', customOut );
 		const src = dynamicUrl || customUrl || ( media && media.source_url ) || a.imageUrl || '';
-		const alt = media && src === media.source_url ? media.alt_text || '' : a.imageAlt || '';
+		const alt = a.altDecorative ? '' : a.altText ? shownOf( a.altText, altOut ) : media && src === media.source_url ? media.alt_text || '' : a.imageAlt || '';
 		let caption = '';
 		if ( a.captionType === 'attachment' && media && media.caption ) {
 			caption = plainText( media.caption.rendered );
