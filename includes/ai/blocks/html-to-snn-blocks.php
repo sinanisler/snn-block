@@ -771,18 +771,10 @@ class SNN_HTML_To_Snn_Blocks {
         return $attrs;
     }
 
-    /** The block title for its List View name. */
+    /** The block title for its List View name, auto-discovered from SNN_Blocks::definitions(). */
     private function title( $name ) {
-        $titles = array(
-            'snn/section'   => 'Section',
-            'snn/container' => 'Container',
-            'snn/div'       => 'Div',
-            'snn/text'      => 'Text',
-            'snn/button'    => 'Button',
-            'snn/icon'      => 'Icon',
-            'snn/image'     => 'Image',
-        );
-        return $titles[ $name ] ?? 'Block';
+        $defs = SNN_Blocks::definitions();
+        return isset( $defs[ $name ]['title'] ) ? (string) $defs[ $name ]['title'] : 'Block';
     }
 
     /** The List View name: the first usable class ("hero__title" is "Hero / title"), then the id, then $fallback. */

@@ -65,7 +65,7 @@ Checks done 17 Dec (states-fonts-a11y-report-2026-12-17): the Site Editor with o
 ## Phase 1 — Block Architecture & Component Foundation (start here)
 
 Standardize the contract and component model *before* building 20–100+ blocks so nothing has to be rewritten across folders later:
-- [ ] **100+ Block Contract & Generator**: formalize `blocks/_template/`, auto-generate `block.php`, `editor.js`, `style.css`, AI schema (`snn/get-block-schema` + `html-to-snn-blocks.php` auto-discovery), translation extraction (`snn.pot` / `make-js-translations.php`), and an automatic per-block test (registration, `clean()`, `render()`, JS/PHP parity, 390px + a11y smoke check).
+- [x] **100+ Block Contract & Generator**: Done 20 Dec 2026 (`block-contract-generator-report-2026-12-20/`). Formalized `blocks/_template/` (`block.php`, `editor.js`, `style.css`, `front.js`, `editor.css`), added `includes/block/make-block.php` CLI generator, made `snn_block_schema()` & `html-to-snn-blocks.php` auto-discover all registered blocks, and added `block-contract-test.php`, `block-generator-test.php`, and `.build/shots/block-contract-smoke.js`.
 - [ ] **CSS & JS loading for 100+ blocks**: ensure front-end `style.css` and `front.js` load strictly per-page only for rendered blocks, and verify `SNN_Block_Editor_Assets` bundle size / lazy-loading scales at 100+ blocks.
 - [ ] **Custom Component System (Bricks-style)**: reusable custom-designed components with limited, safe inputs for client editing (replaces WordPress role-based content-only mode).
 

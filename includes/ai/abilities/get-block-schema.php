@@ -11,7 +11,7 @@ function snn_register_get_block_schema_ability() {
         'snn/get-block-schema',
         array(
             'label'       => __( 'Get Block Schema', 'snn' ),
-            'description' => __( 'Returns the schema of this site\'s own blocks (snn/section, snn/container, snn/div, snn/text, snn/image, snn/button, snn/icon, snn/code): each block\'s attributes with their type and default, the allowed tags and values, the Style properties and the kind of value each takes, the responsive format (tablet and mobile values) and the icon libraries. Read it before writing block markup by hand; snn/create-post with an HTML design builds these blocks for you. The core blocks are switched off in this site\'s editor, so pages are made of these blocks.', 'snn' ),
+            'description' => __( 'Returns the schema of all registered SNN blocks on this site: each block\'s attributes with their type and default, category, supports, nesting rules, allowed tags and values, the Style properties and the kind of value each takes, the responsive format (tablet and mobile values) and the icon libraries. Read it before writing block markup by hand; snn/create-post with an HTML design builds these blocks for you. The core blocks are switched off in this site\'s editor, so pages are made of these blocks.', 'snn' ),
             'category'    => 'content',
             'input_schema' => array(
                 'type'       => 'object',

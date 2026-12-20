@@ -247,12 +247,20 @@ function snn_block_schema() {
         }
         $tags = $def['tags'];
         $attributes['tagName']['allowed'] = $tags;
-        $blocks[ $name ] = array(
+        $entry = array(
             'title'         => $def['title'],
+            'category'      => $def['category'],
+            'supports'      => $def['supports'],
             'inner_blocks'  => ! empty( $def['supports']['children'] ),
             'markup'        => empty( $def['supports']['children'] ) ? '<!-- wp:' . $name . ' {...} /-->' : '<!-- wp:' . $name . ' {...} -->inner blocks<!-- /wp:' . $name . ' -->',
             'attributes'    => $attributes,
         );
+        foreach ( array( 'parent', 'ancestor', 'allowedBlocks' ) as $nest_key ) {
+            if ( ! empty( $def[ $nest_key ] ) ) {
+                $entry[ $nest_key ] = $def[ $nest_key ];
+            }
+        }
+        $blocks[ $name ] = $entry;
     }
 
     $allowed = array(

@@ -1,7 +1,7 @@
 <?php
 /**
- * TEMPLATE for a new block. Copy this folder to blocks/<name>/ (no underscore), rename the class to
- * SNN_<Name>_Block (a folder named my-card is SNN_My_Card_Block), and change the definition.
+ * TEMPLATE for a new block. Use `php includes/block/make-block.php <slug>` (or copy this folder to blocks/<name>/),
+ * rename the class to SNN_<Name>_Block (a folder named my-card is SNN_My_Card_Block), and update definition().
  *
  * The folder starts with an underscore, so the registry skips it: this template is never registered.
  *
@@ -37,6 +37,7 @@ class SNN_Template_Block extends SNN_Block {
 			'tag'      => 'div',                    // the tag it starts with
 			'tags'     => self::TAGS,
 			'icon'     => 'editor-code',            // a dashicon name
+			'category' => 'design',                 // inserter category: design, text, media, theme
 			'order'    => 900,                      // the order in the inserter (lower first)
 			'kind'     => '',                       // a kind editor (button, icon, code), or '' for none
 			'layout'   => array(
@@ -74,7 +75,7 @@ class SNN_Template_Block extends SNN_Block {
 	public static function clean( $raw ) {
 		$raw = is_array( $raw ) ? $raw : array();
 		return array(
-			'exampleText' => is_string( $raw['exampleText'] ?? null ) ? sanitize_text_field( $raw['exampleText'] ) : '',
+			'exampleText' => self::text( $raw['exampleText'] ?? null ),
 		);
 	}
 
