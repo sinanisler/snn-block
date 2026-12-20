@@ -4107,13 +4107,13 @@
 		closeNow();
 	}
 
-	function cancelEntity() {
-		var changed = draftKey() !== state.openKey;
-		if ( changed && ! window.confirm( t.discard ) ) {
-			return;
-		}
+	function hasErrors() {
+		return !! ( ( state && state.draft && validate( state.draft ).length ) || ( overlay && overlay.querySelector( '.snn-gs-hex.is-invalid' ) ) );
+	}
+
+	function discardEntity() {
 		stopSync();
-		if ( changed ) {
+		if ( draftKey() !== state.openKey ) {
 			if ( JSON.stringify( globalValues( state.draft ) ) !== state.openSite ) {
 				editSite( state.openRaw );
 			}
@@ -4125,6 +4125,14 @@
 			classManager().revert();
 		}
 		closeNow();
+	}
+
+	function cancelEntity() {
+		var changed = draftKey() !== state.openKey;
+		if ( changed && ! window.confirm( t.discard ) ) {
+			return;
+		}
+		discardEntity();
 	}
 
 	function stopSync() {
@@ -4166,8 +4174,17 @@
 	}
 
 	function requestClose() {
-		// In the block editor closing keeps the edits (they are saved with the page): the same as Done.
+		// In the block editor closing keeps valid edits (they are saved with the page): the same as Done.
+		// When a field is invalid, ask to discard and close instead of trapping the user.
 		if ( state && state.entity ) {
+			if ( state.draft && hasErrors() ) {
+				if ( ! window.confirm( t.discard ) ) {
+					checkDraft();
+					return;
+				}
+				discardEntity();
+				return;
+			}
 			finishEntity();
 			return;
 		}

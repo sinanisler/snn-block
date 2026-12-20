@@ -44,7 +44,8 @@ Audit of 19 Dec (blocks-audit-report-2026-12-19, fixes in fixes-report-2026-12-1
 - [x] High and medium done 19 Dec: Image alt text + Decorative; JS/PHP parity harnesses fixed; removed palette colors clear their fields; animations clip sideways overflow; braces icon for variables; 11px minimum; drawn margin/padding box; Global styles counters, labels, red Reset; colors by name; Orbit phone values.
 - Owner 19 Dec: the Style tab keeps its 9 icons in one row (tooltips on hover); no split, no names under the icons.
 - [x] Low items done 19 Dec (low-items-report-2026-12-19/): U5 Align self row and reverse icon, U6 Image capitals, hint and Object fit Cover, Icon size placeholder and × 24px, U8 Global styles on a phone (tab fade, footer ⋯), U10 back row and counts, U11 search at the top (sticky), U12 quieter ID line, B6 audit scripts run again, F2 main landmark and skip link, F3 named demo colours, F4 tap targets.
-- [ ] Open from the low items: F3 other low-contrast text on the demos (logo labels, step labels, hero line); the window's X after an invalid value (audit run, not resolved).
+- [x] Window's X after an invalid value: Done 20 Dec (global-styles-x-close-report-2026-12-20/). In block/site editor mode, clicking X (or Escape/backdrop) with an invalid field now asks to discard and closes/reverts instead of trapping the user.
+- [ ] Open from the low items: F3 other low-contrast text on the demos (logo labels, step labels, hero line).
 - [ ] Block styles per screen (Global styles, Blocks tab): a value for Desktop, Tablet and Mobile per block default. Changes storage, CSS output, live preview and parity tests; its own step. Block styles have no per-screen values (Section 64px padding on the dev site).
 
 Global classes, owner's call: load order, sub-selectors, AI abilities, utility classes, Site Editor test.
