@@ -202,3 +202,56 @@ function snn_clean_slate_editor_script() {
 		. 'd.subscribe(strip);strip();})(wp.data);'
 	);
 }
+
+// Site Editor: hide core Styles nav item, top-bar Styles button, Style Book, and block ?p=/styles.
+add_action( 'admin_init', 'snn_clean_slate_redirect_site_editor_styles' );
+function snn_clean_slate_redirect_site_editor_styles() {
+	global $pagenow;
+	if ( 'site-editor.php' !== ( $pagenow ?? '' ) ) {
+		return;
+	}
+	$p = isset( $_GET['p'] ) ? wp_unslash( (string) $_GET['p'] ) : '';
+	if ( '/styles' === $p || 0 === strpos( $p, '/styles/' ) || '/wp_global_styles' === $p ) {
+		wp_safe_redirect( admin_url( 'site-editor.php' ) );
+		exit;
+	}
+}
+
+add_action( 'admin_head', 'snn_clean_slate_site_editor_styles_css' );
+function snn_clean_slate_site_editor_styles_css() {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $screen || 'site-editor' !== $screen->id ) {
+		return;
+	}
+	$label = esc_attr( __( 'Styles' ) );
+	echo '<style id="snn-clean-slate-site-editor">'
+		. '#global-styles-navigation-item,'
+		. 'a[href*="p=%2Fstyles"],'
+		. '.editor-header__settings button[aria-label="' . $label . '"]:not(.snn-gs-toolbar-button),'
+		. '.edit-site-header-edit-mode__actions button[aria-label="' . $label . '"]:not(.snn-gs-toolbar-button),'
+		. '.edit-site-global-styles-sidebar,'
+		. '.editor-global-styles-sidebar'
+		. '{display:none!important;}'
+		. '</style>';
+}
+
+add_action( 'enqueue_block_editor_assets', 'snn_clean_slate_site_editor_styles_script' );
+function snn_clean_slate_site_editor_styles_script() {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $screen || 'site-editor' !== $screen->id ) {
+		return;
+	}
+	$label = esc_js( __( 'Styles' ) );
+	wp_add_inline_script(
+		'snn-clean-slate',
+		'(function(d){'
+		. 'function closeCoreStyles(){'
+		. 'try{var iface=d.select("core/interface");if(iface&&iface.getActiveComplementaryArea&&"edit-site/global-styles"===iface.getActiveComplementaryArea("core")){d.dispatch("core/interface").disableComplementaryArea("core");}}catch(e){}'
+		. 'document.querySelectorAll(".editor-header__settings button:not(.snn-gs-toolbar-button)").forEach(function(b){'
+		. 'if(b.getAttribute("aria-label")==="' . $label . '"||(b.querySelector("svg path")&&String(b.querySelector("svg path").getAttribute("d")||"").indexOf("M12 4")===0)){b.style.display="none";}'
+		. '});'
+		. '}'
+		. 'd.subscribe(closeCoreStyles);window.addEventListener("load",closeCoreStyles);closeCoreStyles();'
+		. '})(wp.data);'
+	);
+}

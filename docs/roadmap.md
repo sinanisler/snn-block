@@ -57,7 +57,7 @@ Still never done: a person listening with a real screen reader (NVDA, VoiceOver)
 - [ ] Site Editor templates: header, footer, page, single, archive, search, 404, shop, product. Today only index and snn-canvas; 404 is empty, single has no title, search prints whole pages.
 - [ ] Template conditions (approach proven 7 Dec, see the server memory).
 - [ ] Landmarks (header, nav, main, footer) and a skip link. The clean slate removes core's skip link.
-- [ ] Hide Site Editor > Styles and the Font Library: they change nothing.
+- [x] Hide Site Editor > Styles and the Font Library: they change nothing. Done 20 Dec (clean-slate.php hides #global-styles-navigation-item, top-bar Styles button, core Styles sidebar, and redirects ?p=/styles).
 - [ ] Safe editing for clients: content-only mode per role.
 - [ ] Starter sites: blog, editorial, shop.
 
