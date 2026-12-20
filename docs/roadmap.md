@@ -8,6 +8,7 @@ owner says so.** Part A is now. Parts B to E are notes for later.
 
 ## Decisions (owner)
 
+- 20 Dec 2026: Site Editor templates, starter sites, and pattern libraries depend on having the full block set ready — it is too early to build templates before the new blocks (Part C) are developed.
 - 20 Dec 2026: skip WordPress role-based content-only mode for safe client editing; instead build our own component system with limited inputs for custom-designed components (similar to Bricks).
 - 17 Dec 2026: the theme sets no default spacing. People set all padding and gaps themselves; the side gutter belongs on the Section, not the Container. Built-in defaults (shown in the panel without a dot, not saved): Section flex, column, align center; Container flex, column, align start. No upgrade step for older pages while there is no live site. Do not suggest spacing defaults again.
 - 17 Dec 2026: cart, checkout and account keep WooCommerce's own blocks, styled by us.
