@@ -13,7 +13,7 @@ function snn_register_global_styles_abilities() {
         'snn/get-global-styles',
         array(
             'label'       => __( 'Get Global Styles', 'snn' ),
-            'description' => __( 'Returns the SNN global styles: colors (each is the CSS variable --{slug}), variables (any CSS value, --{name}, in categories, optionally fluid), installed fonts (var(--font-{slug})), heading sizes, breakpoints, block defaults (blocks.{key}.{field}, values are color slugs, font slugs, weights, or lengths such as 24px or var(--size-30)), conditional styles (sets: each has a name, on, conditions and only the values it changes; they are laid over the default where a condition matches) and editor switches, plus the global CSS. Read it before changing anything with snn/update-global-styles, and send back the same shape.', 'snn' ),
+            'description' => __( 'Returns the SNN global styles: colors (each is the CSS variable --{slug}), variables (any CSS value, --{name}, in categories, optionally fluid), installed fonts (var(--font-{slug})), heading sizes, breakpoints, block defaults (blocks.{key}.{field} for Desktop, and blocks.{key}.responsive.{viewId}.{field} for Tablet/Mobile/custom breakpoints; values are color slugs, font slugs, weights, or lengths such as 24px or var(--size-30)), conditional styles (sets: each has a name, on, conditions and only the values it changes; they are laid over the default where a condition matches) and editor switches, plus the global CSS. Read it before changing anything with snn/update-global-styles, and send back the same shape.', 'snn' ),
             'category'    => 'content',
             'input_schema' => array(
                 'type'       => 'object',
@@ -78,7 +78,7 @@ function snn_register_global_styles_abilities() {
                     'typography'   => array( 'type' => 'object', 'description' => '{headings: {h1..h6: length}}' ),
                     'fluid'        => array( 'type' => 'object', 'description' => 'Fluid heading sizes: {"typography.headings.h1": {min, max, minVp, maxVp}}.' ),
                     'breakpoints'  => array( 'type' => 'object', 'description' => '{tablet, mobile, extra} in px. extra is the whole list of added breakpoints: [{id (bp- and 2 to 16 letters or digits), name, width}].' ),
-                    'blocks'       => array( 'type' => 'object', 'description' => 'Block defaults: {key: {field: value}}. Empty string = inherit.' ),
+                    'blocks'       => array( 'type' => 'object', 'description' => 'Block defaults: {key: {field: value, responsive?: {tablet?: {field: value}, mobile?: {...}, bp-*?: {...}}}}. Empty string = inherit.' ),
                     'sets'         => array( 'type' => 'array', 'description' => 'The whole list of conditional styles: [{id?, name, on, conditions: [{type, values, children, exclude}], blocks, typography, fluid}]. Types: any, front, blog, search, 404, ids (post IDs), singular (post types), terms and term_archive (taxonomy:term_id), archive (author, date, type:{post_type}, tax:{taxonomy}). Keep the id of a style you change.' ),
                     'editor'       => array( 'type' => 'object', 'description' => 'Editor switches: disable_core_blocks, enable_top_toolbar, disable_fullscreen.' ),
                     'global_css'   => array( 'type' => 'string', 'description' => 'Site-wide CSS. Replaces the current value.' ),

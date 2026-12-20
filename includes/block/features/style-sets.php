@@ -53,7 +53,7 @@ class SNN_Style_Sets {
 	 * Sanitise the list of styles. $refs: the valid choices (SNN_Block_Defaults::sanitize()).
 	 * Only values that are set are kept, so an empty field always means "as the default style".
 	 */
-	public static function sanitize( $input, array $refs ) {
+	public static function sanitize( $input, array $refs, array $views = array() ) {
 		$out = array();
 		$ids = array();
 		foreach ( is_array( $input ) ? $input : array() as $raw ) {
@@ -88,7 +88,7 @@ class SNN_Style_Sets {
 				'name'       => '' !== $name ? $name : __( 'New style', 'snn' ),
 				'on'         => ! isset( $raw['on'] ) || rest_sanitize_boolean( $raw['on'] ),
 				'conditions' => self::sanitize_conditions( $raw['conditions'] ?? array() ),
-				'blocks'     => SNN_Block_Defaults::sanitize_set( $raw['blocks'] ?? array(), $refs ),
+				'blocks'     => SNN_Block_Defaults::sanitize_set( $raw['blocks'] ?? array(), $refs, $views ),
 				'typography' => array( 'headings' => $headings ),
 				'fluid'      => $fluid,
 			);
@@ -324,7 +324,19 @@ class SNN_Style_Sets {
 		}
 		foreach ( $layer as $set ) {
 			foreach ( $set['blocks'] as $key => $fields ) {
-				$values['blocks'][ $key ] = array_merge( $values['blocks'][ $key ] ?? array(), $fields );
+				$base = $values['blocks'][ $key ] ?? array();
+				$resp = $base['responsive'] ?? array();
+				if ( isset( $fields['responsive'] ) && is_array( $fields['responsive'] ) ) {
+					foreach ( $fields['responsive'] as $view_id => $v_fields ) {
+						$resp[ $view_id ] = array_merge( $resp[ $view_id ] ?? array(), $v_fields );
+					}
+					unset( $fields['responsive'] );
+				}
+				$merged = array_merge( $base, $fields );
+				if ( $resp ) {
+					$merged['responsive'] = $resp;
+				}
+				$values['blocks'][ $key ] = $merged;
 			}
 			$values['typography']['headings'] = array_merge( $values['typography']['headings'], $set['typography']['headings'] );
 		}

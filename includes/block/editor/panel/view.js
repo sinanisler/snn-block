@@ -264,13 +264,17 @@
 		radius: [ 'borderRadius' ], icon_color: [ 'iconColor' ], icon_size: [ 'iconSize' ],
 	};
 	const GLOBAL_VAR = { color_text: '--', color_background: '--', icon_color: '--', font: '--font-' };
-	function globalLayer( name, a ) {
-		const all = snn.data.globalBlocks || {};
-		const heading = /^h[1-6]$/.test( a.tagName || '' );
-		const out = {};
-		[ heading ? 'heading' : '', a.tagName === 'p' ? 'core/paragraph' : '', name ].forEach( ( key ) => {
-			Object.entries( ( key && all[ key ] ) || {} ).forEach( ( [ field, value ] ) => {
-				if ( value !== '' && value !== undefined && value !== null && GLOBAL_KEYS[ field ] ) {
+		function globalLayer( name, a, device ) {
+			const all = snn.data.globalBlocks || {};
+			const heading = /^h[1-6]$/.test( a.tagName || '' );
+			const out = {};
+			const layers = snn.views.layers( device || snn.views.now() );
+			const applyEntry = ( src ) => {
+				if ( ! src ) return;
+				Object.entries( src ).forEach( ( [ field, value ] ) => {
+					if ( field === 'responsive' || value === '' || value === undefined || value === null || ! GLOBAL_KEYS[ field ] ) {
+						return;
+					}
 					if ( field === 'padding' ) {
 						// One to four values, as CSS reads them: top, right, bottom, left.
 						const p = String( value ).split( /\s+(?![^(]*\))/ );
@@ -280,9 +284,19 @@
 					// A colour is a palette slug (var(--slug)) or already CSS (hex, rgb(), var(--x)): SNN_Block_Defaults::color_css().
 					const bare = /^[a-z0-9][a-z0-9-]*$/.test( String( value ) ) && value !== 'transparent';
 					GLOBAL_KEYS[ field ].forEach( ( k ) => ( out[ k ] = GLOBAL_VAR[ field ] && bare ? 'var(' + GLOBAL_VAR[ field ] + value + ')' : String( value ) ) );
-				}
+				} );
+			};
+			[ heading ? 'heading' : '', a.tagName === 'p' ? 'core/paragraph' : '', name ].forEach( ( key ) => {
+				const entry = key && all[ key ];
+				if ( ! entry ) return;
+				applyEntry( entry );
+				const resp = entry.responsive || {};
+				layers.forEach( ( viewId ) => {
+					if ( viewId !== 'desktop' && resp[ viewId ] ) {
+						applyEntry( resp[ viewId ] );
+					}
+				} );
 			} );
-		} );
 		// The Container's own width and centring (SNN_Global_Styles::site_css()).
 		if ( name === 'snn/container' ) {
 			if ( / snn-plain /.test( ' ' + ( a.cssClasses || '' ) + ' ' ) ) {

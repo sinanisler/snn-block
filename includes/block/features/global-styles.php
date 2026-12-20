@@ -276,7 +276,10 @@ class SNN_Global_Styles {
 			'sizes'   => array_keys( $sizes ),
 			'weights' => self::weights(),
 		);
-		$blocks = SNN_Block_Defaults::sanitize( $input['blocks'] ?? array(), $refs );
+		$breakpoints  = self::breakpoints_from( $input['breakpoints'] ?? null );
+			$views        = array_keys( self::views( $breakpoints ) );
+			$seed_missing = ! ( isset( $input['blocks'] ) && is_array( $input['blocks'] ) );
+			$blocks       = SNN_Block_Defaults::sanitize( $input['blocks'] ?? array(), $refs, $views, $seed_missing );
 
 		// A heading size can be a variable too; one that is gone falls back to the default size.
 		foreach ( $typography['headings'] as $tag => $size ) {
@@ -294,9 +297,9 @@ class SNN_Global_Styles {
 			'sizes'      => $sizes,
 			'typography' => $typography,
 			'fluid'      => array(),
-			'breakpoints' => self::breakpoints_from( $input['breakpoints'] ?? null ),
+			'breakpoints' => $breakpoints,
 			'blocks'     => $blocks,
-			'sets'       => SNN_Style_Sets::sanitize( $input['sets'] ?? array(), $refs ),
+			'sets'       => SNN_Style_Sets::sanitize( $input['sets'] ?? array(), $refs, $views ),
 		);
 		// A fluid setting is kept only when its size exists, and its value becomes the clamp.
 		foreach ( $fluid as $path => $settings ) {
@@ -1091,53 +1094,89 @@ class SNN_Global_Styles {
 		// the block wins. The panel shows these as its empty fields' values (globalLayer() in editor/panel/view.js).
 		$css .= self::CONTAINER . '{width:100%;margin-left:auto;margin-right:auto}';
 
-		$rules  = array();
-		$fields = SNN_Block_Defaults::fields();
-		foreach ( SNN_Block_Defaults::entries() as $key => $entry ) {
-			$selector = self::target_selector( $key, $entry['target'] );
-			if ( '' === $selector ) {
-				continue;
+			$entries = SNN_Block_Defaults::entries();
+			$fields  = SNN_Block_Defaults::fields();
+			$rules   = self::collect_block_rules( $entries, $fields, $v['blocks'] ?? array() );
+			foreach ( $v['typography']['headings'] as $tag => $size ) {
+				$rules[ ':where(' . $tag . ')' ][] = 'font-size:' . $size;
 			}
-			foreach ( $entry['fields'] as $name ) {
-				$value = $v['blocks'][ $key ][ $name ] ?? '';
-				$prop  = self::FIELD_PROPERTY[ $fields[ $name ]['path'] ] ?? '';
-				if ( '' === $value || '' === $prop ) {
+			foreach ( $rules as $selector => $declarations ) {
+				$css .= $selector . '{' . implode( ';', $declarations ) . '}';
+			}
+			// Per-screen block overrides: one @media block per view, sorted widest-first so narrower screens win.
+			foreach ( self::views( self::breakpoints_from( $v['breakpoints'] ?? null ) ) as $view_id => $width ) {
+				$view_blocks = array();
+				foreach ( $entries as $key => $entry ) {
+					if ( ! empty( $v['blocks'][ $key ]['responsive'][ $view_id ] ) ) {
+						$view_blocks[ $key ] = $v['blocks'][ $key ]['responsive'][ $view_id ];
+					}
+				}
+				if ( ! $view_blocks ) {
 					continue;
 				}
-				switch ( $fields[ $name ]['type'] ) {
-					case 'color':
-						$value = SNN_Block_Defaults::color_css( $value );
-						break;
-					case 'font':
-						$value = 'var(--font-' . $value . ')';
-						break;
+				$view_css = '';
+				if ( ! empty( $view_blocks['site']['base_size'] ) ) {
+					$view_css .= 'html{font-size:' . $view_blocks['site']['base_size'] . '}';
 				}
-				// A state's rule counts for nothing too, and comes after the entry's base rule (the order of its fields).
-				$state = $fields[ $name ]['state'] ?? '';
-				$at    = '' === $state ? $selector : substr( $selector, 0, -1 ) . $state . ')';
-				// A focus ring with a colour or a width is a solid line, 2px unless a width is set.
-				if ( in_array( $prop, array( 'outline-color', 'outline-width' ), true ) && ! isset( $rules[ $at ] ) ) {
-					$rules[ $at ] = array( 'outline-style:solid', 'outline-width:2px' );
+				$view_rules = self::collect_block_rules( $entries, $fields, $view_blocks, $rules );
+				foreach ( $view_rules as $selector => $declarations ) {
+					$view_css .= $selector . '{' . implode( ';', $declarations ) . '}';
 				}
-				$rules[ $at ][] = $prop . ':' . $value;
+				if ( '' !== $view_css ) {
+					$css .= '@media (max-width:' . (int) $width . 'px){' . $view_css . '}';
+				}
 			}
+			return $css;
 		}
-		foreach ( $v['typography']['headings'] as $tag => $size ) {
-			$rules[ ':where(' . $tag . ')' ][] = 'font-size:' . $size;
-		}
-		foreach ( $rules as $selector => $declarations ) {
-			$css .= $selector . '{' . implode( ';', $declarations ) . '}';
-		}
-		return $css;
-	}
 
-	/** The stylesheet for a page that holds the canvas without an iframe: variables and fonts as they are, every rule inside the canvas. */
-	private static function canvas_only( $css ) {
-		$at    = strpos( $css, 'body{margin:0}' );
-		$head  = preg_replace( '/html\{font-size:[^}]*\}$/', '', substr( $css, 0, $at ) );
-		$rules = preg_replace( '/(^|\})body\{/', '$1:where(.editor-styles-wrapper){', substr( $css, $at ) );
-		return $head . preg_replace( '/(^|\})(:where\((?!\.editor-styles-wrapper))/', '$1:where(.editor-styles-wrapper) $2', $rules );
-	}
+		/** Collect selector => declarations[] for a map of blockKey => fieldValues. */
+		private static function collect_block_rules( array $entries, array $fields, array $blocks_map, array $base_rules = array() ) {
+			$rules = array();
+			foreach ( $entries as $key => $entry ) {
+				if ( empty( $blocks_map[ $key ] ) || ! is_array( $blocks_map[ $key ] ) ) {
+					continue;
+				}
+				$selector = self::target_selector( $key, $entry['target'] );
+				if ( '' === $selector ) {
+					continue;
+				}
+				foreach ( $entry['fields'] as $name ) {
+					$value = $blocks_map[ $key ][ $name ] ?? '';
+					$prop  = self::FIELD_PROPERTY[ $fields[ $name ]['path'] ] ?? '';
+					if ( '' === $value || '' === $prop ) {
+						continue;
+					}
+					switch ( $fields[ $name ]['type'] ) {
+						case 'color':
+							$value = SNN_Block_Defaults::color_css( $value );
+							break;
+						case 'font':
+							$value = 'var(--font-' . $value . ')';
+							break;
+					}
+					// A state's rule counts for nothing too, and comes after the entry's base rule (the order of its fields).
+					$state = $fields[ $name ]['state'] ?? '';
+					$at    = '' === $state ? $selector : substr( $selector, 0, -1 ) . $state . ')';
+					// A focus ring with a colour or a width is a solid line, 2px unless a width is set (skip if base already set it).
+					if ( in_array( $prop, array( 'outline-color', 'outline-width' ), true ) && ! isset( $rules[ $at ] ) && ! isset( $base_rules[ $at ] ) ) {
+						$rules[ $at ] = array( 'outline-style:solid', 'outline-width:2px' );
+					}
+					$rules[ $at ][] = $prop . ':' . $value;
+				}
+			}
+			return $rules;
+		}
+
+		/** The stylesheet for a page that holds the canvas without an iframe: variables and fonts as they are, every rule inside the canvas. */
+		private static function canvas_only( $css ) {
+			$at    = strpos( $css, 'body{margin:0}' );
+			$head  = preg_replace( '/html\{font-size:[^}]*\}$/', '', substr( $css, 0, $at ) );
+			$rules = preg_replace( '/html\{font-size:[^}]*\}/', '', substr( $css, $at ) );
+			$rules = preg_replace( '/(^|\}|\{)body\{/', '$1:where(.editor-styles-wrapper){', $rules );
+			$rules = preg_replace( '/(^|\}|\{)(:where\((?!\.editor-styles-wrapper))/', '$1:where(.editor-styles-wrapper) $2', $rules );
+			$rules = preg_replace( '/@media \([^)]+\)\{\}/', '', $rules );
+			return $head . $rules;
+		}
 
 	/** Prints the stylesheet once per page (front end and editor canvas). Values are checked when they are saved. */
 	public static function enqueue_site_css() {

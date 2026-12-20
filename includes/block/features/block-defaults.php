@@ -95,61 +95,78 @@ class SNN_Block_Defaults {
 		return apply_filters( 'snn/block_defaults', $entries );
 	}
 
-	/** The starting values: black text on white, black links, white text on black buttons. */
-	public static function defaults() {
-		$start = array(
-			'site'        => array( 'color_text' => 'black', 'color_background' => 'white', 'font' => 'system', 'base_size' => '15px', 'line_height' => '1.6' ),
-			'link'        => array( 'color_text' => 'black' ),
-			'heading'     => array( 'font' => 'system', 'weight' => '700', 'line_height' => '1.2' ),
-			'snn/container' => array( 'max_width' => '1200px' ),
-			'core/button' => array( 'color_background' => 'black', 'color_text' => 'white', 'weight' => '600' ),
-		);
-		$out = array();
-		foreach ( self::entries() as $key => $entry ) {
-			$out[ $key ] = array();
-			foreach ( $entry['fields'] as $name ) {
-				$out[ $key ][ $name ] = $start[ $key ][ $name ] ?? '';
-			}
+		/** The starting values: black text on white, black links, white text on black buttons. */
+		public static function defaults() {
+			return array(
+				'site'          => array( 'color_text' => 'black', 'color_background' => 'white', 'font' => 'system', 'base_size' => '15px', 'line_height' => '1.6' ),
+				'link'          => array( 'color_text' => 'black' ),
+				'heading'       => array( 'font' => 'system', 'weight' => '700', 'line_height' => '1.2' ),
+				'snn/container' => array( 'max_width' => '1200px' ),
+				'core/button'   => array( 'color_background' => 'black', 'color_text' => 'white', 'weight' => '600' ),
+			);
 		}
-		return $out;
-	}
 
-	/**
-	 * Sanitise the block defaults. $refs holds the valid choices: colors, fonts, sizes and weights.
-	 * An empty value means "inherit", and is always kept.
-	 * An unknown choice falls back to the field's default when that is valid, or to inherit.
-	 */
-	public static function sanitize( $input, array $refs ) {
-		$input    = is_array( $input ) ? $input : array();
-		$defaults = self::defaults();
-		$fields   = self::fields();
-		$out      = array();
-		foreach ( self::entries() as $key => $entry ) {
-			$out[ $key ] = array();
-			foreach ( $entry['fields'] as $name ) {
-				$default = $defaults[ $key ][ $name ] ?? '';
-				$raw     = isset( $input[ $key ][ $name ] ) && is_scalar( $input[ $key ][ $name ] ) ? $input[ $key ][ $name ] : $default;
-				$out[ $key ][ $name ] = self::clean_value( $fields[ $name ]['type'], $raw, $default, $refs );
-			}
+		/**
+		 * Sanitise the block defaults (sparse: only non-empty values are kept, with per-screen overrides under responsive).
+		 * $refs holds the valid choices: colors, fonts, sizes and weights.
+		 * $views holds the valid view IDs (tablet, mobile, bp-*). Empty means use SNN_Global_Styles::views().
+		 * $seed_missing: when true (fresh install / reset), missing base keys fall back to defaults().
+		 */
+		public static function sanitize( $input, array $refs, array $views = array(), $seed_missing = false ) {
+			return self::sanitize_entries( $input, $refs, $views, true, $seed_missing );
 		}
-		return $out;
-	}
 
-	/** The values of a conditional style (style-sets.php): only the fields that are set, and no defaults. */
-	public static function sanitize_set( $input, array $refs ) {
-		$fields = self::fields();
-		$out    = array();
-		foreach ( self::entries() as $key => $entry ) {
-			foreach ( $entry['fields'] as $name ) {
-				$raw   = is_array( $input ) && is_array( $input[ $key ] ?? null ) && is_scalar( $input[ $key ][ $name ] ?? null ) ? $input[ $key ][ $name ] : '';
-				$value = self::clean_value( $fields[ $name ]['type'], $raw, '', $refs );
-				if ( '' !== $value ) {
-					$out[ $key ][ $name ] = $value;
+		/** The values of a conditional style (style-sets.php): only the fields that are set, and no defaults. */
+		public static function sanitize_set( $input, array $refs, array $views = array() ) {
+			return self::sanitize_entries( $input, $refs, $views, false, false );
+		}
+
+		/** Shared sparse + responsive sanitizer for both default block styles and conditional style sets. */
+		private static function sanitize_entries( $input, array $refs, array $views, $with_defaults, $seed_missing ) {
+			$input    = is_array( $input ) ? $input : array();
+			$defaults = $with_defaults ? self::defaults() : array();
+			$fields   = self::fields();
+			$views    = $views ?: array_keys( SNN_Global_Styles::views() );
+			$out      = array();
+			foreach ( self::entries() as $key => $entry ) {
+				$raw_entry = is_array( $input[ $key ] ?? null ) ? $input[ $key ] : array();
+				$item      = array();
+				foreach ( $entry['fields'] as $name ) {
+					$default = $defaults[ $key ][ $name ] ?? '';
+					$raw     = isset( $raw_entry[ $name ] ) && is_scalar( $raw_entry[ $name ] ) ? $raw_entry[ $name ] : ( $seed_missing ? $default : '' );
+					$value   = self::clean_value( $fields[ $name ]['type'], $raw, $default, $refs );
+					if ( '' !== $value ) {
+						$item[ $name ] = $value;
+					}
+				}
+				if ( is_array( $raw_entry['responsive'] ?? null ) ) {
+					$resp = array();
+					foreach ( $raw_entry['responsive'] as $view_id => $view_fields ) {
+						if ( ! in_array( $view_id, $views, true ) || ! is_array( $view_fields ) ) {
+							continue;
+						}
+						$v_out = array();
+						foreach ( $entry['fields'] as $name ) {
+							$raw   = isset( $view_fields[ $name ] ) && is_scalar( $view_fields[ $name ] ) ? $view_fields[ $name ] : '';
+							$value = self::clean_value( $fields[ $name ]['type'], $raw, '', $refs );
+							if ( '' !== $value ) {
+								$v_out[ $name ] = $value;
+							}
+						}
+						if ( $v_out ) {
+							$resp[ $view_id ] = $v_out;
+						}
+					}
+					if ( $resp ) {
+						$item['responsive'] = $resp;
+					}
+				}
+				if ( $item ) {
+					$out[ $key ] = $item;
 				}
 			}
+			return $out;
 		}
-		return $out;
-	}
 
 	/** A variable the site has: a variable, a palette colour or shade, or a font (font-system, font-{slug}). */
 	private static function known_var( $name, array $refs ) {

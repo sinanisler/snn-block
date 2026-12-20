@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>SNN Block — Block Styles Per Screen Report (20 Dec 2026)</title>
+  <style>
+    :root { --bg: #fff; --surface: #f8f9fa; --border: #e0e0e0; --text: #1e1e1e; --muted: #5f6368; --accent: #3858e9; --ok-bg: #eef7ee; --ok-border: #8ec98e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 40px 20px 80px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); line-height: 1.6; font-size: 15px; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 28px; }
+    .eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); font-weight: 600; margin-bottom: 6px; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    .meta { color: var(--muted); font-size: 13px; }
+    h2 { margin: 34px 0 12px; font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    ul { margin: 0 0 16px; padding-left: 22px; }
+    li { margin-bottom: 6px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; background: var(--surface); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); }
+    .card.ok { background: var(--ok-bg); border: 1px solid var(--ok-border); border-radius: 6px; padding: 14px 18px; margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface); font-weight: 600; }
+    figure { margin: 0 0 24px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--surface); }
+    figure img { display: block; width: 100%; height: auto; }
+    figcaption { padding: 10px 14px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); background: #fff; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">SNN Block · Implementation Report</div>
+      <h1>Block Styles Per Screen (100+ Block Scale)</h1>
+      <div class="meta">Date: 20 Dec 2026 · Theme: <code>snn-block</code></div>
+    </header>
+
+    <div class="card ok">
+      <strong>Done:</strong> Unified sparse per-screen block styles implemented across storage, sanitization, widest-first <code>@media</code> CSS generation, <code>canvas_only()</code> scoping, Global Styles modal UI (view switcher + lazy accordions + Customized filter), inspector <code>globalLayer()</code> cascade, conditional style sets, AI abilities, and tests.
+    </div>
+
+    <h2>1. What Changed</h2>
+    <ul>
+      <li><strong>Unified Sparse Storage (<code>includes/block/features/block-defaults.php</code>):</strong> <code>SNN_Block_Defaults::sanitize()</code> and <code>sanitize_set()</code> now store only non-empty values, with per-screen overrides nested under <code>blocks[entryKey]['responsive'][viewId][field]</code>. Deleted custom breakpoints (<code>bp-*</code>) and empty views/entries are pruned automatically.</li>
+      <li><strong>CSS Output &amp; Canvas Scoping (<code>includes/block/features/global-styles.php</code>):</strong> <code>site_css()</code> emits base/Desktop rules first, then one grouped <code>@media (max-width: Npx){...}</code> block per view sorted widest-first via <code>views()</code> (including <code>site.base_size</code> on <code>html</code> and partial focus-ring guard). Fixed <code>canvas_only()</code> so <code>:where(...)</code> rules inside <code>@media{...}</code> stay scoped to <code>:where(.editor-styles-wrapper)</code>.</li>
+      <li><strong>Global Styles Modal UI (<code>includes/block/editor/global-styles.js</code>, <code>global-styles.css</code>):</strong> Added <code>viewBar()</code> (Desktop, Tablet, Mobile, custom <code>bp-*</code> with override dots) on Site &amp; Block styles tabs, view-aware <code>getField()</code> / <code>setField()</code> / <code>inheritedOf()</code>, lazy-rendered accordion bodies, and an <strong>All / Customized</strong> filter for 100+ block scale.</li>
+      <li><strong>Inspector Cascade (<code>includes/block/editor/panel/view.js</code>):</strong> Updated <code>globalLayer(name, a, device)</code> to cascade base &rarr; wider views &rarr; active device.</li>
+      <li><strong>Conditional Styles &amp; AI Abilities (<code>style-sets.php</code>, <code>includes/ai/abilities/global-styles.php</code>):</strong> Deep-merged <code>responsive[viewId]</code> per view in <code>SNN_Style_Sets::resolve()</code> and updated AI ability schemas/descriptions.</li>
+    </ul>
+
+    <h2>2. Tests Run</h2>
+    <table>
+      <thead>
+        <tr><th>Suite</th><th>Result</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>global-blocks-responsive-test.php</code> (new)</td><td>15 passed, 0 failed</td></tr>
+        <tr><td><code>global-styles-live-test.php</code></td><td>9 passed, 0 failed</td></tr>
+        <tr><td><code>breakpoints-test.php</code></td><td>17 passed, 0 failed</td></tr>
+        <tr><td><code>style-sets-test.php</code></td><td>39 passed, 0 failed</td></tr>
+        <tr><td><code>global-styles-abilities-test.php</code></td><td>34 passed, 0 failed</td></tr>
+        <tr><td><code>one-save-test.php</code></td><td>19 passed, 0 failed</td></tr>
+        <tr><td><code>global-element-states-test.php</code></td><td>12 passed, 0 failed</td></tr>
+        <tr><td><code>style-parity.js</code> (2000 cases)</td><td>2000 agree, 0 differ</td></tr>
+        <tr><td>Playwright live UI (1440px &amp; 390px)</td><td>0 page errors, 0 horizontal overflow</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3. Live Screenshots</h2>
+    <figure>
+      <img src="01-blocks-desktop-1440.png" alt="Block styles tab in Desktop view at 1440px">
+      <figcaption>1440px — Block styles tab in Desktop view showing the view switcher and All / Customized filter pills.</figcaption>
+    </figure>
+    <figure>
+      <img src="02-blocks-mobile-1440.png" alt="Block styles tab in Mobile view at 1440px">
+      <figcaption>1440px — Switched to Mobile (478), showing inherited Desktop placeholders and Mobile override.</figcaption>
+    </figure>
+    <figure>
+      <img src="03-blocks-mobile-390.png" alt="Block styles tab at 390px mobile viewport">
+      <figcaption>390px — Mobile viewport check confirming clean wrapping with zero horizontal overflow.</figcaption>
+    </figure>
+  </div>
+</body>
+</html>

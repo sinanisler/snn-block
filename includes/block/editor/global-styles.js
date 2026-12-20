@@ -75,29 +75,116 @@
 		return /^(blocks|typography\.headings)\./.test( path ) ? currentSet() || state.draft : state.draft;
 	}
 
-	function getField( path ) {
-		return getPath( layer( path ), path );
-	}
-
-	function setField( path, value ) {
-		setPath( layer( path ), path, value );
-	}
-
-	/** The fluid settings of the style being edited. */
-	function fluidMap() {
-		return ( currentSet() || state.draft ).fluid;
-	}
-
-	/** What an empty field shows: the value under it. '' when nothing is under it. */
-	function inheritedOf( field ) {
-		if ( field.path.indexOf( 'page.' ) === 0 ) {
-			// The site as this page sees it, its conditional styles included; else the default style.
-			var here = window.snn && window.snn.data && window.snn.data.globalBlocks && window.snn.data.globalBlocks.site;
-			return String( ( here || state.draft.blocks.site || {} )[ field.path.slice( 5 ) ] || '' );
+		/** Ordered views for per-screen block styles: Desktop, then Tablet, Mobile, and custom breakpoints (widest-first for cascade). */
+		function modalViews() {
+			var bp = ( state && state.draft && state.draft.breakpoints ) || { tablet: 991, mobile: 478 };
+			var nonDesktop = [
+				{ id: 'tablet', label: t.tablet || 'Tablet', width: Number( bp.tablet ) || 991 },
+				{ id: 'mobile', label: t.mobile || 'Mobile', width: Number( bp.mobile ) || 478 },
+			].concat( ( bp.extra || [] ).map( function ( x ) {
+				return { id: x.id, label: x.name || ( x.width + 'px' ), width: Number( x.width ) || 0 };
+			} ) ).filter( function ( x ) {
+				return x.width > 0;
+			} );
+			nonDesktop.sort( function ( a, b ) { return b.width - a.width; } );
+			return [ { id: 'desktop', label: t.desktop || 'Desktop', width: null } ].concat( nonDesktop );
 		}
-		var v = currentSet() ? getPath( state.draft, field.path ) : '';
-		return v === null || v === undefined ? '' : String( v );
-	}
+
+		function activeView() {
+			var id = ( state && state.view ) || 'desktop';
+			var ok = modalViews().some( function ( v ) { return v.id === id; } );
+			if ( ! ok && state ) {
+				state.view = 'desktop';
+				return 'desktop';
+			}
+			return id;
+		}
+
+		function blockPathParts( path ) {
+			var m = /^blocks\.([^.]+)\.([^.]+)$/.exec( path );
+			return m ? { entry: m[ 1 ], field: m[ 2 ] } : null;
+		}
+
+		function blockFieldPath( path, viewId ) {
+			var parts = blockPathParts( path );
+			if ( ! parts || ! viewId || viewId === 'desktop' ) {
+				return path;
+			}
+			return 'blocks.' + parts.entry + '.responsive.' + viewId + '.' + parts.field;
+		}
+
+		function viewHasOverrides( viewId ) {
+			var blocks = ( ( currentSet() || state.draft ) || {} ).blocks || {};
+			return Object.keys( blocks ).some( function ( entryKey ) {
+				var entry = blocks[ entryKey ] || {};
+				if ( viewId === 'desktop' ) {
+					return Object.keys( entry ).some( function ( k ) { return k !== 'responsive' && entry[ k ] !== '' && entry[ k ] !== undefined; } );
+				}
+				var r = ( entry.responsive || {} )[ viewId ] || {};
+				return Object.keys( r ).some( function ( k ) { return r[ k ] !== '' && r[ k ] !== undefined; } );
+			} );
+		}
+
+		function groupHasOverrides( group, viewId ) {
+			var fields = group.fields || [];
+			return fields.some( function ( f ) {
+				var v = f.path ? getPath( layer( f.path ), blockFieldPath( f.path, viewId ) ) : '';
+				return v !== '' && v !== null && v !== undefined && v !== false;
+			} );
+		}
+
+		function getField( path ) {
+			return getPath( layer( path ), blockFieldPath( path, activeView() ) );
+		}
+
+		function setField( path, value ) {
+			var target = layer( path );
+			var viewId = activeView();
+			var p = blockFieldPath( path, viewId );
+			if ( viewId !== 'desktop' && blockPathParts( path ) && ( value === '' || value === undefined || value === null ) ) {
+				var parts = blockPathParts( path );
+				var entry = target.blocks && target.blocks[ parts.entry ];
+				if ( entry && entry.responsive && entry.responsive[ viewId ] ) {
+					delete entry.responsive[ viewId ][ parts.field ];
+					if ( ! Object.keys( entry.responsive[ viewId ] ).length ) delete entry.responsive[ viewId ];
+					if ( ! Object.keys( entry.responsive ).length ) delete entry.responsive;
+				}
+				return;
+			}
+			setPath( target, p, value );
+		}
+
+		/** The fluid settings of the style being edited. */
+		function fluidMap() {
+			return ( currentSet() || state.draft ).fluid;
+		}
+
+		/** What an empty field shows: the value under it (wider view -> Desktop -> default style). '' when nothing is under it. */
+		function inheritedOf( field ) {
+			if ( field.path.indexOf( 'page.' ) === 0 ) {
+				// The site as this page sees it, its conditional styles included; else the default style.
+				var here = window.snn && window.snn.data && window.snn.data.globalBlocks && window.snn.data.globalBlocks.site;
+				return String( ( here || state.draft.blocks.site || {} )[ field.path.slice( 5 ) ] || '' );
+			}
+			var viewId = activeView();
+			var parts = blockPathParts( field.path );
+			if ( parts && viewId !== 'desktop' ) {
+				var views = modalViews();
+				var idx = views.map( function ( x ) { return x.id; } ).indexOf( viewId );
+				var checkLayer = function ( src, maxIdx ) {
+					for ( var i = maxIdx; i >= 0; i-- ) {
+						var val = getPath( src, blockFieldPath( field.path, views[ i ].id ) );
+						if ( val !== null && val !== undefined && val !== '' ) return String( val );
+					}
+					return '';
+				};
+				var fromSet = currentSet() ? checkLayer( currentSet(), idx - 1 ) : '';
+				if ( fromSet ) return fromSet;
+				return checkLayer( state.draft, currentSet() ? idx : idx - 1 );
+			}
+			var v = currentSet() ? getPath( state.draft, field.path ) : '';
+			return v === null || v === undefined ? '' : String( v );
+		}
 
 	/** var(--name) replaced by the value of the site's variable, for the previews of the window. */
 	function resolveVar( value ) {
@@ -2575,24 +2662,30 @@
 	var accTabs = {};
 	var STATE_NAMES = { '': 'Default', ':hover': 'Hover', ':focus-visible': 'Focus', ':active': 'Pressed' };
 
-	function accordion( key, title, opts, body ) {
-		var on = key in openAcc ? openAcc[ key ] : !! opts.open;
-		var details = el( 'details', { class: 'snn-gs-acc' + ( opts.cls ? ' ' + opts.cls : '' ), open: on || state.query ? true : null, 'data-acc': key }, [
-			el( 'summary', { class: 'snn-gs-acc-head' }, [
-				el( 'span', { class: 'snn-gs-acc-title', text: title } ),
-				opts.tag ? el( 'code', { class: 'snn-gs-acc-tag', text: opts.tag } ) : null,
-				// No field counter here: it read like the "N set" beside it (UI audit 19 Dec, U7).
-				el( 'span', { class: 'snn-gs-acc-meta' }, opts.meta || [] ),
-			] ),
-			el( 'div', { class: 'snn-gs-acc-body' }, body ),
-		] );
-		details.addEventListener( 'toggle', function () {
-			if ( ! state.query ) {
-				openAcc[ key ] = details.open;
-			}
-		} );
-		return details;
-	}
+		function accordion( key, title, opts, body ) {
+			var on = key in openAcc ? openAcc[ key ] : !! opts.open;
+			var isOpen = !! ( on || state.query );
+			var lazy = typeof body === 'function';
+			var bodyEl = el( 'div', { class: 'snn-gs-acc-body' }, lazy ? ( isOpen ? body() : [] ) : body );
+			var details = el( 'details', { class: 'snn-gs-acc' + ( opts.cls ? ' ' + opts.cls : '' ), open: isOpen ? true : null, 'data-acc': key }, [
+				el( 'summary', { class: 'snn-gs-acc-head' }, [
+					el( 'span', { class: 'snn-gs-acc-title', text: title } ),
+					opts.tag ? el( 'code', { class: 'snn-gs-acc-tag', text: opts.tag } ) : null,
+					// No field counter here: it read like the "N set" beside it (UI audit 19 Dec, U7).
+					el( 'span', { class: 'snn-gs-acc-meta' }, opts.meta || [] ),
+				] ),
+				bodyEl,
+			] );
+			details.addEventListener( 'toggle', function () {
+				if ( lazy && details.open && ! bodyEl.childNodes.length ) {
+					body().forEach( function ( n ) { if ( n ) bodyEl.appendChild( n ); } );
+				}
+				if ( ! state.query ) {
+					openAcc[ key ] = details.open;
+				}
+			} );
+			return details;
+		}
 
 	/** "3 set" and up to three swatches of the colours a card sets, for its title row. */
 	function setMeta( fields ) {
@@ -2670,36 +2763,44 @@
 		if ( group.headings ) {
 			return accordion( key, group.title, { open: group.open !== false, count: 6, cls: 'is-headings' }, [ headingsGroup( group ) ] );
 		}
-		var fields = group.fields || [];
-		var children = [];
-		if ( group.note ) {
-			children.push( el( 'p', { class: 'snn-gs-hint snn-gs-acc-note', text: group.note } ) );
+			if ( group.collapsible && state.tab === 'blocks' && ! state.query && state.blocksFilter === 'custom' && ! groupHasOverrides( group, activeView() ) ) {
+				return null;
+			}
+			var fields = group.fields || [];
+			var subs = ( group.groups || [] ).map( function ( child ) {
+				return groupNode( child );
+			} ).filter( Boolean );
+			var buildBody = function () {
+				var children = [];
+				if ( group.note ) {
+					children.push( el( 'p', { class: 'snn-gs-hint snn-gs-acc-note', text: group.note } ) );
+				}
+				if ( fields.length ) {
+					children = children.concat( group.collapsible ? stateFields( key, fields ) : [ el( 'div', { class: 'snn-gs-grid' }, fields.map( fieldNode ) ) ] );
+				}
+				if ( group.views ) {
+					children.push( viewsEditor() );
+				}
+				if ( group.dark ) {
+					children.push( darkTools() );
+				}
+				return children.concat( subs );
+			};
+			if ( ! fields.length && ! group.views && ! group.dark && ! group.note ) {
+				if ( ! subs.length && state.tab === 'blocks' && state.blocksFilter === 'custom' ) {
+					return el( 'p', { class: 'snn-gs-hint', text: t.noCustomizedBlocks || 'No blocks have overrides on this view yet.' } );
+				}
+				return el( 'div', { class: 'snn-gs-acc-list' }, subs ); // "Blocks": its cards are the list.
+			}
+			var title = group.set && currentSet() ? t.styleSite.replace( '%s', currentSet().name ) : group.title;
+			return accordion( key, title, {
+				open: group.collapsible ? !! group.open : group.open !== false,
+				tag: group.key && group.key.indexOf( '/' ) !== -1 ? group.key : null,
+				count: fields.length || null,
+				meta: setMeta( fields ),
+				cls: group.collapsible ? 'is-card' : 'is-section',
+			}, group.collapsible ? buildBody : buildBody() );
 		}
-		if ( fields.length ) {
-			children = children.concat( group.collapsible ? stateFields( key, fields ) : [ el( 'div', { class: 'snn-gs-grid' }, fields.map( fieldNode ) ) ] );
-		}
-		if ( group.views ) {
-			children.push( viewsEditor() );
-		}
-		if ( group.dark ) {
-			children.push( darkTools() );
-		}
-		var subs = ( group.groups || [] ).map( function ( child ) {
-			return groupNode( child );
-		} );
-		if ( ! fields.length && ! group.views && ! group.dark && ! group.note && subs.length ) {
-			return el( 'div', { class: 'snn-gs-acc-list' }, subs ); // "Blocks": its cards are the list.
-		}
-		children = children.concat( subs );
-		var title = group.set && currentSet() ? t.styleSite.replace( '%s', currentSet().name ) : group.title;
-		return accordion( key, title, {
-			open: group.collapsible ? !! group.open : group.open !== false,
-			tag: group.key && group.key.indexOf( '/' ) !== -1 ? group.key : null,
-			count: fields.length || null,
-			meta: setMeta( fields ),
-			cls: group.collapsible ? 'is-card' : 'is-section',
-		}, children );
-	}
 
 	/**
 	 * The quick tooltips (controls/tooltips.js): every control of the window gets a name and a description, shown after a
@@ -2761,6 +2862,36 @@
 		return classManager() ? schema.concat( [ { id: 'classes', label: t.classes || 'Classes' } ] ) : schema;
 	}
 
+		/** View switcher for per-screen block styles (+ Customized filter on Blocks tab for 100+ block scale). */
+		function viewBar( tabId ) {
+			var cur = activeView();
+			var viewBtns = modalViews().map( function ( v ) {
+				var has = viewHasOverrides( v.id );
+				var txt = v.width ? v.label + ' (' + v.width + ')' : v.label;
+				return el( 'button', {
+					type: 'button',
+					class: 'snn-gs-view-btn' + ( cur === v.id ? ' is-active' : '' ),
+					'aria-pressed': cur === v.id ? 'true' : 'false',
+					on: { click: function () {
+						state.view = v.id;
+						showTab( state.tab );
+					} },
+				}, [
+					el( 'span', { text: txt } ),
+					has ? el( 'span', { class: 'snn-gs-view-dot', 'aria-hidden': 'true' } ) : null,
+				] );
+			} );
+			var row = [ el( 'div', { class: 'snn-gs-view-group', role: 'group', 'aria-label': t.view || 'Screen' }, viewBtns ) ];
+			if ( tabId === 'blocks' ) {
+				var f = state.blocksFilter || 'all';
+				row.push( el( 'div', { class: 'snn-gs-filter-pills' }, [
+					el( 'button', { type: 'button', class: 'snn-gs-pill' + ( f === 'all' ? ' is-active' : '' ), text: t.all || 'All', on: { click: function () { state.blocksFilter = 'all'; showTab( state.tab ); } } } ),
+					el( 'button', { type: 'button', class: 'snn-gs-pill' + ( f === 'custom' ? ' is-active' : '' ), text: t.customized || 'Customized', on: { click: function () { state.blocksFilter = 'custom'; showTab( state.tab ); } } } ),
+				] ) );
+			}
+			return el( 'div', { class: 'snn-gs-view-bar' }, row );
+		}
+
 	function renderPanel( tabId ) {
 		if ( tabId === 'classes' && classManager() ) {
 			var cm = el( 'div', { class: 'snn-gs-panel snn-gs-panel-classes', role: 'tabpanel', id: 'snn-gs-panel-classes', 'aria-labelledby': 'snn-gs-tab-classes', tabindex: '0' } );
@@ -2792,6 +2923,9 @@
 			if ( bar ) {
 				panel.appendChild( bar );
 			}
+				if ( tabId === 'global' || tabId === 'blocks' ) {
+					panel.appendChild( viewBar( tabId ) );
+				}
 		}
 		( tab.groups || [] ).forEach( function ( group ) {
 			var node = groupNode( group, true );
