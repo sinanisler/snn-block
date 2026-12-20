@@ -306,6 +306,26 @@
 	white-space: nowrap;
 }
 
+.snn-anp-dock-screen {
+	flex: none;
+	padding: 1px 6px;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 16px;
+	color: var(--wp-admin-theme-color, #3858e9);
+	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.1);
+	border-radius: 2px;
+	white-space: nowrap;
+}
+
+.snn-anp-row.is-off {
+	opacity: 0.45;
+}
+
+.snn-anp-bar.is-screen {
+	border-left-width: 3px;
+}
+
 .snn-anp-dock-block {
 	min-width: 0;
 	overflow: hidden;

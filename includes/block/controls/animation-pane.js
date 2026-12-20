@@ -423,9 +423,12 @@
 		return t.stagger > 0 && kids > 1 ? t.stagger * ( kids - 1 ) : 0;
 	}
 
-	/** When a lane ends: its last tween, with the stagger of its children. */
-	function laneEnd( l ) {
-		return l.st.tweens.reduce( ( m, t ) => Math.max( m, t.start + t.duration + spreadOf( t, l.kids ) ), 0 );
+	/** When a lane ends on a screen: its last tween, with the stagger of its children. */
+	function laneEnd( l, screen ) {
+		return l.st.tweens.reduce( ( m, t ) => {
+			const tw = tweenAt( t, screen, true );
+			return Math.max( m, tw.start + tw.duration + spreadOf( tw, l.kids ) );
+		}, 0 );
 	}
 
 	/**
@@ -433,10 +436,13 @@
 	 * one on the parent or a selector is shared by every block that names the same element and range. The blocks that
 	 * play when in view share one group. Returns { key, label }.
 	 */
-	function groupOf( l ) {
-		const sc = l.st.scroll;
+	function groupOf( l, screen ) {
+		const sc = scrollAt( l.st.scroll, screen, true );
 		if ( ! l.st.tweens.length ) {
 			return { key: 'none', label: __( 'No animation', 'snn' ) };
+		}
+		if ( sc.devices && sc.devices[ screen ] === false ) {
+			return { key: 'off-' + screen, label: sprintf( /* translators: %s: view name */ __( 'Off on %s', 'snn' ), screenName( screen ) ) };
 		}
 		if ( ! sc.on ) {
 			return { key: 'view' + ( sc.loop ? '-loop' : '' ), label: sc.loop ? __( 'Plays when in view · loops', 'snn' ) : __( 'Plays when in view', 'snn' ) };
@@ -448,7 +454,7 @@
 			parts.push( __( 'pin', 'snn' ) );
 		}
 		const owner = sc.trigger === 'self' || ! sc.trigger ? l.clientId : sc.trigger === 'parent' ? 'parent:' + l.parentId : sc.trigger;
-		return { key: [ 'scroll', owner, sc.start, sc.end, String( sc.scrub ), sc.pin ? 'pin' : '' ].join( '|' ), label: parts.join( ' · ' ) };
+		return { key: [ 'scroll', owner, sc.start, sc.end, String( sc.scrub ), sc.once ? 'once' : 'rev', sc.pin ? 'pin' : '' ].join( '|' ), label: parts.join( ' · ' ) };
 	}
 
 	function TimelineDock( { clientId, onClose } ) {
@@ -477,8 +483,9 @@
 			parentOf[ c.clientId ] = b.clientId;
 		} ) );
 		const picked = usePickedTween( clientId );
-		// The preview plays the timeline of the view the editor shows.
-		preview.screen = useScreen();
+		// The preview and timeline bars follow the view the editor shows.
+		const screen = useScreen();
+		preview.screen = screen;
 		const [ playing, setPlaying ] = useState( preview.playing );
 		const [ width, setWidth ] = useState( 600 );
 		const [ drag, setDrag ] = useState( null );
@@ -510,7 +517,7 @@
 		const selected = lanes.find( ( l ) => l.clientId === clientId ) || { st: { tweens: [], scroll: DEFAULT_SCROLL } };
 		const selCount = selected.st.tweens.length;
 		const cur = selCount ? Math.min( picked, selCount - 1 ) : -1;
-		const end = lanes.reduce( ( m, l ) => Math.max( m, laneEnd( l ) ), 0 );
+		const end = lanes.reduce( ( m, l ) => Math.max( m, laneEnd( l, screen ) ), 0 );
 		const total = Math.max( 1.5, end ) + 0.2;
 		const k = Math.max( 40, width - LABEL_W ) / total;
 		const pageStart = page * total;
@@ -619,7 +626,7 @@
 			if ( ! lane || ! lane.st.tweens[ i ] ) {
 				return;
 			}
-			const t = lane.st.tweens[ i ];
+			const tw = tweenAt( lane.st.tweens[ i ], screen, true );
 			const x0 = e.clientX;
 			const snap = ( v ) => Math.round( v * 20 ) / 20;
 			let next = null;
@@ -631,8 +638,8 @@
 				}
 				const d = dx / latest.current.k;
 				next = resize
-					? { start: t.start, duration: Math.max( 0.05, snap( t.duration + d ) ) }
-					: { start: Math.max( 0, snap( t.start + d ) ), duration: t.duration };
+					? { start: tw.start, duration: Math.max( 0.05, snap( tw.duration + d ) ) }
+					: { start: Math.max( 0, snap( tw.start + d ) ), duration: tw.duration };
 				setDrag( { clientId: id, i, ...next } );
 			};
 			const up = () => {
@@ -647,7 +654,8 @@
 				}
 				const now = laneOf( id );
 				if ( now ) {
-					writeTweens( id, now.st.tweens.map( ( x, j ) => ( j === i ? { ...x, ...next } : x ) ), now.st.scroll );
+					const patch = resize ? { duration: next.duration } : { start: next.start };
+					writeTweens( id, now.st.tweens.map( ( x, j ) => ( j === i ? ( screen === 'desktop' ? { ...x, ...patch } : { ...x, [ screen ]: { ...( x[ screen ] || {} ), ...patch } } ) : x ) ), now.st.scroll );
 				}
 			};
 			window.addEventListener( 'pointermove', move );
@@ -658,7 +666,7 @@
 			if ( ! lane || lane.st.tweens.length >= LANE_MAX ) {
 				return;
 			}
-			const at = start === undefined ? lane.st.tweens.reduce( ( m, t ) => Math.max( m, t.start + t.duration ), 0 ) : start;
+			const at = start === undefined ? lane.st.tweens.reduce( ( m, t ) => { const tw = tweenAt( t, screen, true ); return Math.max( m, tw.start + tw.duration ); }, 0 ) : start;
 			writeTweens( id, [ ...lane.st.tweens, newTween( at ) ], lane.st.scroll );
 			pickTween( id, lane.st.tweens.length );
 			selectBlock( id );
@@ -710,26 +718,29 @@
 		}
 		const laneRow = ( l ) => {
 			const isSel = l.clientId === clientId;
+			const isOff = l.st.scroll.devices && l.st.scroll.devices[ screen ] === false;
 			const bars = l.st.tweens.map( ( t, i ) => {
-				const v = drag && drag.clientId === l.clientId && drag.i === i ? { ...t, start: drag.start, duration: drag.duration } : t;
+				const tw = tweenAt( t, screen, true );
+				const hasOwn = screen !== 'desktop' && t[ screen ] && ( t[ screen ].start !== undefined || t[ screen ].duration !== undefined || t[ screen ].stagger !== undefined );
+				const v = drag && drag.clientId === l.clientId && drag.i === i ? { ...tw, start: drag.start, duration: drag.duration } : tw;
 				return h(
 					'div',
 					{
 						key: i,
-						className: 'snn-anp-bar' + ( isSel && i === cur ? ' is-on' : '' ),
+						className: 'snn-anp-bar' + ( isSel && i === cur ? ' is-on' : '' ) + ( hasOwn ? ' is-screen' : '' ),
 						style: { left: ( v.start - pageStart ) * k + 'px', width: Math.max( 8, v.duration * k ) + 'px' },
 						...tipAttr( 'anim.bar' ),
 						onPointerDown: ( e ) => barStart( e, l.clientId, i, false ),
 					},
-					h( 'span', { className: 'snn-anp-bar-text' }, tweenName( t ) ),
+					h( 'span', { className: 'snn-anp-bar-text' }, tweenName( tw ) ),
 					// The stagger's spread: a light tail after the bar, as far as the last child starts later.
-					spreadOf( t, l.kids ) > 0 ? h( 'span', { className: 'snn-anp-tail', 'aria-hidden': 'true', style: { width: spreadOf( t, l.kids ) * k + 'px' } } ) : null,
+					spreadOf( tw, l.kids ) > 0 ? h( 'span', { className: 'snn-anp-tail', 'aria-hidden': 'true', style: { width: spreadOf( tw, l.kids ) * k + 'px' } } ) : null,
 					h( 'span', { className: 'snn-anp-rz', onPointerDown: ( e ) => barStart( e, l.clientId, i, true ) } )
 				);
 			} );
 			return h(
 				'div',
-				{ key: l.clientId, className: 'snn-anp-row' + ( isSel ? ' is-sel' : '' ) },
+				{ key: l.clientId, className: 'snn-anp-row' + ( isSel ? ' is-sel' : '' ) + ( isOff ? ' is-off' : '' ) },
 				h(
 					'button',
 					{ type: 'button', className: 'snn-anp-name', ...tipAttr( 'anim.lane' ), onClick: () => selectBlock( l.clientId ) },
@@ -754,7 +765,7 @@
 			const out = [];
 			let last = null;
 			lanes.forEach( ( l ) => {
-				const g = groupOf( l );
+				const g = groupOf( l, screen );
 				if ( g.key !== last ) {
 					last = g.key;
 					out.push( h( 'div', { key: 'g-' + l.clientId, className: 'snn-anp-group', title: g.label }, g.label ) );
@@ -785,6 +796,7 @@
 				'div',
 				{ className: 'snn-anp-dock-head' },
 				h( 'span', { className: 'snn-anp-dock-name' }, __( 'Timeline', 'snn' ) ),
+				screen !== 'desktop' ? h( 'span', { className: 'snn-anp-dock-screen' }, screenName( screen ) ) : null,
 				top ? h( 'span', { className: 'snn-anp-dock-block' }, nameOf( top.name, top.attributes ) ) : null,
 				h(
 					'button',
@@ -1332,7 +1344,7 @@
 			{ className: 'snn-anp' },
 			tween ? h( 'div', { className: 'snn-acc' }, h( 'div', { className: 'snn-acc-body' }, tweenBody ) ) : null,
 			tween
-				? h( Accordion, { title: __( 'Properties', 'snn' ), open: open.props, changed: tween.from && Object.keys( tween.from ).length > 0, onToggle: ( v ) => setOpen( { props: v } ) }, propsBody )
+				? h( Accordion, { title: __( 'Properties', 'snn' ), open: open.props, changed: hasMotion( tween ), onToggle: ( v ) => setOpen( { props: v } ) }, propsBody )
 				: null,
 			h(
 				Accordion,
