@@ -522,12 +522,13 @@
 	 * button of a colour field opens the same popover (opener). The popover sends at most one change per frame while
 	 * dragging; the swatch follows at once.
 	 */
-	function ColourSwatch( { value, variables, label, onChange, opener } ) {
+	function ColourSwatch( { value, placeholder, variables, label, onChange, opener } ) {
 		const stored = colourOf( value, variables );
+		const inherited = ! stored ? colourOf( placeholder, variables ) : '';
 		// The colour the picker moved to that the block has not shown yet. Null when the block's colour is shown.
 		const [ picked, setPicked ] = useState( null );
 		const [ open, setOpen ] = useState( false );
-		const shown = picked !== null ? picked : stored;
+		const shown = picked !== null ? picked : ( stored || inherited );
 		const button = useRef( null );
 		const write = useRef( onChange );
 		write.current = onChange;
@@ -741,7 +742,7 @@
 			h(
 				'div',
 				{ className: 'snn-input-wrap' + ( variables ? ' has-vars' : '' ) + ( showUnit || canScrub ? ' has-unit' : '' ) + ( media ? ' has-media' : '' ) + ( showDynamic ? '' : ' no-dyn' ) },
-				swatch ? h( ColourSwatch, { value: current, variables, label, onChange, opener: colourOpener } ) : null,
+				swatch ? h( ColourSwatch, { value: current, placeholder, variables, label, onChange, opener: colourOpener } ) : null,
 				h( 'input', {
 					ref: input,
 					type: 'text',

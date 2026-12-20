@@ -854,6 +854,9 @@
 	function TargetField( { value, words, label, placeholder, onChange } ) {
 		const isWord = words.some( ( w ) => w.value === value );
 		const [ custom, setCustom ] = useState( ! isWord );
+		useEffect( () => {
+			setCustom( ! isWord );
+		}, [ value, isWord ] );
 		const selected = custom ? '__custom' : value;
 		return h(
 			'div',

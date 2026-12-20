@@ -8,6 +8,8 @@
 	position: fixed;
 	z-index: 1000200;
 	width: 264px;
+	max-height: calc(100vh - 16px);
+	overflow-y: auto;
 	box-sizing: border-box;
 	padding: 10px;
 	background: #fff;

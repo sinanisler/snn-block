@@ -6,7 +6,7 @@
 ( function ( wp ) {
 	const C = snn.controls;
 	const I = snn.layoutIcons;
-	const { createElement: h, useState } = wp.element;
+	const { createElement: h, useState, useEffect } = wp.element;
 	const { __ } = wp.i18n;
 	const { Row, SwitchRow, Select, TextField, Dot, Switch, ViewRow, inheritedValue, effectiveValues, pickMedia, setValue, tipAttr, tableSpec, resetValue, closeStep, typingStep } = C;
 	const { create } = wp.richText;
@@ -61,6 +61,7 @@
 
 	function GradientStops( { a, set, device, typingAs } ) {
 		const [ drag, setDrag ] = useState( null ); // { from, over } while a stop is dragged, otherwise null
+		const [ rev, setRev ] = useState( 0 );
 		const own = setHere( a, device, 'gradientStops' );
 		const stops = stopsOf( own !== undefined ? own : inheritedValue( a, device, 'gradientStops' ).value, a );
 		// The whole list is written at each change, so a stop added before its colour is typed stays in the list.
@@ -82,6 +83,7 @@
 			const list = stops.slice();
 			const [ item ] = list.splice( from, 1 );
 			list.splice( to, 0, item );
+			setRev( ( r ) => r + 1 );
 			write( list );
 		};
 		return h(
@@ -94,7 +96,7 @@
 					h(
 						'div',
 						{
-							key: i,
+							key: rev + ':' + i,
 							className: 'snn-stop' + ( drag && drag.over === i && drag.from !== i ? ' is-over' : '' ),
 							onDragOver: ( e ) => {
 								if ( drag ) {
@@ -149,7 +151,7 @@
 							h( GripIcon )
 						),
 						stops.length > 2
-							? h( 'button', { type: 'button', className: 'snn-stop-remove', 'aria-label': __( 'Remove color stop', 'snn' ), onClick: () => write( stops.filter( ( x, j ) => j !== i ) ) }, '×' )
+							? h( 'button', { type: 'button', className: 'snn-stop-remove', 'aria-label': __( 'Remove color stop', 'snn' ), onClick: () => { setRev( ( r ) => r + 1 ); write( stops.filter( ( x, j ) => j !== i ) ); } }, '×' )
 							: null
 					)
 				),
@@ -476,6 +478,7 @@
 	 * gradient or a colour with its own size, position, repeat, attachment and blend mode. A view keeps a whole list.
 	 */
 	function LayersRow( { a, set, device } ) {
+		const [ rev, setRev ] = useState( 0 );
 		const own = setHere( a, device, 'backgroundLayers' );
 		let list = [];
 		try {
@@ -504,6 +507,7 @@
 		const move = ( i, to ) => {
 			const next = list.slice();
 			next.splice( to, 0, next.splice( i, 1 )[ 0 ] );
+			setRev( ( r ) => r + 1 );
 			write( next );
 		};
 		const tool = ( label, text, onClick, disabled ) => h( 'button', { type: 'button', className: 'snn-layer-tool', 'aria-label': label, title: label, onClick, disabled: !! disabled }, text );
@@ -540,7 +544,7 @@
 			list.map( ( x, i ) =>
 				h(
 					'div',
-					{ key: i, className: 'snn-layer' + ( x.off ? ' is-off' : '' ) },
+					{ key: rev + ':' + i, className: 'snn-layer' + ( x.off ? ' is-off' : '' ) },
 					h(
 						'div',
 						{ className: 'snn-layer-head' },
@@ -548,7 +552,7 @@
 						tool( __( 'Move up', 'snn' ), '↑', () => move( i, i - 1 ), i === 0 ),
 						tool( __( 'Move down', 'snn' ), '↓', () => move( i, i + 1 ), i === list.length - 1 ),
 						tool( x.off ? __( 'Show layer', 'snn' ) : __( 'Hide layer', 'snn' ), x.off ? '○' : '●', () => patch( i, { off: x.off ? '' : '1' } ) ),
-						tool( __( 'Remove layer', 'snn' ), '×', () => write( list.filter( ( y, j ) => j !== i ) ) )
+						tool( __( 'Remove layer', 'snn' ), '×', () => { setRev( ( r ) => r + 1 ); write( list.filter( ( y, j ) => j !== i ) ); } )
 					),
 					x.off ? null : fields( x, i )
 				)
@@ -815,6 +819,7 @@ function pageKeys( page ) {
 		// The link mode (backlog #7, as in Bricks): '' each side alone, 'opposite' top+bottom and left+right, 'all' four.
 		// A box with a shorthand starts linked, unless a side has its own value.
 		const [ mode, setLinked ] = useState( null );
+		useEffect( () => setLinked( null ), [ device ] );
 		const linked = mode !== null ? mode : all && ! sidesOwn ? 'all' : '';
 		const change = ( k, v ) => {
 			const i = keys.indexOf( k );
