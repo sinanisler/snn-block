@@ -210,7 +210,7 @@
 				onChange: typed,
 			} );
 		}
-		return h( ViewRow, { label, device, tip: key, css: cssNameOf( k ), own: own !== undefined, from: inherited.from, onReset: () => resetValue( a, set, device, k, clearDefault ? '' : dflt ) }, control );
+		return h( ViewRow, { label, device, tip: key, bindKey: k, css: cssNameOf( k ), own: own !== undefined, from: inherited.from, onReset: () => resetValue( a, set, device, k, clearDefault ? '' : dflt ) }, control );
 	}
 
 	function KeywordLength( { value, options, fallback, unit, label, tip, onKeyword, onLength } ) {

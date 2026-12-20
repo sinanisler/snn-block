@@ -1,6 +1,6 @@
 # SNN Block: roadmap and future notes
 
-The one list of what is open. Updated 20 Dec 2026. Details of finished work are in the research files and reports.
+The one list of what is open. Updated 21 Dec 2026. Details of finished work are in the research files and reports.
 Background for this list, with screenshots next to Bricks: https://prototype.sinan.im/snn-block/next-phase-report-2026-12-17/index.html
 Full codebase audit & dependency order report (20 Dec 2026): https://prototype.sinan.im/snn-block/development-order-report-2026-12-20/index.html
 
@@ -9,6 +9,7 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 ## Decisions (owner)
 
 - 20 Dec 2026: Site Editor templates, starter sites, and pattern libraries depend on having the full block set ready — build the block contract, components, new blocks, Query Loop v2, and WooCommerce blocks *before* building Site Editor templates and starter sites.
+- 21 Dec 2026: components, all five recommendations taken: masters edited in their own editor with Edit master / Back to the page; variants in v1; named slots with allowed blocks in v1; non-Admins see instances only (no Edit master, no Detach); ⛓ on every row, shown on hover, bound rows purple.
 - 20 Dec 2026: skip WordPress role-based content-only mode for safe client editing; instead build our own component system with limited inputs for custom-designed components (similar to Bricks).
 - 17 Dec 2026: the theme sets no default spacing. People set all padding and gaps themselves; the side gutter belongs on the Section, not the Container. Built-in defaults (shown in the panel without a dot, not saved): Section flex, column, align center; Container flex, column, align start. No upgrade step for older pages while there is no live site. Do not suggest spacing defaults again.
 - 17 Dec 2026: cart, checkout and account keep WooCommerce's own blocks, styled by us.
@@ -67,7 +68,7 @@ Checks done 17 Dec (states-fonts-a11y-report-2026-12-17): the Site Editor with o
 Standardize the contract and component model *before* building 20–100+ blocks so nothing has to be rewritten across folders later:
 - [x] **100+ Block Contract & Generator**: Done 20 Dec 2026 (`block-contract-generator-report-2026-12-20/`). Formalized `blocks/_template/` (`block.php`, `editor.js`, `style.css`, `front.js`, `editor.css`), added `includes/block/make-block.php` CLI generator, made `snn_block_schema()` & `html-to-snn-blocks.php` auto-discover all registered blocks, and added `block-contract-test.php`, `block-generator-test.php`, and `.build/shots/block-contract-smoke.js`.
 - [x] **CSS & JS loading for 100+ blocks**: Done 20 Dec 2026 (`block-assets-scaling-report-2026-12-20/`). Front-end block `style.css` registers disk `path` for automatic WP inlining (0 extra `<link>` requests; unused and condition-hidden blocks emit 0 bytes) and `front.js` loads deferred in footer only when `uses_front()` is true; editor CSS is now bundled into one cached `snn-editor-css` file; `window.snn.data` sends `sharedAttributes`/`linkAttributes` once (-90.3% projected at 100 blocks) with `snn.js` hydration; `de_DE`/locale JS translations are cached on disk; `canvas-styles.js` uses O(1) `Map`/`WeakMap`. Verified by `block-assets-scaling-test.php` (32/32) and `.build/shots/block-assets-scaling-verify.js` (13/13).
-- [ ] **Custom Component System (Bricks-style)**: reusable custom-designed components with limited, safe inputs for client editing (replaces WordPress role-based content-only mode).
+- [x] **Custom Component System (Bricks-style)**: Done 21 Dec 2026 (`components-report-2026-12-21/`, `docs/components.md`). Masters (`snn_component`, Admins only), properties bound by node ID + attribute path to any control (views, states, bundles @image/@link/@padding/@margin/@radius/@visible), variants (classes + values), slots with allowed blocks, instances drawn live with native fields and Reset, Edit master/Back, Detach, Create component, Editors instance-only, 3 AI abilities. Verified by `components-test.php` (85/85) and `.build/shots/components-verify.js` (66/66).
 
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
 

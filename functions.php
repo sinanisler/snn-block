@@ -101,6 +101,7 @@ require_once SNN_PATH . 'includes/ai/abilities/get-block-schema.php';
 require_once SNN_PATH . 'includes/ai/fonts/font-library.php';
 require_once SNN_PATH . 'includes/ai/abilities/install-font.php';
 require_once SNN_PATH . 'includes/ai/abilities/global-styles.php';
+require_once SNN_PATH . 'includes/ai/abilities/components.php';
 require_once SNN_PATH . 'includes/ai/mcp/mcp-loader.php';
 }
 

@@ -37,7 +37,7 @@
 					{ hovering },
 					h(
 						Row,
-						{ label: __( 'Text', 'snn' ), changed: ch( 'text' ) },
+						{ bindKey: 'text', label: __( 'Text', 'snn' ), changed: ch( 'text' ) },
 						h( TextField, { value: a.text || '', label: __( 'Text', 'snn' ), onChange: ( v ) => set( { text: v } ) } )
 					)
 				),
@@ -50,7 +50,7 @@
 			h(
 				Group,
 				{ title: __( 'Icon', 'snn' ) },
-				h( Rest, { hovering }, h( Row, { label: __( 'Icon', 'snn' ), changed: icon }, h( IconField, { value: a.icon, onChange: ( v ) => pick( { icon: v } ) } ) ) ),
+				h( Rest, { hovering }, h( Row, { bindKey: 'icon', label: __( 'Icon', 'snn' ), changed: icon }, h( IconField, { value: a.icon, onChange: ( v ) => pick( { icon: v } ) } ) ) ),
 				icon
 					? [
 							h(
@@ -58,7 +58,7 @@
 								{ key: 'pos', hovering },
 								h(
 									Row,
-									{ label: __( 'Position', 'snn' ), changed: ch( 'iconPosition' ) },
+									{ bindKey: 'iconPosition', label: __( 'Position', 'snn' ), changed: ch( 'iconPosition' ) },
 									h( Select, { value: a.iconPosition, options: POSITION_OPTIONS, label: __( 'Position', 'snn' ), onChange: ( v ) => pick( { iconPosition: v } ) } )
 								)
 							),
@@ -66,7 +66,7 @@
 							h(
 								Rest,
 								{ key: 'space', hovering },
-								h( SwitchRow, { label: __( 'Space between', 'snn' ), checked: !! a.iconSpace, onChange: ( v ) => pick( { iconSpace: v } ) } )
+								h( SwitchRow, { bindKey: 'iconSpace', label: __( 'Space between', 'snn' ), checked: !! a.iconSpace, onChange: ( v ) => pick( { iconSpace: v } ) } )
 							),
 							h( V, { key: 'size', a: sa, set: sset, device, k: 'iconSize', label: __( 'Size', 'snn' ), unit: ' px', kind: 'size' } ),
 							h( V, { key: 'color', a: sa, set: sset, device, k: 'iconColor', label: __( 'Color', 'snn' ), kind: 'color' } ),

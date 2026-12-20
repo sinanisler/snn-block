@@ -30,7 +30,7 @@
 					{ title: __( 'Template', 'snn' ) },
 					h(
 						Row,
-						{ label: __( 'Text', 'snn' ), changed: isChanged( a, base, 'exampleText' ) },
+						{ bindKey: 'exampleText', label: __( 'Text', 'snn' ), changed: isChanged( a, base, 'exampleText' ) },
 						h( TextField, { value: a.exampleText || '', label: __( 'Text', 'snn' ), onChange: ( v ) => set( { exampleText: v } ) } )
 					),
 					h( TagRow, { a, set: pick, def } )

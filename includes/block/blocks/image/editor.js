@@ -131,12 +131,12 @@
 					: null,
 				h(
 					Row,
-					{ label: __( 'Dynamic data', 'snn' ), changed: ch( 'imageDynamic' ) },
+					{ bindKey: 'imageDynamic', label: __( 'Dynamic data', 'snn' ), changed: ch( 'imageDynamic' ) },
 					h( TextField, { value: a.imageDynamic || '', label: __( 'Dynamic data', 'snn' ), placeholder: '{featured_image}', onChange: ( v ) => set( { imageDynamic: v } ) } )
 				),
 				h(
 					Row,
-					{ label: __( 'Custom URL', 'snn' ), changed: ch( 'imageCustomUrl' ) },
+					{ bindKey: 'imageCustomUrl', label: __( 'Custom URL', 'snn' ), changed: ch( 'imageCustomUrl' ) },
 					h( TextField, { value: a.imageCustomUrl || '', label: __( 'Custom URL', 'snn' ), placeholder: 'https://', onChange: ( v ) => set( { imageCustomUrl: v } ) } )
 				),
 				// The alt text of this use. Empty: the library's alt text (shown as the placeholder). Decorative: alt="".
@@ -144,7 +144,7 @@
 					? null
 					: h(
 							Row,
-							{ label: __( 'Alt text', 'snn' ), changed: ch( 'altText' ) },
+							{ bindKey: 'altText', label: __( 'Alt text', 'snn' ), changed: ch( 'altText' ) },
 							h( TextField, {
 								value: a.altText || '',
 								label: __( 'Alt text', 'snn' ),
@@ -152,7 +152,7 @@
 								onChange: ( v ) => set( { altText: v } ),
 							} )
 					  ),
-				h( SwitchRow, { label: __( 'Decorative', 'snn' ), title: __( 'Decorative: an empty alt, screen readers skip the picture', 'snn' ), checked: !! a.altDecorative, onChange: ( v ) => pick( { altDecorative: v } ) } ),
+				h( SwitchRow, { bindKey: 'altDecorative', label: __( 'Decorative', 'snn' ), title: __( 'Decorative: an empty alt, screen readers skip the picture', 'snn' ), checked: !! a.altDecorative, onChange: ( v ) => pick( { altDecorative: v } ) } ),
 				! a.altDecorative && ! ( a.altText || libAlt || a.imageAlt ) && ( a.imageId || a.imageUrl || a.imageCustomUrl || a.imageDynamic )
 					? h( 'div', { className: 'snn-img-hint is-warn' }, __( 'No alt text: screen readers will skip this picture. Describe it, or mark it decorative.', 'snn' ) )
 					: null,
@@ -160,7 +160,7 @@
 				h( TagRow, { a, set: pick, def } ),
 				h(
 					Row,
-					{ label: __( 'Sources', 'snn' ), changed: hasSources },
+					{ bindKey: 'sources', label: __( 'Sources', 'snn' ), changed: hasSources },
 					h(
 						'button',
 						{
@@ -175,22 +175,22 @@
 				hasSources ? h( SourcesList, { rows: sources, onChange: ( v ) => set( { sources: v } ) } ) : null,
 				h(
 					Row,
-					{ label: __( 'Caption type', 'snn' ), changed: ch( 'captionType' ) },
+					{ bindKey: 'captionType', label: __( 'Caption type', 'snn' ), changed: ch( 'captionType' ) },
 					h( Select, { value: a.captionType, options: CAPTION_OPTIONS, label: __( 'Caption type', 'snn' ), onChange: ( v ) => pick( { captionType: v } ) } )
 				),
 				a.captionType === 'custom'
 					? h(
 							Row,
-							{ label: __( 'Custom caption', 'snn' ), changed: ch( 'captionCustom' ) },
+							{ bindKey: 'captionCustom', label: __( 'Custom caption', 'snn' ), changed: ch( 'captionCustom' ) },
 							h( TextField, { value: a.captionCustom || '', label: __( 'Custom caption', 'snn' ), onChange: ( v ) => set( { captionCustom: v } ) } )
 					  )
 					: null,
 				h(
 					Row,
-					{ label: __( 'Loading', 'snn' ), changed: ch( 'loading' ) },
+					{ bindKey: 'loading', label: __( 'Loading', 'snn' ), changed: ch( 'loading' ) },
 					h( Select, { value: a.loading, options: LOADING_OPTIONS, label: __( 'Loading', 'snn' ), onChange: ( v ) => pick( { loading: v } ) } )
 				),
-				h( SwitchRow, { label: __( 'Stretch', 'snn' ), checked: !! a.stretch, onChange: ( v ) => pick( { stretch: v } ) } )
+				h( SwitchRow, { bindKey: 'stretch', label: __( 'Stretch', 'snn' ), checked: !! a.stretch, onChange: ( v ) => pick( { stretch: v } ) } )
 			),
 			),
 			h(
@@ -205,18 +205,18 @@
 				{ title: __( 'Link to', 'snn' ) },
 				h(
 					Row,
-					{ label: __( 'Link to', 'snn' ), changed: ch( 'linkTo' ) },
+					{ bindKey: 'linkTo', label: __( 'Link to', 'snn' ), changed: ch( 'linkTo' ) },
 					h( Select, { value: a.linkTo, options: LINK_OPTIONS, label: __( 'Link to', 'snn' ), onChange: ( v ) => pick( { linkTo: v } ) } )
 				),
 				a.linkTo === 'url'
 					? h(
 							Row,
-							{ label: __( 'Custom URL', 'snn' ), changed: ch( 'linkUrl' ) },
+							{ bindKey: 'linkUrl', label: __( 'Custom URL', 'snn' ), changed: ch( 'linkUrl' ) },
 							h( TextField, { value: a.linkUrl || '', label: __( 'Link URL', 'snn' ), placeholder: 'https://', onChange: ( v ) => set( { linkUrl: v } ) } )
 					  )
 					: null,
 				[ 'attachment', 'media', 'url' ].includes( a.linkTo )
-					? h( SwitchRow, { label: __( 'Open in new tab', 'snn' ), checked: !! a.linkNewTab, onChange: ( v ) => pick( { linkNewTab: v } ) } )
+					? h( SwitchRow, { bindKey: 'linkNewTab', label: __( 'Open in new tab', 'snn' ), checked: !! a.linkNewTab, onChange: ( v ) => pick( { linkNewTab: v } ) } )
 					: null
 			)
 		);

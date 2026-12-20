@@ -194,7 +194,7 @@
 			rows.push(
 				h(
 					ViewRow,
-					{ key: 'direction', label: __( 'Direction', 'snn' ), tip: 'direction', device, own: directionOwn, onReset: resetDirection, css: 'flex-direction' },
+					{ key: 'direction', label: __( 'Direction', 'snn' ), tip: 'direction', bindKey: 'flexDirection', device, own: directionOwn, onReset: resetDirection, css: 'flex-direction' },
 					h( DirectionRow, {
 						label: __( 'Direction', 'snn' ),
 						flow,

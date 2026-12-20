@@ -1194,6 +1194,12 @@
 		const [ stateOn, setStateOn ] = usePlace( 'state' );
 		// The global class being edited (its id), kept across blocks: a block that carries it opens on it.
 		const [ clsOn, setClsOn ] = usePlace( 'cls' );
+		// The component bind context for the rows (controls.js BindMark): which block, state and layer is edited.
+		const bindKeys = wp.element.useMemo( () => {
+			const out = {};
+			Object.keys( ( wp.blocks.getBlockType( def.name ) || {} ).attributes || {} ).forEach( ( k ) => ( out[ k ] = true ) );
+			return out;
+		}, [ def.name ] );
 		const G = snn.globalClasses;
 		const { store: gStore, byId: gById } = G.useStore();
 		const blockCls = Array.isArray( a.globalClasses ) ? a.globalClasses : [];
@@ -1674,6 +1680,9 @@
 		}
 
 		return h(
+			C.BindContext.Provider,
+			{ value: { clientId, state: stateNow, cls: !! clsNow, keys: bindKeys } },
+			h(
 			'div',
 			{ className: 'snn-panel' + ( clsNow ? ' is-cls' : '' ) },
 			header,
@@ -1705,6 +1714,7 @@
 				} )
 			),
 			tabNow === 'default' ? defaultPane : stylePane
+			)
 		);
 	}
 

@@ -59,3 +59,15 @@
 
 /* Text block with a dynamic source (backlog #12): the tag, not editable. */
 .snn-text-dynamic { display: inline-block; padding: 0 .3em; border: 1px dashed rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), .6); border-radius: 3px; font-family: monospace; font-size: .8em; }
+
+/* Components (editor/components.js): a master's slot, and an instance's areas the client fills. */
+.snn-slot-master { position: relative; outline: 1px dashed #8c6ae0; outline-offset: -1px; min-height: 48px; padding-top: 22px; }
+.snn-slot-master .snn-slot-badge { position: absolute; top: 0; left: 0; z-index: 2; font: 600 11px/1 system-ui, sans-serif; color: #fff; background: #6b3fd6; padding: 4px 7px; border-radius: 0 0 4px 0; pointer-events: none; }
+.snn-slot-master-inner { display: contents; }
+.snn-component-instance > .snn-component-preview { display: contents; }
+.snn-component-instance.is-selected, .snn-component-instance:hover { outline: 1px solid #6b3fd6; outline-offset: 2px; }
+.snn-component-fills { display: contents; }
+/* A fill takes no box of its own, so its blocks sit in the master's flex or grid as on the front end. */
+.snn-component-preview .snn-slot-mount > .snn-slot-fill { display: contents; }
+.snn-component-preview .snn-slot-mount > .snn-slot-fill > * { outline: 1px dashed rgba(107,63,214,.55); outline-offset: 2px; }
+.snn-component-preview a { cursor: default; }

@@ -114,11 +114,40 @@
 		);
 	}
 
-	function Row( { label, changed, tip, children } ) {
+	/**
+	 * The component bind context (features/components.php, editor/components.js): set by the block panel around its
+	 * fields ({ clientId, state, cls, keys }). In a component master a row whose attribute is known shows the bind
+	 * button (⛓) beside its label: Row binds its attribute, ViewRow the value of the view and state being edited.
+	 */
+	const BindContext = wp.element.createContext( null );
+
+	/** The binding path of a row: the attribute, inside the state's layer and the view's values. '' when it has none. */
+	function bindPath( ctx, key, device, viewRow ) {
+		if ( ! ctx || ctx.cls || ! key || ! ctx.keys || ! ctx.keys[ key ] ) {
+			return '';
+		}
+		const view = viewRow && device ? snn.views.key( device ) : '';
+		if ( ctx.state ) {
+			return viewRow ? 'states.' + ctx.state + '.' + ( view || 'base' ) + '.' + key : '';
+		}
+		return view ? 'responsive.' + view + '.' + key : key;
+	}
+
+	function BindMark( { bkey, device, viewRow, label } ) {
+		const ctx = wp.element.useContext( BindContext );
+		const cb = snn.componentBind;
+		if ( ! ctx || ! cb || ! cb.active() ) {
+			return null;
+		}
+		const path = bindPath( ctx, bkey, device, viewRow );
+		return path ? h( cb.Button, { clientId: ctx.clientId, path, label } ) : null;
+	}
+
+	function Row( { label, changed, tip, bindKey, children } ) {
 		return h(
 			'div',
 			{ className: 'snn-row' },
-			h( 'span', Object.assign( { className: 'snn-row-label' }, tipAttr( tip ) ), label, changed ? h( Dot ) : null ),
+			h( 'span', Object.assign( { className: 'snn-row-label' }, tipAttr( tip ) ), label, changed ? h( Dot ) : null, h( BindMark, { bkey: bindKey !== undefined ? bindKey : tip, label } ) ),
 			h( 'div', { className: 'snn-row-control' }, children )
 		);
 	}
@@ -896,7 +925,7 @@
 	 * A value that can differ per view. No hint under the label: an inherited value shows as the field's placeholder,
 	 * and a value the view sets shows a dot on the label. Its Reset (not on Desktop) takes the view's own value back.
 	 */
-	function ViewRow( { label, device, own, onReset, tip, css, from, children } ) {
+	function ViewRow( { label, device, own, onReset, tip, css, from, bindKey, children } ) {
 		return h(
 			'div',
 			{ className: 'snn-row snn-view-row' + ( own ? ' is-own' : '' ) },
@@ -912,6 +941,7 @@
 						own && snn.views.key( device ) ? h( DeviceMark, { device } ) : null,
 						// An empty field that a global class fills: the class's name, grey, beside the label.
 						! own && from && from.charAt( 0 ) === '.' ? h( 'span', { className: 'snn-from-class', title: sprintf( __( 'Inherited from %s', 'snn' ), from ) }, from ) : null,
+						h( BindMark, { bkey: bindKey !== undefined ? bindKey : tip, device, viewRow: true, label } ),
 						// css: the CSS property of the row. Its "?" opens the property's MDN page in a new tab.
 						css
 							? h(
@@ -1243,6 +1273,8 @@
 	}
 
 	snn.controls = {
+		BindContext,
+		bindPath,
 		tipAttr,
 		tableSpec,
 		AnimationPicker,

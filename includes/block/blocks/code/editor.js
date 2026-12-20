@@ -78,7 +78,7 @@
 				h( CodeArea, { mode: 'css', label: 'CSS', value: a.cssCode, onChange: ( v ) => set( { cssCode: v } ) } ),
 				h( CodeArea, { mode: 'js', label: 'JavaScript', value: a.jsCode, onChange: ( v ) => set( { jsCode: v } ) } ),
 				h( 'p', { className: 'snn-code-note' }, __( 'The code is printed as written. JavaScript runs on the front end only.', 'snn' ) ),
-				h( SwitchRow, { label: __( 'No wrapper', 'snn' ), checked: !! a.noWrapper, onChange: ( v ) => pick( { noWrapper: v } ) } ),
+				h( SwitchRow, { bindKey: 'noWrapper', label: __( 'No wrapper', 'snn' ), checked: !! a.noWrapper, onChange: ( v ) => pick( { noWrapper: v } ) } ),
 				// Without the element nothing carries the block's ID, classes, Style values, custom attributes, interactions
 				// or animations: the front end prints the code alone (bare() in block.php). Conditions still apply.
 				a.noWrapper

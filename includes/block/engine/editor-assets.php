@@ -92,6 +92,7 @@ class SNN_Block_Editor_Assets {
 			'snn-layout-blocks'         => 'includes/block/editor/register.js',
 			'snn-block-clipboard'       => 'includes/block/editor/block-clipboard.js',
 			'snn-featured-image-search' => 'includes/block/editor/featured-image-search.js',
+			'snn-components'            => 'includes/block/editor/components.js',
 		);
 		return $before + $blocks + $after;
 	}
@@ -103,6 +104,7 @@ class SNN_Block_Editor_Assets {
 			'snn-controls'       => 'includes/block/controls/controls.css',
 			'snn-animation-pane' => 'includes/block/controls/animation-pane.css',
 			'snn-icon-picker'    => 'includes/block/controls/icon-picker.css',
+			'snn-components'     => 'includes/block/editor/components.css',
 		);
 		foreach ( array_keys( SNN_Blocks::folders() ) as $folder ) {
 			$file = SNN_Blocks::file( $folder, 'editor.css' );
@@ -387,6 +389,7 @@ class SNN_Block_Editor_Assets {
 			'animation'              => SNN_Animation::editor_data(),
 			'blockTools'             => SNN_Block_Tools::editor_data(),
 			'styleTable'             => SNN_Style_Props::for_editor(),
+			'components'             => SNN_Components::editor_data(),
 			'fontWeights'            => self::font_weights(),
 			// What Global styles sets per block type: the starter values step aside for it (editor/starters.js).
 			'globalBlocks'           => (object) $global['blocks'],

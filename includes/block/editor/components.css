@@ -1,0 +1,100 @@
+/* Components in the editor (editor/components.js). Purple marks what is bound or belongs to a component. */
+
+/* The bind button (⛓) beside a row's label, in a component master. Quiet until the row is hovered or focused. */
+/* It lies over the end of the label (the label clips what overflows), so a label keeps its width. A bound row shows
+   its label in purple; the button shows on hover and focus, solid when bound. */
+.snn-panel .snn-row-label { position: relative; }
+.snn-panel .snn-row-title { position: static; }
+.snn-bind { position: absolute; right: 0; top: 50%; transform: translateY( -50% ); display: inline-flex; z-index: 1; }
+.snn-bind-btn {
+	display: inline-flex; align-items: center; justify-content: center;
+	width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px;
+	background: #fff; color: #6b3fd6; cursor: pointer; opacity: 0;
+	box-shadow: -4px 0 4px #fff;
+	transition: opacity .12s, background-color .12s;
+}
+.snn-bind-btn .snn-bind-icon { width: 12px; height: 12px; }
+.snn-row:hover .snn-bind-btn,
+.snn-row:focus-within .snn-bind-btn,
+.snn-bind-btn:focus-visible,
+.snn-bind-btn[aria-expanded="true"] { opacity: 1; }
+.snn-bind-btn:hover { background: #f0ebff; }
+.snn-row:has( .snn-bind-btn.is-bound ) .snn-row-label,
+.snn-row:has( .snn-bind-btn.is-bound ) .snn-row-text { color: #6b3fd6; font-weight: 600; }
+.snn-bind-btn:focus-visible { outline: 2px solid #6b3fd6; outline-offset: 1px; }
+.snn-bind-btn.is-bound { color: #fff; background: #6b3fd6; box-shadow: none; }
+.snn-bind-icon { display: block; }
+.snn-bind-icon.is-on { color: #6b3fd6; }
+.snn-bind-btn.is-bound .snn-bind-icon.is-on { color: #fff; }
+
+.snn-bind-menu { width: 290px; padding: 8px; }
+.snn-bind-path { margin: 0 0 8px; font-size: 12px; color: #555; word-break: break-all; }
+.snn-bind-new { display: flex; gap: 6px; align-items: flex-end; margin: 6px 0 10px; }
+.snn-bind-new .components-base-control { flex: 1; }
+
+/* The path picker. */
+.snn-path-picker .snn-picker-bar { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin: 8px 0 14px; }
+.snn-picker-group h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #555; margin: 14px 0 6px; }
+.snn-picker-scope { text-transform: none; color: #6b3fd6; font-weight: 500; }
+.snn-picker-items { display: grid; grid-template-columns: repeat( auto-fill, minmax( 190px, 1fr ) ); gap: 4px; }
+.snn-picker-item {
+	display: flex; justify-content: space-between; gap: 6px; align-items: center; text-align: left;
+	padding: 7px 9px; border: 1px solid #e0e0e0; border-radius: 4px; background: #fff; cursor: pointer; font-size: 13px; min-height: 32px;
+}
+.snn-picker-item code { font-size: 11px; color: #757575; background: none; padding: 0; }
+.snn-picker-item:hover, .snn-picker-item:focus-visible { border-color: #6b3fd6; background: #faf8ff; outline: none; }
+
+/* The Component properties panel (master). */
+.snn-props-panel .snn-hint { font-size: 12px; color: #555; margin: 0 0 10px; }
+.snn-props-panel .snn-return { margin-bottom: 12px; }
+.snn-prop-group h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #555; margin: 14px 0 6px; }
+.snn-prop-card { border: 1px solid #e0e0e0; border-radius: 6px; margin-bottom: 6px; background: #fff; }
+.snn-prop-card.is-open { border-color: #6b3fd6; }
+.snn-prop-head { display: flex; align-items: center; }
+.snn-prop-title {
+	flex: 1; display: flex; gap: 6px; align-items: center; min-width: 0; min-height: 36px;
+	padding: 6px 8px; border: 0; background: none; text-align: left; cursor: pointer; font-size: 13px;
+}
+.snn-prop-title span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.snn-prop-title small { color: #757575; font-size: 11px; }
+.snn-prop-body { padding: 4px 10px 10px; display: grid; gap: 10px; }
+.snn-prop-id { margin: 0; font-size: 12px; color: #757575; }
+.snn-mini-label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; color: #555; letter-spacing: .03em; }
+.snn-bindings, .snn-variant-sets { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.snn-binding { display: flex; align-items: center; gap: 4px; background: #faf8ff; border-radius: 4px; }
+.snn-binding.is-missing { background: #fcf0f1; }
+.snn-binding-go { flex: 1; text-align: left; border: 0; background: none; padding: 6px 8px; cursor: pointer; font-size: 12px; }
+.snn-binding-go:disabled { cursor: default; color: #b32d2e; }
+.snn-props-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 6px; }
+.snn-empty { font-size: 13px; color: #555; background: #f6f7f7; padding: 10px; border-radius: 4px; }
+.snn-variant { display: grid; gap: 8px; }
+.snn-variant-option { border: 1px dashed #c3c4c7; border-radius: 4px; padding: 8px; display: grid; gap: 6px; }
+.snn-variant-head { display: flex; gap: 4px; align-items: flex-end; }
+.snn-variant-head .components-base-control { flex: 1; }
+.snn-variant-sets li { display: grid; grid-template-columns: 1fr 1fr auto; gap: 4px; align-items: center; font-size: 12px; }
+.snn-variant-sets .snn-input { min-height: 30px; padding: 2px 6px; border: 1px solid #949494; border-radius: 2px; }
+
+/* The instance: its picture on the canvas and its inspector. */
+.snn-component-instance { position: relative; }
+.snn-component-fills { display: contents; }
+.snn-component-loading { display: flex; justify-content: center; padding: 24px; }
+.snn-instance-panel { padding: 0 16px 16px; }
+.snn-instance-head { display: flex; align-items: center; gap: 8px; padding: 14px 0 10px; font-size: 14px; color: #6b3fd6; }
+.snn-instance-head strong { color: #1e1e1e; }
+.snn-instance-status { font-size: 11px; text-transform: uppercase; background: #fcf9e8; color: #8a6d00; border-radius: 3px; padding: 1px 6px; }
+.snn-instance-actions { display: flex; gap: 6px; margin-bottom: 10px; }
+.snn-instance-group { margin-top: 6px; }
+.snn-prop-row.is-wide { display: block; }
+.snn-prop-row.is-wide .snn-row-control { margin-top: 6px; }
+.snn-prop-row .snn-row-control { display: grid; gap: 2px; }
+.snn-prop-reset { justify-self: start; }
+.snn-prop-desc { grid-column: 1 / -1; margin: 2px 0 0; font-size: 12px; color: #757575; }
+.snn-prop-textarea { width: 100%; min-height: 64px; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid #949494; border-radius: 2px; }
+.snn-prop-textarea.is-invalid { border-color: #cc1818; }
+.snn-prop-image { display: grid; gap: 6px; }
+.snn-prop-image img { width: 100%; max-height: 140px; object-fit: cover; border-radius: 4px; }
+.snn-prop-noimg { display: block; padding: 18px; text-align: center; background: #f6f7f7; border-radius: 4px; color: #757575; font-size: 12px; }
+.snn-prop-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.snn-component-chooser { display: flex; gap: 8px; align-items: center; }
+.snn-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.snn-slot-panel { padding: 12px 16px; display: grid; gap: 10px; }
