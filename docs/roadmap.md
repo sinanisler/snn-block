@@ -59,8 +59,8 @@ Checks done 17 Dec (states-fonts-a11y-report-2026-12-17): the Site Editor with o
 - [x] Bricks leftovers: all Bricks code removed (ai-overlay, ?bricks=run checks, SEO extractor, activity log type, snippet templates, menu option, editor CSS); SVG sanitizer now bundled in lib/svg-sanitizer. Done 18 Dec (bricks-leftovers-report-2026-12-18).
 - [x] Orbit (23) relied on stretch: Align set to Stretch on 56 blocks, same as before again. Done 17 Dec.
 - [x] Server: PHP files in hidden folders could be run from the web. Blocked 17 Dec 2026 for every project, with logs and databases (main Caddyfile).
-- [ ] `docs/findings-block-editor.md` lists gaps of the old `core/html` structure; recheck or archive.
-- [ ] Clean up old Orbit pages on the dev site (`7`, `19`, `21`).
+- [x] `docs/findings-block-editor.md` described the old `core/html` structure, replaced by `snn` mode (the converter default). Archived 21 Dec as `docs/research/block-editor-core-html-2026-11-04.md` with a banner, links and README fixed (phase0-tidying-report-2026-12-21).
+- [x] Old Orbit pages `7`, `19`, `21` on the dev site: nothing linked to them; trashed 21 Dec after a full backup (restorable from Trash for 30 days). Orbit `23` stays. Left over from yesterday's contract smoke test: page `815` "Contract Smoke Temp" (not in this item).
 
 ## Phase 1 — Block Architecture & Component Foundation (start here)
 

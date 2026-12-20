@@ -6,7 +6,7 @@ Research notes and test results for the SNN Block theme.
 
 ## Research and findings
 
-- [Block editor research and findings](findings-block-editor.md): what was learned about WordPress 7.1.4 (Custom HTML with editable blocks, page CSS in the editor, layout traps), what changed, test results, editing test, known gaps.
+- [Block editor research and findings (ARCHIVED, old core/html structure)](research/block-editor-core-html-2026-11-04.md): what was learned about WordPress 7.1.4 (Custom HTML with editable blocks, page CSS in the editor, layout traps), test results, editing test. Replaced by `snn` mode; kept as history. More research notes are in [research/](research/).
 
 ## Screenshots
 

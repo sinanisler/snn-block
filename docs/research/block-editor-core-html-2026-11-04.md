@@ -1,5 +1,8 @@
 # Block editor research and findings
 
+> **ARCHIVED 21 Dec 2026. Historical research, no longer the current structure.**
+> This note tests the old approach: one Custom HTML (`core/html`) block per design section with native core heading and paragraph blocks inside. That approach is replaced. The converter default is now `snn` mode (`includes/ai/blocks/html-to-snn-blocks.php`): every element becomes one of our own `snn/*` blocks, so every part (buttons, links, spans, images) is editable in our panel, and core blocks are not used. Known gaps 1 and 5 below no longer apply (the draft pages 77, 99, 101, 160-162 are gone). The old `sections` and `blocks` modes still exist in `html-to-blocks.php` but are no longer the default. Gaps 2 to 4 and 6 were measured on the old structure and were not re-measured for `snn` mode.
+
 Date: 2026-11-04. Test site: blocks.local (WordPress 7.1.4). Branch: `block-editor-sections`.
 
 ## The question
@@ -63,9 +66,9 @@ Functional tests: 42 passed, 0 failed.
 
 Each design test has three views: the design HTML, the front end, and the block editor with the List View open on the left.
 
-- Fluxa Motion Studio: [design HTML](screenshots/2026-11-04-fluxa-motion-studio/1-design-html.jpg), [front end](screenshots/2026-11-04-fluxa-motion-studio/2-frontend.jpg), [block editor with List View](screenshots/2026-11-04-fluxa-motion-studio/3-block-editor-list-view.jpg)
-- Neon Festival: [design HTML](screenshots/2026-11-04-neon-festival/1-design-html.jpg), [front end](screenshots/2026-11-04-neon-festival/2-frontend.jpg), [block editor with List View](screenshots/2026-11-04-neon-festival/3-block-editor-list-view.jpg)
-- Sunset Bakery: [design HTML](screenshots/2026-11-04-sunset-bakery/1-design-html.jpg), [front end](screenshots/2026-11-04-sunset-bakery/2-frontend.jpg), [block editor with List View](screenshots/2026-11-04-sunset-bakery/3-block-editor-list-view.jpg)
+- Fluxa Motion Studio: [design HTML](../screenshots/2026-11-04-fluxa-motion-studio/1-design-html.jpg), [front end](../screenshots/2026-11-04-fluxa-motion-studio/2-frontend.jpg), [block editor with List View](../screenshots/2026-11-04-fluxa-motion-studio/3-block-editor-list-view.jpg)
+- Neon Festival: [design HTML](../screenshots/2026-11-04-neon-festival/1-design-html.jpg), [front end](../screenshots/2026-11-04-neon-festival/2-frontend.jpg), [block editor with List View](../screenshots/2026-11-04-neon-festival/3-block-editor-list-view.jpg)
+- Sunset Bakery: [design HTML](../screenshots/2026-11-04-sunset-bakery/1-design-html.jpg), [front end](../screenshots/2026-11-04-sunset-bakery/2-frontend.jpg), [block editor with List View](../screenshots/2026-11-04-sunset-bakery/3-block-editor-list-view.jpg)
 
 A compare page with the full editor canvas, the section table and a split slider is published at https://claude.ai/artifact/UAgCNEKGpCN6KBHPWdWzir (private).
 
