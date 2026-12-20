@@ -240,6 +240,22 @@ foreach ( array_keys( SNN_Blocks::definitions() ) as $bname ) {
 }
 asset_check( '100% PHP/JS attribute hydration parity across all blocks', empty( $mismatches ), implode( '; ', $mismatches ) );
 
+/* ------------------------------------------------------------------
+ * 6. Deep-clone isolation & bundled CSS URL rewriting hardening
+ * ---------------------------------------------------------------- */
+$tmp_data2 = tempnam( sys_get_temp_dir(), 'snn_iso_' );
+file_put_contents( $tmp_data2, $before );
+$iso_script = 'const fs = require("fs"), vm = require("vm"); const s = { window: {} }; s.globalThis = s.window; vm.runInNewContext(fs.readFileSync(process.argv[1], "utf8"), s); vm.runInNewContext(fs.readFileSync(process.argv[2], "utf8"), s); const defs = s.window.snn.data.definitions; defs[0].attributes.query.default.perPage = "999"; defs[0].attributes.globalClasses.default.push("mutated"); process.stdout.write(JSON.stringify({ q: defs[1].attributes.query.default.perPage, gc: defs[1].attributes.globalClasses.default.length }));';
+$iso_out = json_decode( (string) shell_exec( 'node -e ' . escapeshellarg( $iso_script ) . ' ' . escapeshellarg( $tmp_data2 ) . ' ' . escapeshellarg( $snn_js ) ), true );
+@unlink( $tmp_data2 );
+asset_check( 'snn.js deep-clones shared defaults (no cross-block mutation)', is_array( $iso_out ) && '999' !== (string) ( $iso_out['q'] ?? '' ) && 0 === (int) ( $iso_out['gc'] ?? -1 ), wp_json_encode( $iso_out ) );
+
+$raw_css  = "\xEF\xBB\xBF@charset \"UTF-8\"; .a{background:url(./img/bg.svg)} .b{background:url(\"data:image/svg+xml,%3Csvg/%3E\")} .c{background:url(https://cdn.example/x.png)}";
+$prep_css = SNN_Block_Editor_Assets::prepare_bundled_css( $raw_css, 'includes/block/blocks/demo/editor.css' );
+asset_check( 'prepare_bundled_css strips BOM and @charset', false === strpos( $prep_css, '@charset' ) && 0 !== strpos( $prep_css, "\xEF\xBB\xBF" ) );
+asset_check( 'prepare_bundled_css rewrites relative url() to theme URL', false !== strpos( $prep_css, 'url(' . SNN_URL . 'includes/block/blocks/demo/img/bg.svg)' ), $prep_css );
+asset_check( 'prepare_bundled_css preserves data: and https: URLs', false !== strpos( $prep_css, 'url("data:image/svg+xml,%3Csvg/%3E")' ) && false !== strpos( $prep_css, 'url(https://cdn.example/x.png)' ) );
+
 echo "\nSummary: compact defs = {$compact_defs_bytes}B (" . round( $avg_per_block ) . "B/block), shared = {$shared_bytes}B, projected 100 blocks = {$projected_100_kb} KB\n";
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

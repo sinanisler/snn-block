@@ -248,7 +248,8 @@ class SNN_Block_Editor_Assets {
 				if ( false === $source ) {
 					return null;
 				}
-				$css .= '/* ' . $file . " */\n" . $source . "\n";
+				$source = self::prepare_bundled_css( $source, $file );
+				$css   .= '/* ' . $file . " */\n" . $source . "\n";
 			}
 			$tmp = $path . '.' . wp_generate_password( 8, false ) . '.tmp';
 			if ( false === file_put_contents( $tmp, $css ) || ! rename( $tmp, $path ) ) {
@@ -264,6 +265,25 @@ class SNN_Block_Editor_Assets {
 		return array(
 			'url'     => trailingslashit( $upload['baseurl'] ) . self::CACHE_DIR . '/' . $name,
 			'version' => $key,
+		);
+	}
+
+	/**
+	 * Strips UTF-8 BOM / @charset rules and rewrites relative url(...) references against the original theme file's
+	 * directory so bundled CSS served from uploads/snn-block-cache/ resolves relative assets accurately.
+	 */
+	public static function prepare_bundled_css( $css, $file ) {
+		$css  = preg_replace( '/^\xEF\xBB\xBF/', '', (string) $css );
+		$css  = preg_replace( '/@charset\s+[^;]+;/i', '', $css );
+		$base = trailingslashit( SNN_URL . ltrim( dirname( $file ), '/' ) );
+		return preg_replace_callback(
+			'/url\(\s*(["\']?)(?!data:|https?:|\/\/|\/|#)([^"\')]+)\1\s*\)/i',
+			function ( $m ) use ( $base ) {
+				$quote = $m[1];
+				$rel   = ltrim( preg_replace( '#^\./#', '', trim( $m[2] ) ), '/' );
+				return 'url(' . $quote . $base . $rel . $quote . ')';
+			},
+			$css
 		);
 	}
 

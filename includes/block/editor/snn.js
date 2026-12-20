@@ -24,15 +24,35 @@
 	 * keeping window.snn.data compact at 100+ blocks while downstream scripts still read def.attributes unchanged.
 	 */
 	if ( snn.data.sharedAttributes && Array.isArray( snn.data.definitions ) ) {
+		const cloneVal = function ( v ) {
+			if ( Array.isArray( v ) ) {
+				return v.map( cloneVal );
+			}
+			if ( v && typeof v === 'object' ) {
+				const copy = {};
+				Object.keys( v ).forEach( function ( k ) {
+					copy[ k ] = cloneVal( v[ k ] );
+				} );
+				return copy;
+			}
+			return v;
+		};
+		const cloneMap = function ( src ) {
+			const out = {};
+			Object.keys( src ).forEach( function ( k ) {
+				out[ k ] = cloneVal( src[ k ] );
+			} );
+			return out;
+		};
 		const shared = snn.data.sharedAttributes;
 		const linkAttrs = snn.data.linkAttributes || {};
 		snn.data.definitions.forEach( function ( def ) {
-			const base = Object.assign( {}, shared );
+			const base = cloneMap( shared );
 			base.tagName = { type: 'string', default: def.tag || 'div' };
 			base.display = { type: 'string', default: ( def.layout && def.layout.display ) || 'block' };
 			base.flexDirection = { type: 'string', default: ( def.layout && def.layout.flexDirection ) || 'row' };
 			if ( def.supports && def.supports.link ) {
-				Object.assign( base, linkAttrs );
+				Object.assign( base, cloneMap( linkAttrs ) );
 			}
 			def.attributes = Object.assign( base, def.attributes || {} );
 		} );

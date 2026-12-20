@@ -26,7 +26,7 @@
 		return byName.get( name ) || '';
 	}
 
-	/** Per-document set of already-injected block names to avoid repeated DOM queries on mount. */
+	/** Per-document map of name -> injected <link> element (O(1) fast path + self-healing if head is rebuilt). */
 	const loadedDocs = new WeakMap();
 
 	/** Loads the style.css of one block type (its name, such as snn/section) into the canvas, once. */
@@ -41,14 +41,16 @@
 		}
 		let seen = loadedDocs.get( doc );
 		if ( ! seen ) {
-			seen = new Set();
+			seen = new Map();
 			loadedDocs.set( doc, seen );
 		}
-		if ( seen.has( name ) ) {
+		const prev = seen.get( name );
+		if ( prev && doc.head.contains( prev ) ) {
 			return;
 		}
-		seen.add( name );
-		if ( doc.querySelector( 'link[data-snn-style="' + name + '"]' ) ) {
+		const existing = doc.querySelector( 'link[data-snn-style="' + name + '"]' );
+		if ( existing ) {
+			seen.set( name, existing );
 			return;
 		}
 		const link = doc.createElement( 'link' );
@@ -56,6 +58,7 @@
 		link.href = url;
 		link.setAttribute( 'data-snn-style', name );
 		doc.head.appendChild( link );
+		seen.set( name, link );
 	}
 
 	snn.canvasStyles = { use };
