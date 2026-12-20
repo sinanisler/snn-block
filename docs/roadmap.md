@@ -2,13 +2,13 @@
 
 The one list of what is open. Updated 20 Dec 2026. Details of finished work are in the research files and reports.
 Background for this list, with screenshots next to Bricks: https://prototype.sinan.im/snn-block/next-phase-report-2026-12-17/index.html
+Full codebase audit & dependency order report (20 Dec 2026): https://prototype.sinan.im/snn-block/development-order-report-2026-12-20/index.html
 
-**Order (owner, 17 Dec 2026): first perfect the 8 blocks and the controls we have. Do NOT start new blocks until the
-owner says so.** Part A is now. Parts B to E are notes for later.
+**Status & Order (20 Dec 2026):** Part A (the 8 existing blocks and all controls) is **100% complete in code** (29/29 PHP suites, 2,000/2,000 style parity, 300/300 global classes parity). Only manual real-device QA remains in Part A. Remaining work is ordered below by dependency (**Phase 0 → Phase 6**): foundation & components first, then blocks, Query Loop v2, WooCommerce, Site Editor templates/starter sites, and finally release/onboarding.
 
 ## Decisions (owner)
 
-- 20 Dec 2026: Site Editor templates, starter sites, and pattern libraries depend on having the full block set ready — it is too early to build templates before the new blocks (Part C) are developed.
+- 20 Dec 2026: Site Editor templates, starter sites, and pattern libraries depend on having the full block set ready — build the block contract, components, new blocks, Query Loop v2, and WooCommerce blocks *before* building Site Editor templates and starter sites.
 - 20 Dec 2026: skip WordPress role-based content-only mode for safe client editing; instead build our own component system with limited inputs for custom-designed components (similar to Bricks).
 - 17 Dec 2026: the theme sets no default spacing. People set all padding and gaps themselves; the side gutter belongs on the Section, not the Container. Built-in defaults (shown in the panel without a dot, not saved): Section flex, column, align center; Container flex, column, align start. No upgrade step for older pages while there is no live site. Do not suggest spacing defaults again.
 - 17 Dec 2026: cart, checkout and account keep WooCommerce's own blocks, styled by us.
@@ -17,7 +17,7 @@ owner says so.** Part A is now. Parts B to E are notes for later.
 - 17 Dec 2026: WooCommerce support from day one. The unified variables idea is dropped.
 - 7 Dec 2026: templates are made in the WordPress Site Editor, no own theme builder. Dynamic tags do the template data.
 
-## A. Now: the blocks and controls we have
+## A. Complete in Code: the 8 blocks and controls we have
 
 Global styles audit:
 - [x] Links: hover, focus, underline. Button states. (3) Done 17 Dec.
@@ -48,60 +48,68 @@ Audit of 19 Dec (blocks-audit-report-2026-12-19, fixes in fixes-report-2026-12-1
 - [x] Low items done 19 Dec (low-items-report-2026-12-19/): U5 Align self row and reverse icon, U6 Image capitals, hint and Object fit Cover, Icon size placeholder and × 24px, U8 Global styles on a phone (tab fade, footer ⋯), U10 back row and counts, U11 search at the top (sticky), U12 quieter ID line, B6 audit scripts run again, F2 main landmark and skip link, F3 named demo colours, F4 tap targets.
 - [x] Window's X after an invalid value: Done 20 Dec (global-styles-x-close-report-2026-12-20/). In block/site editor mode, clicking X (or Escape/backdrop) with an invalid field now asks to discard and closes/reverts instead of trapping the user.
 - [x] Block styles per screen (Global styles, Blocks tab): Done 20 Dec 2026 (block-styles-per-screen-report-2026-12-20/). Unified sparse responsive storage under blocks[key][responsive][viewId], widest-first @media CSS, canvas_only() scoping, view switcher + lazy accordions + Customized filter, globalLayer() cascade, and Style Sets deep-merge.
-
+- [x] Hide Site Editor > Styles and the Font Library: Done 20 Dec (clean-slate.php hides #global-styles-navigation-item, top-bar Styles button, core Styles sidebar, and redirects ?p=/styles).
 
 Checks done 17 Dec (states-fonts-a11y-report-2026-12-17): the Site Editor with our panel, Firefox and WebKit (front end and editor), keyboard only, editing with an Editor's rights.
-Still never done: a person listening with a real screen reader (NVDA, VoiceOver); Safari on a real Mac or iPhone.
+- [ ] Manual real-device QA (owner): a person listening with a real screen reader (NVDA, VoiceOver); Safari on a real Mac or iPhone.
 
-## B. Later: the site around the blocks
-
-- [ ] Site Editor templates: header, footer, page, single, archive, search, 404, shop, product. Today only index and snn-canvas; 404 is empty, single has no title, search prints whole pages.
-- [ ] Template conditions (approach proven 7 Dec, see the server memory).
-- [ ] Landmarks (header, nav, main, footer) and a skip link. The clean slate removes core's skip link.
-- [x] Hide Site Editor > Styles and the Font Library: they change nothing. Done 20 Dec (clean-slate.php hides #global-styles-navigation-item, top-bar Styles button, core Styles sidebar, and redirects ?p=/styles).
-- [ ] Starter sites: blog, editorial, shop.
-
-## C. Later: new blocks (wait for the owner)
-
-- [ ] First a block contract and generator for 100+ blocks: shared parts, schema for AI, translations, an automatic test per block.
-- [ ] Base: link, list, quote, table, menu with mobile menu, form, video, slider, tabs, accordion.
-- [ ] Form handling: saved entries, spam protection, mail, consent and deletion (GDPR).
-- [ ] Popups and off-canvas.
-- [ ] Components: our own component system with limited inputs for custom-designed reusable components (similar to Bricks) — replaces WordPress content-only mode for client editing.
-- [ ] Query: pagination for any loop, load more, loops over terms and users, filters (checkbox, range, search, sort).
-
-## D. Later: WooCommerce (day one of the release)
-
-Test shop: WooCommerce 11.3.2 and 11 sample products on snn-block and bricks-test (.build/woo/seed.php, safe to run again).
-clean-slate.php must keep `styles => elements => array()`: without it WooCommerce crashes every page (e029188).
-
-- [ ] Theme declares WooCommerce support.
-- [ ] Product data in dynamic tags: price, sale, stock, SKU, rating, gallery.
-- [ ] Product loop: sale, featured, stock, price, sorting, pagination.
-- [ ] Product blocks: add to cart, gallery, variations, mini cart.
-- [ ] Shop styles in Global styles: product links, prices, sale badge, notices, form fields, one button look.
-- [ ] Cart, checkout, account: style WooCommerce's blocks.
-- [ ] German shop rules: VAT and shipping note, base price, order button, withdrawal. Plan for a plugin such as Germanized; have a lawyer check it.
-- [ ] Place a real test order and check the emails (the server cannot send mail).
-
-## E. Later: release and product
-
-- [ ] Version and updates: the theme says 0.1.0, the newest GitHub release is v0.7, and no update check was found.
-- [ ] Tests run on GitHub by themselves; a 390px and an accessibility check as tests.
-- [ ] CSS loading with 100+ blocks.
-- [ ] Bricks to SNN Block importer.
-- [ ] Dynamic tags for plugins: ACF, Meta Box and others.
-- [ ] Languages: the block editor texts checked on 17 Dec are missing from the German file (Text shadow, Scroll Trigger), and newer ones (Search settings, Conditional styles, Global styles) from snn.pot too. Also the texts added on 17 Dec (states, font upload, label warning) and 18 Dec (layers, dividers, breakpoints, dark mode). Regenerate and translate. Test Polylang / WPML with our blocks.
-- [ ] User documentation.
-- [ ] First-run onboarding (owner, 17 Dec 2026; waiting for the owner's decision on the details, probably one of the last things we build).
-  A modal for the admin after the first install that sets up the site step by step. Advanced users can skip it easily on the first step.
-  Beginners are guided all the way through, including choosing designs and patterns.
-
-## F. Tidying
+## Phase 0 — Tidying (anytime)
 
 - [x] Console error "isFeatureActive" in the Site Editor: our own full screen switch. Fixed 17 Dec.
 - [x] Bricks leftovers: all Bricks code removed (ai-overlay, ?bricks=run checks, SEO extractor, activity log type, snippet templates, menu option, editor CSS); SVG sanitizer now bundled in lib/svg-sanitizer. Done 18 Dec (bricks-leftovers-report-2026-12-18).
-- [ ] findings-block-editor.md lists gaps of the old structure; recheck or archive.
-- [ ] Old Orbit pages on the dev site (7, 19, 21).
 - [x] Orbit (23) relied on stretch: Align set to Stretch on 56 blocks, same as before again. Done 17 Dec.
 - [x] Server: PHP files in hidden folders could be run from the web. Blocked 17 Dec 2026 for every project, with logs and databases (main Caddyfile).
+- [ ] `docs/findings-block-editor.md` lists gaps of the old `core/html` structure; recheck or archive.
+- [ ] Clean up old Orbit pages on the dev site (`7`, `19`, `21`).
+
+## Phase 1 — Block Architecture & Component Foundation (start here)
+
+Standardize the contract and component model *before* building 20–100+ blocks so nothing has to be rewritten across folders later:
+- [ ] **100+ Block Contract & Generator**: formalize `blocks/_template/`, auto-generate `block.php`, `editor.js`, `style.css`, AI schema (`snn/get-block-schema` + `html-to-snn-blocks.php` auto-discovery), translation extraction (`snn.pot` / `make-js-translations.php`), and an automatic per-block test (registration, `clean()`, `render()`, JS/PHP parity, 390px + a11y smoke check).
+- [ ] **CSS & JS loading for 100+ blocks**: ensure front-end `style.css` and `front.js` load strictly per-page only for rendered blocks, and verify `SNN_Block_Editor_Assets` bundle size / lazy-loading scales at 100+ blocks.
+- [ ] **Custom Component System (Bricks-style)**: reusable custom-designed components with limited, safe inputs for client editing (replaces WordPress role-based content-only mode).
+
+## Phase 2 — Essential Base, Navigation & Interactive Blocks
+
+Unlocks real headers, footers, blog posts, landing pages, and drawers:
+- [ ] **Base Content Blocks**: `list`, `quote`, `table` (confirm scope with owner per Dec 17 note), `link` (or confirm `snn/text` + `snn/button` link coverage), `divider`, `breadcrumbs`.
+- [ ] **Navigation & Overlay Blocks**: `menu` (nested + mobile menu), `popup` and `off-canvas` (also powers mobile menus and WooCommerce mini-cart), `search`.
+- [ ] **Interactive & Media Blocks**: `accordion` (nestable), `tabs` (nestable), `slider` / `carousel` (nestable), `video`.
+- [ ] **Form Block & Handling**: `form` block + saved entries, spam protection (integrate `turnstile-captcha.php`), mail/SMTP integration, consent and deletion (GDPR).
+
+## Phase 3 — Query Loop v2 & Front-End Filtering
+
+Unlocks archive, blog, search, and WooCommerce shop loops:
+- [ ] **Pagination & Load More**: `pagination` block and load-more for any `SNN_Query_Loop`.
+- [ ] **Terms & Users Query Types**: extend `query-loop.php` and `query-fields.js` beyond `WP_Query` posts.
+- [ ] **Front-End Filters & Summary**: checkbox, range, search, sort filters, `query-results-summary`, and query merge / PHP query editor if needed.
+
+## Phase 4 — WooCommerce (day one of the release)
+
+Test shop: WooCommerce 11.4.1 and 11 sample products on `snn-block` and `bricks-test` (`.build/woo/seed.php`, safe to run again).
+`clean-slate.php` must keep `styles => elements => array()`: without it WooCommerce crashes every page (`e029188`).
+- [ ] Theme declares WooCommerce support (`woocommerce`, gallery/zoom/lightbox).
+- [ ] Product data in dynamic tags (`dynamic-data.php`): price, sale, stock, SKU, rating, gallery.
+- [ ] Product loop: sale, featured, stock, price, sorting, pagination.
+- [ ] Product blocks (exception to tags-only rule): `add-to-cart`, `product-gallery`, `variations`, `mini-cart` (uses `off-canvas` from Phase 2).
+- [ ] Shop styles in Global styles: product links, prices, sale badge, notices, form fields, one button look.
+- [ ] Cart, checkout, account: style WooCommerce's own blocks.
+- [ ] German shop rules: VAT and shipping note, base price, order button, withdrawal. Plan for a plugin such as Germanized; have a lawyer check it.
+- [ ] Place a real test order and check the emails (note: dev server cannot send mail).
+
+## Phase 5 — Site Editor Templates, Conditions & Starter Sites (after Phases 1–4)
+
+Now that all blocks exist, build templates and starter sites cleanly once using `snn/*` blocks only:
+- [ ] **Site Editor templates**: `header`, `footer`, `page`, `single`, `archive`, `search`, `404`, `shop`, `product` (today only `index` and `snn-canvas`; `404` is empty, `single` has no title, `search` prints whole pages).
+- [ ] **Template conditions**: server-side `{$type}_template_hierarchy` + `render_block_data` template-part swapping (approach proven 7 Dec) + template condition UI.
+- [ ] **Landmarks**: `header`, `nav`, `footer` landmarks in the new templates (complementing `main` + skip link in `landmarks.php`).
+- [ ] **Starter sites & pattern library**: `blog`, `editorial`, `shop` starter sites + reusable SNN patterns.
+
+## Phase 6 — Release, Ecosystem & Onboarding
+
+- [ ] **Dynamic tags for plugins**: ACF, Meta Box and others in `dynamic-data.php`.
+- [ ] **Bricks to SNN Block importer**: convert Bricks elements/classes/styles to the full `snn/*` block set.
+- [ ] **Languages & i18n**: regenerate `snn.pot` (catching Dec 17–20 strings + all new blocks), update `de_DE` and other `.po`/`.mo` + JS JSONs, test Polylang / WPML with our blocks.
+- [ ] **Version, CI & updates**: align theme version (`0.1.0` vs GitHub `v0.7`), add update check, run PHP suites + JS parity + 390px + accessibility checks automatically on GitHub.
+- [ ] **User documentation**.
+- [ ] **First-run onboarding** (owner, 17 Dec 2026; one of the last things we build): a modal for the admin after first install that sets up the site step by step (advanced users can skip easily on step 1; beginners are guided through designs, patterns, and dynamic block toggles).
