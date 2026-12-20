@@ -233,16 +233,20 @@ class SNN_Blocks {
 	 * Attributes
 	 * ---------------------------------------------------------------- */
 
-	/** The attributes every block has. The editor gets the same names and defaults (see SNN_Block_Editor_Assets). */
-	private static function shared_attributes( array $def ) {
-		$out = array(
-			'tagName'          => array( 'type' => 'string', 'default' => $def['tag'] ),
+	/** Constant shared attributes across all blocks (cached once per request for 100+ block scaling). */
+	private static function base_shared_attributes() {
+		static $cache = null;
+		if ( null !== $cache ) {
+			return $cache;
+		}
+		$cache = array(
+			'tagName'          => array( 'type' => 'string', 'default' => 'div' ),
 			'htmlId'           => array( 'type' => 'string', 'default' => '' ),
 			'cssClasses'       => array( 'type' => 'string', 'default' => '' ),
 			// The global classes of the block (features/global-classes.php): their ids, in order.
 			'globalClasses'    => array( 'type' => 'array', 'default' => array() ),
-			'display'          => array( 'type' => 'string', 'default' => $def['layout']['display'] ),
-			'flexDirection'    => array( 'type' => 'string', 'default' => $def['layout']['flexDirection'] ),
+			'display'          => array( 'type' => 'string', 'default' => 'block' ),
+			'flexDirection'    => array( 'type' => 'string', 'default' => 'row' ),
 			'flexWrap'         => array( 'type' => 'string', 'default' => 'nowrap' ),
 			'justifyContent'   => array( 'type' => 'string', 'default' => '' ),
 			'alignItems'       => array( 'type' => 'string', 'default' => '' ),
@@ -301,8 +305,26 @@ class SNN_Blocks {
 		);
 		// Every block can be printed once per post: a stored query renders on any block, as it always has. The panel
 		// offers the Query group only where supports.loop is set.
-		$out['query'] = array( 'type' => 'object', 'default' => SNN_Query_Loop::defaults() );
+		$cache['query'] = array( 'type' => 'object', 'default' => SNN_Query_Loop::defaults() );
+		return $cache;
+	}
+
+	/** The attributes every block has. The editor gets the same names and defaults (see SNN_Block_Editor_Assets). */
+	private static function shared_attributes( array $def ) {
+		$out                  = self::base_shared_attributes();
+		$out['tagName']       = array( 'type' => 'string', 'default' => $def['tag'] );
+		$out['display']       = array( 'type' => 'string', 'default' => $def['layout']['display'] );
+		$out['flexDirection'] = array( 'type' => 'string', 'default' => $def['layout']['flexDirection'] );
 		return $out;
+	}
+
+	/** Shared + Style attribute schema, sent once to the editor so definitions stay compact at 100+ blocks. */
+	public static function shared_attribute_schema() {
+		static $schema = null;
+		if ( null === $schema ) {
+			$schema = self::base_shared_attributes() + SNN_Style_Props::attributes();
+		}
+		return $schema;
 	}
 
 	/**
@@ -310,18 +332,15 @@ class SNN_Blocks {
 	 * A block that needs a style value (an icon size, an object fit) uses the table's key and lets the engine clean it.
 	 */
 	public static function reserved_keys( $name ) {
-		static $cache = array();
-		if ( ! isset( $cache[ $name ] ) ) {
-			$cache[ $name ] = array_keys( self::shared_attributes( self::definition( $name ) ) + SNN_Style_Props::attributes() );
+		static $keys = null;
+		if ( null === $keys ) {
+			$keys = array_keys( self::shared_attribute_schema() );
 		}
-		return $cache[ $name ];
+		return $keys;
 	}
 
-	/**
-	 * The block's own attributes: its class's, and the link settings of a block that can be a link. A name that is
-	 * reserved (see reserved_keys()) is left out, with a notice for the developer: the engine's attribute wins.
-	 */
-	public static function own_attributes( $name ) {
+	/** The block's own non-reserved attributes (without link attributes, which the editor merges from linkAttributes). */
+	public static function own_attributes_only( $name ) {
 		$def      = self::definition( $name );
 		$own      = (array) call_user_func( array( $def['class'], 'attributes' ) );
 		$reserved = array_intersect_key( $own, array_flip( self::reserved_keys( $name ) ) );
@@ -329,6 +348,16 @@ class SNN_Blocks {
 			_doing_it_wrong( esc_html( $def['class'] ) . '::attributes', esc_html( 'Reserved attribute names: ' . implode( ', ', array_keys( $reserved ) ) ), '' );
 			$own = array_diff_key( $own, $reserved );
 		}
+		return $own;
+	}
+
+	/**
+	 * The block's own attributes: its class's, and the link settings of a block that can be a link. A name that is
+	 * reserved (see reserved_keys()) is left out, with a notice for the developer: the engine's attribute wins.
+	 */
+	public static function own_attributes( $name ) {
+		$def = self::definition( $name );
+		$own = self::own_attributes_only( $name );
 		return $def['supports']['link'] ? $own + SNN_Block_Link::attributes() : $own;
 	}
 
@@ -430,8 +459,13 @@ class SNN_Blocks {
 
 	/** The path of one of a block's files from the theme folder (for a URL or a version), or '' when the folder has none. */
 	public static function file( $folder, $file ) {
-		$path = 'includes/block/blocks/' . $folder . '/' . $file;
-		return file_exists( SNN_PATH . $path ) ? $path : '';
+		static $cache = array();
+		$key          = $folder . '/' . $file;
+		if ( ! array_key_exists( $key, $cache ) ) {
+			$path          = 'includes/block/blocks/' . $key;
+			$cache[ $key ] = file_exists( SNN_PATH . $path ) ? $path : '';
+		}
+		return $cache[ $key ];
 	}
 
 	/** The handle of a block's style.css (snn-block-button) or front.js (snn-block-button-front). */
@@ -439,16 +473,31 @@ class SNN_Blocks {
 		return 'snn-block-' . $folder . ( $front ? '-front' : '' );
 	}
 
-	/** Registers each block's style.css and front.js. They are enqueued where the block is printed (SNN_Block_Render). */
+	/**
+	 * Registers each block's style.css and front.js. They are enqueued strictly where the block is rendered
+	 * (SNN_Block_Render::element()). Each stylesheet registers its disk path so WordPress inlines small rendered
+	 * block CSS directly into <head> (0 extra HTTP requests), and front.js loads deferred in the footer.
+	 */
 	public static function register_assets() {
 		foreach ( self::$classes as $folder => $class ) {
 			$css = self::file( $folder, 'style.css' );
 			if ( '' !== $css ) {
-				wp_register_style( self::handle( $folder ), SNN_URL . $css, array(), SNN_Block_Tools::version( $css ) );
+				$handle = self::handle( $folder );
+				wp_register_style( $handle, SNN_URL . $css, array(), SNN_Block_Tools::version( $css ) );
+				wp_style_add_data( $handle, 'path', SNN_PATH . $css );
 			}
 			$js = self::file( $folder, 'front.js' );
 			if ( '' !== $js ) {
-				wp_register_script( self::handle( $folder, true ), SNN_URL . $js, array(), SNN_Block_Tools::version( $js ), true );
+				wp_register_script(
+					self::handle( $folder, true ),
+					SNN_URL . $js,
+					array(),
+					SNN_Block_Tools::version( $js ),
+					array(
+						'in_footer' => true,
+						'strategy'  => 'defer',
+					)
+				);
 			}
 		}
 	}

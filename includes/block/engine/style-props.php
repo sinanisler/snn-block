@@ -304,11 +304,14 @@ class SNN_Style_Props {
 
 	/** The attributes, as the blocks register them: text, empty by default. */
 	public static function attributes() {
-		$out = array();
-		foreach ( array_keys( self::TABLE ) as $key ) {
-			$out[ $key ] = array( 'type' => 'string', 'default' => '' );
+		static $cache = null;
+		if ( null === $cache ) {
+			$cache = array();
+			foreach ( array_keys( self::TABLE ) as $key ) {
+				$cache[ $key ] = array( 'type' => 'string', 'default' => '' );
+			}
 		}
-		return $out;
+		return $cache;
 	}
 
 	/** The keys (attributes) of the table: the views may set each of them. */

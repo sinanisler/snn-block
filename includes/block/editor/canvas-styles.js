@@ -12,19 +12,48 @@
 		return frame && frame.contentDocument ? frame.contentDocument : document;
 	}
 
+	/** O(1) lookup of block definitions by name (scales cleanly at 100+ blocks). */
+	let byName = null;
+	function styleUrlOf( name ) {
+		if ( ! byName ) {
+			byName = new Map();
+			( snn.data.definitions || [] ).forEach( ( d ) => {
+				if ( d && d.name ) {
+					byName.set( d.name, d.styleUrl || '' );
+				}
+			} );
+		}
+		return byName.get( name ) || '';
+	}
+
+	/** Per-document set of already-injected block names to avoid repeated DOM queries on mount. */
+	const loadedDocs = new WeakMap();
+
 	/** Loads the style.css of one block type (its name, such as snn/section) into the canvas, once. */
 	function use( name ) {
-		const def = ( snn.data.definitions || [] ).find( ( d ) => d.name === name );
-		if ( ! def || ! def.styleUrl ) {
+		const url = styleUrlOf( name );
+		if ( ! url ) {
 			return;
 		}
 		const doc = canvasDocument();
-		if ( ! doc.head || doc.querySelector( 'link[data-snn-style="' + name + '"]' ) ) {
+		if ( ! doc.head ) {
+			return;
+		}
+		let seen = loadedDocs.get( doc );
+		if ( ! seen ) {
+			seen = new Set();
+			loadedDocs.set( doc, seen );
+		}
+		if ( seen.has( name ) ) {
+			return;
+		}
+		seen.add( name );
+		if ( doc.querySelector( 'link[data-snn-style="' + name + '"]' ) ) {
 			return;
 		}
 		const link = doc.createElement( 'link' );
 		link.rel = 'stylesheet';
-		link.href = def.styleUrl;
+		link.href = url;
 		link.setAttribute( 'data-snn-style', name );
 		doc.head.appendChild( link );
 	}

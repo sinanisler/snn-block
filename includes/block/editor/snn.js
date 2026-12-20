@@ -18,6 +18,26 @@
 	const snn = ( root.snn = root.snn || {} );
 	snn.data = snn.data || {};
 	snn.blocks = snn.blocks || {};
+	/**
+	 * Hydrates each block definition's full attributes map once from the shared schema (sharedAttributes + linkAttributes)
+	 * plus the block's own attributes. PHP sends the shared ~160 attribute specs once instead of repeating them per block,
+	 * keeping window.snn.data compact at 100+ blocks while downstream scripts still read def.attributes unchanged.
+	 */
+	if ( snn.data.sharedAttributes && Array.isArray( snn.data.definitions ) ) {
+		const shared = snn.data.sharedAttributes;
+		const linkAttrs = snn.data.linkAttributes || {};
+		snn.data.definitions.forEach( function ( def ) {
+			const base = Object.assign( {}, shared );
+			base.tagName = { type: 'string', default: def.tag || 'div' };
+			base.display = { type: 'string', default: ( def.layout && def.layout.display ) || 'block' };
+			base.flexDirection = { type: 'string', default: ( def.layout && def.layout.flexDirection ) || 'row' };
+			if ( def.supports && def.supports.link ) {
+				Object.assign( base, linkAttrs );
+			}
+			def.attributes = Object.assign( base, def.attributes || {} );
+		} );
+	}
+
 	/** Adds a block's editor parts (Pane: the Content tab, Canvas: the block on the canvas). Parts given later are added to. */
 	snn.registerBlock = function ( name, parts ) {
 		snn.blocks[ name ] = Object.assign( {}, snn.blocks[ name ] || {}, parts );

@@ -16,7 +16,10 @@ class SNN_Block_Editor_Assets {
 	/** The handle of the joined editor script (see bundle()). */
 	const BUNDLE = 'snn-editor';
 
-	/** The folder in the uploads folder where the joined editor script is kept. */
+	/** The handle of the joined editor stylesheet (see bundle_styles()). */
+	const BUNDLE_CSS = 'snn-editor-css';
+
+	/** The folder in the uploads folder where the joined editor assets are kept. */
 	const CACHE_DIR = 'snn-block-cache';
 
 	public static function init() {
@@ -115,6 +118,11 @@ class SNN_Block_Editor_Assets {
 		return array_values( self::scripts() );
 	}
 
+	/** Every editor stylesheet file of the blocks, in load order. */
+	public static function style_files() {
+		return array_values( self::styles() );
+	}
+
 	public static function enqueue() {
 		if ( ! current_user_can( 'edit_posts' ) ) {
 			return;
@@ -126,10 +134,17 @@ class SNN_Block_Editor_Assets {
 		// lint on: WordPress then loads CSSLint; css-editor.js sets its own lint (it reads %root% as a class).
 		$css_editor = wp_enqueue_code_editor( array( 'type' => 'text/css', 'codemirror' => array( 'lint' => true ) ) );
 
-		$previous = '';
-		foreach ( self::styles() as $handle => $file ) {
-			wp_enqueue_style( $handle, SNN_URL . $file, $previous ? array( $previous ) : array(), SNN_Block_Tools::version( $file ) );
-			$previous = $handle;
+		$styles     = self::styles();
+		$joined_css = self::bundle_styles( $styles );
+		if ( $joined_css ) {
+			// One request for every editor stylesheet (scales cleanly at 100+ blocks).
+			wp_enqueue_style( self::BUNDLE_CSS, $joined_css['url'], array(), $joined_css['version'] );
+		} else {
+			$previous = '';
+			foreach ( $styles as $handle => $file ) {
+				wp_enqueue_style( $handle, SNN_URL . $file, $previous ? array( $previous ) : array(), SNN_Block_Tools::version( $file ) );
+				$previous = $handle;
+			}
 		}
 
 		$scripts = self::scripts();
@@ -207,20 +222,88 @@ class SNN_Block_Editor_Assets {
 	}
 
 	/**
+	 * The joined editor stylesheet: every stylesheet of styles() in one cached file, in load order.
+	 * Mirrors bundle() so 100+ blocks with editor.css still load in a single HTTP request.
+	 */
+	private static function bundle_styles( array $styles ) {
+		$parts = array();
+		foreach ( $styles as $file ) {
+			$parts[] = $file . '@' . SNN_Block_Tools::version( $file );
+		}
+		$key    = substr( md5( implode( '|', $parts ) ), 0, 12 );
+		$name   = 'editor-' . $key . '.css';
+		$upload = wp_upload_dir( null, false );
+		if ( ! empty( $upload['error'] ) ) {
+			return null;
+		}
+		$dir  = wp_normalize_path( trailingslashit( $upload['basedir'] ) . self::CACHE_DIR );
+		$path = $dir . '/' . $name;
+		if ( ! file_exists( $path ) ) {
+			if ( ! wp_mkdir_p( $dir ) ) {
+				return null;
+			}
+			$css = '';
+			foreach ( $styles as $file ) {
+				$source = file_get_contents( SNN_PATH . $file );
+				if ( false === $source ) {
+					return null;
+				}
+				$css .= '/* ' . $file . " */\n" . $source . "\n";
+			}
+			$tmp = $path . '.' . wp_generate_password( 8, false ) . '.tmp';
+			if ( false === file_put_contents( $tmp, $css ) || ! rename( $tmp, $path ) ) {
+				@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				return null;
+			}
+			foreach ( (array) glob( $dir . '/editor-*.css' ) as $old ) {
+				if ( wp_normalize_path( $old ) !== $path ) {
+					unlink( $old );
+				}
+			}
+		}
+		return array(
+			'url'     => trailingslashit( $upload['baseurl'] ) . self::CACHE_DIR . '/' . $name,
+			'version' => $key,
+		);
+	}
+
+	/**
 	 * The translations of the joined script: the messages of each script's own file (languages/snn-<locale>-<handle>.json),
-	 * in one file. WordPress reads one file per handle, so the joined handle takes the others' messages from here.
+	 * merged and cached on disk per locale so 100+ blocks do not re-parse 100+ JSON files on every editor load.
 	 */
 	public static function bundle_translations( $json, $file, $handle, $domain ) {
 		if ( self::BUNDLE !== $handle || null !== $json ) {
 			return $json;
 		}
-		$locale   = determine_locale();
-		$messages = array();
-		foreach ( array_keys( self::scripts() ) as $part ) {
+		$locale = preg_replace( '/[^A-Za-z0-9_-]/', '', (string) determine_locale() );
+		$parts  = array_keys( self::scripts() );
+		$files  = array();
+		$sig    = array();
+		foreach ( $parts as $part ) {
 			$path = SNN_PATH . 'languages/' . $domain . '-' . $locale . '-' . $part . '.json';
-			if ( ! is_readable( $path ) ) {
-				continue;
+			if ( is_readable( $path ) ) {
+				$files[] = $path;
+				$sig[]   = $part . '@' . (int) filemtime( $path );
 			}
+		}
+		if ( ! $files ) {
+			return null;
+		}
+		$key    = substr( md5( implode( '|', $sig ) ), 0, 12 );
+		$upload = wp_upload_dir( null, false );
+		$cached = '';
+		if ( empty( $upload['error'] ) ) {
+			$dir    = wp_normalize_path( trailingslashit( $upload['basedir'] ) . self::CACHE_DIR );
+			$cached = $dir . '/editor-i18n-' . $domain . '-' . $locale . '-' . $key . '.json';
+			if ( is_readable( $cached ) ) {
+				$hit = file_get_contents( $cached );
+				if ( false !== $hit && '' !== $hit ) {
+					return $hit;
+				}
+			}
+		}
+		$messages = array();
+		foreach ( $files as $path ) {
 			$data = json_decode( (string) file_get_contents( $path ), true );
 			if ( isset( $data['locale_data']['messages'] ) && is_array( $data['locale_data']['messages'] ) ) {
 				// The union, not array_merge(): a numeric msgid must keep its key.
@@ -230,12 +313,25 @@ class SNN_Block_Editor_Assets {
 		if ( ! $messages ) {
 			return null;
 		}
-		return wp_json_encode(
+		$encoded = wp_json_encode(
 			array(
 				'domain'      => $domain,
 				'locale_data' => array( 'messages' => $messages ),
 			)
 		);
+		if ( '' !== $cached && is_string( $encoded ) && wp_mkdir_p( dirname( $cached ) ) ) {
+			$tmp = $cached . '.' . wp_generate_password( 8, false ) . '.tmp';
+			if ( false !== file_put_contents( $tmp, $encoded ) && rename( $tmp, $cached ) ) {
+				foreach ( (array) glob( dirname( $cached ) . '/editor-i18n-' . $domain . '-' . $locale . '-*.json' ) as $old ) {
+					if ( wp_normalize_path( $old ) !== $cached ) {
+						@unlink( $old ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+					}
+				}
+			} else {
+				@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			}
+		}
+		return $encoded;
 	}
 
 	/** The data of the editor scripts, as one script: each line sets one of the globals they read. */
@@ -277,6 +373,10 @@ class SNN_Block_Editor_Assets {
 			'globalHeadings'         => (object) $global['typography']['headings'],
 			'icon'                   => array( 'listsUrl' => add_query_arg( 'ver', SNN_Block_Tools::version( $lists ), SNN_URL . $lists ) ),
 			'blocks'                 => (object) $block_data,
+			// Shared + link attribute schemas sent once; editor/snn.js hydrates each definition's full attributes map
+			// so window.snn.data stays compact at 100+ blocks instead of repeating ~160 attribute specs per block.
+			'sharedAttributes'       => SNN_Blocks::shared_attribute_schema(),
+			'linkAttributes'         => SNN_Block_Link::attributes(),
 			// The block definitions, read by the editor script before it registers the blocks.
 			'definitions'            => self::definitions(),
 		);
@@ -284,12 +384,12 @@ class SNN_Block_Editor_Assets {
 		return 'window.snn = window.snn || {}; window.snn.data = ' . wp_json_encode( $data, JSON_HEX_TAG ) . ';';
 	}
 
-	/** The definitions as the editor reads them: each with its own attributes. */
+	/** The definitions as the editor reads them: each carries only its own attributes (snn.js hydrates shared + link). */
 	private static function definitions() {
 		$out = array();
 		foreach ( SNN_Blocks::definitions() as $name => $def ) {
 			unset( $def['class'] );
-			$def['attributes'] = SNN_Blocks::attributes( $name );
+			$def['attributes'] = (object) SNN_Blocks::own_attributes_only( $name );
 			// The block's style.css, which the canvas loads when it draws the block (editor/canvas-styles.js).
 			$def['styleUrl']   = SNN_Blocks::style_url( $def['folder'] );
 			$out[]             = $def;
