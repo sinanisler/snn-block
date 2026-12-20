@@ -1,6 +1,6 @@
 # SNN Block: roadmap and future notes
 
-The one list of what is open. Updated 19 Dec 2026 (evening: low items done, see low-items-report-2026-12-19/). Details of finished work are in the research files and reports.
+The one list of what is open. Updated 20 Dec 2026. Details of finished work are in the research files and reports.
 Background for this list, with screenshots next to Bricks: https://prototype.sinan.im/snn-block/next-phase-report-2026-12-17/index.html
 
 **Order (owner, 17 Dec 2026): first perfect the 8 blocks and the controls we have. Do NOT start new blocks until the
@@ -8,6 +8,7 @@ owner says so.** Part A is now. Parts B to E are notes for later.
 
 ## Decisions (owner)
 
+- 20 Dec 2026: skip WordPress role-based content-only mode for safe client editing; instead build our own component system with limited inputs for custom-designed components (similar to Bricks).
 - 17 Dec 2026: the theme sets no default spacing. People set all padding and gaps themselves; the side gutter belongs on the Section, not the Container. Built-in defaults (shown in the panel without a dot, not saved): Section flex, column, align center; Container flex, column, align start. No upgrade step for older pages while there is no live site. Do not suggest spacing defaults again.
 - 17 Dec 2026: cart, checkout and account keep WooCommerce's own blocks, styled by us.
 - 17 Dec 2026: product blocks (add to cart, gallery, variations, mini cart) may be built, as an exception to "templates use dynamic tags only".
@@ -45,7 +46,6 @@ Audit of 19 Dec (blocks-audit-report-2026-12-19, fixes in fixes-report-2026-12-1
 - Owner 19 Dec: the Style tab keeps its 9 icons in one row (tooltips on hover); no split, no names under the icons.
 - [x] Low items done 19 Dec (low-items-report-2026-12-19/): U5 Align self row and reverse icon, U6 Image capitals, hint and Object fit Cover, Icon size placeholder and × 24px, U8 Global styles on a phone (tab fade, footer ⋯), U10 back row and counts, U11 search at the top (sticky), U12 quieter ID line, B6 audit scripts run again, F2 main landmark and skip link, F3 named demo colours, F4 tap targets.
 - [x] Window's X after an invalid value: Done 20 Dec (global-styles-x-close-report-2026-12-20/). In block/site editor mode, clicking X (or Escape/backdrop) with an invalid field now asks to discard and closes/reverts instead of trapping the user.
-- [ ] Open from the low items: F3 other low-contrast text on the demos (logo labels, step labels, hero line).
 - [ ] Block styles per screen (Global styles, Blocks tab): a value for Desktop, Tablet and Mobile per block default. Changes storage, CSS output, live preview and parity tests; its own step. Block styles have no per-screen values (Section 64px padding on the dev site).
 
 Global classes, owner's call: load order, sub-selectors, AI abilities, utility classes, Site Editor test.
@@ -59,7 +59,6 @@ Still never done: a person listening with a real screen reader (NVDA, VoiceOver)
 - [ ] Template conditions (approach proven 7 Dec, see the server memory).
 - [ ] Landmarks (header, nav, main, footer) and a skip link. The clean slate removes core's skip link.
 - [x] Hide Site Editor > Styles and the Font Library: they change nothing. Done 20 Dec (clean-slate.php hides #global-styles-navigation-item, top-bar Styles button, core Styles sidebar, and redirects ?p=/styles).
-- [ ] Safe editing for clients: content-only mode per role.
 - [ ] Starter sites: blog, editorial, shop.
 
 ## C. Later: new blocks (wait for the owner)
@@ -68,7 +67,7 @@ Still never done: a person listening with a real screen reader (NVDA, VoiceOver)
 - [ ] Base: link, list, quote, table, menu with mobile menu, form, video, slider, tabs, accordion.
 - [ ] Form handling: saved entries, spam protection, mail, consent and deletion (GDPR).
 - [ ] Popups and off-canvas.
-- [ ] Components: reusable parts with their own properties.
+- [ ] Components: our own component system with limited inputs for custom-designed reusable components (similar to Bricks) — replaces WordPress content-only mode for client editing.
 - [ ] Query: pagination for any loop, load more, loops over terms and users, filters (checkbox, range, search, sort).
 
 ## D. Later: WooCommerce (day one of the release)
