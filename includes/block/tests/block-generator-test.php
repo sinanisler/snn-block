@@ -84,9 +84,11 @@ foreach ( $glob_files as $gf ) {
 }
 bg_check( 'i18n glob discovers generated editor.js', $found_probe );
 
-// 7. Verify front.js syntax with node --check.
+// 7. Verify front.js syntax with node --check and --children editor.js has no leftover Row/TextField.
 exec( 'node --check ' . escapeshellarg( $theme_dir . '/includes/block/blocks/contract-probe-box/front.js' ) . ' 2>&1', $out_f, $rc_f );
 bg_check( 'generated front.js passes node --check', 0 === $rc_f );
+$box_js = file_get_contents( $theme_dir . '/includes/block/blocks/contract-probe-box/editor.js' );
+bg_check( 'generated --children editor.js strips exampleText Row cleanly', false === strpos( $box_js, 'exampleText' ) && false === strpos( $box_js, 'isChanged(' ) && false !== strpos( $box_js, 'InnerBlocks' ) );
 
 $cleanup();
 echo "\n" . $pass . ' passed, ' . $fail . " failed\n";

@@ -182,7 +182,7 @@ if ( $opts['children'] ) {
 		$editor_js
 	);
 	$editor_js = preg_replace(
-		'/h\(\s*Row,\s*\{ label: __\([^)]+\)[^}]+\},\s*h\( TextField[^)]+\)\s*\),\s*/s',
+		'/h\(\s*Row,[\s\S]*?onChange:[^\n]+\n\s*\),\s*/',
 		'',
 		$editor_js
 	);
