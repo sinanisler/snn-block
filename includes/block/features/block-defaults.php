@@ -3,8 +3,8 @@
  * Block defaults: the default styles of each block. The Blocks tab of the global styles sets them.
  *
  * An entry is a block (or a site element: the whole site, links, headings) and the fields its
- * defaults use. Each value is written into theme.json, under styles.blocks.{name} for a block,
- * so every block of that type gets it. A block's own settings still win, as usual.
+ * defaults use. SNN_Global_Styles::site_css() prints each value inside a zero-specificity :where()
+ * rule, so every block of that type gets it and a block's own settings still win.
  *
  * Our own blocks (snn/*) are listed as they are built; Code has no defaults (its look is its own code). Other code can
  * add entries with the filter snn/block_defaults.

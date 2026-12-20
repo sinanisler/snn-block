@@ -33,6 +33,9 @@ snn_reset_check( false === has_action( 'wp_enqueue_scripts', 'wp_enqueue_global_
 snn_reset_check( false === has_action( 'wp_head', 'wp_print_font_faces' ), 'font library @font-face is not printed' );
 snn_reset_check( false === has_filter( 'render_block', 'wp_render_layout_support_flag' ), 'layout support is off' );
 snn_reset_check( snn_clean_slate_is_core_style( 'wp-block-paragraph' ) && ! snn_clean_slate_is_core_style( 'snn-block-text' ), 'core block CSS handles match, SNN handles do not' );
+snn_reset_check( false !== has_action( 'admin_init', 'snn_clean_slate_redirect_site_editor_styles' ), 'Site Editor ?p=/styles redirect is hooked' );
+snn_reset_check( false !== has_action( 'admin_head', 'snn_clean_slate_site_editor_styles_css' ), 'Site Editor core Styles CSS hide is hooked' );
+snn_reset_check( false !== has_action( 'enqueue_block_editor_assets', 'snn_clean_slate_site_editor_styles_script' ), 'Site Editor core Styles JS guard is hooked' );
 
 // Our stylesheet carries the values.
 $css = SNN_Global_Styles::site_css( SNN_Global_Styles::get_values() );
