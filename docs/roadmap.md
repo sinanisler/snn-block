@@ -48,7 +48,6 @@ Audit of 19 Dec (blocks-audit-report-2026-12-19, fixes in fixes-report-2026-12-1
 - [x] Window's X after an invalid value: Done 20 Dec (global-styles-x-close-report-2026-12-20/). In block/site editor mode, clicking X (or Escape/backdrop) with an invalid field now asks to discard and closes/reverts instead of trapping the user.
 - [x] Block styles per screen (Global styles, Blocks tab): Done 20 Dec 2026 (block-styles-per-screen-report-2026-12-20/). Unified sparse responsive storage under blocks[key][responsive][viewId], widest-first @media CSS, canvas_only() scoping, view switcher + lazy accordions + Customized filter, globalLayer() cascade, and Style Sets deep-merge.
 
-Global classes, owner's call: load order, sub-selectors, AI abilities, utility classes, Site Editor test.
 
 Checks done 17 Dec (states-fonts-a11y-report-2026-12-17): the Site Editor with our panel, Firefox and WebKit (front end and editor), keyboard only, editing with an Editor's rights.
 Still never done: a person listening with a real screen reader (NVDA, VoiceOver); Safari on a real Mac or iPhone.
