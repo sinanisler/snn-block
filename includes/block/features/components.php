@@ -175,6 +175,8 @@ class SNN_Components {
 				'attributes'        => array(
 					'componentId' => array( 'type' => 'number', 'default' => 0 ),
 					'props'       => array( 'type' => 'object', 'default' => array() ),
+					// A nested instance inside a master is a binding target too (its props.<id> paths).
+					self::NODE_ATTR => array( 'type' => 'string', 'default' => '' ),
 				),
 				'render_callback'   => array( __CLASS__, 'render_instance' ),
 				'skip_inner_blocks' => true,
@@ -254,6 +256,10 @@ class SNN_Components {
 				return $path;
 			}
 			return 4 === $n ? $path : '';
+		}
+		if ( 'props' === $parts[0] && 2 === $n ) {
+			// A property of a nested instance: props.<innerPropId>. Bundles do not pass through.
+			return '@' === $parts[1][0] ? '' : $path;
 		}
 		return 1 === $n ? $path : '';
 	}
@@ -336,9 +342,10 @@ class SNN_Components {
 					foreach ( array_slice( is_array( $o['sets'] ?? null ) ? $o['sets'] : array(), 0, self::MAX_BINDS ) as $s ) {
 						$node = self::clean_node( $s['node'] ?? '' );
 						$path = self::clean_path( $s['path'] ?? '' );
-						if ( '' !== $node && '' !== $path ) {
-							$sets[] = array( 'node' => $node, 'path' => $path, 'value' => self::clean_value( $s['value'] ?? null ) );
-						}
+							// A variant's choice sets attributes of its own nodes; it does not reach into nested instances.
+							if ( '' !== $node && '' !== $path && 0 !== strpos( $path, 'props.' ) ) {
+								$sets[] = array( 'node' => $node, 'path' => $path, 'value' => self::clean_value( $s['value'] ?? null ) );
+							}
 					}
 					$options[] = array(
 						'value'   => $value,
@@ -952,31 +959,65 @@ class SNN_Components {
 		);
 	}
 
-	/** One component as the editor reads it: its properties (with the block each binding is on and the master's value) and slots. */
-	public static function describe( WP_Post $post ) {
+	/**
+	 * A master's properties, each binding described: the block it is on ('block'), whether it is still there ('missing'),
+	 * and the master's value for the editor's grey placeholder ('master'). A binding into a nested instance (path
+	 * props.<innerId>) also gets 'inner': the nested master's title and that property, described the same way, so the editor
+	 * shows and edits it as that property. A nested property with no value of its own shows the nested master's value.
+	 */
+	public static function annotate( WP_Post $post, $depth = 0 ) {
 		$blocks = parse_blocks( $post->post_content );
-		$names  = array();
+		$nodes  = array();
 		self::walk(
 			$blocks,
-			function ( $b ) use ( &$names ) {
+			function ( $b ) use ( &$nodes ) {
 				$node = (string) ( $b['attrs'][ self::NODE_ATTR ] ?? '' );
 				if ( '' !== $node ) {
-					$names[ $node ] = $b['blockName'];
+					$nodes[ $node ] = array( 'name' => $b['blockName'], 'componentId' => (int) ( $b['attrs']['componentId'] ?? 0 ) );
 				}
 				return true;
 			}
 		);
 		$props = self::props( $post->ID );
-		foreach ( $props as &$p ) {
-			foreach ( $p['bindings'] as &$b ) {
-				$b['block']   = $names[ $b['node'] ] ?? '';
-				$b['missing'] = ! isset( $names[ $b['node'] ] );
+		foreach ( $props as $i => $p ) {
+			foreach ( $p['bindings'] as $j => $b ) {
+				$here = $nodes[ $b['node'] ] ?? null;
+				$props[ $i ]['bindings'][ $j ]['block']   = $here ? $here['name'] : '';
+				$props[ $i ]['bindings'][ $j ]['missing'] = null === $here;
+				if ( $here && 0 === strpos( $b['path'], 'props.' ) ) {
+					$inner = self::nested( $here['componentId'], substr( $b['path'], 6 ), $depth );
+					if ( $inner ) {
+						$props[ $i ]['bindings'][ $j ]['inner'] = $inner;
+					}
+					$props[ $i ]['bindings'][ $j ]['missing'] = null === $inner;
+				}
 			}
-			unset( $b );
-			$first        = $p['bindings'][0] ?? null;
-			$p['master'] = $first && 'variant' !== $p['type'] ? self::master_value( $blocks, $first['node'], $first['path'] ) : null;
+			$first                = $props[ $i ]['bindings'][0] ?? null;
+			$props[ $i ]['master'] = $first && 'variant' !== $p['type'] ? self::master_value( $blocks, $first['node'], $first['path'] ) : null;
+			if ( null === $props[ $i ]['master'] && $first && isset( $first['inner'] ) ) {
+				$props[ $i ]['master'] = $first['inner']['prop']['master'] ?? null;
+			}
 		}
-		unset( $p );
+		return $props;
+	}
+
+	/** The property $prop_id of the master $cid, described as annotate() does; null when the master or property is missing. */
+	private static function nested( $cid, $prop_id, $depth ) {
+		$inner = $cid ? get_post( (int) $cid ) : null;
+		if ( ! $inner || self::POST_TYPE !== $inner->post_type || $depth >= self::MAX_DEPTH ) {
+			return null;
+		}
+		foreach ( self::annotate( $inner, $depth + 1 ) as $ip ) {
+			if ( $ip['id'] === $prop_id ) {
+				return array( 'componentId' => (int) $cid, 'title' => get_the_title( $inner ), 'prop' => $ip );
+			}
+		}
+		return null;
+	}
+
+	/** One component as the editor reads it: its properties (with the block each binding is on and the master's value) and slots. */
+	public static function describe( WP_Post $post ) {
+		$props = self::annotate( $post );
 		return array(
 			'id'       => $post->ID,
 			'title'    => get_the_title( $post ),

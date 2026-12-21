@@ -97,6 +97,40 @@
 		return out;
 	}
 
+	/** A component (from the list) by its ID, or null. */
+	function componentById( cid ) {
+		const comps = ( list.data && list.data.components ) || [];
+		return cid ? comps.find( ( c ) => c.id === cid ) || null : null;
+	}
+
+	/**
+	 * A 'props.<id>' path of an instance of component cid: the nested property it points at, as { title, label, group, prop },
+	 * or null when the path is not one or the property is gone.
+	 */
+	function nestedIn( cid, path ) {
+		if ( ! /^props\./.test( path || '' ) ) {
+			return null;
+		}
+		const comp = componentById( cid );
+		const p = comp ? ( comp.props || [] ).find( ( x ) => 'props.' + x.id === path ) : null;
+		return p ? { title: comp.title, label: p.label, group: p.group, prop: p } : null;
+	}
+
+	/** The label of a path on a block: a nested instance's property keeps that property's label. */
+	function labelFor( clientId, path ) {
+		const info = nestedIn( ( select( BE ).getBlockAttributes( clientId ) || {} ).componentId, path );
+		return info ? info.label : pathLabel( path );
+	}
+
+	/** The binding that decides a field: a nested property decides by the property it reaches (all the way in). */
+	function effective( b, depth = 0 ) {
+		const inner = b && b.inner && b.inner.prop;
+		if ( inner && inner.type !== 'variant' && inner.bindings && inner.bindings[ 0 ] && depth < 10 ) {
+			return effective( inner.bindings[ 0 ], depth + 1 );
+		}
+		return b;
+	}
+
 	function findNode( node ) {
 		return allBlocks( select( BE ).getBlocks() ).find( ( b ) => b.attributes && b.attributes.snnNodeId === node ) || null;
 	}
@@ -116,7 +150,8 @@
 	function withNodes( blocks ) {
 		return blocks.map( ( b ) => {
 			const attrs = { ...b.attributes };
-			if ( /^snn\//.test( b.name ) && b.name !== 'snn/component' && b.name !== 'snn/component-slot' && ! attrs.snnNodeId ) {
+			// A nested instance is a binding target too (its props.<id> paths), so it gets a node like any SNN block.
+			if ( /^snn\//.test( b.name ) && b.name !== 'snn/component-slot' && ! attrs.snnNodeId ) {
 				attrs.snnNodeId = newNode();
 			}
 			return createBlock( b.name, attrs, withNodes( b.innerBlocks || [] ) );
@@ -225,9 +260,10 @@
 		let id = target && target.id;
 		if ( ! id ) {
 			const name = select( BE ).getBlockName( clientId );
-			const label = ( target && target.label ) || pathLabel( path );
+			const here = nestedIn( ( select( BE ).getBlockAttributes( clientId ) || {} ).componentId, path );
+			const label = ( target && target.label ) || ( here && here.label ) || pathLabel( path );
 			id = newPropId( label );
-			props.push( { id, label, group: ( target && target.group ) || groupOf( name, path ), desc: '', type: target && target.type === 'variant' ? 'variant' : 'value', bindings: [ { node, path } ], options: target && target.options } );
+			props.push( { id, label, group: ( target && target.group ) || ( here && here.group ) || groupOf( name, path ), desc: '', type: target && target.type === 'variant' ? 'variant' : 'value', bindings: [ { node, path } ], options: target && target.options } );
 		} else {
 			const p = props.find( ( x ) => x.id === id );
 			if ( p && ! p.bindings.some( ( b ) => b.node === node && b.path === path ) ) {
@@ -344,6 +380,10 @@
 
 	/** The attributes of a block, grouped for the picker: bundles, content (its own), style, layout and advanced. */
 	function pickerGroups( name ) {
+		if ( name === 'snn/component' ) {
+			// An instance offers its nested properties only (see PathPicker).
+			return [];
+		}
 		const type = getBlockType( name );
 		const attrs = ( type && type.attributes ) || {};
 		const shared = snn.data.sharedAttributes || {};
@@ -401,18 +441,42 @@
 			return view ? 'responsive.' + view + '.' + k : k;
 		};
 		const q = find.trim().toLowerCase();
+			// An instance offers the properties of the component it shows (from the list, loaded once).
+			useList();
+			const isComp = name === 'snn/component';
+			const cid = useSelect( ( s ) => ( s( BE ).getBlockAttributes( clientId ) || {} ).componentId || 0, [ clientId ] );
+			const comp = isComp ? componentById( cid ) : null;
+			const nested = comp
+				? ( comp.props || [] ).filter( ( p ) => p.type !== 'variant' && ( ! q || p.label.toLowerCase().indexOf( q ) !== -1 || p.id.indexOf( q ) !== -1 ) )
+				: [];
 		return h(
 			Modal,
 			{ title: title || __( 'Bind property', 'snn' ), onRequestClose: onClose, className: 'snn-path-picker', size: 'medium' },
-			h( 'p', { className: 'snn-hint' }, sprintf( __( 'Any setting of this %s can become a property. Style and layout values can be bound per view and per state.', 'snn' ), blockTitle( name ) ) ),
+			h( 'p', { className: 'snn-hint' }, isComp ? __( 'The properties of the component inside this one. Each can become a property of this component.', 'snn' ) : sprintf( __( 'Any setting of this %s can become a property. Style and layout values can be bound per view and per state.', 'snn' ), blockTitle( name ) ) ),
 			h(
 				'div',
 				{ className: 'snn-picker-bar' },
 				h( TextControl, { __nextHasNoMarginBottom: true, label: __( 'Search', 'snn' ), value: find, onChange: setFind, autoFocus: true } ),
-				h( SelectControl, { __nextHasNoMarginBottom: true, label: __( 'View', 'snn' ), value: view, options: [ { value: '', label: __( 'Desktop', 'snn' ) } ].concat( snn.views.ids().map( ( id ) => ( { value: id, label: snn.views.name( snn.views.device( id ) ) } ) ) ), onChange: setView } ),
-				h( SelectControl, { __nextHasNoMarginBottom: true, label: __( 'State', 'snn' ), value: state, options: [ { value: '', label: __( 'Normal', 'snn' ) } ].concat( STATES.map( ( s ) => ( { value: s, label: ':' + s } ) ) ), onChange: setState } )
+				isComp ? null : h( SelectControl, { __nextHasNoMarginBottom: true, label: __( 'View', 'snn' ), value: view, options: [ { value: '', label: __( 'Desktop', 'snn' ) } ].concat( snn.views.ids().map( ( id ) => ( { value: id, label: snn.views.name( snn.views.device( id ) ) } ) ) ), onChange: setView } ),
+				isComp ? null : h( SelectControl, { __nextHasNoMarginBottom: true, label: __( 'State', 'snn' ), value: state, options: [ { value: '', label: __( 'Normal', 'snn' ) } ].concat( STATES.map( ( s ) => ( { value: s, label: ':' + s } ) ) ), onChange: setState } )
 			),
-			groups.map( ( g ) => {
+			isComp
+					? h(
+							'div',
+							{ key: 'nested', className: 'snn-picker-group' },
+							h( 'h3', null, comp ? sprintf( __( 'Properties of %s', 'snn' ), comp.title ) : __( 'Properties', 'snn' ) ),
+							! cid ? h( 'p', { className: 'snn-hint' }, __( 'Choose a component for this block first.', 'snn' ) ) : null,
+							cid && ! comp ? h( 'p', { className: 'snn-hint' }, __( 'This component is not available.', 'snn' ) ) : null,
+							h(
+								'div',
+								{ className: 'snn-picker-items' },
+								nested.map( ( p ) =>
+									h( 'button', { key: p.id, type: 'button', className: 'snn-picker-item', 'data-snn-pick': 'props.' + p.id, onClick: () => onPick( 'props.' + p.id ) }, p.label, h( 'code', null, 'props.' + p.id ) )
+								)
+							)
+					  )
+					: null,
+				groups.map( ( g ) => {
 				const items = g.items.filter( ( k ) => ! q || k.toLowerCase().indexOf( q ) !== -1 || human( k ).toLowerCase().indexOf( q ) !== -1 );
 				if ( ! items.length ) {
 					return null;
@@ -439,7 +503,7 @@
 		const [ open, setOpen ] = useState( false );
 		const [ path, setPath ] = useState( '' );
 		const name = useSelect( ( s ) => s( BE ).getBlockName( clientId ), [ clientId ] );
-		if ( ! /^snn\//.test( name || '' ) || name === 'snn/component' || name === 'snn/component-slot' ) {
+		if ( ! /^snn\//.test( name || '' ) || name === 'snn/component-slot' ) {
 			return null;
 		}
 		return h(
@@ -450,8 +514,8 @@
 			open && path
 				? h(
 						Modal,
-						{ title: pathLabel( path ), onRequestClose: () => { setPath( '' ); setOpen( false ); }, size: 'small', className: 'snn-bind-modal' },
-						h( BindMenu, { clientId, path, label: pathLabel( path ), onClose: () => { setPath( '' ); setOpen( false ); } } )
+						{ title: labelFor( clientId, path ), onRequestClose: () => { setPath( '' ); setOpen( false ); }, size: 'small', className: 'snn-bind-modal' },
+						h( BindMenu, { clientId, path, label: labelFor( clientId, path ), onClose: () => { setPath( '' ); setOpen( false ); } } )
 				  )
 				: null
 		);
@@ -469,10 +533,12 @@
 	}
 
 	function BindingRow( { b, onRemove } ) {
+		useList();
 		const block = findNode( b.node );
+		const nested = nestedIn( ( ( block && block.attributes ) || {} ).componentId, b.path );
 		return h(
 			'li',
-			{ className: 'snn-binding' + ( block ? '' : ' is-missing' ) },
+			{ className: 'snn-binding' + ( block && ( nested || ! /^props\./.test( b.path ) ) ? '' : ' is-missing' ) },
 			h(
 				'button',
 				{
@@ -482,9 +548,9 @@
 					title: block ? __( 'Select this block', 'snn' ) : __( 'This block is no longer in the component', 'snn' ),
 					onClick: () => block && dispatch( BE ).selectBlock( block.clientId ),
 				},
-				h( 'strong', null, block ? blockTitle( block.name ) : __( 'Missing block', 'snn' ) ),
+				h( 'strong', null, nested ? nested.title : block ? blockTitle( block.name ) : __( 'Missing block', 'snn' ) ),
 				' ',
-				pathLabel( b.path )
+				nested ? nested.label : pathLabel( b.path )
 			),
 			h( Button, { size: 'small', icon: 'no-alt', label: __( 'Remove binding', 'snn' ), onClick: onRemove } )
 		);
@@ -614,9 +680,14 @@
 		const selected = useSelect( ( s ) => {
 			const id = s( BE ).getSelectedBlockClientId();
 			const name = id && s( BE ).getBlockName( id );
-			return name && /^snn\//.test( name ) && name !== 'snn/component' && name !== 'snn/component-slot' ? id : '';
+			return name && /^snn\//.test( name ) && name !== 'snn/component-slot' ? id : '';
 		}, [] );
-		const [ picker, setPicker ] = useState( false );
+		// An instance takes value properties only: a variant is a class choice on the block, which an instance does not have.
+			const selectedIsComp = useSelect( ( s ) => {
+				const id = s( BE ).getSelectedBlockClientId();
+				return !! id && s( BE ).getBlockName( id ) === 'snn/component';
+			}, [] );
+			const [ picker, setPicker ] = useState( false );
 		const set = ( next ) => writeProps( next );
 		const ret = RETURN_TO;
 		const groups = [];
@@ -660,13 +731,13 @@
 				'div',
 				{ className: 'snn-props-actions' },
 				h( Button, { variant: 'primary', disabled: ! selected, onClick: () => setPicker( true ) }, __( 'Add property', 'snn' ) ),
-				h( Button, { variant: 'secondary', disabled: ! selected, onClick: () => {
+				h( Button, { variant: 'secondary', disabled: ! selected || selectedIsComp, onClick: () => {
 					bind( selected, 'globalClasses', { label: __( 'Style', 'snn' ), group: __( 'Variants', 'snn' ), type: 'variant', options: [ { value: 'default', label: __( 'Default', 'snn' ), classes: [], sets: [] } ] } );
 				} }, __( 'Add variant', 'snn' ) )
 			),
 			! selected ? h( 'p', { className: 'snn-hint' }, __( 'Select a block in the component to add a property for it.', 'snn' ) ) : null,
 			picker && selected
-				? h( PathPicker, { clientId: selected, onClose: () => setPicker( false ), onPick: ( path ) => { bind( selected, path, { label: pathLabel( path ) } ); setPicker( false ); } } )
+				? h( PathPicker, { clientId: selected, onClose: () => setPicker( false ), onPick: ( path ) => { bind( selected, path, { label: labelFor( selected, path ) } ); setPicker( false ); } } )
 				: null
 		);
 	}
@@ -710,7 +781,7 @@
 		if ( p.type === 'variant' ) {
 			return { kind: 'variant' };
 		}
-		const b = p.bindings[ 0 ];
+		const b = effective( p.bindings[ 0 ] );
 		if ( ! b ) {
 			return { kind: 'text' };
 		}
@@ -1172,7 +1243,7 @@
 		description: __( 'A reusable component: change only what its master exposes.', 'snn' ),
 		category: 'design',
 		icon: 'screenoptions',
-		attributes: { componentId: { type: 'number', default: 0 }, props: { type: 'object', default: {} } },
+		attributes: { componentId: { type: 'number', default: 0 }, props: { type: 'object', default: {} }, snnNodeId: { type: 'string', default: '' } },
 		supports: { html: false, className: false, customClassName: false, reusable: false },
 		edit: InstanceEdit,
 		save: () => h( InnerBlocks.Content ),
