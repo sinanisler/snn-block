@@ -35,6 +35,8 @@ class SNN_Components {
 	const BLOCK       = 'snn/component';
 	const SLOT        = 'snn/component-slot';
 	const NODE_ATTR   = 'snnNodeId';
+	/** User meta: a notice for the editor who moved a used master out of publish. */
+	const NOTICE_META = 'snn_component_notice';
 	const MAX_DEPTH   = 10;
 	const MAX_PROPS   = 100;
 	const MAX_BINDS   = 50;
@@ -55,6 +57,8 @@ class SNN_Components {
 
 	/** How often each component was rendered in this request: the second and later copies number their IDs (card-2). */
 	private static $copies = array();
+	/** Pages using each master, counted while the list shows them (for the trash confirmation). */
+	private static $used = array();
 
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register' ), 9 );
@@ -68,6 +72,12 @@ class SNN_Components {
 		add_action( 'manage_' . self::POST_TYPE . '_posts_custom_column', array( __CLASS__, 'column' ), 10, 2 );
 		// A master's blocks keep unique node IDs (a duplicated block copies its ID): checked when the master is saved.
 		add_filter( 'wp_insert_post_data', array( __CLASS__, 'unique_nodes' ), 20, 2 );
+		// A master that leaves publish: its pages are purged, and its editor is told (notice). Saving or deleting it purges too.
+		add_action( 'transition_post_status', array( __CLASS__, 'guard_status' ), 10, 3 );
+		add_action( 'save_post_' . self::POST_TYPE, array( __CLASS__, 'purge_on_save' ), 10, 1 );
+		add_action( 'before_delete_post', array( __CLASS__, 'purge_on_delete' ), 10, 1 );
+		add_action( 'admin_notices', array( __CLASS__, 'notice' ) );
+		add_action( 'admin_footer', array( __CLASS__, 'trash_guard_script' ) );
 	}
 
 	/* ------------------------------------------------------------------
@@ -888,6 +898,160 @@ class SNN_Components {
 		return false;
 	}
 
+	/* ------------------------------------------------------------------
+	 * Leaving publish, purging the pages that show a master
+	 * ---------------------------------------------------------------- */
+
+	/** Every post that shows master $id: the pages that use it, and the masters that hold it (their pages too). */
+	public static function affected( $id ) {
+		$queue = array( (int) $id );
+		$seen  = array();
+		$out   = array();
+		while ( $queue && count( $seen ) < 200 ) {
+			$m = array_shift( $queue );
+			if ( isset( $seen[ $m ] ) ) {
+				continue;
+			}
+			$seen[ $m ] = true;
+			foreach ( self::usage( $m ) as $user ) {
+				$out[ $user ] = true;
+				if ( self::POST_TYPE === get_post_type( $user ) ) {
+					$queue[] = $user;
+				}
+			}
+		}
+		return array_keys( $out );
+	}
+
+	/**
+	 * The pages that show master $id are purged from the caches that keep them: WordPress's own, the usual page-cache plugins'
+	 * (when they are active) and the hook snn_component_pages_changed for anything else.
+	 */
+	public static function purge_pages( $id ) {
+		$pages = self::affected( $id );
+		foreach ( $pages as $page ) {
+			clean_post_cache( $page );
+			if ( function_exists( 'rocket_clean_post' ) ) {
+				rocket_clean_post( $page );
+			}
+			if ( function_exists( 'w3tc_flush_post' ) ) {
+				w3tc_flush_post( $page );
+			}
+			if ( function_exists( 'wp_cache_post_change' ) ) {
+				wp_cache_post_change( $page );
+			}
+			do_action( 'litespeed_purge_single_post', $page );
+		}
+		do_action( 'snn_component_pages_changed', (int) $id, $pages );
+		return $pages;
+	}
+
+	public static function purge_on_save( $post_id ) {
+		if ( wp_is_post_autosave( $post_id ) || wp_is_post_revision( $post_id ) ) {
+			return;
+		}
+		self::purge_pages( $post_id );
+	}
+
+	public static function purge_on_delete( $post_id ) {
+		if ( self::POST_TYPE === get_post_type( $post_id ) ) {
+			self::purge_pages( $post_id );
+		}
+	}
+
+	/** A master that leaves publish: its pages are purged, and the editor who did it is told when pages use it. */
+	public static function guard_status( $new, $old, $post ) {
+		if ( self::POST_TYPE !== $post->post_type || $new === $old ) {
+			return;
+		}
+		self::purge_pages( $post->ID );
+		$n   = count( self::usage( $post->ID ) );
+		$uid = get_current_user_id();
+		if ( 'publish' === $old && 'publish' !== $new && $n && $uid ) {
+			update_user_meta( $uid, self::NOTICE_META, array( 'id' => (int) $post->ID, 'title' => get_the_title( $post ), 'count' => $n ) );
+		}
+	}
+
+	/** The notice from guard_status, shown once on the next admin page. */
+	public static function notice() {
+		$uid  = get_current_user_id();
+		$info = $uid ? get_user_meta( $uid, self::NOTICE_META, true ) : '';
+		if ( ! is_array( $info ) || empty( $info['id'] ) ) {
+			return;
+		}
+		delete_user_meta( $uid, self::NOTICE_META );
+		$n = (int) $info['count'];
+		printf(
+			'<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
+			esc_html(
+				sprintf(
+					/* translators: 1: component title, 2: number of pages */
+					_n( '“%1$s” is no longer published. %2$d page uses it, and that page shows nothing from it until it is published again.', '“%1$s” is no longer published. %2$d pages use it, and those pages show nothing from it until it is published again.', $n, 'snn' ),
+					(string) $info['title'],
+					$n
+				)
+			)
+		);
+	}
+
+	/**
+	 * Asks before a used master is moved to the trash or deleted (the list's row and bulk actions, and the editor's Move to
+	 * Trash). The counts come from the Used-on column, so no query runs here.
+	 */
+	public static function trash_guard_script() {
+		$screen = get_current_screen();
+		if ( ! $screen || self::POST_TYPE !== $screen->post_type || ! in_array( $screen->base, array( 'edit', 'post' ), true ) ) {
+			return;
+		}
+		if ( 'edit' === $screen->base ) {
+			$counts = self::$used;
+		} else {
+			$id     = (int) get_the_ID();
+			$counts = array( $id => count( self::usage( $id ) ) );
+		}
+		$text = __( 'Pages use this component (%d). Their instances show nothing from it once it is in the trash or deleted. Continue?', 'snn' );
+		?>
+		<script>
+		(function () {
+			var counts = <?php echo wp_json_encode( $counts ); ?>;
+			var text = <?php echo wp_json_encode( $text ); ?>;
+			function ok(ids) {
+				var total = 0;
+				ids.forEach(function (id) { total += counts[id] || 0; });
+				return !total || window.confirm(text.replace('%d', total));
+			}
+			function rowId(el) {
+				var tr = el.closest('tr');
+				return tr && tr.id ? parseInt(tr.id.replace('post-', ''), 10) : 0;
+			}
+			document.addEventListener('click', function (e) {
+				// The list's row action, the classic editor's link, or the block editor's Move to trash button.
+				var a = e.target.closest ? e.target.closest('a.submitdelete, .editor-post-trash') : null;
+				if (!a) return;
+				var box = document.getElementById('post_ID');
+				var onEditor = a.classList.contains('editor-post-trash') || !!a.closest('#delete-action');
+				var id = onEditor && box ? parseInt(box.value, 10) : rowId(a);
+				if (!ok([id])) {
+					e.preventDefault();
+					e.stopPropagation();
+				}
+			}, true);
+			var form = document.getElementById('posts-filter');
+			if (form) {
+				form.addEventListener('submit', function (e) {
+					var top = document.getElementById('bulk-action-selector-top');
+					var bottom = document.getElementById('bulk-action-selector-bottom');
+					var action = top && top.value !== '-1' ? top.value : (bottom ? bottom.value : '');
+					if (action !== 'trash' && action !== 'delete') return;
+					var ids = Array.prototype.map.call(form.querySelectorAll('input[name="post[]"]:checked'), function (c) { return parseInt(c.value, 10); });
+					if (!ok(ids)) e.preventDefault();
+				});
+			}
+		})();
+		</script>
+		<?php
+	}
+
 	public static function columns( $cols ) {
 		$out = array();
 		foreach ( $cols as $k => $v ) {
@@ -905,6 +1069,7 @@ class SNN_Components {
 			echo (int) count( self::props( $post_id ) );
 		} elseif ( 'snn_uses' === $col ) {
 			$n = count( self::usage( $post_id ) );
+			self::$used[ (int) $post_id ] = $n;
 			/* translators: %d: number of pages */
 			echo esc_html( sprintf( _n( '%d page', '%d pages', $n, 'snn' ), $n ) );
 		}

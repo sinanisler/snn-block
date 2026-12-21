@@ -3,9 +3,10 @@
 Reusable, custom-designed parts that clients can change only through the inputs you give them. This replaces
 WordPress's role-based content-only mode (owner decision, 20 Dec 2026). Built 21 Dec 2026.
 
-Code: `includes/block/features/components.php` (model, render, REST), `includes/block/editor/components.js` and
-`components.css` (editor), `includes/ai/abilities/components.php` (AI abilities). Tests:
-`includes/block/tests/components-test.php` and `.build/shots/components-verify.js` (dev server).
+Code: `includes/block/features/components.php` (model, render, REST, lifecycle), `includes/block/editor/components.js` and
+`components.css` (editor), `includes/ai/abilities/components.php` (AI abilities). Tests: `includes/block/tests/components-test.php`,
+`components-nested-test.php` and `components-lifecycle-test.php` (PHP, run on the dev database); browser checks on the dev
+server: `.build/shots/components-verify.js`, `components-nested-verify.js` and `components-trash-verify.js`.
 
 ## Words
 
@@ -26,6 +27,9 @@ Any attribute of a block can be bound, so every control of every block (and ever
 - A state's value: `states.<state>.base.<key>`, `states.<state>.<view>.<key>`, `states.<state>.css`
 - A bundle (one input for several attributes): `@image`, `@link`, `@padding`, `@margin`, `@radius` (also inside a
   view: `responsive.mobile.@padding`) and `@visible` (false drops the block from the HTML, with no CSS either).
+- A property of a nested instance: `props.<innerPropId>`. A master can hold an instance of another master; its property
+  can then set that instance's property (for example a card's title sets the heading inside it). With no value of its own,
+  the nested property shows the nested master's own content. A variant's choice never reaches into a nested instance.
 
 Every value an instance writes still goes through `SNN_Blocks::clean()`, so a client can never write what the block's
 own panel could not (no event handlers, no style breakout, no script).
@@ -47,6 +51,11 @@ none. A value the instance sets itself wins over the choice's.
   switches, link group, image picker, four sides), Reset per property. Admins also get Edit master (with Back to the
   page) and Detach (plain blocks with the values baked in).
 - Create component (block menu, admins): the selected blocks become a new master; an instance takes their place.
+- A nested instance inside a master is a binding target: its Bind property picker lists "Properties of <component>" (the
+  nested master's value properties), and the bound row names the nested component and its property. Add variant is off
+  for an instance.
+- Moving a used master to the trash (the list's row and bulk actions, or the block editor's Move to trash) asks first,
+  with the number of pages that use it. Used on counts every page and master with an instance, nested ones included.
 - Users without the master capability (Editors) see only the instance's properties and slots; the master editor, its
   REST route and Detach are refused.
 
@@ -58,6 +67,12 @@ none. A value the instance sets itself wins over the choice's.
 - A component inside itself (directly or A → B → A) renders once and stops; depth is limited to 10.
 - Query loops and dynamic data work inside and around components; a prop value may hold a dynamic tag.
 - A draft master renders only for users who can edit it.
+- A used master that leaves publish (trash, draft, private, pending) shows nothing on the pages that use it, and the
+  editor who did it sees one notice on the next admin page. Restoring it tells nobody.
+- Saving, unpublishing or deleting a master purges the pages that use it, through nested masters too: WordPress's object
+  cache, WP Rocket, W3 Total Cache, WP Super Cache and LiteSpeed when they are active, and the action
+  `snn_component_pages_changed( $master_id, $page_ids )` for any other cache. No page-cache plugin is active on the dev
+  site, so the plugin paths are tested by stand-ins only.
 
 ## AI abilities
 

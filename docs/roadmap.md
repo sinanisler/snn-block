@@ -4,7 +4,7 @@ The one list of what is open. Updated 21 Dec 2026. Details of finished work are 
 Background for this list, with screenshots next to Bricks: https://prototype.sinan.im/snn-block/next-phase-report-2026-12-17/index.html
 Full codebase audit & dependency order report (20 Dec 2026): https://prototype.sinan.im/snn-block/development-order-report-2026-12-20/index.html
 
-**Status & Order (20 Dec 2026):** Part A (the 8 existing blocks and all controls) is **100% complete in code** (29/29 PHP suites, 2,000/2,000 style parity, 300/300 global classes parity). Only manual real-device QA remains in Part A. Remaining work is ordered below by dependency (**Phase 0 → Phase 6**): foundation & components first, then blocks, Query Loop v2, WooCommerce, Site Editor templates/starter sites, and finally release/onboarding.
+**Status & Order (20 Dec 2026):** Part A (the 8 existing blocks and all controls) is **100% complete in code** (35/35 PHP suites and render check, 1,340 checks, 21 Dec 2026; 2,000/2,000 style parity, 300/300 global classes parity, 12/12 migrations). Only manual real-device QA remains in Part A. Remaining work is ordered below by dependency (**Phase 0 → Phase 6**): foundation & components first, then blocks, Query Loop v2, WooCommerce, Site Editor templates/starter sites, and finally release/onboarding.
 
 ## Decisions (owner)
 
