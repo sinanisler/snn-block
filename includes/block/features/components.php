@@ -857,11 +857,28 @@ class SNN_Components {
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_content FROM {$wpdb->posts} WHERE post_content LIKE %s AND post_type NOT IN ('revision') AND post_status NOT IN ('trash','auto-draft')", $like ) );
 		$out  = array();
 		foreach ( (array) $rows as $row ) {
-			if ( preg_match( '/<!-- wp:snn\/component \{[^}]*"componentId":' . $id . '[,}]/', $row->post_content ) ) {
+			// Walk the parsed block tree: attribute order in the comment JSON is not guaranteed.
+			if ( self::blocks_use( parse_blocks( $row->post_content ), $id ) ) {
 				$out[] = (int) $row->ID;
 			}
 		}
 		return $out;
+	}
+
+	/** True when any block in the tree is an instance of component $id. */
+	private static function blocks_use( $blocks, $id, $depth = 0 ) {
+		if ( $depth > 50 ) {
+			return false;
+		}
+		foreach ( (array) $blocks as $b ) {
+			if ( self::BLOCK === ( $b['blockName'] ?? '' ) && (int) ( $b['attrs']['componentId'] ?? 0 ) === $id ) {
+				return true;
+			}
+			if ( ! empty( $b['innerBlocks'] ) && self::blocks_use( $b['innerBlocks'], $id, $depth + 1 ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public static function columns( $cols ) {

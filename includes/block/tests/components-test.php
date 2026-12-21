@@ -348,6 +348,24 @@ ct( 'create-component refused for editors', is_wp_error( $ab_make->execute( arra
 ct( 'list-components allowed for editors', ! is_wp_error( $ab_list->execute( array() ) ) );
 wp_set_current_user( $admins[0]->ID );
 
+/* ---------------- Usage (Used on) ---------------- */
+wp_set_current_user( $admins[0]->ID );
+$u_master = ct_master( 'Usage master', '<!-- wp:snn/text {"snnNodeId":"n_usag0001","content":"U"} /-->', array() );
+$u_other  = ct_master( 'Usage other', '<!-- wp:snn/text {"content":"O"} /-->', array() );
+$u_first  = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'Usage props first', 'post_content' => '<!-- wp:snn/component {"props":{"p_a":"x}y"},"componentId":' . $u_master . '} /-->' ) );
+$u_second = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'Usage id first', 'post_content' => '<!-- wp:snn/component {"componentId":' . $u_master . ',"props":{}} /-->' ) );
+$u_nested = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'Usage nested', 'post_content' => '<!-- wp:snn/container {"snnNodeId":"n_usag0002"} --><!-- wp:snn/component {"componentId":' . $u_master . ',"props":{}} /--><!-- /wp:snn/container -->' ) );
+$u_prefix = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'Usage prefix', 'post_content' => '<!-- wp:snn/component {"componentId":' . ( $u_master * 10 ) . ',"props":{}} /-->' ) );
+$u_other_page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'Usage other page', 'post_content' => '<!-- wp:snn/component {"componentId":' . $u_other . ',"props":{}} /-->' ) );
+$cleanup = array_merge( $cleanup, array( $u_first, $u_second, $u_nested, $u_prefix, $u_other_page ) );
+$used = SNN_Components::usage( $u_master );
+ct( 'usage: counts an instance whose props are serialized before componentId', in_array( $u_first, $used, true ) );
+ct( 'usage: counts an instance with componentId first', in_array( $u_second, $used, true ) );
+ct( 'usage: counts an instance nested inside another block', in_array( $u_nested, $used, true ) );
+ct( 'usage: ignores a different component whose ID starts with the same digits', ! in_array( $u_prefix, $used, true ) );
+ct( 'usage: ignores instances of other components', ! in_array( $u_other_page, $used, true ) && ! in_array( $u_other_page, SNN_Components::usage( $u_master ), true ) );
+ct( 'usage: exact count of pages using the master', 3 === count( array_intersect( $used, array( $u_first, $u_second, $u_nested ) ) ) );
+
 /* ---------------- Cleanup ---------------- */
 require_once ABSPATH . 'wp-admin/includes/user.php';
 wp_delete_user( $editor_id );
