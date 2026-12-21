@@ -1282,6 +1282,28 @@
 			}
 		};
 		const ownCount = Object.keys( G.ownStyles( clientId ) ).length;
+		// The blocks on this page that use the active class: counted for the line under the selector and the Move item.
+		const clsIdNow = clsNow ? clsNow.id : '';
+		const pageUses = wp.data.useSelect( ( s ) => {
+			if ( ! clsIdNow ) {
+				return 0;
+			}
+			const be = s( 'core/block-editor' );
+			return be.getClientIdsWithDescendants().filter( ( cid ) => ( ( be.getBlockAttributes( cid ) || {} ).globalClasses || [] ).indexOf( clsIdNow ) !== -1 ).length;
+		}, [ clsIdNow ] );
+		// Shown only while the class is the target: a visible warning, because the hover text is not seen on touch screens.
+		const selNote = clsNow
+			? h(
+					'div',
+					{ className: 'snn-sel-note' },
+					sprintf(
+						/* translators: 1: class name, 2: count of blocks on this page */
+						_n( 'Editing the class .%1$s. Every block with this class changes: %2$d block on this page.', 'Editing the class .%1$s. Every block with this class changes: %2$d blocks on this page.', pageUses, 'snn' ),
+						clsNow.name,
+						pageUses
+					)
+			  )
+			: null;
 		const copyText = ( text ) => {
 			try {
 				window.navigator.clipboard.writeText( text ).catch( () => {} );
@@ -1386,7 +1408,7 @@
 						closeStep();
 						G.pasteStyles( clsNow.id );
 					} },
-					{ label: sprintf( /* translators: %d: count */ _n( 'Move %d block style here', 'Move %d block styles here', ownCount, 'snn' ), ownCount ), off: ! ownCount || clsNow.locked, run: () => {
+					{ label: sprintf( /* translators: 1: count of block styles, 2: class name */ _n( 'Move %1$d block style into .%2$s', 'Move %1$d block styles into .%2$s', ownCount, 'snn' ), ownCount, clsNow.name ) + ' (' + sprintf( /* translators: %d: count of blocks on this page */ _n( 'changes %d block', 'changes %d blocks', pageUses, 'snn' ), pageUses ) + ' on this page)', off: ! ownCount || clsNow.locked, run: () => {
 						closeStep();
 						G.moveToClass( clientId, clsNow.id );
 					} },
@@ -1523,6 +1545,7 @@
 					setStateOn( v );
 				},
 			} ),
+			selNote,
 			h( ClassChips, {
 				ids: blockCls,
 				byId: gById,
