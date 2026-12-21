@@ -1,6 +1,6 @@
 # SNN Block: roadmap and future notes
 
-The one list of what is open. Updated 21 Dec 2026. Details of finished work are in the research files and reports.
+The one list of what is open. Updated 22 Dec 2026. Details of finished work are in the research files and reports.
 Background for this list, with screenshots next to Bricks: https://prototype.sinan.im/snn-block/next-phase-report-2026-12-17/index.html
 Full codebase audit & dependency order report (20 Dec 2026): https://prototype.sinan.im/snn-block/development-order-report-2026-12-20/index.html
 
@@ -8,6 +8,7 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 ## Decisions (owner)
 
+- 22 Dec 2026: page cache and translation tests run on W3 Total Cache (free) and Polylang (free, widely used). Report: cache-translation-report-2026-12-22/. Open: whether to fix the OS and cookie visitor conditions under the page cache, and whether Polylang stays active on the dev site.
 - 20 Dec 2026: Site Editor templates, starter sites, and pattern libraries depend on having the full block set ready — build the block contract, components, new blocks, Query Loop v2, and WooCommerce blocks *before* building Site Editor templates and starter sites.
 - 21 Dec 2026: components, all five recommendations taken: masters edited in their own editor with Edit master / Back to the page; variants in v1; named slots with allowed blocks in v1; non-Admins see instances only (no Edit master, no Detach); ⛓ on every row, shown on hover, bound rows purple.
 - 20 Dec 2026: skip WordPress role-based content-only mode for safe client editing; instead build our own component system with limited inputs for custom-designed components (similar to Bricks).
@@ -35,7 +36,7 @@ Controls:
 - [x] Outline, clip-path, text columns, writing mode. Done 18 Dec.
 - [x] More than two breakpoints: up to six added in Global styles, Site, Responsive. Done 18 Dec. GSAP animations use the same screens since 18 Dec (animation-screens-report-2026-12-18): values fall from wider screens to narrower, the editor preview plays the view shown, and timing, start/end, scrub, play once and pin can differ per screen. The timeline bars, group headers, bar drag/resize, and off-screen dimming now follow the active screen too (Done 20 Dec 2026, gsap-timeline-screens-report-2026-12-20/).
 - [x] Interaction triggers: focus, blur, double click, leaves viewport, page scrolled to (px, %, vh; down/up; once/every time), mouse leaves window, form sent/changed/typing. Actions: show/hide toggle, set/remove/toggle attribute (no on… or style), browser storage save/remove/count up, move focus. "Only if" a storage check. Done 19 Dec.
-- [x] Condition types: 50 in 6 groups (post, page and archive, user, date and time, visitor and browser, other), WordPress's own functions and the dynamic tags' data. Done 19 Dec (tests/conditions-test.php). Visitor conditions need a page cache that varies, or none.
+- [x] Condition types: 50 in 6 groups (post, page and archive, user, date and time, visitor and browser, other), WordPress's own functions and the dynamic tags' data. Done 19 Dec (tests/conditions-test.php). Visitor conditions need a page cache that varies, or none. Tested 22 Dec 2026 with W3 Total Cache: device conditions pass with its phone and tablet groups on; OS and cookie conditions still leak with the page cache on. The page cache is off on the dev site until this is decided.
 - Skipped by the owner on 8 Dec: "only set values" filter, grid editing on the canvas.
 
 Blocks:
@@ -110,7 +111,7 @@ Now that all blocks exist, build templates and starter sites cleanly once using 
 
 - [ ] **Dynamic tags for plugins**: ACF, Meta Box and others in `dynamic-data.php`.
 - [ ] **Bricks to SNN Block importer**: convert Bricks elements/classes/styles to the full `snn/*` block set.
-- [ ] **Languages & i18n**: regenerate `snn.pot` (catching Dec 17–20 strings + all new blocks), update `de_DE` and other `.po`/`.mo` + JS JSONs, test Polylang / WPML with our blocks.
+- [ ] **Languages & i18n**: regenerate `snn.pot` (catching Dec 17–20 strings + all new blocks), update `de_DE` and other `.po`/`.mo` + JS JSONs, test Polylang / WPML with our blocks. Polylang tested 22 Dec 2026 on a test page (language tags, alternate links, page cache per language and device): pass. WPML not tested yet.
 - [ ] **Version, CI & updates**: align theme version (`0.1.0` vs GitHub `v0.7`), add update check, run PHP suites + JS parity + 390px + accessibility checks automatically on GitHub.
 - [ ] **User documentation**.
 - [ ] **First-run onboarding** (owner, 17 Dec 2026; one of the last things we build): a modal for the admin after first install that sets up the site step by step (advanced users can skip easily on step 1; beginners are guided through designs, patterns, and dynamic block toggles).
