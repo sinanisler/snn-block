@@ -44,11 +44,16 @@ class SNN_TR_Languages {
 		$default = isset( $raw['default'], $all[ $raw['default'] ] ) ? $raw['default'] : substr( (string) get_option( 'WPLANG' ), 0, 2 );
 		$default = isset( $all[ $default ] ) ? $default : 'en';
 		$list    = array_values( array_diff( array_intersect( array_keys( $all ), (array) ( $raw['languages'] ?? array() ) ), array( $default ) ) );
+		$address = (string) ( $raw['address'] ?? '' );
+		$notes   = is_string( $raw['notes'] ?? null ) ? trim( sanitize_textarea_field( $raw['notes'] ) ) : '';
 		return array(
 			'enabled'   => ! empty( $raw['enabled'] ),
 			'default'   => $default,
 			'languages' => $list,
 			'switcher'  => ! empty( $raw['switcher'] ),
+			// For the AI: how readers are addressed ('' = as the AI finds right) and the owner's notes.
+			'address'   => in_array( $address, array( 'formal', 'informal' ), true ) ? $address : '',
+			'notes'     => mb_substr( $notes, 0, 2000 ),
 		);
 	}
 

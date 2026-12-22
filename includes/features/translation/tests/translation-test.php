@@ -57,6 +57,8 @@ $ok( 'back to the source', SNN_TR_Front::url( $home . '/de/about/', '' ) === $ho
 $ok( 'files stay', SNN_TR_Front::url( $home . '/wp-content/a.jpg', 'de' ) === $home . '/wp-content/a.jpg' );
 $ok( 'other sites stay', 'https://example.com/a/' === SNN_TR_Front::url( 'https://example.com/a/', 'de' ) );
 
+$ok( 'a page called like an unused language keeps its address', SNN_TR_Front::url( $home . '/it/', 'de' ) === $home . '/de/it/' );
+
 $rows = array( 'a' => array( 'x', '', 'Add to cart' ), 'b' => array( 'x', '', 'Text color' ), 'c' => array( 'x', '', '%d items left' ), 'd' => array( 'x', '', 'Search' ) );
 $seen = array_keys( SNN_TR_Front::printed( $rows, '<button>Add to cart</button><p>Choose a Text color here</p><b>3 items left</b><input placeholder="Search"><script>"Text color"</script>' ) );
 $ok( 'only texts the page shows are listed', array( 'a', 'c', 'd' ) === $seen );
@@ -143,6 +145,96 @@ $ok( 'a person saving clears the AI mark', ! SNN_TR_Store::merged( $doc, 'de' )[
 $r = SNN_TR_Store::save_many( $doc, 'de', array( 'post:title' => array( 'Maschine', SNN_TR_Store::merged( $doc, 'de' )['post:title']['hash'] ) ), true, false );
 $ok( 'AI never replaces a finished translation in a batch', ! $r['saved'] );
 remove_filter( 'pre_http_request', $mock, 10 );
+
+// A page with equal texts, and a service whose answers come one after another.
+$twice = (string) wp_insert_post( wp_slash( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Twins', 'post_content' => '<!-- wp:snn/text {"content":"Order now","htmlId":"w1"} /--><!-- wp:snn/text {"content":"Order now","htmlId":"w2"} /--><!-- wp:snn/text {"content":"Very <em>good</em>","htmlId":"w3"} /--><!-- wp:snn/text {"content":"Order now","htmlId":"w4"} /-->' ) ) );
+$bodies = array();
+$queue  = array();
+$serve  = function ( $pre, $args ) use ( &$bodies, &$queue ) {
+	$bodies[] = json_decode( $args['body'], true );
+	list( $code, $content, $head ) = array_shift( $queue ) + array( 200, '', array() );
+	$body = is_array( $content ) ? $content : array( 'choices' => array( array( 'finish_reason' => 'stop', 'message' => array( 'content' => $content ) ) ) );
+	return array( 'response' => array( 'code' => $code ), 'headers' => new WpOrg\Requests\Utility\CaseInsensitiveDictionary( $head ), 'body' => wp_json_encode( $body ) );
+};
+add_filter( 'pre_http_request', $serve, 10, 2 );
+$user  = function ( $i ) use ( &$bodies ) {
+	return json_decode( $bodies[ $i ]['messages'][1]['content'], true );
+};
+$queue = array( array( 200, '{"1":"Jetzt bestellen"}' ) );
+$r     = SNN_TR_AI::translate( $twice, 'de', array( 'w1|content', 'w2|content' ), false );
+$ok( 'equal texts are sent once and both saved', 1 === count( $user( 0 )['texts'] ) && array( 'w1|content', 'w2|content' ) === array_keys( $r['saved'] ) );
+$bodies = array();
+$r      = SNN_TR_AI::translate( $twice, 'de', array( 'w4|content' ), false );
+$ok( 'a text translated elsewhere on the page needs no request', ! $bodies && 'Jetzt bestellen' === $r['saved']['w4|content']['target'] );
+$queue = array( array( 200, '{"1":"Sehr gut"}' ), array( 200, '{"1":"Sehr <1>gut</1>"}' ) );
+$r     = SNN_TR_AI::translate( $twice, 'de', array( 'w3|content' ), false );
+$ok( 'a wrong answer goes back once with its problem', 2 === count( $bodies ) && 'Sehr gut' === $user( 1 )['texts'][0]['wrong_answer'] && 'Sehr <1>gut</1>' === $r['saved']['w3|content']['target'] && ! $r['errors'] );
+$ok( 'finished translations are sent along', 'Jetzt bestellen' === ( $user( 0 )['already_translated']['Order now'] ?? '' ) );
+$bodies = array();
+$queue  = array( array( 200, '{"1":"Schlecht"}' ), array( 500, array( 'error' => 'down' ) ) );
+$r      = SNN_TR_AI::translate( $twice, 'de', array( 'w3|content' ), true );
+$ok( 'when that fails too, the old translation stays and the text has an error', ! $r['saved'] && isset( $r['errors']['w3|content'] ) && 'Sehr <1>gut</1>' === SNN_TR_Store::merged( $twice, 'de' )['w3|content']['target'] );
+$problem = function ( array $answer ) use ( &$queue, $twice ) {
+	$queue = array( $answer );
+	$e     = SNN_TR_AI::translate( $twice, 'de', array( 'post:title' ), false );
+	return is_wp_error( $e ) ? array( $e->get_error_code(), $e->get_error_data()['retry'], $e->get_error_data()['after'] ) : null;
+};
+$ok( 'busy: try again after the time it names', array( 'snn_tr_ai_http', true, 7 ) === $problem( array( 429, array( 'error' => array( 'message' => 'slow' ) ), array( 'retry-after' => '7' ) ) ) );
+$ok( 'wrong key: no second try', array( 'snn_tr_ai_http', false, 0 ) === $problem( array( 401, array( 'error' => array( 'message' => 'no' ) ) ) ) );
+$ok( 'an error inside a 200 answer is an error', array( 'snn_tr_ai_http', true, 0 ) === $problem( array( 200, array( 'error' => array( 'code' => 503, 'message' => 'x' ) ) ) ) );
+$ok( 'a cut-off answer is named', array( 'snn_tr_ai_long', false, 0 ) === $problem( array( 200, array( 'choices' => array( array( 'finish_reason' => 'length', 'message' => array( 'content' => '{"1":"Zwil' ) ) ) ) ) ) );
+remove_filter( 'pre_http_request', $serve, 10 );
+
+$ok( 'answers: thinking first', array( 1 => 'a' ) === SNN_TR_AI::parse( '<think>{"1":"no"}</think>{"1":"a"}' ) );
+$ok( 'answers: a brace in the sentence before', array( 1 => 'a' ) === SNN_TR_AI::parse( 'For {you}: {"1":"a"}' ) );
+$ok( 'answers: one object deeper', array( 1 => 'a', 2 => 'b' ) === SNN_TR_AI::parse( '{"translations":{"1":"a","2":"b"}}' ) );
+$ok( 'answers: a list', array( 3 => 'c' ) === SNN_TR_AI::parse( '[{"id":3,"text":"c"}]' ) );
+$ok( 'answers: content in parts', array( 1 => 'a' ) === SNN_TR_AI::parse( array( array( 'type' => 'text', 'text' => '{"1":"a"}' ) ) ) );
+$ok( 'answers: nothing usable', null === SNN_TR_AI::parse( 'Sorry {}' ) && null === SNN_TR_AI::parse( '' ) );
+
+$s = SNN_TR_Languages::sanitize( array( 'address' => 'rude', 'notes' => " Keep <b>names</b> \n" ) );
+$ok( 'the wishes for the AI are cleaned', '' === $s['address'] && 'Keep names' === $s['notes'] );
+$opt = get_option( SNN_TR_Languages::OPTION );
+update_option( SNN_TR_Languages::OPTION, array( 'address' => 'formal', 'notes' => 'Keep Twins.' ) + $opt );
+$sys = SNN_TR_AI::messages( $twice, 'de', array_values( SNN_TR_Store::merged( $twice, 'de' ) ) )[0]['content'];
+$ok( 'and reach the model', false !== strpos( $sys, 'formally' ) && false !== strpos( $sys, 'Keep Twins.' ) );
+update_option( SNN_TR_Languages::OPTION, $opt );
+update_option( 'snn_ai_provider', 'openrouter' );
+$no_key = function () { return ''; };
+add_filter( 'pre_option_snn_openrouter_api_key', $no_key );
+$ok( 'a missing key is said before anything is sent', '' !== SNN_TR_AI::missing() && 'snn_tr_ai_setup' === SNN_TR_AI::translate( $twice, 'de', array( 'post:title' ), false )->get_error_code() );
+remove_filter( 'pre_option_snn_openrouter_api_key', $no_key );
+
+echo "# Confirming, taking offline, parts\n";
+$ok( 'drafts are confirmed, others are left alone', array( 'w1|content' ) === SNN_TR_Store::approve( $twice, 'de', array( 'w1|content', 'post:title', 'nope' ) ) && ! SNN_TR_Store::merged( $twice, 'de' )['w1|content']['ai'] && SNN_TR_Store::merged( $twice, 'de' )['w2|content']['ai'] );
+SNN_TR_Store::save( $twice, 'de', 'w1|content', 'Zurück', md5( 'Order now' ), true );
+$ok( 'Undo can bring a draft back as a draft', SNN_TR_Store::merged( $twice, 'de' )['w1|content']['ai'] );
+SNN_TR_Store::publish( $twice, 'de' );
+SNN_TR_Store::unpublish( $twice, 'de' );
+$ok( 'offline: nothing is live, the work is kept', ! SNN_TR_Store::is_live( $twice, 'de' ) && SNN_TR_Store::unpublished( $twice, 'de' ) && 'Zurück' === SNN_TR_Store::merged( $twice, 'de' )['w1|content']['target'] );
+$inner = wp_insert_post( wp_slash( array( 'post_type' => 'snn_component', 'post_status' => 'publish', 'post_title' => 'Inner', 'post_content' => '<!-- wp:snn/text {"content":"In"} /-->' ) ) );
+$outer = wp_insert_post( wp_slash( array( 'post_type' => 'wp_block', 'post_status' => 'publish', 'post_title' => 'Outer', 'post_content' => '<!-- wp:snn/component {"componentId":' . $inner . '} /-->' ) ) );
+wp_update_post( wp_slash( array( 'ID' => (int) $twice, 'post_content' => '<!-- wp:block {"ref":' . $outer . '} /-->' ) ) );
+$ok( 'parts: the pattern, the component inside it and the site', ! array_diff( array( (string) $outer, (string) $inner, 'site', 'strings' ), SNN_TR_Store::parts( $twice ) ) );
+$rest = function ( $route, $doc ) {
+	$q = new WP_REST_Request( 'POST', '/snn/v1/translation/' . $route );
+	$q->set_body_params( array( 'doc' => $doc, 'lang' => 'de', 'keys' => array( 'w1|content' ) ) );
+	return rest_do_request( $q )->get_status();
+};
+$who = array();
+foreach ( array( 'contributor', 'editor' ) as $role ) {
+	$who[ $role ] = wp_insert_user( array( 'user_login' => 'snn_tr_' . $role, 'user_pass' => wp_generate_password(), 'role' => $role ) );
+}
+wp_set_current_user( $who['contributor'] );
+$ok( 'a contributor can neither confirm, publish nor take offline', array( 403, 403, 403, 403 ) === array( $rest( 'approve', $twice ), $rest( 'publish', $twice ), $rest( 'unpublish', $twice ), $rest( 'ai', $twice ) ) );
+wp_set_current_user( $who['editor'] );
+$ok( 'an editor can', array( 200, 200, 200 ) === array( $rest( 'approve', $twice ), $rest( 'publish', $twice ), $rest( 'unpublish', $twice ) ) );
+wp_set_current_user( $admin->ID );
+require_once ABSPATH . 'wp-admin/includes/user.php';
+array_map( 'wp_delete_user', $who );
+foreach ( array( $twice, $inner, $outer ) as $p ) {
+	wp_delete_post( (int) $p, true );
+}
 foreach ( $ai_before as $o => $v ) {
 	false === $v ? delete_option( $o ) : update_option( $o, $v );
 }

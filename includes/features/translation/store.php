@@ -130,11 +130,12 @@ class SNN_TR_Store {
 
 	/** How much is translated. Links are optional (they stay right without a translation), so they do not count. */
 	public static function progress( array $merged ) {
-		$count = array( 'total' => 0, 'done' => 0, 'changed' => 0, 'new' => 0 );
+		$count = array( 'total' => 0, 'done' => 0, 'changed' => 0, 'new' => 0, 'ai' => 0 );
 		foreach ( $merged as $seg ) {
 			if ( 'url' !== $seg['type'] ) {
 				++$count['total'];
 				++$count[ $seg['status'] ];
+				$count['ai'] += (int) $seg['ai'];
 			}
 		}
 		return $count;
@@ -153,10 +154,11 @@ class SNN_TR_Store {
 
 	/**
 	 * Saves one segment. $hash is the source the translator saw: if the source changed meanwhile, nothing is saved.
-	 * Returns array( 'target', 'status', 'ai' ) or a WP_Error.
+	 * $draft: it is an AI draft nobody has confirmed (Undo brings one back). Returns array( 'target', 'status', 'ai' ) or
+	 * a WP_Error.
 	 */
-	public static function save( $doc, $lang, $key, $target, $hash ) {
-		$result = self::save_many( $doc, $lang, array( $key => array( $target, $hash ) ) );
+	public static function save( $doc, $lang, $key, $target, $hash, $draft = false ) {
+		$result = self::save_many( $doc, $lang, array( $key => array( $target, $hash ) ), $draft );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
@@ -168,21 +170,13 @@ class SNN_TR_Store {
 	 * that already has a current translation keeps it. Returns array( 'saved' => key => ..., 'errors' => key => WP_Error ).
 	 */
 	public static function save_many( $doc, $lang, array $items, $ai = false, $replace = true ) {
-		global $wpdb;
 		$segments = self::segments( $doc );
 		$saved    = array();
 		$errors   = array();
-		// Two people saving at once must not overwrite each other's segments.
-		$lock = 'snn_tr_' . md5( $wpdb->prefix . $doc . '|' . $lang );
-		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) ) ) {
-			return new WP_Error( 'snn_tr_busy', __( 'Saving is busy, please try again.', 'snn' ), array( 'status' => 503 ) );
+		$work     = self::lock( $doc, $lang );
+		if ( is_wp_error( $work ) ) {
+			return $work;
 		}
-		if ( is_numeric( $doc ) ) {
-			wp_cache_delete( (int) $doc, 'post_meta' );
-		} else {
-			wp_cache_delete( self::name( $doc, $lang, false ), 'options' );
-		}
-		$work = self::read( $doc, $lang );
 		foreach ( $items as $key => $item ) {
 			list( $target, $hash ) = $item;
 			if ( ! isset( $segments[ $key ] ) || md5( $segments[ $key ]['value'] ) !== $hash ) {
@@ -210,8 +204,59 @@ class SNN_TR_Store {
 		if ( $saved ) {
 			self::write( $doc, $lang, false, $work );
 		}
-		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+		self::unlock( $doc, $lang );
 		return array( 'saved' => $saved, 'errors' => $errors );
+	}
+
+	private static function lock_name( $doc, $lang ) {
+		global $wpdb;
+		return 'snn_tr_' . md5( $wpdb->prefix . $doc . '|' . $lang );
+	}
+
+	/**
+	 * Two people saving at once must not overwrite each other's segments: the map is read, changed and written by one at
+	 * a time. Returns the newest work map, or a WP_Error. unlock() after writing.
+	 */
+	private static function lock( $doc, $lang ) {
+		global $wpdb;
+		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', self::lock_name( $doc, $lang ) ) ) ) {
+			return new WP_Error( 'snn_tr_busy', __( 'Saving is busy, please try again.', 'snn' ), array( 'status' => 503 ) );
+		}
+		if ( is_numeric( $doc ) ) {
+			wp_cache_delete( (int) $doc, 'post_meta' );
+		} else {
+			wp_cache_delete( self::name( $doc, $lang, false ), 'options' );
+		}
+		return self::read( $doc, $lang );
+	}
+
+	private static function unlock( $doc, $lang ) {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', self::lock_name( $doc, $lang ) ) );
+	}
+
+	/** Takes the AI mark off drafts a person has checked. Returns their keys or a WP_Error. */
+	public static function approve( $doc, $lang, array $keys ) {
+		$drafts = array_filter( array_intersect_key( self::merged( $doc, $lang ), array_flip( $keys ) ), function ( $seg ) {
+			return $seg['ai'];
+		} );
+		$work   = self::lock( $doc, $lang );
+		if ( is_wp_error( $work ) ) {
+			return $work;
+		}
+		$done = array();
+		foreach ( $drafts as $key => $seg ) {
+			if ( isset( $work[ $key ] ) && $work[ $key ]['t'] === $seg['target'] ) {
+				unset( $work[ $key ]['a'] );
+				$work[ $key ]['u'] = get_current_user_id();
+				$done[]            = $key;
+			}
+		}
+		if ( $done ) {
+			self::write( $doc, $lang, false, $work );
+		}
+		self::unlock( $doc, $lang );
+		return $done;
 	}
 
 	/** Puts the current translations live. */
@@ -221,6 +266,57 @@ class SNN_TR_Store {
 			clean_post_cache( (int) $doc ); // Cache plugins drop the page.
 		}
 		do_action( 'snn_translation_published', $doc, $lang );
+	}
+
+	/** Takes a translation off the site; the work stays, so Publish brings it back. */
+	public static function unpublish( $doc, $lang ) {
+		if ( is_numeric( $doc ) ) {
+			delete_post_meta( (int) $doc, self::name( $doc, $lang, true ) );
+			clean_post_cache( (int) $doc );
+		} else {
+			delete_option( self::name( $doc, $lang, true ) );
+		}
+		do_action( 'snn_translation_unpublished', $doc, $lang );
+	}
+
+	/**
+	 * The other documents a page shows, whose texts are translated there: the components and patterns in it, the saved
+	 * header and footer, the site's name, theme and plugin texts. A list of documents.
+	 */
+	public static function parts( $doc ) {
+		$post = self::post( $doc );
+		if ( ! $post ) {
+			return array();
+		}
+		$out  = array();
+		$walk = function ( array $blocks ) use ( &$walk, &$out, $doc ) {
+			foreach ( $blocks as $b ) {
+				$id = 0;
+				if ( SNN_Components::BLOCK === $b['blockName'] ) {
+					$id = (int) ( $b['attrs']['componentId'] ?? 0 );
+				} elseif ( 'core/block' === $b['blockName'] ) {
+					$id = (int) ( $b['attrs']['ref'] ?? 0 );
+				}
+				$post = $id && (string) $id !== (string) $doc && ! isset( $out[ $id ] ) ? self::post( $id ) : null;
+				if ( $post ) {
+					$out[ $id ] = (string) $id;
+					$walk( parse_blocks( $post->post_content ) );
+				}
+				$walk( $b['innerBlocks'] );
+			}
+		};
+		$walk( parse_blocks( $post->post_content ) );
+		if ( is_post_type_viewable( $post->post_type ) ) {
+			foreach ( get_block_templates( array(), 'wp_template_part' ) as $template ) {
+				if ( $template->wp_id && in_array( $template->area, array( 'header', 'footer' ), true ) ) {
+					$out[ $template->wp_id ] = (string) $template->wp_id;
+					$walk( parse_blocks( $template->content ) );
+				}
+			}
+			$out['site']    = 'site';
+			$out['strings'] = 'strings';
+		}
+		return array_values( array_filter( $out, array( __CLASS__, 'can' ) ) );
 	}
 
 	/** True when visitors see something else than the latest work. */

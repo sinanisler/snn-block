@@ -2,7 +2,7 @@
 
 **What is open and what comes next: [roadmap.md](roadmap.md).**
 
-Feature docs: [components.md](components.md) (reusable components with client inputs), [static-deploy.md](static-deploy.md), [translation.md](translation.md) (scope, not built yet).
+Feature docs: [components.md](components.md) (reusable components with client inputs), [static-deploy.md](static-deploy.md), [translation.md](translation.md).
 
 Research notes and test results for the SNN Block theme.
 

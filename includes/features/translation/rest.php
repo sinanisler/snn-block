@@ -1,6 +1,7 @@
 <?php
 /**
- * The editor's routes (snn/v1): save one translation, translate a batch with AI, publish a document.
+ * The editor's routes (snn/v1): save one translation, translate a batch with AI, confirm AI drafts, publish a document
+ * and take it off the site.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,7 +15,7 @@ class SNN_TR_Rest {
 	}
 
 	public static function routes() {
-		foreach ( array( 'save' => false, 'ai' => false, 'publish' => true ) as $route => $publish ) {
+		foreach ( array( 'save' => false, 'ai' => false, 'approve' => false, 'publish' => true, 'unpublish' => true ) as $route => $publish ) {
 			register_rest_route(
 				'snn/v1',
 				'/translation/' . $route,
@@ -31,12 +32,22 @@ class SNN_TR_Rest {
 	}
 
 	public static function save( WP_REST_Request $r ) {
-		return SNN_TR_Store::save( (string) $r['doc'], (string) $r['lang'], (string) $r['key'], (string) $r['target'], (string) $r['hash'] );
+		return SNN_TR_Store::save( (string) $r['doc'], (string) $r['lang'], (string) $r['key'], (string) $r['target'], (string) $r['hash'], (bool) $r['draft'] );
 	}
 
 	public static function ai( WP_REST_Request $r ) {
 		$keys = array_filter( (array) $r['keys'], 'is_string' );
 		return SNN_TR_AI::translate( (string) $r['doc'], (string) $r['lang'], $keys, (bool) $r['replace'] );
+	}
+
+	public static function approve( WP_REST_Request $r ) {
+		$done = SNN_TR_Store::approve( (string) $r['doc'], (string) $r['lang'], array_filter( (array) $r['keys'], 'is_string' ) );
+		return is_wp_error( $done ) ? $done : array( 'approved' => $done );
+	}
+
+	public static function unpublish( WP_REST_Request $r ) {
+		SNN_TR_Store::unpublish( (string) $r['doc'], (string) $r['lang'] );
+		return array( 'published' => false );
 	}
 
 	public static function publish( WP_REST_Request $r ) {

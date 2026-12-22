@@ -51,7 +51,9 @@ class SNN_TR_Front {
 		if ( '' !== $rest && ! in_array( $rest[0], array( '/', '?', '#' ), true ) ) {
 			return $url; // Another folder that merely starts alike.
 		}
-		$rest  = preg_replace( '#^/(' . implode( '|', array_keys( SNN_TR_Languages::catalog() ) ) . ')(?=/|\?|\#|$)#', '', $rest );
+		// Only the languages in use are prefixes: a page may well be called /it/.
+		$codes = array_keys( SNN_TR_Languages::targets() );
+		$rest  = $codes ? preg_replace( '#^/(' . implode( '|', $codes ) . ')(?=/|\?|\#|$)#', '', $rest ) : $rest;
 		$clean = (string) strtok( $rest, '?#' );
 		if ( preg_match( '#^/(wp-admin|wp-content|wp-includes|wp-json)(/|$)|\.[a-z0-9]{2,5}$#i', $clean ) ) {
 			return $url;
@@ -407,10 +409,14 @@ class SNN_TR_Front {
 ( function () {
 	document.addEventListener( 'click', function ( e ) {
 		e.preventDefault();
-		var el = e.target.closest( '[id]' );
-		if ( el ) {
-			window.parent.postMessage( { snnTr: el.id }, location.origin );
+		// From the clicked element outwards: the editor takes the first one it knows.
+		var ids = [];
+		for ( var el = e.target; el; el = el.parentElement ) {
+			if ( el.id ) {
+				ids.push( el.id );
+			}
 		}
+		window.parent.postMessage( { snnTr: ids }, location.origin );
 	}, true );
 	window.addEventListener( 'message', function ( e ) {
 		if ( e.origin !== location.origin || ! e.data || ! e.data.snnTrShow ) {

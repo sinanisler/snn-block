@@ -16,6 +16,32 @@ class SNN_TR_Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 20 );
 		add_action( 'admin_init', array( __CLASS__, 'register' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
+		add_filter( 'post_row_actions', array( __CLASS__, 'row_action' ), 10, 2 );
+		add_filter( 'page_row_actions', array( __CLASS__, 'row_action' ), 10, 2 );
+		add_action( 'admin_bar_menu', array( __CLASS__, 'bar' ), 81 ); // After Edit.
+	}
+
+	/** "Translate" in the lists of pages, posts, components and patterns. */
+	public static function row_action( $actions, $post ) {
+		$lang = key( SNN_TR_Languages::targets() );
+		if ( $lang && ( is_post_type_viewable( $post->post_type ) || in_array( $post->post_type, SNN_TR_Document::PARTS, true ) ) && SNN_TR_Store::exists( $post->ID ) && SNN_TR_Store::can( $post->ID ) ) {
+			$actions['snn_translate'] = sprintf( '<a href="%s">%s</a>', esc_url( self::link( array( 'doc' => $post->ID, 'lang' => $lang ) ) ), esc_html__( 'Translate', 'snn' ) );
+		}
+		return $actions;
+	}
+
+	/** "Translate" in the admin bar of a page, with its languages. */
+	public static function bar( WP_Admin_Bar $bar ) {
+		$languages = SNN_TR_Languages::targets();
+		$id        = is_admin() || ! is_singular() ? 0 : get_queried_object_id();
+		if ( ! $id || ! $languages || ! SNN_TR_Store::can( $id ) ) {
+			return;
+		}
+		$now = SNN_TR_Front::lang();
+		$bar->add_node( array( 'id' => 'snn-translate', 'title' => esc_html__( 'Translate', 'snn' ), 'href' => self::link( array( 'doc' => $id, 'lang' => '' !== $now ? $now : key( $languages ) ) ) ) );
+		foreach ( count( $languages ) > 1 ? $languages : array() as $code => $l ) {
+			$bar->add_node( array( 'parent' => 'snn-translate', 'id' => 'snn-translate-' . $code, 'title' => esc_html( $l[0] ), 'href' => self::link( array( 'doc' => $id, 'lang' => $code ) ) ) );
+		}
 	}
 
 	public static function menu() {
@@ -62,12 +88,28 @@ class SNN_TR_Admin {
 
 		$post    = SNN_TR_Store::post( $doc );
 		$preview = '';
+		$view    = '';
 		if ( $post && is_post_type_viewable( $post->post_type ) ) {
-			$preview = add_query_arg( 'snn_tr_preview', wp_create_nonce( 'snn_tr_preview' ), SNN_TR_Front::url( get_permalink( $post ), $lang ) );
+			$view    = SNN_TR_Front::url( get_permalink( $post ), $lang );
+			$preview = add_query_arg( 'snn_tr_preview', wp_create_nonce( 'snn_tr_preview' ), $view );
+			$view    = 'publish' === $post->post_status ? $view : '';
 		}
 		$languages = array();
 		foreach ( SNN_TR_Languages::targets() as $code => $l ) {
 			$languages[] = array( 'code' => $code, 'name' => $l[0], 'url' => self::link( array( 'doc' => $doc, 'lang' => $code ) ) );
+		}
+		$parts = array();
+		foreach ( SNN_TR_Store::parts( $doc ) as $part ) {
+			$p = SNN_TR_Store::progress( SNN_TR_Store::merged( $part, $lang ) );
+			if ( $p['total'] ) {
+				$parts[] = array(
+					'title' => SNN_TR_Store::title( $part ),
+					'url'   => self::link( array( 'doc' => $part, 'lang' => $lang ) ),
+					'done'  => $p['done'],
+					'total' => $p['total'],
+					'live'  => ! SNN_TR_Store::unpublished( $part, $lang ),
+				);
+			}
 		}
 		$catalog = SNN_TR_Languages::catalog();
 		wp_add_inline_script(
@@ -84,7 +126,15 @@ class SNN_TR_Admin {
 					'preview'     => $preview,
 					'back'        => self::link(),
 					'canPublish'  => SNN_TR_Store::can( $doc, true ),
-					'ai'          => SNN_TR_AI::available() ? array( 'batch' => SNN_TR_AI::BATCH ) : null,
+					'view'        => $view,
+					'live'        => SNN_TR_Store::is_live( $doc, $lang ),
+					'parts'       => $parts,
+					'ai'          => SNN_TR_AI::available() ? array(
+						'batch'    => SNN_TR_AI::BATCH,
+						'chars'    => SNN_TR_AI::CHARS,
+						'missing'  => SNN_TR_AI::missing(),
+						'settings' => current_user_can( 'manage_options' ) ? admin_url( 'admin.php?page=snn-ai-settings' ) : '',
+					) : null,
 					'unpublished' => SNN_TR_Store::unpublished( $doc, $lang ),
 				),
 				JSON_HEX_TAG | JSON_HEX_AMP
@@ -173,6 +223,27 @@ class SNN_TR_Admin {
 				</label>
 			</section>
 
+			<section class="snn-tr-card">
+				<h2><?php esc_html_e( 'AI translation', 'snn' ); ?></h2>
+				<?php
+				$ai      = SNN_TR_AI::available();
+				$missing = $ai ? SNN_TR_AI::missing() : __( 'AI is off. Switch it on to let AI write the first draft of your translations.', 'snn' );
+				if ( '' !== $missing ) :
+					?>
+					<p><?php echo esc_html( $missing ); ?> <a href="<?php echo esc_url( admin_url( 'admin.php?page=snn-ai-settings' ) ); ?>"><?php esc_html_e( 'Open AI Settings', 'snn' ); ?></a></p>
+				<?php endif; ?>
+				<div class="snn-tr-fields"<?php echo $ai ? '' : ' hidden'; ?>>
+					<label for="snn-tr-address"><?php esc_html_e( 'How to address your readers', 'snn' ); ?></label>
+					<select id="snn-tr-address" name="<?php echo esc_attr( $name ); ?>[address]">
+						<option value=""><?php esc_html_e( 'Let the AI decide', 'snn' ); ?></option>
+						<option value="formal" <?php selected( $s['address'], 'formal' ); ?>><?php esc_html_e( 'Formal (Sie, siz, vous)', 'snn' ); ?></option>
+						<option value="informal" <?php selected( $s['address'], 'informal' ); ?>><?php esc_html_e( 'Informal (du, sen, tu)', 'snn' ); ?></option>
+					</select>
+					<label for="snn-tr-notes"><?php esc_html_e( 'Notes for the AI', 'snn' ); ?></label>
+					<textarea id="snn-tr-notes" name="<?php echo esc_attr( $name ); ?>[notes]" rows="4" maxlength="2000" placeholder="<?php esc_attr_e( 'For example: Never translate "Morning Loaf". Friendly and short. "Loaf" is "somun" in Turkish.', 'snn' ); ?>"><?php echo esc_textarea( $s['notes'] ); ?></textarea>
+				</div>
+			</section>
+
 			<?php submit_button(); ?>
 		</form>
 		<?php
@@ -246,6 +317,10 @@ class SNN_TR_Admin {
 					$state = SNN_TR_Store::unpublished( $doc, $code ) ? __( 'Unpublished changes', 'snn' ) : __( 'Published', 'snn' );
 				} else {
 					$state = $p['done'] ? __( 'Not published', 'snn' ) : __( 'Not started', 'snn' );
+				}
+				if ( $p['ai'] ) {
+					/* translators: %d: number of AI drafts */
+					$state .= ' · ' . sprintf( _n( '%d AI draft', '%d AI drafts', $p['ai'], 'snn' ), $p['ai'] );
 				}
 				printf(
 					'<td data-label="%s"><a href="%s"><i class="snn-tr-bar"><b style="width:%d%%"></b></i>%d / %d<span class="%s">%s</span></a></td>',
