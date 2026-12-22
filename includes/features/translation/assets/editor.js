@@ -20,7 +20,7 @@
 		);
 	}
 
-	function Row( { seg, state, onChange, onSave, onFocus, onMove } ) {
+	function Row( { seg, state, onChange, onSave, onFocus, onMove, onAi, aiBusy } ) {
 		const ref = useRef();
 		useEffect( () => {
 			const t = ref.current;
@@ -41,7 +41,7 @@
 				onChange( seg.key, seg.shown );
 			}
 		};
-		const status = state.error ? 'error' : state.saving ? 'saving' : state.dirty ? 'dirty' : seg.status;
+		const status = state.working ? 'working' : state.error ? 'error' : state.saving ? 'saving' : state.dirty ? 'dirty' : seg.ai ? 'ai' : seg.status;
 		const names = {
 			new: __( 'To translate', 'snn' ),
 			done: __( 'Translated', 'snn' ),
@@ -49,6 +49,8 @@
 			dirty: __( 'Typing…', 'snn' ),
 			saving: __( 'Saving…', 'snn' ),
 			error: __( 'Not saved', 'snn' ),
+			ai: __( 'AI draft', 'snn' ),
+			working: __( 'AI is translating…', 'snn' ),
 		};
 		return el(
 			'div',
@@ -83,8 +85,11 @@
 						'div',
 						{ className: 'snn-tr-tools' },
 						el( 'button', { type: 'button', className: 'button-link', onClick: () => onChange( seg.key, seg.shown, true ) }, __( 'Copy source', 'snn' ) ),
-						seg.status === 'changed' && state.value
-							? el( 'button', { type: 'button', className: 'button-link', onClick: () => onSave( seg.key, true ) }, __( 'Still correct', 'snn' ) )
+						data.ai && seg.type !== 'url'
+							? el( 'button', { type: 'button', className: 'button-link', disabled: aiBusy, onClick: () => onAi( seg.key ) }, __( 'Translate with AI', 'snn' ) )
+							: null,
+						( seg.status === 'changed' || seg.ai ) && state.value
+							? el( 'button', { type: 'button', className: 'button-link snn-tr-ok', onClick: () => onSave( seg.key, true ) }, seg.ai ? __( 'Looks good', 'snn' ) : __( 'Still correct', 'snn' ) )
 							: null
 					),
 					state.error ? el( 'p', { className: 'snn-tr-error', role: 'alert' }, state.error ) : null
@@ -104,6 +109,10 @@
 		const [ width, setWidth ] = useState( 'desktop' );
 		const [ showPreview, setShowPreview ] = useState( window.innerWidth > 1100 );
 		const frame = useRef();
+		// A running "translate all": { done, total }.
+		const [ aiRun, setAiRun ] = useState( null );
+		const [ aiOne, setAiOne ] = useState( false );
+		const stop = useRef( false );
 		// The newest values, readable from timers and saves without stale copies.
 		const live = useRef( { rows, segs } );
 		live.current = { rows, segs };
@@ -141,7 +150,7 @@
 						method: 'POST',
 						data: { doc: data.doc, lang: data.lang, key, target: sent, hash: seg.hash },
 					} );
-					setSegs( ( all ) => all.map( ( s ) => ( s.key === key ? { ...s, target: res.target, status: res.status, before: '' } : s ) ) );
+					setSegs( ( all ) => all.map( ( s ) => ( s.key === key ? { ...s, target: res.target, status: res.status, before: '', ai: false } : s ) ) );
 					// Keep what was typed while the request ran.
 					setRows( ( r ) => ( { ...r, [ key ]: { ...r[ key ], saving: false, value: r[ key ].value === sent ? res.target : r[ key ].value } } ) );
 					setPending( true );
@@ -158,6 +167,76 @@
 			patch( key, { value, dirty: true, error: '' } );
 			clearTimeout( timers.current[ key ] );
 			timers.current[ key ] = setTimeout( () => save( key ), now ? 0 : 1500 );
+		};
+
+		// Sends texts to the AI and takes over what it saved. Text being typed is never replaced.
+		const askAi = async ( keys, replace ) => {
+			const mark = ( working ) => setRows( ( r ) => ( { ...r, ...Object.fromEntries( keys.map( ( k ) => [ k, { ...r[ k ], working } ] ) ) } ) );
+			mark( true );
+			try {
+				const res = await wp.apiFetch( { path: '/snn/v1/translation/ai', method: 'POST', data: { doc: data.doc, lang: data.lang, keys, replace } } );
+				const saved = res.saved || {};
+				const errors = res.errors || {};
+				setSegs( ( all ) => all.map( ( s ) => ( saved[ s.key ] ? { ...s, ...saved[ s.key ], before: '' } : s ) ) );
+				setRows( ( r ) => {
+					const next = { ...r };
+					keys.forEach( ( k ) => {
+						const row = { ...next[ k ], working: false };
+						if ( saved[ k ] && ! row.dirty ) {
+							row.value = saved[ k ].target;
+							row.error = '';
+						} else if ( errors[ k ] ) {
+							row.error = errors[ k ];
+						}
+						next[ k ] = row;
+					} );
+					return next;
+				} );
+				if ( Object.keys( saved ).length ) {
+					setPending( true );
+					refreshPreview();
+				}
+				return { saved: Object.keys( saved ).length, failed: Object.keys( errors ).length };
+			} catch ( e ) {
+				mark( false );
+				throw e;
+			}
+		};
+
+		const aiRow = async ( key ) => {
+			setAiOne( true );
+			setMessage( '' );
+			try {
+				await save( key );
+				await askAi( [ key ], true );
+			} catch ( e ) {
+				patch( key, { error: e.message } );
+			}
+			setAiOne( false );
+		};
+
+		const open = ( list ) => list.filter( ( s ) => s.type !== 'url' && s.status !== 'done' );
+
+		const aiAll = async () => {
+			stop.current = false;
+			setMessage( '' );
+			await Promise.all( Object.keys( live.current.rows ).filter( ( k ) => live.current.rows[ k ].dirty ).map( ( k ) => save( k ) ) );
+			const keys = open( live.current.segs ).map( ( s ) => s.key );
+			let saved = 0;
+			let failed = 0;
+			try {
+				for ( let i = 0; i < keys.length && ! stop.current; i += data.ai.batch ) {
+					setAiRun( { done: i, total: keys.length } );
+					const res = await askAi( keys.slice( i, i + data.ai.batch ), false );
+					saved += res.saved;
+					failed += res.failed;
+				}
+				/* translators: 1: translated texts, 2: texts that failed */
+				setMessage( sprintf( __( 'AI translated %1$d texts; %2$d need your attention. Check them, then publish.', 'snn' ), saved, failed ) );
+			} catch ( e ) {
+				setMessage( e.message );
+			}
+			setAiRun( null );
 		};
 
 		const textarea = ( key ) => document.querySelector( '.snn-tr-row[data-key="' + CSS.escape( key ) + '"] textarea' );
@@ -229,7 +308,7 @@
 		const needle = search.trim().toLowerCase();
 		const visible = segs.filter(
 			( s ) =>
-				( filter === 'all' || ( filter === 'open' ? s.status !== 'done' && s.type !== 'url' : s.status === 'changed' ) ) &&
+				( filter === 'all' || ( filter === 'open' ? s.status !== 'done' && s.type !== 'url' : filter === 'ai' ? s.ai : s.status === 'changed' ) ) &&
 				( ! needle || ( s.shown + ' ' + rows[ s.key ].value + ' ' + s.label ).toLowerCase().includes( needle ) )
 		);
 		const groups = [];
@@ -272,10 +351,25 @@
 				data.preview
 					? el( 'button', { type: 'button', className: 'button', 'aria-pressed': showPreview, onClick: () => setShowPreview( ! showPreview ) }, __( 'Preview', 'snn' ) )
 					: null,
+				data.ai && ( aiRun || open( segs ).length )
+					? aiRun
+						? el(
+								'button',
+								{ type: 'button', className: 'button snn-tr-ai', onClick: () => ( stop.current = true ) },
+								/* translators: 1: translated, 2: all */
+								sprintf( __( 'Translating %1$d of %2$d… Stop', 'snn' ), aiRun.done, aiRun.total )
+						  )
+						: el(
+								'button',
+								{ type: 'button', className: 'button snn-tr-ai', disabled: aiOne, onClick: aiAll },
+								/* translators: %d: number of texts */
+								sprintf( __( '✨ Translate %d with AI', 'snn' ), open( segs ).length )
+						  )
+					: null,
 				data.canPublish
 					? el(
 							'button',
-							{ type: 'button', className: 'button button-primary', disabled: publishing || ( ! pending && ! Object.values( rows ).some( ( r ) => r.dirty ) ), onClick: publish },
+							{ type: 'button', className: 'button button-primary', disabled: publishing || !! aiRun || ( ! pending && ! Object.values( rows ).some( ( r ) => r.dirty ) ), onClick: publish },
 							publishing ? __( 'Publishing…', 'snn' ) : __( 'Publish', 'snn' )
 					  )
 					: null
@@ -293,6 +387,7 @@
 						tab( 'all', __( 'All', 'snn' ) ),
 						tab( 'open', __( 'Needs work', 'snn' ) ),
 						tab( 'changed', __( 'Source changed', 'snn' ) ),
+						segs.some( ( s ) => s.ai ) || filter === 'ai' ? tab( 'ai', __( 'AI drafts', 'snn' ) ) : null,
 						el( 'input', { type: 'search', value: search, placeholder: __( 'Search…', 'snn' ), 'aria-label': __( 'Search', 'snn' ), onChange: ( e ) => setSearch( e.target.value ) } )
 					),
 					groups.map( ( g, i ) =>
@@ -301,7 +396,7 @@
 							{ key: g.name + i },
 							el( 'h2', null, g.name ),
 							g.items.map( ( seg ) =>
-								el( Row, { key: seg.key, seg, state: rows[ seg.key ], onChange: change, onSave: save, onFocus: point, onMove: move } )
+								el( Row, { key: seg.key, seg, state: rows[ seg.key ], onChange: change, onSave: save, onFocus: point, onMove: move, onAi: aiRow, aiBusy: aiOne || !! aiRun } )
 							)
 						)
 					),

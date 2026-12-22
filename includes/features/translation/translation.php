@@ -9,6 +9,7 @@
  *   text.php       formatting as <1>…</1> markers, checks on what a translator may save
  *   document.php   which texts a page holds, and writing translations back into its blocks
  *   store.php      documents (a post, the site's name, theme and plugin texts), saving and publishing
+ *   ai.php         AI translation with the theme's AI settings
  *   front.php      /de/ addresses, showing the translation, links, language switcher
  *   rest.php       the editor's two routes
  *   admin.php      SNN Settings → Translation (assets/editor.js, assets/admin.css)
@@ -20,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-foreach ( array( 'languages', 'text', 'document', 'store', 'front', 'rest', 'admin' ) as $snn_tr_file ) {
+foreach ( array( 'languages', 'text', 'document', 'store', 'ai', 'front', 'rest', 'admin' ) as $snn_tr_file ) {
 	require_once __DIR__ . '/' . $snn_tr_file . '.php';
 }
 unset( $snn_tr_file );

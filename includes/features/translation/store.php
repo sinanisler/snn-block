@@ -122,6 +122,7 @@ class SNN_TR_Store {
 			$seg['target'] = $row ? $row['t'] : '';
 			$seg['status'] = ! $row ? 'new' : ( $row['h'] === $hash ? 'done' : 'changed' );
 			$seg['before'] = 'changed' === $seg['status'] ? $row['s'] : '';
+			$seg['ai']     = 'done' === $seg['status'] && ! empty( $row['a'] );
 		}
 		unset( $seg );
 		return $segments;
@@ -152,21 +153,25 @@ class SNN_TR_Store {
 
 	/**
 	 * Saves one segment. $hash is the source the translator saw: if the source changed meanwhile, nothing is saved.
-	 * Returns array( 'target', 'status' ) or a WP_Error.
+	 * Returns array( 'target', 'status', 'ai' ) or a WP_Error.
 	 */
 	public static function save( $doc, $lang, $key, $target, $hash ) {
+		$result = self::save_many( $doc, $lang, array( $key => array( $target, $hash ) ) );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		return $result['saved'][ $key ] ?? $result['errors'][ $key ];
+	}
+
+	/**
+	 * Saves several segments: key => array( target, hash ). $ai marks them as AI drafts; with $replace false a segment
+	 * that already has a current translation keeps it. Returns array( 'saved' => key => ..., 'errors' => key => WP_Error ).
+	 */
+	public static function save_many( $doc, $lang, array $items, $ai = false, $replace = true ) {
 		global $wpdb;
 		$segments = self::segments( $doc );
-		if ( ! isset( $segments[ $key ] ) || md5( $segments[ $key ]['value'] ) !== $hash ) {
-			return new WP_Error( 'snn_tr_changed', __( 'The source text has changed. Reload the page to see it.', 'snn' ), array( 'status' => 409 ) );
-		}
-		$seg   = $segments[ $key ];
-		$shown = 'rich' === $seg['type'] ? SNN_TR_Text::split( $seg['value'] )['text'] : $seg['value'];
-		$clean = SNN_TR_Text::clean_target( $seg['type'], $target, $shown );
-		if ( is_wp_error( $clean ) ) {
-			$clean->add_data( array( 'status' => 400 ) );
-			return $clean;
-		}
+		$saved    = array();
+		$errors   = array();
 		// Two people saving at once must not overwrite each other's segments.
 		$lock = 'snn_tr_' . md5( $wpdb->prefix . $doc . '|' . $lang );
 		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) ) ) {
@@ -178,14 +183,35 @@ class SNN_TR_Store {
 			wp_cache_delete( self::name( $doc, $lang, false ), 'options' );
 		}
 		$work = self::read( $doc, $lang );
-		if ( '' === $clean ) {
-			unset( $work[ $key ] );
-		} else {
-			$work[ $key ] = array( 'h' => $hash, 's' => $shown, 't' => $clean, 'u' => get_current_user_id(), 'd' => time() );
+		foreach ( $items as $key => $item ) {
+			list( $target, $hash ) = $item;
+			if ( ! isset( $segments[ $key ] ) || md5( $segments[ $key ]['value'] ) !== $hash ) {
+				$errors[ $key ] = new WP_Error( 'snn_tr_changed', __( 'The source text has changed. Reload the page to see it.', 'snn' ), array( 'status' => 409 ) );
+				continue;
+			}
+			if ( ! $replace && isset( $work[ $key ] ) && $work[ $key ]['h'] === $hash ) {
+				continue;
+			}
+			$seg   = $segments[ $key ];
+			$shown = 'rich' === $seg['type'] ? SNN_TR_Text::split( $seg['value'] )['text'] : $seg['value'];
+			$clean = SNN_TR_Text::clean_target( $seg['type'], $target, $shown );
+			if ( is_wp_error( $clean ) ) {
+				$clean->add_data( array( 'status' => 400 ) );
+				$errors[ $key ] = $clean;
+				continue;
+			}
+			if ( '' === $clean ) {
+				unset( $work[ $key ] );
+			} else {
+				$work[ $key ] = array( 'h' => $hash, 's' => $shown, 't' => $clean, 'u' => get_current_user_id(), 'd' => time() ) + ( $ai ? array( 'a' => 1 ) : array() );
+			}
+			$saved[ $key ] = array( 'target' => $clean, 'status' => '' === $clean ? 'new' : 'done', 'ai' => $ai && '' !== $clean );
 		}
-		self::write( $doc, $lang, false, $work );
+		if ( $saved ) {
+			self::write( $doc, $lang, false, $work );
+		}
 		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
-		return array( 'target' => $clean, 'status' => '' === $clean ? 'new' : 'done' );
+		return array( 'saved' => $saved, 'errors' => $errors );
 	}
 
 	/** Puts the current translations live. */

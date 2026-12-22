@@ -84,6 +84,7 @@ class SNN_TR_Admin {
 					'preview'     => $preview,
 					'back'        => self::link(),
 					'canPublish'  => SNN_TR_Store::can( $doc, true ),
+					'ai'          => SNN_TR_AI::available() ? array( 'batch' => SNN_TR_AI::BATCH ) : null,
 					'unpublished' => SNN_TR_Store::unpublished( $doc, $lang ),
 				),
 				JSON_HEX_TAG | JSON_HEX_AMP

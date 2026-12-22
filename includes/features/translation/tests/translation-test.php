@@ -106,6 +106,47 @@ foreach ( get_posts( array( 'post_type' => array( 'page', 'post', 'snn_component
 }
 $ok( 'texts identical after a round trip ' . implode( ',', $bad ), ! $bad );
 
+echo "# AI (the service is mocked)\n";
+$ai_options = array( 'snn_ai_enabled', 'snn_ai_provider', 'snn_custom_api_endpoint', 'snn_custom_api_key', 'snn_custom_model' );
+$ai_before  = array();
+foreach ( $ai_options as $o ) {
+	$ai_before[ $o ] = get_option( $o );
+}
+update_option( 'snn_ai_enabled', 'no' );
+$ok( 'off while AI is switched off', ! SNN_TR_AI::available() && is_wp_error( SNN_TR_AI::translate( $doc, 'de', array( 'b1|text' ), false ) ) );
+update_option( 'snn_ai_enabled', 'yes' );
+update_option( 'snn_ai_provider', 'custom' );
+update_option( 'snn_custom_api_endpoint', 'https://ai.invalid/v1/chat/completions' );
+update_option( 'snn_custom_api_key', 'test-key' );
+update_option( 'snn_custom_model', 'test-model' );
+$sent  = array();
+$reply = '';
+$mock  = function ( $pre, $args, $url ) use ( &$sent, &$reply ) {
+	$sent = array( 'url' => $url, 'args' => $args );
+	return array( 'response' => array( 'code' => 200 ), 'body' => wp_json_encode( array( 'choices' => array( array( 'message' => array( 'content' => $reply ) ) ) ) ) );
+};
+add_filter( 'pre_http_request', $mock, 10, 3 );
+$reply = "```json\n{\"1\":\"Titel\",\"2\":\"Hallo <1>Mond</1>\"}\n```";
+$r     = SNN_TR_AI::translate( $doc, 'de', array( 'post:title', 't1|content' ), false );
+$ok( 'saves fenced JSON as AI drafts', ! is_wp_error( $r ) && array( 'post:title', 't1|content' ) === array_keys( $r['saved'] ) && SNN_TR_Store::merged( $doc, 'de' )['post:title']['ai'] );
+$ok( 'uses the AI settings', 'https://ai.invalid/v1/chat/completions' === $sent['url'] && 'Bearer test-key' === $sent['args']['headers']['Authorization'] && 'test-model' === json_decode( $sent['args']['body'], true )['model'] );
+$sent = array();
+SNN_TR_AI::translate( $doc, 'de', array( 'post:title' ), false );
+$ok( 'a finished text is not sent again', array() === $sent );
+$reply = '{"1":"Knopf {wp_user_email}"}';
+$r     = SNN_TR_AI::translate( $doc, 'de', array( 'b1|text' ), false );
+$ok( 'an unsafe answer is refused', ! $r['saved'] && isset( $r['errors']['b1|text'] ) );
+$reply = 'Sorry, no.';
+$ok( 'an unreadable answer is an error', is_wp_error( SNN_TR_AI::translate( $doc, 'de', array( 'b1|text' ), false ) ) );
+SNN_TR_Store::save( $doc, 'de', 'post:title', 'Mein Titel', SNN_TR_Store::merged( $doc, 'de' )['post:title']['hash'] );
+$ok( 'a person saving clears the AI mark', ! SNN_TR_Store::merged( $doc, 'de' )['post:title']['ai'] );
+$r = SNN_TR_Store::save_many( $doc, 'de', array( 'post:title' => array( 'Maschine', SNN_TR_Store::merged( $doc, 'de' )['post:title']['hash'] ) ), true, false );
+$ok( 'AI never replaces a finished translation in a batch', ! $r['saved'] );
+remove_filter( 'pre_http_request', $mock, 10 );
+foreach ( $ai_before as $o => $v ) {
+	false === $v ? delete_option( $o ) : update_option( $o, $v );
+}
+
 echo "# A translated request\n";
 $make = function ( $type, $content, $title = 'T' ) {
 	return wp_insert_post( wp_slash( array( 'post_type' => $type, 'post_status' => 'publish', 'post_title' => $title, 'post_content' => $content ) ) );

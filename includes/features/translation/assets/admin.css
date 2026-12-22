@@ -48,6 +48,10 @@
 .snn-tr-row.is-done { border-left-color: #00a32a; }
 .snn-tr-row.is-changed { border-left-color: #dba617; }
 .snn-tr-row.is-error { border-left-color: #d63638; }
+.snn-tr-row.is-ai { border-left-color: var(--a); }
+.snn-tr-row.is-ai .snn-tr-status { color: var(--a); font-weight: 600; }
+.snn-tr-row.is-ai .snn-tr-tools { opacity: 1; }
+.snn-tr-row.is-working { opacity: .6; }
 .snn-tr-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #646970; margin-bottom: 6px; }
 .snn-tr-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .snn-tr-source { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; padding-top: 5px; }
