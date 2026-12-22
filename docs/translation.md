@@ -1,6 +1,6 @@
 # SNN Translate: scope and research
 
-Added 22 Dec 2026. Status: **research done, nothing built**. Start: before the block count grows (roadmap, Phase 1.5).
+Added 22 Dec 2026. Status: **building** (T0–T3). Start: before the block count grows (roadmap, Phase 1.5).
 
 ## 1. Goal
 
@@ -48,96 +48,90 @@ attributes. Each block declares what is translatable, the preview can map a clic
 the site (no cloud editor, no per-word credits, better for GDPR; AI pre-translation does send text out and must be
 opt-in and disclosed).
 
-## 4. Proposed design (recommendations; owner decides section 8)
+## 4. Decisions (22 Dec 2026)
 
-**Base.** Polylang free handles languages, linking, URLs and SEO tags. We build extraction, memory and the editor.
-A small adapter interface (current language, list languages, get/link translation) keeps WPML possible later.
+The owner approved the report and the editor mockup and asked for a deep review, then implementation. These four
+follow the recommendations and can still be changed:
+1. Polylang free for languages, linking and URLs; our own extraction and editor.
+2. All languages share the source layout.
+3. AI drafts opt-in, not before T4.
+4. WooCommerce after Phase 4.
 
-**Block contract (do first).** Each block class gets `translatable()`: attribute path, type
-(`plain`, `rich`, `url`, `media`, `attr`), label. The generator (`make-block.php`) and `block-contract-test.php` require
-it for every text attribute, so block 100 cannot be forgotten. The same list can generate `wpml-config.xml`.
+Code lives in `includes/features/translation/` (owner, 22 Dec).
 
-**Segment key.** `snnNodeId` + attribute path (fill it on every block, as `htmlId` is filled today). Fallback match by
-source text hash. Include views/states paths only where a text or image can differ there.
+## 5. Code review before building (22 Dec)
 
-**What gets extracted.**
-| Source | Notes |
-| --- | --- |
-| Block text, button text, alt, caption, aria-label, link URL | Internal links suggest the translated page |
-| Custom attributes `title`, `aria-label`, `placeholder`, `alt` | Allowlist, never others |
-| Interaction values that are visible text | To be listed |
-| Component instance props, slot content, master texts, variant text values | Via `apply()` |
-| Post title, excerpt, slug, SEO title and description | |
-| Template parts, templates (header, footer) | Render-time overlay, no duplicate post |
-| Theme options: cookie banner, SEO archive titles, login texts | As admin strings |
-| PHP/JS strings of the theme | Stay in `.po` files; not in this editor |
-| Code block HTML | Text nodes only, later, flagged "check carefully" |
+Fixed (commit b87063b, test `text-cleaning-test.php`):
+1. Image block removed `%20` / `%C3%BC` from link and picture URLs (`sanitize_text_field`).
+2. Link ARIA labels and custom attributes over 300 bytes were cut inside a character; the whole value then vanished.
+3. A button without a link printed dynamic tags in its ARIA label as typed.
 
-Dynamic tags (`{the_title}`) show as locked chips. Formatting (bold, link) shows as numbered protected tags; saving is
-blocked when one is missing.
+Found, handled by the design below:
+- Users without `unfiltered_html` would have block attributes filtered on save: publishing a translation must not
+  run KSES over content copied from the source. Translators' input is validated separately.
+- A translator could type `{wp_user_email}` or `{cf_…}` and expose data: dynamic tags must match the source.
+- `esc_url_raw` removes `{ }`: a URL with a dynamic tag cannot be edited.
+- Blocks with no saved value show a default (`Button`): read cleaned values, not raw attributes.
+- Old block versions: migrate attributes before writing into them.
+- Page CSS, page styles, page code, featured image and template are post meta: a translation needs them.
+- Query blocks may hold post and term IDs: map them to the language.
 
-**Storage.** Two tables: `snn_segments` (object, key, language, source, source hash, target, status, user, time) and
-`snn_tm` (language pair, source hash, source, target) plus a glossary. For posts, the translated post is **rebuilt from
-the source structure + targets** on publish. So a design change on the source reaches every language; layout is not
-edited per language.
+## 6. Design
 
-**Statuses.** Untranslated, draft, AI draft, translated, approved, outdated (source changed; show old and new side by
-side), locked.
+**Segment key:** block `htmlId` (unique, always filled) + `|` + field path; `#2` for a repeated ID. If an ID is
+renamed, a stored translation whose source text is identical is adopted. No new IDs and no change to page saving.
 
-## 5. The editor
+**Field contract:** each block class has `translatable()`: attribute => `rich`, `text`, `url` or `none`. A test
+fails when a string attribute of any block is missing. Link fields come from `SNN_Block_Link`.
 
-Full-screen wp-admin app built with `@wordpress/components`, light and flat like our code drawer, admin theme colour
-for accents, usable at 390px.
+**Extracted:** text, button text, image alt (also the library's alt), custom caption, link URL and label, hrefs inside
+rich text, custom attributes `title` `aria-label` `placeholder` `alt`, component instance values, component master
+texts, post title, excerpt, slug, SEO title and description. Values with no letters are skipped.
 
-- **Top bar:** page, language pair, progress (% and words left), save state, Preview, Submit / Approve.
-- **Left:** segment table (source | translation), grouped by section, with status chips, filters (all, untranslated,
-  outdated, needs review) and search.
-- **Right:** live preview of the translated page; click text to jump to its segment, and the reverse. Desktop/tablet/
-  mobile switch, so German strings that break a button are seen at once.
-- **Segment tools:** copy source, memory matches with %, glossary hints, AI suggest, note/comment, history.
-- **Keyboard:** Ctrl+Enter confirm and next, Ctrl+Up/Down move, Ctrl+I copy source.
-- **Autosave** per segment; never publishes by itself.
-- **Dashboard:** all pages x languages with status and word counts, bulk assign, "translate missing".
+**Formatting:** tags become `<1>…</1>` markers. Each must appear once, correctly nested. Translators never type HTML.
 
-**Roles.** Translator (assigned languages, text only), Reviewer/PM (approve, assign), Admin (settings, glossary).
-Client accounts get Translator or Reviewer. Enforced in REST, not only in the UI.
+**Storage:** meta `_snn_tr_{lang}` on the **source** post: key => source hash, source shown, target, status
+(`draft`, `done`), user, time. `outdated` is computed by comparing hashes, so no save hooks. Writes take a database
+lock. A save carries the hash the translator saw; a changed source answers with a conflict.
 
-## 6. Build order
+**Publishing:** source blocks + targets => the Polylang translation post (created as draft the first time). Layout,
+page meta, template and featured image come from the source. A translation that was made by hand is only replaced
+after a confirmation. Internal links without a target point to the translated page when one is published.
 
-| Step | Content | Done when |
+**Components:** instance values are page segments. Master texts are translated on the master and applied while it
+renders in that language (`snn_component_blocks` filter); they go live on publish, not on autosave.
+
+**Preview:** the source page with the current drafts applied, for logged-in users who may translate it. Clicking a
+text selects its segment (by element ID).
+
+**Permissions (v1):** whoever may edit the source post; publishing needs the publish right. Filter
+`snn_translation_can`. A dedicated Translator role is T5.
+
+**Not in v1:** templates and template parts, theme option strings, code block HTML, terms, menus, translation memory,
+glossary, AI, comments, review/approval, XLIFF, WooCommerce, per-language images.
+
+## 7. Build order
+
+| Step | Content | State |
 | --- | --- | --- |
-| T0 | `translatable()` contract, node IDs on all blocks, contract test | A block with an undeclared text attribute fails the suite |
-| T1 | Extractor + rebuild engine, no UI | Every dev-site document: extract, rebuild with source as target, renders identical HTML |
-| T2 | Segment tables, REST, Polylang link, outdated detection | Change one source text: exactly one segment turns outdated |
-| T3 | Editor v1: table, statuses, preview click-through, autosave | A translator account translates Orbit (page 23) end to end; 1440 + 390 screenshots |
-| T4 | Memory, glossary, AI pre-translate (opt-in) | Repeated sentence is offered; glossary term respected |
-| T5 | Templates/parts, components, options, roles, review, dashboard | Header and footer translated with Polylang free |
-| T6 | XLIFF export/import, WPML adapter, WooCommerce | Round trip through a CAT tool without loss |
+| T0 | `translatable()` contract and test | |
+| T1 | Extract and rebuild | |
+| T2 | Storage, Polylang, REST, outdated detection | |
+| T3 | Editor v1 with preview | |
+| T4 | Memory (exact and fuzzy), glossary, opt-in AI | open |
+| T5 | Templates, parts, options, menus, terms, Translator role, review | open |
+| T6 | XLIFF, WPML adapter, WooCommerce | open |
 
-## 7. Risks
+## 8. Risks
 
-- Layout locked to source: a language that needs another image or a hidden block needs a per-language override. Images
-  and links are segments; visibility overrides are not in v1.
-- Someone edits the translated post in the block editor: the next publish would overwrite it. v1: show a notice and
-  open the translation editor instead.
-- Page cache: translations need the same purge as components (`snn_component_pages_changed` pattern).
-- Polylang is a third-party dependency; its post linking is what we rely on.
-- Text expansion (German is longer than English) breaks layouts; the preview is the guard.
-- WooCommerce products with Polylang need its paid add-on (to verify).
-
-## 8. Open decisions for the owner
-
-1. Base: Polylang free + our editor (recommended), our own language engine, or require Polylang Pro / WPML?
-2. Layout locked to the source language (recommended), or free per-language layouts?
-3. AI pre-translation: in v1 as opt-in (recommended), or later?
-4. WooCommerce products: part of this, or after Phase 4?
+- Editing a translated page in the block editor is overwritten at the next publish (a notice says so).
+- German text is longer: check the preview at all three widths.
+- Polylang is a third-party dependency.
 
 ## 9. Still to research
 
-- WPML String Translation and Translation Management code: registration, job/XLIFF format, change detection. Needs the
-  plugin zips from the owner (upload link). WPML and Polylang are GPL; we learn the approach and write our own code.
-- Seeing ATE and Polylang Pro's screens first-hand (needs licences).
-- Slug translation with Polylang free; Thai/CJK word counting and segmentation; RTL.
+- WPML String Translation and Translation Management code (needs the plugin zips).
+- Thai/CJK word counting; RTL.
 
 ## Sources
 
