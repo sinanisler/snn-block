@@ -441,10 +441,12 @@ class SNN_TR_Bundles {
 			foreach ( '' !== $row['plural'] ? $forms : array( null ) as $form => $numbers ) {
 				$source = $row['single'];
 				$label  = array_filter( array( $row['context'], $place ) );
+				$tag    = $row['context'];
 				if ( null !== $numbers ) {
 					$source = self::source_of( $row, $numbers );
 					/* translators: %s: numbers, for example "2, 3, 4 …" */
 					array_unshift( $label, sprintf( __( 'For %s', 'snn' ), implode( ', ', $numbers ) . ( count( $numbers ) > 3 ? ' …' : '' ) ) );
+					$tag = implode( ' · ', array_filter( array( $label[0], $row['context'] ) ) );
 				}
 				$key    = $row['skey'] . ( $form ? ':' . $form : '' );
 				$raw    = self::given( $row, $lang, $form );
@@ -459,6 +461,7 @@ class SNN_TR_Bundles {
 					'type'   => 'rich',
 					'value'  => $source,
 					'label'  => implode( ' · ', $label ),
+					'tag'    => $tag,
 					'group'  => $groups[ $row['area'] ],
 					'key'    => $key,
 					'hash'   => md5( $source ),

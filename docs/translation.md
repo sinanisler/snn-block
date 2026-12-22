@@ -54,10 +54,18 @@ Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
 
 ## The editor
 - Reached from **Translation**, from "Translate" in the page lists and in the admin bar of a page.
-- Filters: All, Needs work, Source changed (new words green, old words red), AI drafts. A text someone works on stays in
-  the list until the filter changes.
-- A missing formatting marker is a hint with a button (select the words, click), never an error while typing.
-- Undo after AI, Copy source or "Use for N more with the same text". Ctrl/Cmd+Enter confirms and goes to the next.
+- One line a text (`Row`): source, translation, a sign for its state. Everything one can do with the current text is in the
+  bar at the bottom (`Bar`): a row never changes its height while one works. Keep it so: a click must land where it was aimed.
+- Tab and Shift+Tab go from translation to translation. Enter confirms and goes to the next (Shift+Enter: new line; a
+  source with several lines keeps Enter for them). Ctrl/Cmd+Enter goes to the next that needs work, Ctrl/Cmd+I copies the
+  source, Ctrl/Cmd+. goes to the bar and Esc back.
+- Filters: All, Needs work, Source changed (new words green, old words red), AI drafts, Your texts (plugins). A text
+  someone works on stays in the list until the filter changes.
+- A missing formatting marker is a hint with a button in the bar (select the words, click), never an error while typing.
+  Enter stays on such a text.
+- Undo after AI, Copy source or "Use for N more with the same text".
+- Rows are drawn by the hundred while one scrolls. Counts are made again only when a text is saved.
+- Browser tests: `.build/editor-ux/run.sh` with `keys.js` or `.build/shots/translation-ux-e2e.js` (on the dev site).
 - "Also on this page" links to the components, patterns, saved header and footer, site name and theme texts.
 - **Take offline** removes the live map only; Publish brings it back.
 
