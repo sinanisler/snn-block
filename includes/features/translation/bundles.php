@@ -512,7 +512,7 @@ class SNN_TR_Bundles {
 			if ( ! $replace && 'done' === $seg['status'] ) {
 				continue;
 			}
-			$clean = SNN_TR_Text::clean_target( 'rich', $target, $seg['shown'], true );
+			$clean = SNN_TR_Text::clean_target( 'rich', $target, $seg['shown'], true, SNN_TR_Text::split( $seg['value'] )['tags'] );
 			if ( is_wp_error( $clean ) ) {
 				$clean->add_data( array( 'status' => 400 ) );
 				$errors[ $key ] = $clean;

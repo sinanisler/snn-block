@@ -2,11 +2,19 @@
 /**
  * The text of a segment.
  *
- * A translator never sees or types HTML. Each tag is shown as a numbered marker:
- *   'Ship <strong>faster</strong><br>now'  is shown as  'Ship <1>faster</1><2/>now'
- * On the way back the markers become the source's own tags and everything else is escaped, so a translation can never
- * add markup or script. Dynamic tags ({post_title}) and printf placeholders (%s) must be the same as in the source: a
- * translation can never read data the source does not show, nor break the code that fills the placeholders.
+ * A sentence stays whole and its HTML stays in it. Between the browser, the AI and the database each tag is a numbered
+ * marker, as in the XLIFF format of translation agencies:
+ *   'Ship <strong>faster</strong><br>now'  is  'Ship <1>faster</1><2/>now'
+ * The editor shows the markers as what they are: bold, a link, a line break. On the way back they become the source's
+ * own tags with all their attributes, and everything else is escaped, so a translation can never add script or a tag of
+ * its own. What a translator may do with a marker (rules()):
+ *   formatting (bold, italic, a span, a line break)   may be left out, moved and used more than once
+ *   a link                                            must be there, may be moved and used more than once
+ *   a tag with a placeholder in it, any other tag     must be there exactly once: the code around it counts on it
+ * In texts of the website (not of plugins) <b>, <i> and <br/> add bold, italic and a line break the source does not have.
+ *
+ * Dynamic tags ({post_title}) and printf placeholders (%s) must be the same as in the source: a translation can never
+ * read data the source does not show, nor break the code that fills the placeholders.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -15,7 +23,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class SNN_TR_Text {
 
-	const MARKER = '#(</?\d+/?>)#';
+	const MARKER = '#(</?\d+/?>|</?[bi]>|<br/>)#';
+	/** The markers a translator can add, and what they become. */
+	const ADDED = array( '<b>' => '<strong>', '</b>' => '</strong>', '<i>' => '<em>', '</i>' => '</em>', '<br/>' => '<br>' );
+	/** Tags that only change how words look. */
+	const FORMATS = array( 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'del', 'ins', 'small', 'big', 'sub', 'sup', 'mark', 'code', 'kbd', 'samp', 'var', 'tt', 'abbr', 'cite', 'dfn', 'q', 'span', 'font', 'bdi', 'bdo', 'time', 'data', 'br', 'wbr' );
 	const PRINTF = '/%(?:\d+\$)?[-+0\']*\d*(?:\.\d+)?[bcdeEfFgGosuxX%]/';
 	const VOIDS  = array( 'br', 'img', 'wbr', 'hr', 'input' );
 	const MAX    = 20000;
@@ -37,7 +49,7 @@ class SNN_TR_Text {
 
 	/** Text that merely looks like a marker ("Press <1>") is shown as &lt;1&gt;, so it is never taken for one. */
 	private static function literal( $text ) {
-		return preg_replace( '#<(/?\d+/?)>#', '&lt;$1&gt;', $text );
+		return preg_replace( '#<(/?\d+/?|/?[bi]|br/)>#', '&lt;$1&gt;', $text );
 	}
 
 	/** HTML as markers: array( 'text' => shown, 'tags' => array( marker => original tag ) ). */
@@ -88,45 +100,83 @@ class SNN_TR_Text {
 	/** Markers back to HTML. Null when they no longer fit the source (the caller keeps the source text). */
 	public static function join( $target, $source_html ) {
 		$source = self::split( $source_html );
-		if ( is_wp_error( self::check_markers( $target, $source['text'] ) ) ) {
+		if ( is_wp_error( self::check_markers( $target, $source['text'], $source['tags'], true ) ) ) {
 			return null;
 		}
 		$out = '';
 		foreach ( preg_split( self::MARKER, $target, -1, PREG_SPLIT_DELIM_CAPTURE ) as $i => $part ) {
 			$out .= 0 === $i % 2
-				? preg_replace( '#&amp;lt;(/?\d+/?)&amp;gt;#', '&lt;$1&gt;', str_replace( "\xc2\xa0", '&nbsp;', htmlspecialchars( $part, ENT_NOQUOTES, 'UTF-8' ) ) )
-				: ( $source['tags'][ $part ] ?? '' );
+				? preg_replace( '#&amp;lt;(/?\d+/?|/?[bi]|br/)&amp;gt;#', '&lt;$1&gt;', str_replace( "\xc2\xa0", '&nbsp;', htmlspecialchars( $part, ENT_NOQUOTES, 'UTF-8' ) ) )
+				: ( $source['tags'][ $part ] ?? ( self::ADDED[ $part ] ?? '' ) );
 		}
 		return $out;
 	}
 
-	/** The markers of the source, each exactly once, pairs opened before they are closed and properly nested. */
-	public static function check_markers( $target, $source_shown ) {
+	/**
+	 * What each marker of a source stands for: number => array( tag, name, need: it must be in the translation, once: not
+	 * more than once ).
+	 */
+	public static function rules( array $tags ) {
+		$out = array();
+		foreach ( $tags as $marker => $tag ) {
+			if ( '/' === $marker[1] ) {
+				continue;
+			}
+			$name   = preg_match( '#^<([a-z][a-z0-9-]*)#i', $tag, $m ) ? strtolower( $m[1] ) : '';
+			$filled = preg_match( self::PRINTF, $tag ) || preg_match( SNN_Dynamic_Data::PATTERN, $tag );
+			$format = in_array( $name, self::FORMATS, true );
+
+			$out[ preg_replace( '/\D/', '', $marker ) ] = array(
+				'tag'  => $tag,
+				'name' => $name,
+				'need' => $filled || ! $format,
+				'once' => $filled || ! ( $format || 'a' === $name ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * The markers of a translation: every one the source needs, none it does not have, pairs properly nested. $tags: the
+	 * tags of the source, from split(). $add: bold, italic and line breaks may be added. $all: formatting that may be
+	 * left out counts too (a first answer of the AI).
+	 */
+	public static function check_markers( $target, $source_shown, array $tags, $add = false, $all = false ) {
 		preg_match_all( self::MARKER, $source_shown, $want );
 		preg_match_all( self::MARKER, $target, $have );
-		$a = $want[0];
-		$b = $have[0];
-		sort( $a );
-		sort( $b );
-		if ( $a !== $b ) {
-			return new WP_Error( 'snn_tr_markers', __( 'Keep every formatting marker of the source, each one once.', 'snn' ) );
+		$rules = self::rules( $tags );
+		$count = array_count_values( $have[0] );
+		foreach ( $rules as $n => $rule ) {
+			$open  = isset( $tags[ '<' . $n . '>' ] ) ? '<' . $n . '>' : '<' . $n . '/>';
+			$times = $count[ $open ] ?? 0;
+			if ( ! $times && ( $rule['need'] || $all ) ) {
+				/* translators: %s: an HTML tag */
+				return new WP_Error( 'snn_tr_markers', sprintf( __( 'This formatting of the source is missing in the translation: %s', 'snn' ), $rule['tag'] ) );
+			}
+			if ( $times > 1 && $rule['once'] ) {
+				/* translators: %s: an HTML tag */
+				return new WP_Error( 'snn_tr_markers', sprintf( __( 'This part of the source may be in the translation only once: %s', 'snn' ), $rule['tag'] ) );
+			}
 		}
 		$stack = array();
 		foreach ( $have[0] as $marker ) {
+			$n = trim( $marker, '</>' );
+			if ( ! ctype_digit( $n ) ? ! $add : ! in_array( $marker, $want[0], true ) ) {
+				return new WP_Error( 'snn_tr_markers', __( 'The translation has formatting that this text cannot have.', 'snn' ) );
+			}
 			if ( '/' === substr( $marker, -2, 1 ) ) {
 				continue;
 			}
-			$n = preg_replace( '/\D/', '', $marker );
 			if ( '/' !== $marker[1] ) {
 				// A tag the source never closes does not have to be closed here either.
-				if ( in_array( '</' . $n . '>', $want[0], true ) ) {
+				if ( ! ctype_digit( $n ) || in_array( '</' . $n . '>', $want[0], true ) ) {
 					$stack[] = $n;
 				}
 			} elseif ( array_pop( $stack ) !== $n ) {
 				return new WP_Error( 'snn_tr_nesting', __( 'A formatting marker is closed in the wrong order.', 'snn' ) );
 			}
 		}
-		return true;
+		return $stack ? new WP_Error( 'snn_tr_nesting', __( 'A formatting marker is not closed.', 'snn' ) ) : true;
 	}
 
 	/** The dynamic tags of a text without the words a translator may change in them, sorted. */
@@ -154,7 +204,7 @@ class SNN_TR_Text {
 	 */
 	public static function code( $target, $source ) {
 		$split = self::split( $source );
-		if ( is_wp_error( self::check_markers( $target, $split['text'] ) ) ) {
+		if ( is_wp_error( self::check_markers( $target, $split['text'], $split['tags'] ) ) ) {
 			return null;
 		}
 		$entities = (bool) preg_match( '/&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/i', $source );
@@ -165,7 +215,9 @@ class SNN_TR_Text {
 				continue;
 			}
 			$part = preg_replace( '#<(?=[a-z/!?])#i', '&lt;', $entities ? str_replace( array( '&', "\xc2\xa0" ), array( '&amp;', '&nbsp;' ), $part ) : $part );
-			$out .= preg_replace( '#&(?:amp;)?lt;(/?\d+/?)&(?:amp;)?gt;#', $entities ? '&lt;$1&gt;' : '<$1>', $part );
+			// A written <1> or <b> in the text.
+			$part = preg_replace( '#&amp;lt;(/?\d+/?|/?[bi]|br/)&amp;gt;#', '&lt;$1&gt;', $part );
+			$out .= $entities ? $part : preg_replace( '#&lt;(/?\d+/?)&gt;#', '<$1>', $part );
 		}
 		return $out;
 	}
@@ -218,9 +270,9 @@ class SNN_TR_Text {
 
 	/**
 	 * What a translator typed, cleaned and checked. $type: rich, text or url. $source: the text as the translator sees
-	 * it. $code: a text of the theme or a plugin, whose %s placeholders must stay. Returns the string to store ('' means not translated) or a WP_Error to show.
+	 * it. $code: a text of the theme or a plugin, whose %s placeholders must stay. $tags, $all: see check_markers(). Returns the string to store ('' means not translated) or a WP_Error to show.
 	 */
-	public static function clean_target( $type, $target, $source, $code = true ) {
+	public static function clean_target( $type, $target, $source, $code = true, array $tags = array(), $all = false ) {
 		$target = wp_check_invalid_utf8( (string) $target );
 		if ( '' === trim( $target ) ) {
 			return '';
@@ -255,7 +307,7 @@ class SNN_TR_Text {
 			return new WP_Error( 'snn_tr_printf', __( 'Keep the placeholders like %s or %d of the source, in the same order. To change the order, number them: %1$s, %2$s.', 'snn' ) );
 		}
 		if ( 'rich' === $type ) {
-			$ok = self::check_markers( $target, $source );
+			$ok = self::check_markers( $target, $source, $tags, ! $code, $all );
 			return is_wp_error( $ok ) ? $ok : $target;
 		}
 		return SNN_Block::plain_text( $target );

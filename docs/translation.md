@@ -22,7 +22,10 @@ Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
   language packs of the chosen languages; plugin packs (WooCommerce) come with WordPress's translation updates.
 - Theme and plugin texts: a locale with a `.mo` file works by itself. Texts without one are listed after an editor
   visits a translated page (only texts found in that page's HTML), up to 2,000.
-- Formatting is shown as `<1>…</1>` markers. Dynamic tags `{…}` must match the source, except
+- Formatting is stored as `<1>…</1>` markers, so a sentence is always translated whole and its tags (address, class, colour)
+  come from the source. Bold, italic, colours and line breaks may be moved, repeated or left out; links must be used;
+  unknown tags and tags with placeholders exactly once (`SNN_TR_Text::rules()`). A translation of the website may add
+  `<b>`, `<i>` and `<br/>`; one of a plugin may not. Dynamic tags `{…}` must match the source, except
   words after `@fallback`, `@before`, `@after`, `@prev_text` and `@next_text`. Placeholders `%s` are checked only in theme
   and plugin texts.
 
@@ -57,15 +60,21 @@ Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
 - One line a text (`Row`): source, translation, a sign for its state. Everything one can do with the current text is in the
   bar at the bottom (`Bar`): a row never changes its height while one works. Keep it so: a click must land where it was aimed.
 - Tab and Shift+Tab go from translation to translation. Enter confirms and goes to the next (Shift+Enter: new line; a
-  source with several lines keeps Enter for them). Ctrl/Cmd+Enter goes to the next that needs work, Ctrl/Cmd+I copies the
+  source with several lines keeps Enter for them). Ctrl/Cmd+Enter goes to the next that needs work, Alt+C copies the
   source, Ctrl/Cmd+. goes to the bar and Esc back.
 - Filters: All, Needs work, Source changed (new words green, old words red), AI drafts, Your texts (plugins). A text
   someone works on stays in the list until the filter changes.
-- A missing formatting marker is a hint with a button in the bar (select the words, click), never an error while typing.
-  Enter stays on such a text.
+- Formatted texts show bold, italic, links and line breaks as they are, never codes or HTML (`rich.js`). Plain texts (titles,
+  buttons, alt texts) stay plain. Ctrl/Cmd+B and I, Shift+Enter; pasted text keeps bold and italic only.
+- One background colour per kind of formatting (bold, italic, link, code and placeholder, other), the same in the source, in
+  the translation and on the buttons: `--f-*` in `admin.css`. A piece inside another shows with the outer one as its frame.
+  The piece at the cursor or under the mouse is outlined on both sides.
+- A link that is still missing has a dashed outline in the source and a button in the bar (select the words, click), never an
+  error while typing. Enter stays on such a text.
+- Buttons are the normal WordPress ones. No rounded buttons.
 - Undo after AI, Copy source or "Use for N more with the same text".
 - Rows are drawn by the hundred while one scrolls. Counts are made again only when a text is saved.
-- Browser tests: `.build/editor-ux/run.sh` with `keys.js` or `.build/shots/translation-ux-e2e.js` (on the dev site).
+- Browser tests: `.build/editor-ux/run.sh` with `keys.js`, `rich.js` (also with `BROWSER=firefox`) or `.build/shots/translation-ux-e2e.js` (on the dev site).
 - "Also on this page" links to the components, patterns, saved header and footer, site name and theme texts.
 - **Take offline** removes the live map only; Publish brings it back.
 

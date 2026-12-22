@@ -17,10 +17,10 @@
 	}
 
 	const mod = /Mac|iPhone|iPad/.test( window.navigator.platform ) ? '⌘' : 'Ctrl+';
-	const PARTS = /(<\/?\d+\/?>|\{[a-z][a-z0-9_]*(?::[^{}]*)?(?:\s+@[^{}]*)?\s*\})/; // Markers and dynamic tags.
+	const { Field, show, plain, unused, kindOf, colourOf, hasToken, escape, unescape } = window.snnTrRich;
+	const TAGS = /(\{[a-z][a-z0-9_]*(?::[^{}]*)?(?:\s+@[^{}]*)?\s*\})/; // Dynamic tags.
 	// The words in a dynamic tag that may be translated ({post_title @fallback:'No title'}) do not count when tags are compared.
 	const bare = ( text ) => text.replace( /@(fallback|before|after|prev[-_]text|next[-_]text|prev|next):(?:'[^']*'|[^\s{}]*)/g, "@$1:''" );
-	const plain = ( text ) => text.replace( /<\/?\d+\/?>/g, '' ).replace( /&lt;(\/?\d+\/?)&gt;/g, '<$1>' ).replace( /\s+/g, ' ' ).trim();
 	const elementId = ( key ) => ( key.indexOf( '|' ) > 0 ? key.split( '|' )[ 0 ].split( '#' )[ 0 ] : '' );
 	const post = ( route, body ) => wp.apiFetch( { path: '/snn/v1/translation/' + route, method: 'POST', data: { doc: data.doc, lang: data.lang, ...body } } );
 	// How many rows are drawn at first: a plugin can have ten thousand texts.
@@ -43,44 +43,26 @@
 	// The lengths search engines show; longer ones are cut off there.
 	const LIMITS = { 'meta:_snn_seo_title': 60, 'meta:_snn_seo_description': 160 };
 
-	/* Formatting markers */
+	// A formatted text of the website can get bold and italic; one of a plugin has only what its source has: formatting, or
+	// placeholders to show.
+	const isRich = ( seg ) => seg.type === 'rich' && ( !! seg.tags || data.adds || ( hasToken( seg.shown ) && ! seg.shown.includes( '\n' ) ) );
 
-	// Formatting markers as small chips, so the source reads like text.
-	function chips( text, prefix ) {
-		return text.split( PARTS ).map( ( part, i ) => ( i % 2 ? el( 'code', { key: ( prefix || '' ) + i }, part.replace( /[<>]/g, '' ) ) : part ) );
-	}
-
-	// The markers and dynamic tags of the source that the translation does not have (yet).
+	// What a translation still needs before it can be saved: links and other tags the page counts on, and dynamic tags.
 	function missing( seg, value ) {
 		if ( seg.type === 'url' || ! value.trim() ) {
 			return [];
 		}
-		const out = [];
-		seg.shown.split( PARTS ).forEach( ( part, i ) => {
-			if ( ! ( i % 2 ) || out.some( ( m ) => m.close === part ) ) {
-				return;
-			}
-			if ( seg.type !== 'rich' && part[ 0 ] === '<' ) {
-				return;
-			}
-			const open = part.match( /^<(\d+)>$/ );
-			const close = open && seg.shown.includes( '</' + open[ 1 ] + '>' ) ? '</' + open[ 1 ] + '>' : '';
-			const inside = close ? seg.shown.split( part )[ 1 ].split( close )[ 0 ].replace( /<\/?\d+\/?>/g, '' ) : '';
-			const noOpen = ! bare( value ).includes( bare( part ) );
-			if ( close && noOpen && ! value.includes( close ) ) {
-				out.push( { open: part, close, label: inside } );
-			} else if ( noOpen ) {
-				out.push( { open: part, close: '', label: '' } );
-			}
-			if ( close && ! noOpen && ! value.includes( close ) ) {
-				out.push( { open: close, close: '', label: '' } );
-			}
-		} );
-		return out;
+		const tags = seg.shown.split( TAGS ).filter( ( part, i ) => i % 2 && ! bare( value ).includes( bare( part ) ) );
+		return unused( seg, value ).filter( ( u ) => u.need ).concat( tags.map( ( tag ) => ( { tag } ) ) );
 	}
 
 	/* What changed in the source: the words that went and the ones that came. */
 	function diff( from, to ) {
+		from = plain( from );
+		to = plain( to );
+		if ( from === to ) {
+			return null;
+		}
 		const a = from.split( /(\s+)/ );
 		const b = to.split( /(\s+)/ );
 		if ( a.length * b.length > 200000 ) {
@@ -98,12 +80,12 @@
 		let j = 0;
 		while ( i < a.length || j < b.length ) {
 			if ( i < a.length && j < b.length && a[ i ] === b[ j ] ) {
-				before.push( chips( a[ i++ ], i + '-' ) );
-				after.push( chips( b[ j++ ], j + '-' ) );
+				before.push( a[ i++ ] );
+				after.push( b[ j++ ] );
 			} else if ( j < b.length && ( i === a.length || len[ i ][ j + 1 ] >= len[ i + 1 ][ j ] ) ) {
-				after.push( el( 'ins', { key: 'i' + j }, chips( b[ j++ ] ) ) );
+				after.push( el( 'ins', { key: 'i' + j }, b[ j++ ] ) );
 			} else {
-				before.push( el( 'del', { key: 'd' + i }, chips( a[ i++ ] ) ) );
+				before.push( el( 'del', { key: 'd' + i }, a[ i++ ] ) );
 			}
 		}
 		return { before, after };
@@ -149,8 +131,8 @@
 		const ref = useRef();
 		const value = state.value;
 		useLayoutEffect( () => {
-			if ( ! SIZED ) {
-				const t = ref.current;
+			const t = ref.current;
+			if ( ! SIZED && t ) {
 				t.style.height = 'auto';
 				t.style.height = t.scrollHeight + 2 + 'px';
 			}
@@ -161,7 +143,10 @@
 			if ( e.nativeEvent.isComposing || e.keyCode === 229 ) {
 				return; // Enter picks a word of a Japanese, Chinese or Korean keyboard.
 			}
-			if ( e.key === 'Enter' && ( m || ( ! e.shiftKey && ! seg.shown.includes( '\n' ) ) ) ) {
+			if ( e.key === 'Enter' && e.shiftKey && isRich( seg ) ) {
+				e.preventDefault();
+				e.currentTarget.snnTr.lineBreak();
+			} else if ( e.key === 'Enter' && ( m || ( ! e.shiftKey && ! seg.shown.includes( '\n' ) ) ) ) {
 				e.preventDefault();
 				act.next( seg.key, m );
 			} else if ( e.key === 'Tab' && ! m && ! e.altKey ) {
@@ -171,7 +156,7 @@
 			} else if ( m && ( e.key === 'ArrowDown' || e.key === 'ArrowUp' ) ) {
 				e.preventDefault();
 				act.move( seg.key, e.key === 'ArrowDown' ? 1 : -1 );
-			} else if ( m && e.key.toLowerCase() === 'i' ) {
+			} else if ( e.altKey && ! m && e.code === 'KeyC' ) {
 				e.preventDefault();
 				act.fill( seg.key, seg.shown );
 			} else if ( m && e.key === '.' ) {
@@ -180,44 +165,51 @@
 			}
 		};
 
-		const status = rowStatus( seg, state, state.dirty && missing( seg, value ).length );
+		const lost = missing( seg, value );
+		const status = rowStatus( seg, state, state.dirty && lost.length );
 		const name = status === 'lost' ? __( 'Formatting missing', 'snn' ) : NAMES[ status ];
 		const changes = seg.before ? diff( seg.before, seg.shown ) : null;
 		const tag = tagOf( seg );
+		const common = {
+			className: 'snn-tr-field',
+			dir: seg.type === 'url' || ! data.rtl ? 'ltr' : 'rtl',
+			lang: data.lang,
+			'aria-label': ( tag ? tag + ': ' : '' ) + plain( seg.shown ).slice( 0, 200 ),
+			'aria-invalid': !! state.error,
+			onFocus: () => act.focus( seg.key ),
+			onBlur: () => act.leave( seg.key ),
+			onKeyDown: keys,
+		};
 		return el(
 			'div',
 			{ className: 'snn-tr-row is-' + status + ( on ? ' is-on' : '' ), 'data-key': seg.key },
 			el(
 				'div',
-				{ className: 'snn-tr-source', dir: 'auto', onClick: () => window.getSelection().isCollapsed && ref.current.focus() },
+				{ className: 'snn-tr-source', dir: 'auto', onClick: () => window.getSelection().isCollapsed && act.goTo( seg.key, 'nearest' ) },
 				tag ? el( 'span', { className: 'snn-tr-tag', title: tag }, tag ) : null,
-				changes ? changes.after : chips( seg.shown ),
-				seg.before ? el( 'small', null, __( 'Before:', 'snn' ) + ' ', changes ? changes.before : chips( seg.before ) ) : null
+				changes ? changes.after : show( seg.shown, seg, lost.map( ( u ) => u.m ) ),
+				seg.before ? el( 'small', { className: 'snn-tr-was' }, changes ? [ __( 'Before:', 'snn' ) + ' ', ...changes.before ] : __( 'Only the formatting changed.', 'snn' ) ) : null
 			),
 			el(
 				'div',
 				{ className: 'snn-tr-target' },
-				el( 'textarea', {
-					ref,
-					rows: 1,
-					dir: seg.type === 'url' || ! data.rtl ? 'ltr' : 'rtl',
-					lang: data.lang,
-					value,
-					readOnly: !! state.working,
-					placeholder: seg.type === 'url' ? __( 'Same link', 'snn' ) : __( 'Translate…', 'snn' ),
-					'aria-label': ( tag ? tag + ': ' : '' ) + plain( seg.shown ).slice( 0, 200 ),
-					'aria-invalid': !! state.error,
-					onChange: ( e ) => act.change( seg.key, e.target.value ),
-					onFocus: () => act.focus( seg.key ),
-					onBlur: () => act.leave( seg.key ),
-					onKeyDown: keys,
-				} ),
+				isRich( seg )
+					? el( Field, { ...common, seg, value, 'aria-readonly': !! state.working, 'data-placeholder': __( 'Translate…', 'snn' ), onChange: ( text ) => act.change( seg.key, text ) } )
+					: el( 'textarea', {
+							...common,
+							ref,
+							rows: 1,
+							value: seg.type === 'rich' ? unescape( value ) : value,
+							readOnly: !! state.working,
+							placeholder: seg.type === 'url' ? __( 'Same link', 'snn' ) : __( 'Translate…', 'snn' ),
+							onChange: ( e ) => act.change( seg.key, seg.type === 'rich' ? escape( e.target.value ) : e.target.value ),
+					  } ),
 				state.error || state.aiError ? el( 'p', { className: 'snn-tr-error', role: 'alert' }, state.error || state.aiError ) : null
 			),
 			toConfirm( seg, state )
 				? el(
 						'button',
-						{ type: 'button', className: 'snn-tr-ok', tabIndex: -1, title: name + ' · ' + confirmName( seg ), 'aria-label': confirmName( seg ), onMouseDown: ( e ) => e.preventDefault(), onClick: () => act.confirm( seg.key ) },
+						{ type: 'button', className: 'button button-small snn-tr-ok', tabIndex: -1, title: name + ' · ' + confirmName( seg ), 'aria-label': confirmName( seg ), onMouseDown: ( e ) => e.preventDefault(), onClick: () => act.confirm( seg.key ) },
 						'✓'
 				  )
 				: el( 'span', { className: 'snn-tr-status', title: name }, el( 'i', { 'aria-hidden': true }, SIGNS[ status ] ), el( 'span', { className: 'screen-reader-text' }, name ) )
@@ -248,9 +240,13 @@
 			}
 		};
 		const lost = seg ? missing( seg, state.value ) : [];
+		// Bold and italic have their own buttons; a line break is Shift+Enter.
+		const free = seg && state.value ? unused( seg, state.value ).filter( ( u ) => ! u.need && ! [ 'bold', 'italic', 'break' ].includes( u.kind ) ) : [];
+		const formats = seg && isRich( seg ) ? [ 'bold', 'italic' ].filter( ( kind ) => data.adds || Object.keys( seg.tags || {} ).some( ( m ) => kindOf( m, seg ) === kind ) ) : [];
+		const nameOf = ( u ) => ( u.tag ? u.tag : ( u.kind === 'link' ? __( 'Link', 'snn' ) : u.kind ) + ( u.words ? ': ' + ( u.words.length > 30 ? u.words.slice( 0, 28 ) + '…' : u.words ) : '' ) );
 		const limit = seg ? LIMITS[ seg.key ] : 0;
 		const length = seg ? [ ...state.value ].length : 0;
-		const button = ( label, onClick, more ) => el( 'button', { type: 'button', key: label, onMouseDown: stay, onClick, ...more }, label );
+		const button = ( label, onClick, { primary, ...more } = {} ) => el( 'button', { type: 'button', key: label, className: 'button button-small' + ( primary ? ' button-primary' : '' ), onMouseDown: stay, onClick, ...more }, label );
 		return el(
 			'div',
 			{ className: 'snn-tr-bar-now' + ( nudge ? ' is-nudged' : '' ), ref, onKeyDown: keys, role: 'region', 'aria-label': __( 'Current text', 'snn' ) },
@@ -264,9 +260,17 @@
 							[ [ 'Enter' ], __( 'Done, go to the next', 'snn' ) ],
 							[ [ 'Shift', 'Enter' ], __( 'New line', 'snn' ) ],
 							[ [ key, 'Enter' ], __( 'Done, go to the next that needs work', 'snn' ) ],
-							[ [ key, 'I' ], __( 'Copy source', 'snn' ) ],
+							[ [ key, 'B' ], __( 'Bold', 'snn' ) ],
+							[ [ key, 'I' ], __( 'Italic', 'snn' ) ],
+							[ [ key === '⌘' ? '⌥' : 'Alt', 'C' ], __( 'Copy source', 'snn' ) ],
 							[ [ key, '.' ], __( 'To the buttons of this bar, Esc goes back', 'snn' ) ],
-						].map( ( [ k, text ] ) => el( 'div', { key: text }, el( 'dt', null, kbd( ...k ) ), el( 'dd', null, text ) ) )
+						].map( ( [ k, text ] ) => el( 'div', { key: text }, el( 'dt', null, kbd( ...k ) ), el( 'dd', null, text ) ) ),
+						el(
+							'div',
+							{ className: 'snn-tr-colours' },
+							el( 'dt', null, __( 'Colours', 'snn' ) ),
+							[ [ 'bold', __( 'Bold', 'snn' ) ], [ 'italic', __( 'Italic', 'snn' ) ], [ 'link', __( 'Link', 'snn' ) ], [ 'code', __( 'Code, placeholder', 'snn' ) ], [ 'other', __( 'Other formatting', 'snn' ) ] ].map( ( [ kind, text ] ) => el( 'dd', { key: kind, 'data-f': kind }, text ) )
+						)
 				  )
 				: null,
 			seg
@@ -277,15 +281,8 @@
 							? el(
 									'div',
 									{ className: 'snn-tr-lost' },
-									lost.some( ( m ) => m.close ) ? __( 'Select the matching words, then click:', 'snn' ) : __( 'Still to place:', 'snn' ),
-									lost.map( ( m ) =>
-										el(
-											'button',
-											{ key: m.open, type: 'button', onMouseDown: stay, onClick: () => act.insert( seg.key, m ) },
-											el( 'code', null, m.open.replace( /[<>]/g, '' ) ),
-											m.label ? ' ' + m.label : null
-										)
-									)
+									lost.some( ( u ) => u.m ) ? __( 'Select the matching words, then click:', 'snn' ) : __( 'Still to place:', 'snn' ),
+									lost.map( ( u ) => button( nameOf( u ), () => act.insert( seg.key, u ), { title: u.m ? seg.tags[ u.m ].tag : undefined, 'data-m': u.m, 'data-f': u.m ? colourOf( u.kind ) : 'code' } ) )
 							  )
 							: el(
 									'span',
@@ -308,7 +305,16 @@
 			el(
 				'div',
 				{ className: 'snn-tr-tools' },
-				seg && toConfirm( seg, state ) ? button( '✓ ' + confirmName( seg ), () => act.confirm( seg.key ), { className: 'is-main' } ) : null,
+				formats.map( ( kind ) =>
+					button( kind === 'bold' ? el( 'strong', null, 'B' ) : el( 'em', null, 'I' ), () => act.insert( seg.key, { m: kind } ), {
+						key: kind,
+						'data-f': kind,
+						title: ( kind === 'bold' ? __( 'Bold', 'snn' ) : __( 'Italic', 'snn' ) ) + ' (' + key + '+' + ( kind === 'bold' ? 'B' : 'I' ) + ')',
+						'aria-label': kind === 'bold' ? __( 'Bold', 'snn' ) : __( 'Italic', 'snn' ),
+					} )
+				),
+				free.map( ( u ) => button( nameOf( u ), () => act.insert( seg.key, u ), { key: 'free' + u.m, 'data-m': u.m, 'data-f': colourOf( u.kind ), title: __( 'Formatting of the source, not used here. You can leave it out.', 'snn' ) + ' ' + seg.tags[ u.m ].tag } ) ),
+				seg && toConfirm( seg, state ) ? button( '✓ ' + confirmName( seg ), () => act.confirm( seg.key ), { primary: true } ) : null,
 				seg && state.undo ? button( __( 'Undo', 'snn' ), () => act.undo( seg.key ) ) : null,
 				seg && same
 					? /* translators: %d: number of texts */
@@ -319,9 +325,9 @@
 					: null,
 				seg && seg.mine && ! state.dirty ? button( __( 'Remove my text', 'snn' ), () => act.fill( seg.key, '' ) ) : null,
 				seg && state.value !== seg.shown ? button( __( 'Copy source', 'snn' ), () => act.fill( seg.key, seg.shown ) ) : null,
-				seg ? button( '↑', () => act.move( seg.key, -1 ), { className: 'is-icon', disabled: at < 2, title: __( 'Previous text', 'snn' ), 'aria-label': __( 'Previous text', 'snn' ) } ) : null,
-				seg ? button( '↓', () => act.move( seg.key, 1 ), { className: 'is-icon', disabled: at >= total, title: __( 'Next text', 'snn' ), 'aria-label': __( 'Next text', 'snn' ) } ) : null,
-				button( '?', () => setHelp( ! help ), { className: 'is-icon is-help', title: __( 'Keyboard shortcuts', 'snn' ), 'aria-label': __( 'Keyboard shortcuts', 'snn' ), 'aria-expanded': help } )
+				seg ? button( '↑', () => act.move( seg.key, -1 ), { disabled: at < 2, title: __( 'Previous text', 'snn' ), 'aria-label': __( 'Previous text', 'snn' ) } ) : null,
+				seg ? button( '↓', () => act.move( seg.key, 1 ), { disabled: at >= total, title: __( 'Next text', 'snn' ), 'aria-label': __( 'Next text', 'snn' ) } ) : null,
+				button( '?', () => setHelp( ! help ), { 'data-help': true, title: __( 'Keyboard shortcuts', 'snn' ), 'aria-label': __( 'Keyboard shortcuts', 'snn' ), 'aria-expanded': help } )
 			)
 		);
 	}
@@ -651,7 +657,7 @@
 
 		/* Moving about */
 
-		const textarea = ( key ) => document.querySelector( '.snn-tr-row[data-key="' + window.CSS.escape( key ) + '"] textarea' );
+		const textarea = ( key ) => document.querySelector( '.snn-tr-row[data-key="' + window.CSS.escape( key ) + '"] .snn-tr-field' );
 
 		// The cursor goes to the end of the text. With the keyboard the list moves only as far as it must.
 		const goTo = ( key, block ) => {
@@ -659,7 +665,12 @@
 			if ( field ) {
 				field.closest( '.snn-tr-row' ).scrollIntoView( { block: block || 'center' } );
 				field.focus( { preventScroll: true } );
-				field.setSelectionRange( field.value.length, field.value.length );
+				if ( field.setSelectionRange ) {
+					field.setSelectionRange( field.value.length, field.value.length );
+				} else {
+					window.getSelection().selectAllChildren( field );
+					window.getSelection().collapseToEnd();
+				}
 			}
 		};
 
@@ -734,17 +745,21 @@
 					first.focus();
 				}
 			},
-			// Puts a marker at the cursor, or a pair of them around the selected words.
-			insert: ( key, m ) => {
+			// Formatting around the selected words, or a dynamic tag at the cursor.
+			insert: ( key, what ) => {
 				const t = textarea( key );
-				const value = live.current.rows[ key ].value;
-				const from = t.selectionStart;
-				const to = m.close ? t.selectionEnd : from;
-				change( key, value.slice( 0, from ) + m.open + value.slice( from, to ) + m.close + value.slice( to ) );
-				setTimeout( () => {
+				if ( t.snnTr ) {
 					t.focus();
-					t.setSelectionRange( from + m.open.length, to + m.open.length );
-				} );
+					if ( what.tag ) {
+						t.snnTr.insert( what.tag );
+					} else {
+						t.snnTr.format( what.m );
+					}
+					return;
+				}
+				t.focus();
+				t.setRangeText( what.tag, t.selectionStart, t.selectionEnd, 'end' );
+				change( key, t.value );
 			},
 			ai: aiRow,
 			confirm: ( key ) => {

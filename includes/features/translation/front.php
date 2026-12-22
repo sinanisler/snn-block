@@ -530,7 +530,7 @@ class SNN_TR_Front {
 		if ( '' === $html ) {
 			return;
 		}
-		echo '<style>.snn-languages-floating{position:fixed;left:16px;bottom:16px;z-index:999}.snn-languages-floating .snn-languages{display:flex;gap:2px;padding:4px;background:#fff;border:1px solid #e0e0e0;border-radius:999px}.snn-languages-floating a{padding:6px 10px;border-radius:999px;font:600 12px/1 sans-serif;color:#1e1e1e;text-decoration:none}.snn-languages-floating a[aria-current]{background:#1e1e1e;color:#fff}</style>';
+		echo '<style>.snn-languages-floating{position:fixed;left:16px;bottom:16px;z-index:999}.snn-languages-floating .snn-languages{display:flex;gap:2px;padding:4px;background:#fff;border:1px solid #e0e0e0}.snn-languages-floating a{padding:6px 10px;font:600 12px/1 sans-serif;color:#1e1e1e;text-decoration:none}.snn-languages-floating a[aria-current]{background:#1e1e1e;color:#fff}</style>';
 		echo '<div class="snn-languages-floating">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built above.
 	}
 

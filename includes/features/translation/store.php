@@ -335,8 +335,9 @@ class SNN_TR_Store {
 				continue;
 			}
 			$seg   = $segments[ $key ];
-			$shown = 'rich' === $seg['type'] ? SNN_TR_Text::split( $seg['value'] )['text'] : $seg['value'];
-			$clean = SNN_TR_Text::clean_target( $seg['type'], $target, $shown, 'strings' === $doc );
+			$split = 'rich' === $seg['type'] ? SNN_TR_Text::split( $seg['value'] ) : array( 'text' => $seg['value'], 'tags' => array() );
+			$shown = $split['text'];
+			$clean = SNN_TR_Text::clean_target( $seg['type'], $target, $shown, 'strings' === $doc, $split['tags'] );
 			if ( is_wp_error( $clean ) ) {
 				$clean->add_data( array( 'status' => 400 ) );
 				$errors[ $key ] = $clean;

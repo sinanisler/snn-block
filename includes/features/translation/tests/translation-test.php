@@ -38,8 +38,23 @@ $shown = SNN_TR_Text::split( $html )['text'];
 $ok( 'tags become markers', 'Ship <1>faster</1> & <2>safer</2><3/>now' === $shown );
 $ok( 'source round trip', SNN_TR_Text::join( $shown, $html ) === $html );
 $ok( 'typed HTML is escaped', false === strpos( SNN_TR_Text::join( '<script>x</script> <1>a</1> <2>b</2><3/>', $html ), '<script' ) );
-$ok( 'missing marker refused', is_wp_error( SNN_TR_Text::clean_target( 'rich', 'ohne', $shown ) ) );
-$ok( 'crossed markers refused', is_wp_error( SNN_TR_Text::clean_target( 'rich', '<1>a<2></1>b</2><3/>', $shown ) ) );
+$tags = SNN_TR_Text::split( $html )['tags']; // 1 strong, 2 a link, 3 a line break.
+$rich = function ( $target, $code = false, $all = false ) use ( $shown, $tags ) {
+	return SNN_TR_Text::clean_target( 'rich', $target, $shown, $code, $tags, $all );
+};
+$ok( 'bold and a line break may be left out', 'Schneller und <2>sicher</2>' === $rich( 'Schneller und <2>sicher</2>' ) );
+$ok( 'but not by the first answer of an AI', is_wp_error( $rich( 'Schneller und <2>sicher</2>', false, true ) ) );
+$ok( 'a link may not', is_wp_error( $rich( '<1>Schneller</1> und sicher' ) ) );
+$ok( 'bold can be used twice, and a link', ! is_wp_error( $rich( '<1>a</1> <1>b</1> <2>c</2> <2>d</2>' ) ) );
+$ok( 'bold, italic and a break can be added on the website', '<strong>a</strong> <em>b</em><br> <a href="/about/">c</a>' === SNN_TR_Text::join( $rich( '<b>a</b> <i>b</i><br/> <2>c</2>' ), $html ) );
+$ok( 'but not in a plugin', is_wp_error( $rich( '<b>a</b> <2>c</2>', true ) ) );
+$ok( 'an unknown marker refused', is_wp_error( $rich( '<2>c</2> <7>x</7>' ) ) );
+$ok( 'an open marker refused', is_wp_error( $rich( '<1>a <2>c</2>' ) ) );
+$ok( 'crossed markers refused', is_wp_error( $rich( '<1>a<2></1>b</2><3/>' ) ) );
+$one = '<strong class="%s">Price</strong> <em>now</em> <Link>here</Link>';
+$own = SNN_TR_Text::split( $one );
+$ok( 'a tag with a placeholder, or one the code fills, exactly once', is_wp_error( SNN_TR_Text::clean_target( 'rich', 'Preis <3>hier</3>', $own['text'], true, $own['tags'] ) ) && is_wp_error( SNN_TR_Text::clean_target( 'rich', '<1>a</1> <1>b</1> <3>hier</3>', $own['text'], true, $own['tags'] ) ) && is_wp_error( SNN_TR_Text::clean_target( 'rich', '<1>Preis</1>', $own['text'], true, $own['tags'] ) ) && '<strong class="%s">Preis</strong> <Link>hier</Link>' === SNN_TR_Text::code( SNN_TR_Text::clean_target( 'rich', '<1>Preis</1> <3>hier</3>', $own['text'], true, $own['tags'] ), $one ) );
+$ok( 'written tags stay text', 'Press &lt;b&gt; and &lt;1&gt;' === SNN_TR_Text::join( SNN_TR_Text::split( 'Press &lt;b&gt; and &lt;1&gt;' )['text'], 'Press &lt;b&gt; and &lt;1&gt;' ) && false === strpos( SNN_TR_Text::code( '&lt;b&gt;x', 'Hello' ), '<b>' ) );
 $ok( 'added dynamic tag refused', is_wp_error( SNN_TR_Text::clean_target( 'text', 'Hallo {wp_user_email}', 'Hello' ) ) );
 $ok( 'lost placeholder refused', is_wp_error( SNN_TR_Text::clean_target( 'rich', 'Artikel', '%d items' ) ) );
 $ok( 'extra percent refused', is_wp_error( SNN_TR_Text::clean_target( 'rich', '%d % Artikel', '%d items' ) ) );

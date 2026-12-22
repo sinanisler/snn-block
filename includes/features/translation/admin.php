@@ -131,7 +131,8 @@ class SNN_TR_Admin {
 			return;
 		}
 		list( $doc, $lang ) = $editing;
-		wp_enqueue_script( 'snn-translation', $url . 'editor.js', array( 'wp-element', 'wp-api-fetch', 'wp-i18n' ), filemtime( $dir . 'editor.js' ), true );
+		wp_enqueue_script( 'snn-translation-rich', $url . 'rich.js', array( 'wp-element' ), filemtime( $dir . 'rich.js' ), true );
+		wp_enqueue_script( 'snn-translation', $url . 'editor.js', array( 'snn-translation-rich', 'wp-element', 'wp-api-fetch', 'wp-i18n' ), filemtime( $dir . 'editor.js' ), true );
 		wp_set_script_translations( 'snn-translation', 'snn', get_template_directory() . '/languages' );
 
 		$post    = SNN_TR_Store::post( $doc );
@@ -163,13 +164,17 @@ class SNN_TR_Admin {
 		$catalog  = SNN_TR_Languages::catalog();
 		$segments = array_map(
 			function ( $seg ) {
+				$tags = 'rich' === $seg['type'] && preg_match( SNN_TR_Text::MARKER, $seg['shown'] ) ? SNN_TR_Text::rules( SNN_TR_Text::split( $seg['value'] )['tags'] ) : array();
+				if ( $tags ) {
+					$seg['tags'] = $tags;
+				}
 				unset( $seg['value'], $seg['from'], $seg['given'], $seg['raw'], $seg['live'] );
 				return $seg;
 			},
 			array_values( SNN_TR_Store::merged( $doc, $lang ) )
 		);
 		wp_add_inline_script(
-			'snn-translation',
+			'snn-translation-rich',
 			'window.snnTranslation = ' . wp_json_encode(
 				array(
 					'doc'         => (string) $doc,
@@ -181,6 +186,8 @@ class SNN_TR_Admin {
 					'languages'   => $languages,
 					'preview'     => $preview,
 					'back'        => self::link( array( 'tab' => $bundle ? 'plugins' : 'content' ) ),
+					// Bold, italic and line breaks may be added in texts of the website; a plugin's text allows only its own tags.
+					'adds'        => ! $bundle && 'strings' !== $doc,
 					'bundle'      => $bundle ? array(
 						'old'    => (bool) ( SNN_TR_Bundles::scan_of( $doc )['old'] ?? false ),
 						'export' => add_query_arg( array( 'action' => 'snn_tr_export', 'doc' => $doc, 'lang' => $lang, '_wpnonce' => wp_create_nonce( 'snn_tr_export' ) ), admin_url( 'admin-post.php' ) ),

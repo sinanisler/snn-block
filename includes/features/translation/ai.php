@@ -78,13 +78,14 @@ class SNN_TR_AI {
 			$same[ $at[ $text ] ][] = $key;
 		}
 
+		$code  = 'strings' === $doc || SNN_TR_Bundles::is( $doc );
 		$wrong = array();
 		if ( $ask ) {
 			$answers = self::request( self::messages( $doc, $lang, $ask, $merged ) );
 			if ( is_wp_error( $answers ) ) {
 				return $answers;
 			}
-			$wrong = self::sort_answers( $ask, $same, $answers, $items, 'strings' === $doc );
+			$wrong = self::sort_answers( $ask, $same, $answers, $items, $code, true );
 		}
 		$result = self::store( $doc, $lang, $items, $replace );
 		if ( is_wp_error( $result ) || ! $wrong ) {
@@ -96,7 +97,7 @@ class SNN_TR_AI {
 		$keys_of = array_values( array_intersect_key( $same, $wrong ) );
 		$items   = array();
 		$answers = self::request( self::messages( $doc, $lang, $again, $merged, array_values( $wrong ) ) );
-		$left    = is_wp_error( $answers ) ? array_values( $wrong ) : self::sort_answers( $again, $keys_of, $answers, $items, 'strings' === $doc );
+		$left    = is_wp_error( $answers ) ? array_values( $wrong ) : self::sort_answers( $again, $keys_of, $answers, $items, $code );
 		$second  = self::store( $doc, $lang, $items, $replace );
 		if ( ! is_wp_error( $second ) ) {
 			$result['saved']  += $second['saved'];
@@ -111,8 +112,11 @@ class SNN_TR_AI {
 		return $result;
 	}
 
-	/** Puts the usable answers in $items. Returns the others: position => array( answer, problem ). */
-	private static function sort_answers( array $ask, array $same, array $answers, array &$items, $code ) {
+	/**
+	 * Puts the usable answers in $items. Returns the others: position => array( answer, problem ). $all: also an answer
+	 * without some bold or italic goes back once; a person may leave those out, the AI should not forget them.
+	 */
+	private static function sort_answers( array $ask, array $same, array $answers, array &$items, $code, $all = false ) {
 		$wrong = array();
 		foreach ( $ask as $i => $seg ) {
 			$text = $answers[ $i + 1 ] ?? '';
@@ -120,7 +124,7 @@ class SNN_TR_AI {
 			if ( trim( $seg['shown'] ) === $seg['shown'] ) {
 				$text = trim( $text );
 			}
-			$clean = SNN_TR_Text::clean_target( $seg['type'], $text, $seg['shown'], $code );
+			$clean = SNN_TR_Text::clean_target( $seg['type'], $text, $seg['shown'], $code, 'rich' === $seg['type'] ? SNN_TR_Text::split( $seg['value'] )['tags'] : array(), $all );
 			if ( is_wp_error( $clean ) || '' === $clean ) {
 				$wrong[ $i ] = array(
 					'answer'  => $text,
@@ -161,6 +165,7 @@ class SNN_TR_AI {
 		$items    = array();
 		foreach ( array_values( $segments ) as $i => $seg ) {
 			$items[] = array( 'id' => $i + 1, 'where' => $seg['label'] . ( ! empty( $seg['note'] ) ? ' (' . $seg['note'] . ')' : '' ), 'text' => $seg['shown'] )
+				+ self::marker_names( $seg )
 				+ ( isset( $wrong[ $i ] ) ? array( 'wrong_answer' => $wrong[ $i ]['answer'], 'problem' => $wrong[ $i ]['problem'] ) : array() );
 		}
 		$address = array(
@@ -170,7 +175,7 @@ class SNN_TR_AI {
 		$rules = "You translate the texts of a website from {$from} to {$to} ({$lang}).\n"
 			. "Write natural, idiomatic {$to} as a native copywriter would, and keep the tone of the source.\n"
 			. ( $address[ $settings['address'] ] ?? "Address the reader the same way in every text.\n" )
-			. "Keep every marker such as <1>, </1> or <2/> (each exactly once, around the matching words), every {tag} and every placeholder such as %s or %1\$d exactly as written.\n"
+			. "Keep every marker such as <1>, </1> or <2/> (each exactly once, around the matching words; \"markers\" says which HTML tag each one is), every {tag} and every placeholder such as %s or %1\$d exactly as written.\n"
 			. "Inside a {tag}, translate only the words in quotes after @fallback, @before or @after, and keep the quotes.\n"
 			. "Keep brand and product names. Keep short labels and buttons short. Keep an SEO title under 60 and an SEO description under 160 characters.\n"
 			. "Use the same words as in \"already_translated\" for the same things.\n"
@@ -188,6 +193,12 @@ class SNN_TR_AI {
 			array( 'role' => 'system', 'content' => $rules ),
 			array( 'role' => 'user', 'content' => wp_json_encode( $page + array( 'texts' => $items ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) ),
 		);
+	}
+
+	/** What the markers of a text are, for example 1: strong, so that the AI knows which words they belong around. */
+	private static function marker_names( array $seg ) {
+		$rules = 'rich' === $seg['type'] ? SNN_TR_Text::rules( SNN_TR_Text::split( $seg['value'] )['tags'] ) : array();
+		return $rules ? array( 'markers' => wp_list_pluck( $rules, 'name' ) ) : array();
 	}
 
 	/** Finished short translations of the page, those a person confirmed first: source => translation. */
