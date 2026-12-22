@@ -8,6 +8,7 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 ## Decisions (owner)
 
+- 22 Dec 2026: translation is a new scope (SNN Translate), built before the large block build-out, with a polished translation editor for editors, project managers and clients. It will start very soon.
 - 22 Dec 2026: page cache and translation tests run on W3 Total Cache (free) and Polylang (free, widely used). Report: cache-translation-report-2026-12-22/. Open: whether to fix the OS and cookie visitor conditions under the page cache, and whether Polylang stays active on the dev site.
 - 20 Dec 2026: Site Editor templates, starter sites, and pattern libraries depend on having the full block set ready — build the block contract, components, new blocks, Query Loop v2, and WooCommerce blocks *before* building Site Editor templates and starter sites.
 - 21 Dec 2026: components, all five recommendations taken: masters edited in their own editor with Edit master / Back to the page; variants in v1; named slots with allowed blocks in v1; non-Admins see instances only (no Edit master, no Detach); ⛓ on every row, shown on hover, bound rows purple.
@@ -70,6 +71,13 @@ Standardize the contract and component model *before* building 20–100+ blocks 
 - [x] **100+ Block Contract & Generator**: Done 20 Dec 2026 (`block-contract-generator-report-2026-12-20/`). Formalized `blocks/_template/` (`block.php`, `editor.js`, `style.css`, `front.js`, `editor.css`), added `includes/block/make-block.php` CLI generator, made `snn_block_schema()` & `html-to-snn-blocks.php` auto-discover all registered blocks, and added `block-contract-test.php`, `block-generator-test.php`, and `.build/shots/block-contract-smoke.js`.
 - [x] **CSS & JS loading for 100+ blocks**: Done 20 Dec 2026 (`block-assets-scaling-report-2026-12-20/`). Front-end block `style.css` registers disk `path` for automatic WP inlining (0 extra `<link>` requests; unused and condition-hidden blocks emit 0 bytes) and `front.js` loads deferred in footer only when `uses_front()` is true; editor CSS is now bundled into one cached `snn-editor-css` file; `window.snn.data` sends `sharedAttributes`/`linkAttributes` once (-90.3% projected at 100 blocks) with `snn.js` hydration; `de_DE`/locale JS translations are cached on disk; `canvas-styles.js` uses O(1) `Map`/`WeakMap`. Verified by `block-assets-scaling-test.php` (32/32) and `.build/shots/block-assets-scaling-verify.js` (13/13).
 - [x] **Custom Component System (Bricks-style)**: Done 21 Dec 2026 (`components-report-2026-12-21/`, `docs/components.md`). Masters (`snn_component`, Admins only), properties bound by node ID + attribute path to any control (views, states, bundles @image/@link/@padding/@margin/@radius/@visible), variants (classes + values), slots with allowed blocks, instances drawn live with native fields and Reset, Edit master/Back, Detach, Create component, Editors instance-only, 3 AI abilities. Verified by `components-test.php` (85/85) and `.build/shots/components-verify.js` (66/66).
+
+## Phase 1.5 — SNN Translate (next; before the block count grows)
+
+Own translation editor on top of Polylang free. Scope, research and open decisions: [translation.md](translation.md).
+Report: translation-research-report-2026-12-22/.
+- [x] Research and scope (22 Dec 2026). WPML plugin code not read yet (needs the zips).
+- [ ] T0 `translatable()` block contract + node IDs, then T1–T6 as in translation.md.
 
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
 
