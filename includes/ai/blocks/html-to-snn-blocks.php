@@ -763,7 +763,7 @@ class SNN_HTML_To_Snn_Blocks {
                 $this->drop( 'attribute ' . $an . ' (more than 20)' );
                 continue;
             }
-            $custom[] = array( 'name' => $an, 'value' => substr( sanitize_text_field( (string) $attr->nodeValue ), 0, 300 ) );
+            $custom[] = array( 'name' => $an, 'value' => mb_substr( sanitize_text_field( (string) $attr->nodeValue ), 0, 300 ) );
         }
         if ( $custom ) {
             $attrs['customAttributes'] = $custom;

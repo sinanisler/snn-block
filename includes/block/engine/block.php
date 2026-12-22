@@ -117,6 +117,23 @@ abstract class SNN_Block {
 		return $max ? mb_substr( $out, 0, $max ) : $out;
 	}
 
+	/**
+	 * Text or a URL as typed, without tags, line breaks and control characters, cut to $max characters. Unlike
+	 * sanitize_text_field() it keeps percent-encoded characters (%C3%BC, %20), which translated and encoded addresses need.
+	 * Not escaped: the output escapes it (esc_attr, esc_html, esc_url).
+	 */
+	public static function plain_text( $value, $max = 0 ) {
+		if ( ! is_scalar( $value ) ) {
+			return '';
+		}
+		$out = wp_check_invalid_utf8( (string) $value );
+		if ( false !== strpos( $out, '<' ) ) {
+			$out = wp_strip_all_tags( wp_pre_kses_less_than( $out ) );
+		}
+		$out = trim( preg_replace( array( '/[\r\n\t ]+/', '/[\x00-\x1F\x7F]/' ), array( ' ', '' ), $out ) );
+		return $max ? mb_substr( $out, 0, $max ) : $out;
+	}
+
 	/** A URL, cleaned with esc_url_raw, at most 2000 characters. */
 	protected static function url( $value ) {
 		return is_string( $value ) ? mb_substr( esc_url_raw( $value ), 0, 2000 ) : '';

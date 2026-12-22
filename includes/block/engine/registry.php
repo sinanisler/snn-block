@@ -446,7 +446,7 @@ class SNN_Blocks {
 			}
 			$out[] = array(
 				'name'  => $name,
-				'value' => isset( $row['value'] ) && is_scalar( $row['value'] ) ? substr( sanitize_text_field( (string) $row['value'] ), 0, 300 ) : '',
+				'value' => isset( $row['value'] ) && is_scalar( $row['value'] ) ? SNN_Block::plain_text( $row['value'], 300 ) : '',
 			);
 		}
 		return $out;

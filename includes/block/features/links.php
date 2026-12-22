@@ -24,7 +24,7 @@ class SNN_Block_Link {
 	/** The settings, cleaned. */
 	public static function clean( array $raw ) {
 		$text = function ( $value, $max ) {
-			return is_string( $value ) ? substr( trim( $value ), 0, $max ) : '';
+			return is_string( $value ) ? mb_substr( trim( wp_check_invalid_utf8( $value ) ), 0, $max ) : '';
 		};
 		$rel  = strtolower( $text( $raw['linkRel'] ?? '', 200 ) );
 		return array(

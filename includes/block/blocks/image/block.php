@@ -109,18 +109,18 @@ class SNN_Image_Block extends SNN_Block {
 		$out['imageId']        = absint( $out['imageId'] );
 		$out['imageUrl']       = self::url( $out['imageUrl'] );
 		$out['imageDynamic']   = self::text( $out['imageDynamic'], 300 );
-		$out['imageCustomUrl'] = self::text( $out['imageCustomUrl'], 2000 );
+		$out['imageCustomUrl'] = self::plain_text( $out['imageCustomUrl'], 2000 );
 		$out['sources']        = self::clean_sources( $out['sources'] );
 		$out['captionType']    = self::pick( $out['captionType'], self::CAPTION, 'attachment' );
-		$out['captionCustom']  = self::text( $out['captionCustom'], 300 );
+		$out['captionCustom']  = self::plain_text( $out['captionCustom'], 300 );
 		$out['loading']        = self::pick( $out['loading'], self::LOADING, 'lazy' );
 		$out['stretch']        = self::flag( $out['stretch'] );
 		$out['linkTo']         = self::pick( $out['linkTo'], self::LINK, 'none' );
-		$out['linkUrl']        = self::text( $out['linkUrl'], 2000 );
+		$out['linkUrl']        = self::plain_text( $out['linkUrl'], 2000 );
 		$out['linkNewTab']     = self::flag( $out['linkNewTab'] );
-		$out['imageAlt']       = self::text( $out['imageAlt'], 300 );
+		$out['imageAlt']       = self::plain_text( $out['imageAlt'], 300 );
 		$out['imageSource']    = self::clean_source( $out['imageSource'] );
-		$out['altText']        = self::text( $out['altText'], 300 );
+		$out['altText']        = self::plain_text( $out['altText'], 300 );
 		$out['altDecorative']  = self::flag( $out['altDecorative'] );
 		return $out;
 	}

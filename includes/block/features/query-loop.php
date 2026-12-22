@@ -80,7 +80,7 @@ class SNN_Query_Loop {
 
 		foreach ( array( 'perPage', 'offset', 'parent', 'include', 'exclude', 'includeAuthors', 'excludeAuthors', 'termsInclude', 'termsExclude' ) as $key ) {
 			if ( isset( $input[ $key ] ) && is_scalar( $input[ $key ] ) ) {
-				$out[ $key ] = substr( trim( wp_strip_all_tags( (string) $input[ $key ] ) ), 0, 500 );
+				$out[ $key ] = mb_substr( trim( wp_strip_all_tags( (string) $input[ $key ] ) ), 0, 500 );
 			}
 		}
 
@@ -95,13 +95,13 @@ class SNN_Query_Loop {
 			if ( ! is_array( $row ) || ! isset( $row['key'] ) || ! is_scalar( $row['key'] ) ) {
 				continue;
 			}
-			$key = substr( trim( wp_strip_all_tags( (string) $row['key'] ) ), 0, 200 );
+			$key = mb_substr( trim( wp_strip_all_tags( (string) $row['key'] ) ), 0, 200 );
 			if ( '' === $key ) {
 				continue;
 			}
 			$compare = isset( $row['compare'] ) && is_string( $row['compare'] ) ? strtoupper( $row['compare'] ) : '=';
 			$type    = isset( $row['type'] ) && is_string( $row['type'] ) ? strtoupper( $row['type'] ) : 'CHAR';
-			$value   = isset( $row['value'] ) && is_scalar( $row['value'] ) ? substr( trim( wp_strip_all_tags( (string) $row['value'] ) ), 0, 500 ) : '';
+			$value   = isset( $row['value'] ) && is_scalar( $row['value'] ) ? mb_substr( trim( wp_strip_all_tags( (string) $row['value'] ) ), 0, 500 ) : '';
 
 			$out['metaQuery'][] = array(
 				'key'     => $key,

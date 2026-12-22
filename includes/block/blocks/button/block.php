@@ -120,7 +120,7 @@ class SNN_Button_Block extends SNN_Block {
 		}
 		// The Link group's accessible label names a button without a link too (an icon-only arrow or dot).
 		if ( ! $link && '' !== trim( (string) ( $a['linkAriaLabel'] ?? '' ) ) ) {
-			$attrs['aria-label'] = $a['linkAriaLabel'];
+			$attrs['aria-label'] = SNN_Dynamic_Data::render( $a['linkAriaLabel'], $dyn, 'plain' );
 		}
 		$css = array();
 		if ( $a['icon'] ) {

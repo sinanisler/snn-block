@@ -39,7 +39,7 @@ class SNN_Text_Block extends SNN_Block {
 		$source = is_array( $raw ) && is_string( $raw['dynamicSource'] ?? null ) ? trim( $raw['dynamicSource'] ) : '';
 		return array(
 			'content'       => is_array( $raw ) && is_string( $raw['content'] ?? null ) ? $raw['content'] : '',
-			'dynamicSource' => substr( $source, 0, 300 ),
+			'dynamicSource' => mb_substr( $source, 0, 300 ),
 		);
 	}
 
