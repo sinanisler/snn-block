@@ -37,9 +37,7 @@ if ( snn_feature_enabled('snn-security') )               require_once SNN_PATH .
 if ( snn_feature_enabled('snn-login-settings') )         require_once SNN_PATH . 'includes/features/login-logo-change-url-change.php';
 require_once SNN_PATH . 'includes/features/enqueue-scripts.php';
 if ( snn_feature_enabled('snn-media-settings') )         require_once SNN_PATH . 'includes/features/file-size-column-media.php';
-if ( snn_feature_enabled('snn-404-logs') )               require_once SNN_PATH . 'includes/features/404-logging.php';
 if ( snn_feature_enabled('snn-search-logs') )            require_once SNN_PATH . 'includes/features/search-loggins.php';
-if ( snn_feature_enabled('snn-301-redirects') )          require_once SNN_PATH . 'includes/features/301-redirect.php';
 if ( snn_feature_enabled('snn-smtp-settings') )          require_once SNN_PATH . 'includes/features/smtp-settings.php';
 if ( snn_feature_enabled('snn-mail-logs') )              require_once SNN_PATH . 'includes/features/mail-logging.php';
 if ( snn_feature_enabled('snn-media-settings') )         require_once SNN_PATH . 'includes/features/media-settings.php';
@@ -50,7 +48,8 @@ if ( snn_feature_enabled('snn-custom-codes-snippets') )  require_once SNN_PATH .
 if ( snn_feature_enabled('snn-cookie-settings') )        require_once SNN_PATH . 'includes/features/cookie-banner.php';
 if ( snn_feature_enabled('snn-accessibility-settings') ) require_once SNN_PATH . 'includes/features/accessibility-settings.php';
 if ( snn_feature_enabled('snn-activity-log') )           require_once SNN_PATH . 'includes/features/activity-logs.php';
-if ( snn_feature_enabled('snn-seo-settings') )           require_once SNN_PATH . 'includes/features/seo.php';
+// SEO, redirects and the addresses not found: three switches, one screen (includes/features/seo)
+if ( snn_feature_enabled('snn-seo-settings') || snn_feature_enabled('snn-301-redirects') || snn_feature_enabled('snn-404-logs') ) require_once SNN_PATH . 'includes/features/seo/seo.php';
 if ( snn_feature_enabled('snn-interactions') )           require_once SNN_PATH . 'includes/features/interactions.php';
 if ( snn_feature_enabled('snn-other-settings') )         require_once SNN_PATH . 'includes/features/draft-revision.php';
 if ( snn_feature_enabled('snn-static-deploy') )          require_once SNN_PATH . 'includes/features/static-deploy.php';
@@ -60,7 +59,6 @@ if ( snn_feature_enabled('snn-ai-settings') )      require_once SNN_PATH . 'incl
 if ( snn_feature_enabled('snn-ai-settings') )      require_once SNN_PATH . 'includes/ai/ai-settings.php';
 if ( snn_feature_enabled('snn-ai-settings') )      require_once SNN_PATH . 'includes/ai/ai-api.php';
 if ( snn_feature_enabled('snn-ai-settings') )      require_once SNN_PATH . 'includes/ai/ai-proxy.php';
-if ( snn_feature_enabled('snn-ai-settings') )      require_once SNN_PATH . 'includes/ai/ai-seo-generation.php';
 if ( snn_feature_enabled('snn-ai-settings') )      require_once SNN_PATH . 'includes/ai/ai-block-editor.php';
 if ( snn_feature_enabled('snn-ai-settings') )      require_once SNN_PATH . 'includes/ai/custom-code-snippets-ai.php';
 if ( snn_feature_enabled('snn-ai-agent-settings') ) require_once SNN_PATH . 'includes/ai/ai-agent-and-chat.php';
@@ -89,7 +87,6 @@ require_once SNN_PATH . 'includes/ai/abilities/get-comments.php';
 require_once SNN_PATH . 'includes/ai/abilities/get-site-info.php';
 require_once SNN_PATH . 'includes/ai/abilities/suggest-content-ideas.php';
 require_once SNN_PATH . 'includes/ai/abilities/create-post-summaries.php';
-require_once SNN_PATH . 'includes/ai/abilities/check-seo-quality-title-and-content.php';
 require_once SNN_PATH . 'includes/ai/abilities/installed-plugin-list-and-infos.php';
 require_once SNN_PATH . 'includes/ai/abilities/active-theme-info.php';
 require_once SNN_PATH . 'includes/ai/abilities/list-taxonomies.php';
@@ -97,7 +94,6 @@ require_once SNN_PATH . 'includes/ai/abilities/get-post-content.php';
 require_once SNN_PATH . 'includes/ai/abilities/generate-block-pattern.php';
 require_once SNN_PATH . 'includes/ai/abilities/edit-block-content.php';
 require_once SNN_PATH . 'includes/ai/abilities/update-post-metadata.php';
-require_once SNN_PATH . 'includes/ai/abilities/analyze-post-seo.php';
 require_once SNN_PATH . 'includes/ai/abilities/html-to-blocks.php';
 require_once SNN_PATH . 'includes/ai/abilities/set-page-code.php';
 require_once SNN_PATH . 'includes/ai/abilities/get-block-schema.php';

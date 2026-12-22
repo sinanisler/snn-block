@@ -195,6 +195,7 @@ class SNN_Dynamic_Data {
 			// Archive
 			'archive_title'       => array( 'archive', __( 'Archive title', 'snn' ) ),
 			'archive_description' => array( 'archive', __( 'Archive description', 'snn' ) ),
+			'breadcrumbs'         => array( 'archive', __( 'Breadcrumbs', 'snn' ) ),
 			'pagination'          => array( 'archive', __( 'Pagination', 'snn' ), __( '@prev_text, @next_text, @mid_size, @end_size, @show_all', 'snn' ) ),
 			'current_page'        => array( 'archive', __( 'Current page number', 'snn' ) ),
 			'total_pages'         => array( 'archive', __( 'Total pages', 'snn' ) ),
@@ -638,6 +639,9 @@ class SNN_Dynamic_Data {
 				return self::t( get_stylesheet_directory_uri() );
 			case 'site_option':
 				return self::t( in_array( $arg, self::allowed_options(), true ) ? self::scalar( get_option( $arg ) ) : '' );
+
+			case 'breadcrumbs':
+				return self::h( class_exists( 'SNN_SEO_Breadcrumbs' ) ? SNN_SEO_Breadcrumbs::html() : '' );
 
 			// Archive (the main query of the page)
 			case 'pagination':

@@ -179,7 +179,7 @@ class SNN_TR_Front {
 	}
 
 	public static function meta( $value, $post_id, $key, $single ) {
-		if ( '_snn_seo_title' !== $key && '_snn_seo_description' !== $key ) {
+		if ( ! in_array( $key, array( '_snn_seo_title', '_snn_seo_description', '_snn_seo_social_title', '_snn_seo_social_description' ), true ) ) {
 			return $value;
 		}
 		$map = self::map( (int) $post_id );

@@ -305,12 +305,12 @@ class SNN_Static_Deploy_Crawler {
 		return true;
 	}
 
-	/** wp-sitemap.xml (WordPress core sitemaps). Its sub-sitemaps are found by the fetcher. */
+	/** sitemap.xml (SEO) or wp-sitemap.xml (WordPress core). Its sub-sitemaps are found by the fetcher. */
 	private static function stage_sitemap( array &$cursor, array $settings, $deadline ) {
 		if ( empty( $settings['crawl_sitemap'] ) || ! function_exists( 'get_sitemap_url' ) ) {
 			return true;
 		}
-		$index = get_sitemap_url( 'index' );
+		$index = class_exists( 'SNN_SEO_Sitemap' ) && SNN_SEO_Sitemap::active() ? SNN_SEO_Sitemap::url() : get_sitemap_url( 'index' );
 		if ( is_string( $index ) && '' !== $index && self::enqueue( $index, $settings ) ) {
 			$cursor['added']++;
 		}

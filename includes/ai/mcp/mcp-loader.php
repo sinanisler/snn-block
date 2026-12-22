@@ -56,7 +56,7 @@ function snn_mcp_ability_groups() {
         'analysis' => array(
             'label'     => __( 'SEO and content analysis', 'snn' ),
             'abilities' => array(
-                'snn/analyze-post-seo', 'snn/check-seo-quality-title-and-content',
+                'snn/get-seo', 'snn/update-seo', 'snn/analyze-post-seo', 'snn/check-seo-quality-title-and-content',
                 'snn/create-post-summaries', 'snn/suggest-content-ideas',
             ),
         ),

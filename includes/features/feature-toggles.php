@@ -70,19 +70,19 @@ function snn_get_features() {
             'dashicon' => 'dashicons-category',
         ),
         'snn-seo-settings' => array(
-            'label'    => __( 'SEO Settings', 'snn' ),
-            'dashicon' => 'dashicons-editor-textcolor',
+            'label'    => __( 'SEO', 'snn' ),
+            'dashicon' => 'dashicons-search',
         ),
         'snn-login-settings' => array(
             'label'    => __( 'Login Settings', 'snn' ),
             'dashicon' => 'dashicons-admin-users',
         ),
         'snn-404-logs' => array(
-            'label'    => __( '404 Logs', 'snn' ),
+            'label'    => __( 'Pages not found (404)', 'snn' ),
             'dashicon' => 'dashicons-warning',
         ),
         'snn-301-redirects' => array(
-            'label'    => __( '301 Redirects', 'snn' ),
+            'label'    => __( 'Redirects', 'snn' ),
             'dashicon' => 'dashicons-share',
         ),
         'snn-smtp-settings' => array(

@@ -42,6 +42,8 @@ class SNN_TR_Document {
 			$add( 'post:excerpt', 'text', $post->post_excerpt, __( 'Excerpt', 'snn' ), $page );
 			$add( 'meta:_snn_seo_title', 'text', get_post_meta( $post->ID, '_snn_seo_title', true ), __( 'SEO title', 'snn' ), $page );
 			$add( 'meta:_snn_seo_description', 'text', get_post_meta( $post->ID, '_snn_seo_description', true ), __( 'SEO description', 'snn' ), $page );
+			$add( 'meta:_snn_seo_social_title', 'text', get_post_meta( $post->ID, '_snn_seo_social_title', true ), __( 'Title when shared', 'snn' ), $page );
+			$add( 'meta:_snn_seo_social_description', 'text', get_post_meta( $post->ID, '_snn_seo_social_description', true ), __( 'Text when shared', 'snn' ), $page );
 		}
 
 		$blocks = parse_blocks( $post->post_content );
