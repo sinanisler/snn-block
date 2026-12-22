@@ -51,6 +51,8 @@ class SNN_TR_Bar {
 				$doc = 'terms';
 			} elseif ( 'nav-menus.php' === $pagenow ) {
 				$doc = 'menus';
+			} elseif ( isset( $_GET['page'], $_GET['tab'] ) && 'wc-settings' === $_GET['page'] && 'email' === $_GET['tab'] ) {
+				$doc = 'emails';
 			}
 		} elseif ( is_singular() || ( is_home() && ! is_front_page() ) ) {
 			$doc = (string) get_queried_object_id();

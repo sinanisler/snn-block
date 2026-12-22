@@ -81,6 +81,9 @@ class SNN_TR_Document {
 		if ( ! in_array( $post->post_type, self::PARTS, true ) ) {
 			$page = __( 'Page', 'snn' );
 			$add( 'post:title', 'text', $post->post_title, __( 'Title', 'snn' ), $page );
+			if ( SNN_TR_Paths::has_path( $post ) ) {
+				$out['post:slug'] = array( 'type' => 'slug', 'value' => rawurldecode( $post->post_name ), 'label' => __( 'Address', 'snn' ), 'group' => $page );
+			}
 			$add( 'post:excerpt', 'text', $post->post_excerpt, __( 'Excerpt', 'snn' ), $page );
 			$add( 'meta:_snn_seo_title', 'text', get_post_meta( $post->ID, '_snn_seo_title', true ), __( 'SEO title', 'snn' ), $page );
 			$add( 'meta:_snn_seo_description', 'text', get_post_meta( $post->ID, '_snn_seo_description', true ), __( 'SEO description', 'snn' ), $page );

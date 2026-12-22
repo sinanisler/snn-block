@@ -18,7 +18,7 @@ class SNN_SEO_Sitemap {
 		add_filter( 'wp_sitemaps_enabled', array( __CLASS__, 'replace_core' ) );
 		add_action( 'save_post', array( __CLASS__, 'bump_post' ), 10, 2 );
 		add_action( 'deleted_post', array( __CLASS__, 'bump_post' ), 10, 2 );
-		foreach ( array( 'created_term', 'edited_term', 'delete_term', 'update_option_page_on_front', 'update_option_page_for_posts', 'update_option_permalink_structure', 'update_option_snn_translation', 'switch_theme' ) as $hook ) {
+		foreach ( array( 'created_term', 'edited_term', 'delete_term', 'update_option_page_on_front', 'update_option_page_for_posts', 'update_option_permalink_structure', 'update_option_snn_translation', 'snn_translation_published', 'snn_translation_unpublished', 'update_option_snn_tr_paths', 'add_option_snn_tr_paths', 'switch_theme' ) as $hook ) {
 			add_action( $hook, array( __CLASS__, 'bump' ), 10, 0 );
 		}
 	}

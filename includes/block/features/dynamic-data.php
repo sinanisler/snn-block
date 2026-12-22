@@ -493,6 +493,10 @@ class SNN_Dynamic_Data {
 				}
 				// A password-protected post: core's own text (get_the_excerpt() says there is no excerpt), never its content.
 				if ( '' !== $arg && ctype_digit( $arg ) && ! post_password_required( $post ) ) {
+					$own = '' === $post->post_excerpt ? SNN_Excerpt::of( $post, (int) $arg ) : '';
+					if ( '' !== $own ) {
+						return self::t( $own );
+					}
 					$source = '' !== $post->post_excerpt ? $post->post_excerpt : $post->post_content;
 					if ( class_exists( 'SNN_TR_Front' ) && '' !== SNN_TR_Front::lang() ) {
 						$source = SNN_TR_Front::source( $post );

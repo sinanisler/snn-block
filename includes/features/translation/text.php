@@ -34,6 +34,11 @@ class SNN_TR_Text {
 	/** The words inside a dynamic tag that people read: {post_title @fallback:'No title'}. */
 	const TAG_WORDS = "/@(fallback|before|after|prev[-_]text|next[-_]text|prev|next):(?:'([^']*)'|([^\\s{}]*))/";
 
+	/** Links and addresses stay right without a translation: they do not count as open. */
+	public static function is_address( $type ) {
+		return 'url' === $type || 'slug' === $type;
+	}
+
 	/** True when there is something to translate: a letter outside tags and dynamic tags, or in the words of a tag. */
 	public static function has_words( $value ) {
 		$text = preg_replace_callback(

@@ -3,7 +3,7 @@
  * Texts of a post outside its content: the custom fields of SNN Settings → Custom Fields, and what WooCommerce keeps
  * with a product (own attributes and their options, button text, purchase note, descriptions of variations).
  *
- * Fields of other plugins: filter snn_translation_fields( array( meta key => text|rich ), WP_Post ).
+ * Fields of Advanced Custom Fields are found by themselves. Those of other plugins: filter snn_translation_fields( array( meta key => text|rich ), WP_Post ).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,12 +25,48 @@ class SNN_TR_Fields {
 					$out[ $f['name'] ] = array( self::KINDS[ $f['type'] ], ! empty( $f['label'] ) ? $f['label'] : $f['name'] );
 				}
 			}
+			$out += self::acf( $post );
 			foreach ( (array) apply_filters( 'snn_translation_fields', array(), $post ) as $key => $kind ) {
 				$out[ $key ] = array( 'rich' === $kind ? 'html' : 'text', $key );
 			}
 			$cache[ $post->ID ] = $out;
 		}
 		return $cache[ $post->ID ];
+	}
+
+	/** Advanced Custom Fields: its texts by the names they are saved under (a field in a group: group_field, in a repeater: rows_0_field). */
+	private static function acf( WP_Post $post ) {
+		if ( ! function_exists( 'acf_get_field_groups' ) || ! function_exists( 'acf_get_fields' ) ) {
+			return array();
+		}
+		$out  = array();
+		$walk = function ( $fields, $before, $label ) use ( &$walk, &$out, $post ) {
+			foreach ( is_array( $fields ) ? $fields : array() as $f ) {
+				$name = $before . $f['name'];
+				$text = ( '' !== $label ? $label . ' · ' : '' ) . $f['label'];
+				if ( in_array( $f['type'], array( 'text', 'textarea' ), true ) ) {
+					$out[ $name ] = array( 'text', $text );
+				} elseif ( 'wysiwyg' === $f['type'] ) {
+					$out[ $name ] = array( 'html', $text );
+				} elseif ( 'group' === $f['type'] ) {
+					$walk( $f['sub_fields'] ?? array(), $name . '_', $text );
+				} elseif ( 'repeater' === $f['type'] || 'flexible_content' === $f['type'] ) {
+					$rows = get_post_meta( $post->ID, $name, true ); // A repeater keeps their number, flexible content their layouts.
+					$rows = is_array( $rows ) ? array_values( $rows ) : array_fill( 0, min( 500, max( 0, (int) $rows ) ), null );
+					foreach ( $rows as $i => $layout ) {
+						$sub = $f['sub_fields'] ?? array();
+						foreach ( null !== $layout ? ( $f['layouts'] ?? array() ) : array() as $l ) {
+							$sub = $l['name'] === $layout ? $l['sub_fields'] : $sub;
+						}
+						$walk( $sub, $name . '_' . $i . '_', $text . ' ' . ( $i + 1 ) );
+					}
+				}
+			}
+		};
+		foreach ( acf_get_field_groups( array( 'post_id' => $post->ID, 'post_type' => $post->post_type ) ) as $group ) {
+			$walk( acf_get_fields( $group ), '', '' );
+		}
+		return $out;
 	}
 
 	/** Calls $fn( key, type, value, label ) for each text of a field's value; returns the value with its answers. */
@@ -101,7 +137,7 @@ class SNN_TR_Fields {
 
 	public static function meta( $value, $post_id, $key, $single ) {
 		static $busy = false;
-		if ( $busy || null !== $value || '' === (string) $key || '_' === $key[0] ) {
+		if ( $busy || null !== $value || '' === SNN_TR_Front::lang() || '' === (string) $key || '_' === $key[0] ) {
 			return $value;
 		}
 		$post = get_post( $post_id );

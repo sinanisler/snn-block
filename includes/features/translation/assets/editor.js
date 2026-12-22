@@ -49,7 +49,7 @@
 
 	// What a translation still needs before it can be saved: links and other tags the page counts on, and dynamic tags.
 	function missing( seg, value ) {
-		if ( seg.type === 'url' || ! value.trim() ) {
+		if ( isAddress( seg ) || ! value.trim() ) {
 			return [];
 		}
 		const tags = seg.shown.split( TAGS ).filter( ( part, i ) => i % 2 && ! bare( value ).includes( bare( part ) ) );
@@ -90,6 +90,11 @@
 		}
 		return { before, after };
 	}
+
+	/* Links and addresses are optional: they never count as open. */
+	const isAddress = ( seg ) => seg.type === 'url' || seg.type === 'slug';
+	// The text an address is usually made from: the title of the page, the name of the category.
+	const titleOf = ( key ) => ( key === 'post:slug' ? 'post:title' : key.replace( /\|slug$/, '|name' ) );
 
 	/* One text */
 
@@ -172,7 +177,7 @@
 		const tag = tagOf( seg );
 		const common = {
 			className: 'snn-tr-field',
-			dir: seg.type === 'url' || ! data.rtl ? 'ltr' : 'rtl',
+			dir: isAddress( seg ) || ! data.rtl ? 'ltr' : 'rtl',
 			lang: data.lang,
 			'aria-label': ( tag ? tag + ': ' : '' ) + plain( seg.shown ).slice( 0, 200 ),
 			'aria-invalid': !! state.error,
@@ -201,7 +206,7 @@
 							rows: 1,
 							value: seg.type === 'rich' ? unescape( value ) : value,
 							readOnly: !! state.working,
-							placeholder: seg.type === 'url' ? __( 'Same link', 'snn' ) : __( 'Translate…', 'snn' ),
+							placeholder: seg.type === 'url' ? __( 'Same link', 'snn' ) : seg.type === 'slug' ? __( 'Same address', 'snn' ) : __( 'Translate…', 'snn' ),
 							onChange: ( e ) => act.change( seg.key, seg.type === 'rich' ? escape( e.target.value ) : e.target.value ),
 					  } ),
 				state.error || state.aiError ? el( 'p', { className: 'snn-tr-error', role: 'alert' }, state.error || state.aiError ) : null
@@ -320,9 +325,10 @@
 					? /* translators: %d: number of texts */
 					  button( sprintf( _n( 'Use for %d more with the same text', 'Use for %d more with the same text', same, 'snn' ), same ), () => act.spread( seg.key ) )
 					: null,
-				seg && data.ai && ! data.ai.missing && seg.type !== 'url'
+				seg && data.ai && ! data.ai.missing && ! isAddress( seg )
 					? button( state.value ? __( 'Translate again with AI', 'snn' ) : __( 'Translate with AI', 'snn' ), () => act.ai( seg.key ), { disabled: aiBusy } )
 					: null,
+				seg && seg.type === 'slug' && data.segments.some( ( s ) => s.key === titleOf( seg.key ) && s.type !== 'slug' ) ? button( seg.key === 'post:slug' ? __( 'Make from the title', 'snn' ) : __( 'Make from the name', 'snn' ), () => act.address( seg.key ) ) : null,
 				seg && seg.mine && ! state.dirty ? button( __( 'Remove my text', 'snn' ), () => act.fill( seg.key, '' ) ) : null,
 				seg && state.value !== seg.shown ? button( __( 'Copy source', 'snn' ), () => act.fill( seg.key, seg.shown ) ) : null,
 				seg ? button( '↑', () => act.move( seg.key, -1 ), { disabled: at < 2, title: __( 'Previous text', 'snn' ), 'aria-label': __( 'Previous text', 'snn' ) } ) : null,
@@ -537,7 +543,7 @@
 			setAiOne( false );
 		};
 
-		const open = ( list ) => list.filter( ( s ) => s.type !== 'url' && s.status !== 'done' );
+		const open = ( list ) => list.filter( ( s ) => ! isAddress( s ) && s.status !== 'done' );
 
 		// The open texts in steps the service can answer in one go. Equal texts share a step, so they are paid for once.
 		const steps = () => {
@@ -679,7 +685,7 @@
 			const row = rows[ s.key ];
 			const byFilter = {
 				all: true,
-				open: ( s.type !== 'url' && s.status !== 'done' ) || !! ( row.error || row.aiError ),
+				open: ( ! isAddress( s ) && s.status !== 'done' ) || !! ( row.error || row.aiError ),
 				changed: s.status === 'changed',
 				ai: s.ai,
 				mine: s.mine,
@@ -696,7 +702,7 @@
 			const list = visible.map( ( s ) => s.key );
 			for ( let i = list.indexOf( key ) + step; i >= 0 && i < list.length; i += step ) {
 				const seg = segOf( list[ i ] );
-				if ( ! work || seg.ai || ( seg.status !== 'done' && seg.type !== 'url' ) ) {
+				if ( ! work || seg.ai || ( seg.status !== 'done' && ! isAddress( seg ) ) ) {
 					if ( i >= limit ) {
 						setLimit( i + PAGE );
 						setTimeout( () => goTo( list[ i ], 'nearest' ) );
@@ -725,6 +731,14 @@
 		const now = useRef();
 		now.current = {
 			change,
+			address: ( key ) => {
+				const title = live.current.rows[ titleOf( key ) ].value;
+				if ( title.trim() ) {
+					fill( key, title );
+				} else {
+					say( __( 'Translate the title first.', 'snn' ) );
+				}
+			},
 			fill,
 			undo,
 			move,
@@ -877,7 +891,7 @@
 
 		// Counted again only when a text was saved: going from text to text stays quick with ten thousand of them.
 		const { counted, done, drafts, changed, mine, twins } = useMemo( () => {
-			const own = segs.filter( ( s ) => s.type !== 'url' );
+			const own = segs.filter( ( s ) => ! isAddress( s ) );
 			const same = {};
 			segs.forEach( ( s ) => ( same[ s.type + s.hash ] = ( same[ s.type + s.hash ] || 0 ) + 1 ) );
 			return {
@@ -903,7 +917,7 @@
 				}
 				await post( 'publish', {} );
 				setPending( false );
-				const all = live.current.segs.filter( ( s ) => s.type !== 'url' );
+				const all = live.current.segs.filter( ( s ) => ! isAddress( s ) );
 				const none = data.bundle ? all.every( ( s ) => ! s.mine ) : all.every( ( s ) => ! s.target );
 				const left = all.filter( ( s ) => s.status === 'new' ).length;
 				setOnline( ! none );
@@ -975,7 +989,7 @@
 		} );
 		const sameCount = ( s ) => ( twins[ s.type + s.hash ] > 1 && s.status === 'done' && ! s.ai && ! rows[ s.key ].dirty ? sameAs( s, segs, rows ).length : 0 );
 
-		const openCount = useMemo( () => segs.filter( ( s ) => ( s.type !== 'url' && s.status !== 'done' ) || rows[ s.key ].error || rows[ s.key ].aiError ).length, [ segs, rows ] );
+		const openCount = useMemo( () => segs.filter( ( s ) => ( ! isAddress( s ) && s.status !== 'done' ) || rows[ s.key ].error || rows[ s.key ].aiError ).length, [ segs, rows ] );
 		const listedDrafts = visible.filter( ( s ) => s.ai && ! rows[ s.key ].dirty ).map( ( s ) => s.key );
 		const toTranslate = open( data.bundle ? visible : segs ).length;
 		const current = visible.find( ( s ) => s.key === active );

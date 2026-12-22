@@ -148,7 +148,7 @@ class SNN_TR_Counts {
 			$types = array();
 			$next  = array();
 			$other = array();
-			foreach ( array_filter( array( 'site', 'terms', 'menus' ), array( 'SNN_TR_Store', 'can' ) ) as $doc ) {
+			foreach ( array_filter( array( 'site', 'terms', 'menus', 'emails' ), array( 'SNN_TR_Store', 'can' ) ) as $doc ) {
 				$other[ $doc ] = array( 'id' => $doc, 'type' => $doc, 'title' => '', 'langs' => array( $code => self::fresh( $doc, $code ) ) );
 			}
 			foreach ( $posts + $other as $p ) {

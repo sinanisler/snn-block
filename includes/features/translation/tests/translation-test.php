@@ -92,7 +92,7 @@ $content = '<!-- wp:snn/text {"content":"Hello <strong>world</strong>","htmlId":
 $id      = wp_insert_post( wp_slash( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Translation test', 'post_content' => $content ) ) );
 $doc     = (string) $id;
 $m       = SNN_TR_Store::merged( $doc, 'de' );
-$ok( 'finds title, text, default button text and link', array( 'post:title', 't1|content', 'b1|text', 'b1|linkUrl' ) === array_keys( $m ) );
+$ok( 'finds title, text, default button text and link', array( 'post:title', 'post:slug', 't1|content', 'b1|text', 'b1|linkUrl' ) === array_keys( $m ) );
 $r = SNN_TR_Store::save( $doc, 'de', 't1|content', 'Hallo <1>Welt</1>', $m['t1|content']['hash'] );
 $ok( 'saves', ! is_wp_error( $r ) && 'done' === $r['status'] );
 $ok( 'refuses a stale source', is_wp_error( SNN_TR_Store::save( $doc, 'de', 't1|content', 'x', 'old' ) ) );

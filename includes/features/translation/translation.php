@@ -11,6 +11,8 @@
  *   store.php      documents (a post, the site's name, theme and plugin texts), saving and publishing
  *   lists.php      categories, tags, attributes and classic menus as documents
  *   fields.php     custom fields and what WooCommerce keeps with a product
+ *   paths.php      translated addresses: /about/ is /de/ueber-uns/
+ *   emails.php     WooCommerce's emails in the customer's language
  *   scan.php       finds the texts in the files of a plugin or theme
  *   bundles.php    plugins and themes as documents: their texts, language packs, .po files
  *   files.php      their published translations as files WordPress loads, on the website and in the admin area
@@ -29,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-foreach ( array( 'languages', 'text', 'document', 'store', 'lists', 'fields', 'scan', 'bundles', 'files', 'counts', 'ai', 'front', 'rest', 'admin', 'views', 'bar' ) as $snn_tr_file ) {
+foreach ( array( 'languages', 'text', 'document', 'store', 'lists', 'fields', 'paths', 'emails', 'scan', 'bundles', 'files', 'counts', 'ai', 'front', 'rest', 'admin', 'views', 'bar' ) as $snn_tr_file ) {
 	require_once __DIR__ . '/' . $snn_tr_file . '.php';
 }
 unset( $snn_tr_file );
@@ -40,5 +42,7 @@ SNN_TR_Rest::init();
 SNN_TR_Admin::init();
 SNN_TR_Counts::init();
 SNN_TR_Bar::init();
+SNN_TR_Paths::init();
+SNN_TR_Emails::init();
 add_action( 'save_post', array( 'SNN_TR_Store', 'follow' ), 20 );
 add_action( 'admin_init', array( 'SNN_TR_Store', 'index_all' ) );

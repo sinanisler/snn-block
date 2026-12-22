@@ -58,6 +58,12 @@ class SNN_Redirects {
 		add_action( 'template_redirect', array( __CLASS__, 'run' ), 0 );
 		add_action( 'pre_post_update', array( __CLASS__, 'remember' ) );
 		add_action( 'post_updated', array( __CLASS__, 'moved' ), 20, 3 );
+		// Also when a rule is changed or deleted by something else than our own page.
+		foreach ( array( 'save_post_' . self::RULE, 'deleted_post_' . self::RULE ) as $hook ) {
+			add_action( $hook, function () {
+				delete_transient( self::CACHE );
+			} );
+		}
 		add_action( 'template_redirect', array( __CLASS__, 'note_missing' ), 99 );
 		// Rows of the older per-visit logs hold IP addresses: they run out after their 30 days.
 		add_action( 'snn_cleanup_redirect_logs_cron', array( __CLASS__, 'drop_old_logs' ) );

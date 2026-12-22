@@ -26,6 +26,8 @@ class SNN_TR_Front {
 	private static $tools = '';
 	/** A request of a page that is already shown (background()). */
 	private static $background = false;
+	/** The languages to go back to (enter()). */
+	private static $stack = array();
 
 	public static function lang() {
 		return self::$lang;
@@ -57,11 +59,18 @@ class SNN_TR_Front {
 		}
 		// Only the languages in use are prefixes: a page may well be called /it/.
 		$codes = array_keys( SNN_TR_Languages::targets() );
-		$rest  = $codes ? preg_replace( '#^/(' . implode( '|', $codes ) . ')(?=/|\?|\#|$)#', '', $rest ) : $rest;
-		$clean = (string) strtok( $rest, '?#' );
+		$had   = '';
+		if ( $codes && preg_match( '#^/(' . implode( '|', $codes ) . ')(?=/|\?|\#|$)#', $rest, $m ) ) {
+			$had  = $m[1];
+			$rest = substr( $rest, strlen( $m[0] ) );
+		}
+		$end   = strcspn( $rest, '?#' );
+		$clean = substr( $rest, 0, $end );
 		if ( preg_match( '#^/(wp-admin|wp-content|wp-includes|wp-json)(/|$)|\.[a-z0-9]{2,5}$#i', $clean ) ) {
 			return $url;
 		}
+		$clean = '' !== $had ? SNN_TR_Paths::from( $clean, $had ) : $clean;
+		$rest  = ( '' !== $lang ? SNN_TR_Paths::to( $clean, $lang ) : $clean ) . substr( $rest, $end );
 		return $home . ( '' !== $lang ? '/' . $lang : '' ) . ( '' !== $rest ? $rest : '/' );
 	}
 
@@ -89,6 +98,9 @@ class SNN_TR_Front {
 			return;
 		}
 		self::tidy( $asked, $home, $codes );
+		$base = rtrim( $home, '/' );
+		$path = substr( (string) strtok( $uri, '?' ), strlen( $base ) );
+		$uri  = $base . SNN_TR_Paths::from( $path, $lang ) . substr( $uri, strlen( $base . $path ) );
 		$_SERVER['REQUEST_URI'] = wp_slash( $uri );
 		self::activate( $lang );
 	}
@@ -108,14 +120,18 @@ class SNN_TR_Front {
 		return self::parse( $from['path'], $home_path, $codes )[0];
 	}
 
-	/** One address a page: /DE/, /de and /de/de/ lead to /de/. */
+	/** One address a page: /DE/, /de and /de/de/ lead to /de/, /de/about/ to /de/ueber-uns/. */
 	private static function tidy( $uri, $home_path, array $codes ) {
 		$base = rtrim( $home_path, '/' );
 		if ( ! in_array( $_SERVER['REQUEST_METHOD'] ?? '', array( 'GET', 'HEAD' ), true ) || ! preg_match( '#^' . preg_quote( $base, '#' ) . '/(' . implode( '|', $codes ) . ')(?:/\\1(?=/|\\?|$))*(?=/|\\?|$)(.*)$#is', $uri, $m ) ) {
 			return;
 		}
-		$right = $base . '/' . strtolower( $m[1] ) . '/' . ltrim( $m[2], '/' );
-		if ( $right !== $uri ) {
+		$lang  = strtolower( $m[1] );
+		$rest  = '/' . ltrim( $m[2], '/' );
+		$end   = strcspn( $rest, '?' );
+		// /de/about/ and a former address lead to the page's address now.
+		$right = $base . '/' . $lang . SNN_TR_Paths::to( SNN_TR_Paths::from( substr( $rest, 0, $end ), $lang ), $lang ) . substr( $rest, $end );
+		if ( $right !== $uri && rawurldecode( $right ) !== rawurldecode( $uri ) ) {
 			wp_safe_redirect( $right, 301 );
 			exit;
 		}
@@ -138,8 +154,35 @@ class SNN_TR_Front {
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
 			define( 'DONOTCACHEPAGE', true );
 		}
-		add_filter( 'locale', array( __CLASS__, 'locale' ) );
-		add_filter( 'determine_locale', array( __CLASS__, 'locale' ) );
+		self::hooks();
+		self::load_texts();
+	}
+
+	/** Another language for a while ('' = source), for an email; leave() ends it. */
+	public static function enter( $lang ) {
+		self::$stack[] = self::$lang;
+		self::$lang    = $lang;
+		self::hooks();
+		self::load_texts();
+	}
+
+	public static function leave() {
+		if ( self::$stack ) {
+			self::$lang = array_pop( self::$stack );
+			self::load_texts();
+		}
+	}
+
+	/** Every callback does nothing while the language is the source's. */
+	private static function hooks() {
+		static $done = false;
+		if ( $done ) {
+			return;
+		}
+		$done = true;
+		// After WordPress's own switcher (10).
+		add_filter( 'locale', array( __CLASS__, 'locale' ), 99 );
+		add_filter( 'determine_locale', array( __CLASS__, 'locale' ), 99 );
 		add_filter( 'redirect_canonical', array( __CLASS__, 'canonical' ) );
 		add_filter( 'wp_redirect', array( __CLASS__, 'canonical' ) );
 		foreach ( self::$background ? array( 'post_link', 'post_type_link', 'term_link' ) : array() as $hook ) {
@@ -182,7 +225,6 @@ class SNN_TR_Front {
 		add_action( 'shutdown', array( __CLASS__, 'keep_found' ) );
 		add_action( 'admin_bar_menu', array( __CLASS__, 'pause' ), -9999 );
 		add_action( 'wp_after_admin_bar_render', array( __CLASS__, 'resume' ) );
-		self::load_texts();
 	}
 
 	/**
@@ -190,7 +232,7 @@ class SNN_TR_Front {
 	 * one, with the names of days and months and the writing direction (as WP_Locale_Switcher does).
 	 */
 	private static function load_texts() {
-		$locale = self::locale();
+		$locale = determine_locale();
 		load_default_textdomain( $locale );
 		foreach ( array_keys( (array) ( $GLOBALS['l10n'] ?? array() ) ) as $domain ) {
 			if ( 'default' !== $domain ) {
@@ -200,8 +242,10 @@ class SNN_TR_Front {
 		}
 		$GLOBALS['wp_locale'] = new WP_Locale();
 		WP_Translation_Controller::get_instance()->set_locale( $locale );
-		// Also right without the language pack, which is where WordPress reads it.
-		$GLOBALS['wp_locale']->text_direction = SNN_TR_Languages::catalog()[ self::$lang ][2] ? 'rtl' : 'ltr';
+		if ( '' !== self::$lang ) {
+			// Also right without the language pack, which is where WordPress reads it.
+			$GLOBALS['wp_locale']->text_direction = SNN_TR_Languages::catalog()[ self::$lang ][2] ? 'rtl' : 'ltr';
+		}
 	}
 
 	/** The admin bar is a tool of the person who edits: it speaks their language, not the page's. */
@@ -224,12 +268,20 @@ class SNN_TR_Front {
 		}
 	}
 
-	public static function locale() {
-		return self::$paused ? self::$tools : SNN_TR_Languages::catalog()[ self::$lang ][1];
+	public static function locale( $locale = '' ) {
+		if ( self::$paused ) {
+			return self::$tools;
+		}
+		if ( '' === self::$lang ) {
+			// The source language on purpose (enter()), or nothing of ours.
+			$site = (string) get_option( 'WPLANG' );
+			return self::$stack ? ( '' !== $site ? $site : 'en_US' ) : $locale;
+		}
+		return SNN_TR_Languages::catalog()[ self::$lang ][1];
 	}
 
 	public static function canonical( $url ) {
-		return $url ? self::url( $url, self::$lang ) : $url;
+		return $url && '' !== self::$lang ? self::url( $url, self::$lang ) : $url;
 	}
 
 	/** The shop's pages are also linked by its scripts, which links() does not see. */
@@ -245,7 +297,7 @@ class SNN_TR_Front {
 	public static function search( $sql, $query ) {
 		global $wpdb;
 		$terms = (array) $query->get( 'search_terms' );
-		if ( '' === trim( (string) $sql ) || ! $terms ) {
+		if ( '' === self::$lang || '' === trim( (string) $sql ) || ! $terms ) {
 			return $sql;
 		}
 		$all = array();
@@ -309,6 +361,9 @@ class SNN_TR_Front {
 	/** The translations to show for a document (published, or the work in a preview). */
 	public static function map( $doc ) {
 		static $cache = array();
+		if ( '' === self::$lang ) {
+			return array();
+		}
 		$id = self::$lang . '|' . $doc . '|' . (int) self::$preview;
 		if ( ! isset( $cache[ $id ] ) ) {
 			// Empty while loading: reading the source (its meta, its labels) asks for this map again and must get the source.
@@ -476,7 +531,7 @@ class SNN_TR_Front {
 	private static function string( $translation, $text, $domain, $context = '' ) {
 		static $busy = false;
 		// WordPress's own texts come from its language packs.
-		if ( $busy || 'default' === $domain ) {
+		if ( $busy || 'default' === $domain || '' === self::$lang ) {
 			return $translation;
 		}
 		$busy = true;

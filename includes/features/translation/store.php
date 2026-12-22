@@ -188,7 +188,7 @@ class SNN_TR_Store {
 		return array_filter(
 			$live,
 			function ( $key ) use ( $from, $segments ) {
-				return ! isset( $from[ $key ], $segments[ $key ] ) || md5( $segments[ $key ]['value'] ) === $from[ $key ];
+				return 'post:slug' === $key || ! isset( $from[ $key ], $segments[ $key ] ) || md5( $segments[ $key ]['value'] ) === $from[ $key ];
 			},
 			ARRAY_FILTER_USE_KEY
 		);
@@ -237,7 +237,7 @@ class SNN_TR_Store {
 	private static function index( $post_id, $lang, array $live ) {
 		$words = array();
 		foreach ( $live as $key => $text ) {
-			if ( is_string( $text ) && ! preg_match( '/linkUrl$|\\burl$/', (string) $key ) ) {
+			if ( is_string( $text ) && ! preg_match( '/^post:slug$|linkUrl$|\\burl$/', (string) $key ) ) {
 				$words[] = preg_replace( SNN_TR_Text::MARKER, '', $text );
 			}
 		}
@@ -308,7 +308,7 @@ class SNN_TR_Store {
 	public static function progress( array $merged ) {
 		$count = array( 'total' => 0, 'done' => 0, 'changed' => 0, 'new' => 0, 'ai' => 0, 'words' => 0, 'words_done' => 0, 'words_changed' => 0, 'words_ai' => 0 );
 		foreach ( $merged as $seg ) {
-			if ( 'url' !== $seg['type'] ) {
+			if ( ! SNN_TR_Text::is_address( $seg['type'] ) ) {
 				++$count['total'];
 				++$count[ $seg['status'] ];
 				$count['ai'] += (int) $seg['ai'];
@@ -374,7 +374,7 @@ class SNN_TR_Store {
 			$seg   = $segments[ $key ];
 			$split = 'rich' === $seg['type'] ? SNN_TR_Text::split( $seg['value'] ) : array( 'text' => $seg['value'], 'tags' => array() );
 			$shown = $split['text'];
-			$clean = SNN_TR_Text::clean_target( $seg['type'], $target, $shown, 'strings' === $doc, $split['tags'] );
+			$clean = 'slug' === $seg['type'] ? SNN_TR_Paths::clean( $doc, $key, $target, $lang ) : SNN_TR_Text::clean_target( $seg['type'], $target, $shown, 'strings' === $doc, $split['tags'] );
 			if ( is_wp_error( $clean ) ) {
 				$clean->add_data( array( 'status' => 400 ) );
 				$errors[ $key ] = $clean;

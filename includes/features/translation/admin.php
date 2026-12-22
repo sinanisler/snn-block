@@ -393,6 +393,9 @@ class SNN_TR_Admin {
 			if ( wp_get_nav_menus() ) {
 				$docs['menus'] = __( 'Everywhere', 'snn' );
 			}
+			if ( function_exists( 'WC' ) ) {
+				$docs['emails'] = __( 'Emails to customers', 'snn' );
+			}
 			$docs['strings'] = __( 'Everywhere', 'snn' );
 		}
 		foreach ( $query->posts as $post ) {

@@ -63,7 +63,7 @@ class SNN_TR_AI {
 		$at    = array();
 		foreach ( array_slice( $keys, 0, self::BATCH ) as $key ) {
 			$seg = $merged[ $key ] ?? null;
-			if ( ! $seg || 'url' === $seg['type'] || ( ! $replace && 'done' === $seg['status'] ) ) {
+			if ( ! $seg || SNN_TR_Text::is_address( $seg['type'] ) || ( ! $replace && 'done' === $seg['status'] ) ) {
 				continue;
 			}
 			$text = $seg['type'] . $seg['hash'];
@@ -206,7 +206,7 @@ class SNN_TR_AI {
 		$checked = array();
 		$drafts  = array();
 		foreach ( $merged as $seg ) {
-			if ( 'done' !== $seg['status'] || 'url' === $seg['type'] || mb_strlen( $seg['shown'] ) > 120 ) {
+			if ( 'done' !== $seg['status'] || SNN_TR_Text::is_address( $seg['type'] ) || mb_strlen( $seg['shown'] ) > 120 ) {
 				continue;
 			}
 			if ( $seg['ai'] ) {
