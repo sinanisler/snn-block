@@ -1,6 +1,6 @@
 <?php
 /**
- * Documents and their translations. A document is a post ID, 'site' (name and tagline), 'strings' (texts of the theme
+ * Documents and their translations. A document is a post ID, 'site' (name and tagline), 'terms' and 'menus' (lists.php), 'strings' (texts of the theme
  * and plugins found on translated pages) or a whole plugin or theme ('plugin-…', 'theme-…'), which bundles.php keeps.
  *
  * For each document and language there are two maps:
@@ -31,6 +31,8 @@ class SNN_TR_Store {
 	/** Option: the theme and plugin texts seen so far: key => array( domain, context, text ). */
 	const FOUND     = 'snn_tr_found';
 	const MAX_FOUND = 2000;
+	/** Post meta: the words of a published translation, for searching. */
+	const INDEX     = '_snn_trx_';
 
 	public static function string_key( $domain, $context, $text ) {
 		return md5( $domain . "\x04" . $context . "\x04" . $text );
@@ -43,7 +45,7 @@ class SNN_TR_Store {
 	}
 
 	public static function exists( $doc ) {
-		return 'site' === $doc || 'strings' === $doc || (bool) self::post( $doc ) || (bool) SNN_TR_Bundles::get( $doc );
+		return 'site' === $doc || 'strings' === $doc || SNN_TR_Lists::is( $doc ) || (bool) self::post( $doc ) || (bool) SNN_TR_Bundles::get( $doc );
 	}
 
 	public static function title( $doc ) {
@@ -52,6 +54,9 @@ class SNN_TR_Store {
 		}
 		if ( 'strings' === $doc ) {
 			return __( 'Texts seen on your pages', 'snn' );
+		}
+		if ( SNN_TR_Lists::is( $doc ) ) {
+			return SNN_TR_Lists::title( $doc );
 		}
 		if ( SNN_TR_Bundles::is( $doc ) ) {
 			return SNN_TR_Bundles::get( $doc )['name'] ?? '';
@@ -65,6 +70,8 @@ class SNN_TR_Store {
 		$post = self::post( $doc );
 		if ( SNN_TR_Bundles::is( $doc ) ) {
 			$can = SNN_TR_Bundles::can();
+		} elseif ( SNN_TR_Lists::is( $doc ) ) {
+			$can = SNN_TR_Lists::can( $doc );
 		} elseif ( $post ) {
 			$can = current_user_can( 'edit_post', $post->ID );
 			if ( $publish && 'publish' === $post->post_status ) {
@@ -78,6 +85,9 @@ class SNN_TR_Store {
 	}
 
 	public static function segments( $doc ) {
+		if ( SNN_TR_Lists::is( $doc ) ) {
+			return SNN_TR_Lists::segments( $doc );
+		}
 		if ( 'site' === $doc ) {
 			$site = array(
 				'blogname'        => array( 'type' => 'text', 'value' => (string) get_option( 'blogname' ), 'label' => __( 'Site name', 'snn' ), 'group' => __( 'Site', 'snn' ) ),
@@ -218,6 +228,33 @@ class SNN_TR_Store {
 
 	private static function write( $doc, $lang, $live, array $data ) {
 		self::store( $doc, self::name( $doc, $lang, $live ), $data );
+		if ( $live && is_numeric( $doc ) ) {
+			self::index( (int) $doc, $lang, $data );
+		}
+	}
+
+	/** The words of a published translation as plain text, for the search of the website (front.php: search()). */
+	private static function index( $post_id, $lang, array $live ) {
+		$words = array();
+		foreach ( $live as $key => $text ) {
+			if ( is_string( $text ) && ! preg_match( '/linkUrl$|\\burl$/', (string) $key ) ) {
+				$words[] = preg_replace( SNN_TR_Text::MARKER, '', $text );
+			}
+		}
+		update_post_meta( $post_id, self::INDEX . sanitize_key( $lang ), wp_slash( implode( "\n", array_unique( $words ) ) ) );
+	}
+
+	/** Once: translations published before there was a search get their words too. */
+	public static function index_all() {
+		global $wpdb;
+		if ( '1' === get_option( 'snn_tr_index' ) ) {
+			return;
+		}
+		update_option( 'snn_tr_index', '1', true );
+		foreach ( $wpdb->get_results( "SELECT post_id, meta_key FROM {$wpdb->postmeta} WHERE meta_key LIKE '\\_snn\\_trl\\_%'" ) as $row ) {
+			$lang = substr( $row->meta_key, strlen( '_snn_trl_' ) );
+			self::index( (int) $row->post_id, $lang, self::read( (string) $row->post_id, $lang, true ) );
+		}
 	}
 
 	private static function store( $doc, $name, array $data ) {
@@ -442,6 +479,7 @@ class SNN_TR_Store {
 			SNN_TR_Bundles::unpublish( $doc, $lang );
 		} elseif ( is_numeric( $doc ) ) {
 			delete_post_meta( (int) $doc, self::name( $doc, $lang, true ) );
+			delete_post_meta( (int) $doc, self::INDEX . sanitize_key( $lang ) );
 			clean_post_cache( (int) $doc );
 		} else {
 			delete_option( self::name( $doc, $lang, true ) );
@@ -464,7 +502,7 @@ class SNN_TR_Store {
 				$id = 0;
 				if ( SNN_Components::BLOCK === $b['blockName'] ) {
 					$id = (int) ( $b['attrs']['componentId'] ?? 0 );
-				} elseif ( 'core/block' === $b['blockName'] ) {
+				} elseif ( 'core/block' === $b['blockName'] || 'core/navigation' === $b['blockName'] ) {
 					$id = (int) ( $b['attrs']['ref'] ?? 0 );
 				}
 				$post = $id && (string) $id !== (string) $doc && ! isset( $out[ $id ] ) ? self::post( $id ) : null;
@@ -487,6 +525,9 @@ class SNN_TR_Store {
 			if ( $template ) {
 				$out[ $template->wp_id ] = (string) $template->wp_id;
 				$walk( parse_blocks( $template->content ) );
+			}
+			if ( wp_get_object_terms( $post->ID, array_keys( SNN_TR_Lists::taxonomies() ), array( 'fields' => 'ids', 'number' => 1 ) ) ) {
+				$out['terms'] = 'terms';
 			}
 			$out['site']    = 'site';
 			$out['strings'] = 'strings';

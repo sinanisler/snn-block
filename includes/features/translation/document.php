@@ -21,7 +21,7 @@ class SNN_TR_Document {
 	const ATTRIBUTES = array( 'title', 'aria-label', 'placeholder', 'alt' );
 
 	/** Post types that are parts of pages: no title, excerpt or SEO fields of their own. */
-	const PARTS = array( 'snn_component', 'wp_block', 'wp_template_part', 'wp_template' );
+	const PARTS = array( 'snn_component', 'wp_block', 'wp_template_part', 'wp_template', 'wp_navigation' );
 
 	/** What the text settings of a component can hold: attribute => type. */
 	const PROPS = array(
@@ -49,7 +49,18 @@ class SNN_TR_Document {
 		'core/query-pagination-next'     => array( 'label' ),
 		'core/comments-pagination-previous' => array( 'label' ),
 		'core/comments-pagination-next'  => array( 'label' ),
+		'core/navigation-link'           => array( 'label', 'title', 'description', 'url' ),
+		'core/navigation-submenu'        => array( 'label', 'title', 'description', 'url' ),
+		'core/home-link'                 => array( 'label' ),
+		'core/social-link'               => array( 'label' ),
+		'core/post-navigation-link'      => array( 'label' ),
+		'core/post-terms'                => array( 'prefix', 'suffix' ),
+		'core/post-author'               => array( 'byline' ),
 	);
+	/** The same for WooCommerce's blocks (cart, checkout, mini cart), whichever they are. */
+	const SHOP_ATTRS = array( 'title', 'description', 'label', 'buttonLabel', 'buttonText', 'cartButtonLabel', 'checkoutButtonLabel', 'placeOrderButtonLabel', 'placeholder' );
+	/** Settings of other blocks that hold formatting or an address; the rest is plain text. */
+	const ATTR_TYPES = array( 'label' => 'rich', 'description' => 'rich', 'url' => 'url' );
 
 	/** key => array( type, value (as saved), label, group ). */
 	public static function segments( WP_Post $post ) {
@@ -76,6 +87,8 @@ class SNN_TR_Document {
 			$add( 'meta:_snn_seo_social_title', 'text', get_post_meta( $post->ID, '_snn_seo_social_title', true ), __( 'Title when shared', 'snn' ), $page );
 			$add( 'meta:_snn_seo_social_description', 'text', get_post_meta( $post->ID, '_snn_seo_social_description', true ), __( 'Text when shared', 'snn' ), $page );
 		}
+
+		SNN_TR_Fields::segments( $post, $add );
 
 		$blocks = parse_blocks( $post->post_content );
 		self::walk(
@@ -163,7 +176,14 @@ class SNN_TR_Document {
 		return '' === $new || $new === $value ? null : $new;
 	}
 
-	private static function text_key( $type, $value ) {
+	/** The texts of some HTML that is not in a block: calls $swap( type, text, attribute name ), returns it with the answers. */
+	public static function html( $html, callable $swap ) {
+		return self::html_texts( $html, function ( $type, $text, $more = '' ) use ( $swap ) {
+			return $swap( $type, $text, $more );
+		} );
+	}
+
+	public static function text_key( $type, $value ) {
 		return 'text:' . md5( $type . $value );
 	}
 
@@ -293,10 +313,12 @@ class SNN_TR_Document {
 			}
 		}
 		unset( $chunk );
-		foreach ( self::CORE_ATTRS[ $name ] ?? array() as $attr ) {
+		$menu = 0 === strpos( $name, 'core/navigation-' );
+		foreach ( self::CORE_ATTRS[ $name ] ?? ( 0 === strpos( $name, 'woocommerce/' ) ? self::SHOP_ATTRS : array() ) as $attr ) {
 			$value = $block['attrs'][ $attr ] ?? '';
-			if ( is_string( $value ) && SNN_TR_Text::has_words( $value ) ) {
-				$block['attrs'][ $attr ] = $swap( 'text', $value, $attr ) ?? $value;
+			$kind  = $menu ? ( self::ATTR_TYPES[ $attr ] ?? 'text' ) : 'text';
+			if ( is_string( $value ) && '' !== $value && ( 'url' === $kind || SNN_TR_Text::has_words( $value ) ) ) {
+				$block['attrs'][ $attr ] = $swap( $kind, $value, $attr ) ?? $value;
 			}
 		}
 	}

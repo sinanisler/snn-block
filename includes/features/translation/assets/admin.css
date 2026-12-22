@@ -17,6 +17,7 @@
 
 .snn-tr-fields { display: grid; gap: 6px; }
 .snn-tr-fields[hidden] { display: none; }
+.snn-tr-switch + .snn-tr-fields { margin: 14px 0 0 32px; }
 .snn-tr-fields label { font-weight: 600; }
 .snn-tr-fields select { justify-self: start; margin-bottom: 8px; }
 

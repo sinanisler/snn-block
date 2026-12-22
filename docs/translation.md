@@ -2,7 +2,7 @@
 
 The theme's own translation system (owner, 22 Dec 2026: no translation plugin). Code: `includes/features/translation/`.
 Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
-`tests/plugins-test.php` (run both as the web server's user, so the files they write belong to it).
+`tests/plugins-test.php`, `tests/lists-test.php` (run them as the web server's user, so the files they write belong to it).
 
 ## How it works
 - One post per page. Translations are stored beside it and written into its blocks while `/de/…` is shown. Layout,
@@ -28,6 +28,28 @@ Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
   `<b>`, `<i>` and `<br/>`; one of a plugin may not. Dynamic tags `{…}` must match the source, except
   words after `@fallback`, `@before`, `@after`, `@prev_text` and `@next_text`. Placeholders `%s` are checked only in theme
   and plugin texts.
+
+## Languages in the admin bar, lists and block editor (bar.php)
+- On the website the admin bar names the language shown. Its menu: each language with its state (● published, yellow
+  changed, half a dot for a draft, ○ not translated). A click on the language shows the same page in it, "Translate" opens the editor.
+- In the admin the menu belongs to the post, category or translation that is open: a click translates, "View" shows the page.
+- The admin bar of `/de/` pages stays in the language of the person (`SNN_TR_Front::pause()`). Never call `get_user_locale()`
+  there: it asks our own `locale` filter and loops.
+- Lists of pages, posts, products and components have one mark per language. The block editor has a "Translations" panel.
+- Only for people who can edit posts; "Translate" only for what they may edit.
+
+## More than the page (lists.php, fields.php)
+- **Categories, tags and attributes** (`terms`) and classic **Menus** (`menus`) are documents of their own. The Navigation
+  block's menus are posts (`wp_navigation`).
+- Custom fields of the types text, textarea, double and rich text, also repeaters. Fields of other plugins: filter
+  `snn_translation_fields`. Choices (select, radio) are left alone: code compares them.
+- Products: own attributes and options, button text, purchase note, descriptions of variations. The value a form sends stays
+  the source's.
+- Search on `/de/` also looks in the published translations (meta `_snn_trx_de`, plain words), never in protected pages.
+- Requests without a language in their address (REST, admin-ajax, wc-ajax, comments) get that of the page they come from
+  (`background()`), except `context=edit`. Redirects stay in the language. `/DE/`, `/de` and `/de/de/` lead to `/de/`.
+- Visitors' switcher: codes, names or a drop-down (Settings, or `[snn_languages look="menu"]`).
+- Dev site tests over real HTTP: `.build/translation-audit/situations.php`, `.build/admin-bar/bar.js`, `visitor.js`.
 
 ## Overview (the first tab)
 - Cards for the chosen language: words on the website, translated, still to translate, to check, published. Below: progress
@@ -94,7 +116,7 @@ Declare every string attribute in `translatable()` (`rich`, `text`, `url`, `none
 
 ## Not covered yet
 - Translated URL slugs (`/de/about/` keeps the source slug).
-- Menus of the core Navigation block, category and tag names, emails, image files per language.
+- Emails, image files per language, custom fields of terms and options pages, texts a script brings itself.
 - Translation memory across pages, a glossary table, a Translator role, XLIFF.
 - Must-use plugins and WordPress itself in the list of plugins and themes.
 - The screen's own texts are in English only (not in `languages/*.po` yet).

@@ -29,6 +29,19 @@ class SNN_TR_Rest {
 				)
 			);
 		}
+		register_rest_route(
+			'snn/v1',
+			'/translation/status',
+			array(
+				'methods'             => 'GET',
+				'callback'            => function ( WP_REST_Request $r ) {
+					return SNN_TR_Bar::rows( (string) $r['doc'] );
+				},
+				'permission_callback' => function ( WP_REST_Request $r ) {
+					return SNN_TR_Store::exists( (string) $r['doc'] ) && SNN_TR_Store::can( (string) $r['doc'] );
+				},
+			)
+		);
 		$admin = array( 'SNN_TR_Bundles', 'can' );
 		$edit  = function () {
 			return current_user_can( 'edit_posts' );

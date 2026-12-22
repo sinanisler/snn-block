@@ -9,6 +9,8 @@
  *   text.php       formatting as <1>…</1> markers, checks on what a translator may save
  *   document.php   which texts a page holds, and writing translations back into its blocks
  *   store.php      documents (a post, the site's name, theme and plugin texts), saving and publishing
+ *   lists.php      categories, tags, attributes and classic menus as documents
+ *   fields.php     custom fields and what WooCommerce keeps with a product
  *   scan.php       finds the texts in the files of a plugin or theme
  *   bundles.php    plugins and themes as documents: their texts, language packs, .po files
  *   files.php      their published translations as files WordPress loads, on the website and in the admin area
@@ -18,6 +20,7 @@
  *   rest.php       the routes of the editor and the screens
  *   admin.php      SNN Settings → Translation (assets/editor.js, assets/admin.css)
  *   views.php      its overview and its list of plugins and themes (assets/admin.js)
+ *   bar.php        languages in the admin bar, in the lists of pages and in the block editor (assets/panel.js)
  *
  * Nothing changes on the site until translation is switched on there. Tests: tests/translation-test.php.
  */
@@ -26,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-foreach ( array( 'languages', 'text', 'document', 'store', 'scan', 'bundles', 'files', 'counts', 'ai', 'front', 'rest', 'admin', 'views' ) as $snn_tr_file ) {
+foreach ( array( 'languages', 'text', 'document', 'store', 'lists', 'fields', 'scan', 'bundles', 'files', 'counts', 'ai', 'front', 'rest', 'admin', 'views', 'bar' ) as $snn_tr_file ) {
 	require_once __DIR__ . '/' . $snn_tr_file . '.php';
 }
 unset( $snn_tr_file );
@@ -36,4 +39,6 @@ SNN_TR_Front::boot(); // Now, not on a hook: the address must be read before Wor
 SNN_TR_Rest::init();
 SNN_TR_Admin::init();
 SNN_TR_Counts::init();
+SNN_TR_Bar::init();
 add_action( 'save_post', array( 'SNN_TR_Store', 'follow' ), 20 );
+add_action( 'admin_init', array( 'SNN_TR_Store', 'index_all' ) );

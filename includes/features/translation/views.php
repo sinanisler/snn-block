@@ -70,6 +70,9 @@ class SNN_TR_Views {
 		if ( 'site' === $type ) {
 			return __( 'Site name and cookie banner', 'snn' );
 		}
+		if ( SNN_TR_Lists::is( $type ) ) {
+			return SNN_TR_Lists::title( $type );
+		}
 		$object = get_post_type_object( $type );
 		return $object ? $object->labels->name : $type;
 	}
@@ -190,7 +193,7 @@ class SNN_TR_Views {
 		self::rows(
 			array_map(
 				function ( $type, $sum ) use ( $lang ) {
-					return array( self::type_name( $type ), 'site' === $type ? '' : self::n( $sum['items'] ), 'site' === $type ? SNN_TR_Admin::link( array( 'doc' => 'site', 'lang' => $lang ) ) : SNN_TR_Admin::link( array( 'tab' => 'content', 'type' => $type ) ), $sum );
+					return array( self::type_name( $type ), 'site' === $type || SNN_TR_Lists::is( $type ) ? '' : self::n( $sum['items'] ), 'site' === $type || SNN_TR_Lists::is( $type ) ? SNN_TR_Admin::link( array( 'doc' => $type, 'lang' => $lang ) ) : SNN_TR_Admin::link( array( 'tab' => 'content', 'type' => $type ) ), $sum );
 				},
 				array_keys( $all['types'][ $lang ] ),
 				$all['types'][ $lang ]

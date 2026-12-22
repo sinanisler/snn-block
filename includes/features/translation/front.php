@@ -22,6 +22,10 @@ class SNN_TR_Front {
 	private static $printed = false;
 	/** True while the admin bar is built: its labels are not the website's. */
 	private static $paused = false;
+	/** The locale of the admin bar meanwhile. */
+	private static $tools = '';
+	/** A request of a page that is already shown (background()). */
+	private static $background = false;
 
 	public static function lang() {
 		return self::$lang;
@@ -64,18 +68,67 @@ class SNN_TR_Front {
 	public static function boot() {
 		add_action( 'wp_head', array( __CLASS__, 'alternates' ), 2 );
 		add_action( 'wp_footer', array( __CLASS__, 'switcher' ) );
-		add_shortcode( 'snn_languages', array( __CLASS__, 'switcher_html' ) );
+		add_shortcode( 'snn_languages', array( __CLASS__, 'shortcode' ) );
 
 		$codes = array_keys( SNN_TR_Languages::targets() );
-		if ( ! $codes || is_admin() || empty( $_SERVER['REQUEST_URI'] ) ) {
+		if ( ! $codes || empty( $_SERVER['REQUEST_URI'] ) ) {
 			return;
 		}
-		list( $lang, $uri ) = self::parse( wp_unslash( $_SERVER['REQUEST_URI'] ), wp_parse_url( get_option( 'home' ), PHP_URL_PATH ), $codes );
+		$asked = wp_unslash( $_SERVER['REQUEST_URI'] );
+		$home  = (string) wp_parse_url( get_option( 'home' ), PHP_URL_PATH );
+		list( $lang, $uri ) = is_admin() ? array( '', '' ) : self::parse( $asked, $home, $codes );
 		if ( '' === $lang ) {
+			$lang = self::background( $asked, $home, $codes );
+			if ( '' !== $lang ) {
+				self::$background = true;
+				self::activate( $lang );
+			} elseif ( ! is_admin() ) {
+				self::tidy( $asked, $home, $codes );
+				add_action( 'template_redirect', array( __CLASS__, 'own_prefix' ), 1 );
+			}
 			return;
 		}
+		self::tidy( $asked, $home, $codes );
 		$_SERVER['REQUEST_URI'] = wp_slash( $uri );
 		self::activate( $lang );
+	}
+
+	/**
+	 * Requests a page makes after it loaded (cart, checkout, filters, forms, a comment) have no language in their address:
+	 * they get the one of the page they come from. Not those of the editor, which reads and writes the source.
+	 */
+	public static function background( $uri, $home_path, array $codes ) {
+		$path = (string) strtok( $uri, '?' );
+		$is   = ( defined( 'DOING_AJAX' ) && DOING_AJAX ) || str_ends_with( $path, '/wp-comments-post.php' ) || isset( $_GET['wc-ajax'] ) || isset( $_GET['rest_route'] )
+			|| false !== strpos( $path, rtrim( $home_path, '/' ) . '/' . rest_get_url_prefix() . '/' );
+		$from = $is && isset( $_SERVER['HTTP_REFERER'] ) ? wp_parse_url( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : array();
+		if ( empty( $from['path'] ) || ( $from['host'] ?? '' ) !== wp_parse_url( get_option( 'home' ), PHP_URL_HOST ) || 'edit' === ( $_GET['context'] ?? '' ) ) {
+			return '';
+		}
+		return self::parse( $from['path'], $home_path, $codes )[0];
+	}
+
+	/** One address a page: /DE/, /de and /de/de/ lead to /de/. */
+	private static function tidy( $uri, $home_path, array $codes ) {
+		$base = rtrim( $home_path, '/' );
+		if ( ! in_array( $_SERVER['REQUEST_METHOD'] ?? '', array( 'GET', 'HEAD' ), true ) || ! preg_match( '#^' . preg_quote( $base, '#' ) . '/(' . implode( '|', $codes ) . ')(?:/\\1(?=/|\\?|$))*(?=/|\\?|$)(.*)$#is', $uri, $m ) ) {
+			return;
+		}
+		$right = $base . '/' . strtolower( $m[1] ) . '/' . ltrim( $m[2], '/' );
+		if ( $right !== $uri ) {
+			wp_safe_redirect( $right, 301 );
+			exit;
+		}
+	}
+
+	/** /en/about/ on an English website: its own language has no prefix. Only when no page has that address. */
+	public static function own_prefix() {
+		$own = SNN_TR_Languages::settings()['default'];
+		list( $lang, $uri ) = self::parse( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), wp_parse_url( get_option( 'home' ), PHP_URL_PATH ), array( $own ) );
+		if ( is_404() && '' !== $lang ) {
+			wp_safe_redirect( $uri, 301 );
+			exit;
+		}
 	}
 
 	/** Shows the rest of this request in a language. */
@@ -88,6 +141,19 @@ class SNN_TR_Front {
 		add_filter( 'locale', array( __CLASS__, 'locale' ) );
 		add_filter( 'determine_locale', array( __CLASS__, 'locale' ) );
 		add_filter( 'redirect_canonical', array( __CLASS__, 'canonical' ) );
+		add_filter( 'wp_redirect', array( __CLASS__, 'canonical' ) );
+		foreach ( self::$background ? array( 'post_link', 'post_type_link', 'term_link' ) : array() as $hook ) {
+			add_filter( $hook, array( __CLASS__, 'canonical' ) ); // In a page, links() does it.
+		}
+		add_filter( 'page_link', array( __CLASS__, 'page_link' ), 10, 2 );
+		foreach ( array( 'woocommerce_get_checkout_order_received_url', 'woocommerce_get_checkout_payment_url', 'woocommerce_get_return_url', 'woocommerce_get_endpoint_url' ) as $hook ) {
+			add_filter( $hook, array( __CLASS__, 'canonical' ) );
+		}
+		add_filter( 'posts_search', array( __CLASS__, 'search' ), 10, 2 );
+		add_filter( 'render_block_data', array( __CLASS__, 'navigation' ) );
+		add_filter( 'get_pages', array( __CLASS__, 'page_list' ) );
+		SNN_TR_Lists::front();
+		SNN_TR_Fields::front();
 		add_action( 'init', array( __CLASS__, 'preview_check' ), 1 );
 		add_action( 'template_redirect', array( __CLASS__, 'buffer' ), 100 );
 
@@ -138,20 +204,95 @@ class SNN_TR_Front {
 		$GLOBALS['wp_locale']->text_direction = SNN_TR_Languages::catalog()[ self::$lang ][2] ? 'rtl' : 'ltr';
 	}
 
+	/** The admin bar is a tool of the person who edits: it speaks their language, not the page's. */
 	public static function pause() {
-		self::$paused = true;
+		if ( ! self::$paused ) {
+			// Not get_user_locale(): without a choice of the user's it asks the filter this class is in.
+			$own          = (string) get_user_meta( get_current_user_id(), 'locale', true );
+			$own          = '' !== $own ? $own : (string) get_option( 'WPLANG' );
+			self::$tools  = '' !== $own ? $own : 'en_US';
+			switch_to_locale( self::$tools );
+			self::$paused = true;
+		}
 	}
 
 	public static function resume() {
-		self::$paused = false;
+		if ( self::$paused ) {
+			self::$paused = false;
+			restore_previous_locale();
+			self::load_texts();
+		}
 	}
 
 	public static function locale() {
-		return SNN_TR_Languages::catalog()[ self::$lang ][1];
+		return self::$paused ? self::$tools : SNN_TR_Languages::catalog()[ self::$lang ][1];
 	}
 
 	public static function canonical( $url ) {
 		return $url ? self::url( $url, self::$lang ) : $url;
+	}
+
+	/** The shop's pages are also linked by its scripts, which links() does not see. */
+	public static function page_link( $url, $id = 0 ) {
+		static $shop = null;
+		if ( null === $shop ) {
+			$shop = function_exists( 'wc_get_page_id' ) ? array_map( 'wc_get_page_id', array( 'cart', 'checkout', 'myaccount', 'terms' ) ) : array();
+		}
+		return self::$background || in_array( (int) $id, $shop, true ) ? self::canonical( $url ) : $url;
+	}
+
+	/** A search also finds the words of the published translations. */
+	public static function search( $sql, $query ) {
+		global $wpdb;
+		$terms = (array) $query->get( 'search_terms' );
+		if ( '' === trim( (string) $sql ) || ! $terms ) {
+			return $sql;
+		}
+		$all = array();
+		foreach ( $terms as $term ) {
+			$not   = '-' === ( $term[0] ?? '' ) && strlen( $term ) > 1;
+			$all[] = $wpdb->prepare( $not ? 'snn_x.meta_value NOT LIKE %s' : 'snn_x.meta_value LIKE %s', '%' . $wpdb->esc_like( $not ? substr( $term, 1 ) : $term ) . '%' );
+		}
+		$found = $wpdb->prepare( "EXISTS ( SELECT 1 FROM {$wpdb->postmeta} snn_x WHERE snn_x.post_id = {$wpdb->posts}.ID AND snn_x.meta_key = %s", SNN_TR_Store::INDEX . self::$lang ) . ' AND ' . implode( ' AND ', $all ) . ' )';
+		$open  = is_user_logged_in() ? '' : " AND {$wpdb->posts}.post_password = ''";
+		return ' AND ( ( 1=1 ' . $sql . " ) OR ( $found$open ) ) ";
+	}
+
+	/** The menu of a Navigation block is a post, read without a filter: the block gets its translated entries instead. */
+	public static function navigation( $block ) {
+		if ( 'core/navigation' !== ( $block['blockName'] ?? '' ) ) {
+			return $block;
+		}
+		$ref  = (int) ( $block['attrs']['ref'] ?? 0 );
+		$post = $ref ? get_post( $ref ) : null;
+		if ( ! $ref && empty( $block['innerBlocks'] ) && class_exists( 'WP_Navigation_Fallback' ) ) {
+			$post = WP_Navigation_Fallback::get_fallback(); // The one WordPress would show.
+		}
+		if ( ! $post || 'publish' !== $post->post_status || ! self::map( $post->ID ) ) {
+			return $block;
+		}
+		$inner = array_values( array_filter( parse_blocks( self::translate_content( $post->post_content, $post->ID ) ), function ( $b ) {
+			return ! empty( $b['blockName'] );
+		} ) );
+		if ( $inner ) {
+			unset( $block['attrs']['ref'] );
+			$block['attrs']['ariaLabel'] = $block['attrs']['ariaLabel'] ?? $post->post_title;
+			$block['innerBlocks']        = $inner;
+			$block['innerContent']       = array_fill( 0, count( $inner ), null );
+		}
+		return $block;
+	}
+
+	/** The Page List block prints the titles of the posts themselves. */
+	public static function page_list( $pages ) {
+		foreach ( is_array( $pages ) ? $pages : array() as $i => $page ) {
+			$new = $page instanceof WP_Post ? self::field( '', $page->ID, 'post:title' ) : '';
+			if ( '' !== $new ) {
+				$pages[ $i ]             = clone $page;
+				$pages[ $i ]->post_title = $new;
+			}
+		}
+		return $pages;
 	}
 
 	public static function preview_check() {
@@ -166,7 +307,7 @@ class SNN_TR_Front {
 	}
 
 	/** The translations to show for a document (published, or the work in a preview). */
-	private static function map( $doc ) {
+	public static function map( $doc ) {
 		static $cache = array();
 		$id = self::$lang . '|' . $doc . '|' . (int) self::$preview;
 		if ( ! isset( $cache[ $id ] ) ) {
@@ -442,7 +583,7 @@ class SNN_TR_Front {
 			if ( 'LINK' === $tag && $live_page && 'canonical' === $tags->get_attribute( 'rel' ) ) {
 				$name = 'href';
 			}
-			if ( '' === $name || null !== $tags->get_attribute( 'data-snn-lang' ) ) {
+			if ( '' === $name || null !== $tags->get_attribute( 'data-snn-lang' ) || ( 'A' === $tag && 'alternate' === $tags->get_attribute( 'rel' ) && null !== $tags->get_attribute( 'lang' ) ) ) {
 				continue;
 			}
 			$url = $tags->get_attribute( $name );
@@ -468,6 +609,11 @@ class SNN_TR_Front {
 			$uri = remove_query_arg( array_diff( array_map( 'strval', array_keys( $_GET ) ), $GLOBALS['wp']->public_query_vars ), $uri );
 		}
 		return $home['scheme'] . '://' . $home['host'] . $port . $uri;
+	}
+
+	/** This page in a language ('' = source), whether it is translated or not: for the admin bar. */
+	public static function address( $lang ) {
+		return self::url( self::here(), $lang );
 	}
 
 	/** The languages this page can be read in: code => address. */
@@ -497,7 +643,13 @@ class SNN_TR_Front {
 		printf( '<link rel="alternate" hreflang="x-default" href="%s">' . "\n", esc_url( reset( $versions ) ) );
 	}
 
-	public static function switcher_html() {
+	/** [snn_languages look="codes|names|menu"]; without it as set under Settings. */
+	public static function shortcode( $atts ) {
+		return self::switcher_html( (string) ( is_array( $atts ) ? $atts['look'] ?? '' : '' ) );
+	}
+
+	public static function switcher_html( $look = '' ) {
+		$look     = in_array( $look, SNN_TR_Languages::LOOKS, true ) ? $look : SNN_TR_Languages::settings()['look'];
 		$versions = self::versions();
 		if ( count( $versions ) < 2 ) {
 			return '';
@@ -512,13 +664,20 @@ class SNN_TR_Front {
 				esc_url( $url ),
 				esc_attr( $name ),
 				$code === $current ? ' aria-current="true"' : '',
-				esc_html( strtoupper( $code ) )
+				esc_html( 'codes' === $look ? strtoupper( $code ) : $name )
 			);
 		}
 		// :where() has no weight, so any style of the website wins.
 		static $styled = false;
 		$style  = $styled ? '' : '<style>:where(.snn-languages){display:flex;flex-wrap:wrap;gap:.25em .75em}:where(.snn-languages a[aria-current]){font-weight:700}</style>';
 		$styled = true;
+		if ( 'menu' === $look ) {
+			static $menu = false;
+			$style .= $menu ? '' : '<style>:where(.snn-languages-menu){position:relative;display:inline-block}:where(.snn-languages-menu summary){cursor:pointer;list-style:none;padding:.4em .8em}:where(.snn-languages-menu summary)::-webkit-details-marker{display:none}:where(.snn-languages-menu summary)::after{content:"";display:inline-block;width:.4em;height:.4em;margin-inline-start:.6em;vertical-align:.2em;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}:where(.snn-languages-menu .snn-languages){position:absolute;inset-inline-start:0;top:100%;z-index:10;flex-direction:column;gap:0;min-width:100%;background:#fff;color:#1e1e1e;border:1px solid #e0e0e0}:where(.snn-languages-menu .snn-languages a){padding:.6em .9em;color:inherit;text-decoration:none;white-space:nowrap}</style>'
+				. '<script>document.addEventListener("click",function(e){document.querySelectorAll(".snn-languages-menu[open]").forEach(function(d){d.contains(e.target)||(d.open=false)})});document.addEventListener("keydown",function(e){"Escape"===e.key&&document.querySelectorAll(".snn-languages-menu[open]").forEach(function(d){d.open=false;d.firstElementChild.focus()})})</script>';
+			$menu   = true;
+			return $style . '<details class="snn-languages-menu"><summary><span lang="' . esc_attr( $current ) . '">' . esc_html( SNN_TR_Languages::catalog()[ $current ][0] ) . '</span></summary><nav class="snn-languages" aria-label="' . esc_attr__( 'Language', 'snn' ) . '">' . $out . '</nav></details>';
+		}
 		return $style . '<nav class="snn-languages" aria-label="' . esc_attr__( 'Language', 'snn' ) . '">' . $out . '</nav>';
 	}
 
@@ -530,7 +689,7 @@ class SNN_TR_Front {
 		if ( '' === $html ) {
 			return;
 		}
-		echo '<style>.snn-languages-floating{position:fixed;left:16px;bottom:16px;z-index:999}.snn-languages-floating .snn-languages{display:flex;gap:2px;padding:4px;background:#fff;border:1px solid #e0e0e0}.snn-languages-floating a{padding:6px 10px;font:600 12px/1 sans-serif;color:#1e1e1e;text-decoration:none}.snn-languages-floating a[aria-current]{background:#1e1e1e;color:#fff}</style>';
+		echo '<style>.snn-languages-floating{position:fixed;left:16px;bottom:16px;z-index:999}.snn-languages-floating .snn-languages{display:flex;gap:2px;padding:4px;background:#fff;border:1px solid #e0e0e0}.snn-languages-floating a{padding:6px 10px;font:600 12px/1 sans-serif;color:#1e1e1e;text-decoration:none}.snn-languages-floating a[aria-current]{background:#1e1e1e;color:#fff}.snn-languages-floating .snn-languages-menu{background:#fff;border:1px solid #e0e0e0;font:600 13px/1.2 sans-serif;color:#1e1e1e}.snn-languages-floating .snn-languages-menu summary{padding:10px 14px}.snn-languages-floating .snn-languages-menu .snn-languages{top:auto;bottom:calc(100% + 4px);left:-1px;padding:0;gap:0}.snn-languages-floating .snn-languages-menu a{padding:12px 14px;font-size:13px}</style>';
 		echo '<div class="snn-languages-floating">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built above.
 	}
 

@@ -10,6 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class SNN_TR_Languages {
 
 	const OPTION = 'snn_translation';
+	/** How the visitors' switcher looks: EN DE, English Deutsch, or a menu that opens. */
+	const LOOKS = array( 'codes', 'names', 'menu' );
 
 	/** code => array( own name, locale, right to left ). The code is the address prefix. */
 	public static function catalog() {
@@ -51,6 +53,7 @@ class SNN_TR_Languages {
 			'default'   => $default,
 			'languages' => $list,
 			'switcher'  => ! empty( $raw['switcher'] ),
+			'look'      => in_array( $raw['look'] ?? '', self::LOOKS, true ) ? $raw['look'] : 'codes',
 			// What visitors see after a source text changed: the old translation, or (true) the source until it is checked.
 			'fresh'     => ! empty( $raw['fresh'] ),
 			// For the AI: how readers are addressed ('' = as the AI finds right) and the owner's notes.

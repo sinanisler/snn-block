@@ -21,7 +21,6 @@ class SNN_TR_Admin {
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( 'post_row_actions', array( __CLASS__, 'row_action' ), 10, 2 );
 		add_filter( 'page_row_actions', array( __CLASS__, 'row_action' ), 10, 2 );
-		add_action( 'admin_bar_menu', array( __CLASS__, 'bar' ), 81 ); // After Edit.
 		add_filter( 'plugin_action_links', array( __CLASS__, 'plugin_action' ), 10, 2 );
 	}
 
@@ -43,20 +42,6 @@ class SNN_TR_Admin {
 			$actions['snn_translate'] = sprintf( '<a href="%s">%s</a>', esc_url( self::link( $args ) ), esc_html__( 'Translate', 'snn' ) );
 		}
 		return $actions;
-	}
-
-	/** "Translate" in the admin bar of a page, with its languages. */
-	public static function bar( WP_Admin_Bar $bar ) {
-		$languages = SNN_TR_Languages::targets();
-		$id        = is_admin() || ! is_singular() ? 0 : get_queried_object_id();
-		if ( ! $id || ! $languages || ! SNN_TR_Store::can( $id ) ) {
-			return;
-		}
-		$now = SNN_TR_Front::lang();
-		$bar->add_node( array( 'id' => 'snn-translate', 'title' => esc_html__( 'Translate', 'snn' ), 'href' => self::link( array( 'doc' => $id, 'lang' => '' !== $now ? $now : key( $languages ) ) ) ) );
-		foreach ( count( $languages ) > 1 ? $languages : array() as $code => $l ) {
-			$bar->add_node( array( 'parent' => 'snn-translate', 'id' => 'snn-translate-' . $code, 'title' => esc_html( $l[0] ), 'href' => self::link( array( 'doc' => $id, 'lang' => $code ) ) ) );
-		}
 	}
 
 	public static function menu() {
@@ -313,6 +298,14 @@ class SNN_TR_Admin {
 					<span><strong><?php esc_html_e( 'Show a language switcher', 'snn' ); ?></strong>
 					<em><?php esc_html_e( 'A small switcher in the lower left corner. To place it yourself, leave this off and use the shortcode [snn_languages].', 'snn' ); ?></em></span>
 				</label>
+				<div class="snn-tr-fields">
+					<label for="snn-tr-look"><?php esc_html_e( 'How it looks', 'snn' ); ?></label>
+					<select id="snn-tr-look" name="<?php echo esc_attr( $name ); ?>[look]">
+						<option value="codes" <?php selected( $s['look'], 'codes' ); ?>><?php esc_html_e( 'Short: EN DE', 'snn' ); ?></option>
+						<option value="names" <?php selected( $s['look'], 'names' ); ?>><?php esc_html_e( 'Names: English Deutsch', 'snn' ); ?></option>
+						<option value="menu" <?php selected( $s['look'], 'menu' ); ?>><?php esc_html_e( 'Drop-down menu', 'snn' ); ?></option>
+					</select>
+				</div>
 			</section>
 
 			<section class="snn-tr-card">
@@ -396,7 +389,11 @@ class SNN_TR_Admin {
 
 		$docs = array();
 		if ( 1 === $page && '' === $type && '' === $search ) {
-			$docs = array( 'site' => __( 'Everywhere', 'snn' ), 'strings' => __( 'Everywhere', 'snn' ) );
+			$docs = array( 'site' => __( 'Everywhere', 'snn' ), 'terms' => __( 'Everywhere', 'snn' ) );
+			if ( wp_get_nav_menus() ) {
+				$docs['menus'] = __( 'Everywhere', 'snn' );
+			}
+			$docs['strings'] = __( 'Everywhere', 'snn' );
 		}
 		foreach ( $query->posts as $post ) {
 			$object              = get_post_type_object( $post->post_type );

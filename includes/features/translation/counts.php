@@ -20,6 +20,10 @@ class SNN_TR_Counts {
 		foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
 			add_action( $hook, array( __CLASS__, 'meta_changed' ), 10, 3 );
 		}
+		// The time of the last change is not enough: two saves can share a second.
+		add_action( 'save_post', function ( $post_id ) {
+			delete_post_meta( $post_id, self::META );
+		}, 99 );
 	}
 
 	/** The post types with texts of the website. */
@@ -29,7 +33,8 @@ class SNN_TR_Counts {
 	}
 
 	public static function meta_changed( $meta_id, $post_id, $key ) {
-		if ( preg_match( '/^_snn_(tr_|trl_|trs_|seo_)/', (string) $key ) && self::META !== $key ) {
+		// Also custom fields and what a product keeps (fields.php).
+		if ( self::META !== $key && preg_match( '/^(?:_snn_(?:tr_|trl_|trs_|seo_)|_product_attributes$|_button_text$|_purchase_note$|[^_])/', (string) $key ) ) {
 			delete_post_meta( $post_id, self::META );
 		}
 	}
@@ -142,8 +147,11 @@ class SNN_TR_Counts {
 			$sum   = $zero;
 			$types = array();
 			$next  = array();
-			$site  = self::fresh( 'site', $code );
-			foreach ( $posts + array( 'site' => array( 'id' => 'site', 'type' => 'site', 'title' => '', 'langs' => array( $code => $site ) ) ) as $p ) {
+			$other = array();
+			foreach ( array_filter( array( 'site', 'terms', 'menus' ), array( 'SNN_TR_Store', 'can' ) ) as $doc ) {
+				$other[ $doc ] = array( 'id' => $doc, 'type' => $doc, 'title' => '', 'langs' => array( $code => self::fresh( $doc, $code ) ) );
+			}
+			foreach ( $posts + $other as $p ) {
 				$count = $p['langs'][ $code ] ?? null;
 				if ( ! $count || ! $count['total'] ) {
 					continue;

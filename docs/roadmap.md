@@ -80,7 +80,8 @@ The theme's own translation system and editor, no plugin: [translation.md](trans
 - [x] Blocks, components, synced patterns, theme and plugin texts, `/de/` addresses, editor, settings.
 - [x] Plugins and themes as a whole (scan, search, language packs, .po) and the overview with word counts: 22 Dec 2026, `plugin-translation-report-2026-12-22/`.
 - [x] Formatted texts in the editor (real bold, italic, links; one colour per kind on both sides): 22 Dec 2026, `rich-editor-report-2026-12-22/`.
-- [ ] Translated slugs, menus and terms, translation memory, review, Translator role.
+- [x] Languages in the admin bar, lists and block editor; categories, attributes, menus, custom fields, product options; search, cart and redirects in the visitor's language; drop-down switcher: 23 Dec 2026, `translation-complete-report-2026-12-23/`.
+- [ ] Translated slugs, emails, translation memory, review, Translator role.
 
 ## Phase 1.6 — SNN SEO (built 22 Dec 2026)
 
