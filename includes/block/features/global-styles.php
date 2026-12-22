@@ -947,6 +947,12 @@ class SNN_Global_Styles {
 	/** Every Container but those of an imported HTML design (snn-plain), whose own CSS lays them out. */
 	const CONTAINER = ':where(.wp-block-snn-container:not(.snn-plain))';
 
+	/**
+	 * A width or height set on a block is its whole size: padding and border are inside it, so a full-width block with
+	 * padding never sticks out of a phone's screen. A word longer than its line breaks (German and Turkish have many).
+	 */
+	const SIZING = ':where([class*="wp-block-snn-"]:not(.snn-plain)){box-sizing:border-box}:where(.wp-block-snn-text,.wp-block-snn-button){overflow-wrap:break-word}';
+
 	/** The CSS property of each block-default field path. */
 	const FIELD_PROPERTY = array(
 		'color.text'            => 'color',
@@ -1089,7 +1095,7 @@ class SNN_Global_Styles {
 		if ( '' !== $root ) {
 			$css .= 'html{font-size:' . $root . '}';
 		}
-		$css .= 'body{margin:0}';
+		$css .= 'body{margin:0}' . self::SIZING;
 		// A Container fills its parent and is centred; its maximum width is a Block styles value. Any value of a class or of
 		// the block wins. The panel shows these as its empty fields' values (globalLayer() in editor/panel/view.js).
 		$css .= self::CONTAINER . '{width:100%;margin-left:auto;margin-right:auto}';

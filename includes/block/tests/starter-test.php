@@ -52,6 +52,7 @@ st_check( 'a new Section starts with a Container', array( 'snn/container' ) === 
 
 $css = SNN_Global_Styles::site_css( SNN_Global_Styles::sanitize( array() ) );
 st_check( 'a Container writes no value on itself', array() === SNN_Blocks::definition( 'snn/container' )['starter'] );
+st_check( 'the site stylesheet: padding and border are inside a set width, except in an imported design', false !== strpos( $css, ':where([class*="wp-block-snn-"]:not(.snn-plain)){box-sizing:border-box}' ) );
 st_check( 'the site stylesheet: a Container is full width, centred, at most 1200px', false !== strpos( $css, ':where(.wp-block-snn-container:not(.snn-plain)){width:100%;margin-left:auto;margin-right:auto}' ) && false !== strpos( $css, ':where(.wp-block-snn-container:not(.snn-plain)){max-width:1200px}' ) );
 st_check( 'Centre the block off writes no auto margins', false !== strpos( $render( 'snn/container', array( 'maxWidth' => '300px', 'maxWidthOff' => '1', 'snnVersion' => $v ) ), 'margin-left:0' ) );
 
