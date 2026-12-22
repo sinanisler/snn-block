@@ -2,7 +2,7 @@
 
 The theme's own translation system (owner, 22 Dec 2026: no translation plugin). Code: `includes/features/translation/`.
 Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
-`tests/plugins-test.php`, `tests/lists-test.php` (run them as the web server's user, so the files they write belong to it).
+`tests/plugins-test.php`, `tests/lists-test.php`, `tests/addresses-test.php` (run them as the web server's user, so the files they write belong to it).
 
 ## How it works
 - One post per page. Translations are stored beside it and written into its blocks while `/de/…` is shown. Layout,
@@ -41,8 +41,8 @@ Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
 ## More than the page (lists.php, fields.php)
 - **Categories, tags and attributes** (`terms`) and classic **Menus** (`menus`) are documents of their own. The Navigation
   block's menus are posts (`wp_navigation`).
-- Custom fields of the types text, textarea, double and rich text, also repeaters. Fields of other plugins: filter
-  `snn_translation_fields`. Choices (select, radio) are left alone: code compares them.
+- Custom fields of the types text, textarea, double and rich text, also repeaters. ACF fields are found by themselves
+  (text, text area, WYSIWYG, group, repeater, flexible content). Fields of other plugins: filter `snn_translation_fields`. Choices (select, radio) are left alone: code compares them.
 - Products: own attributes and options, button text, purchase note, descriptions of variations. The value a form sends stays
   the source's.
 - Search on `/de/` also looks in the published translations (meta `_snn_trx_de`, plain words), never in protected pages.
@@ -50,6 +50,23 @@ Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
   (`background()`), except `context=edit`. Redirects stay in the language. `/DE/`, `/de` and `/de/de/` lead to `/de/`.
 - Visitors' switcher: codes, names or a drop-down (Settings, or `[snn_languages look="menu"]`).
 - Dev site tests over real HTTP: `.build/translation-audit/situations.php`, `.build/admin-bar/bar.js`, `visitor.js`.
+
+## Translated addresses (paths.php)
+- Every page has a row "Address", every category too, and "Categories, tags and attributes" has the first parts of addresses
+  (product, category). Optional: they never count as open. "Make from the title" fills the row.
+- `/de/ueber-uns/` is turned into `/about/` before WordPress routes, `SNN_TR_Front::url()` turns links the other way. All
+  addresses go through `url()`: never put `/de/` in front of an address by hand.
+- `/de/about/` and former addresses answer 301 to the current one. A page of the source language always keeps its own word.
+- Option `snn_tr_paths`, made again after a publish and at the end of a request that saved posts or terms (3,000 addresses:
+  0.3 s). Post meta `_snn_trg_de`: the published word.
+
+## Emails (emails.php)
+- An order keeps the language it was made in (`_snn_lang`), a customer the one of the sign-up. WooCommerce's emails to
+  them are written in it, also when an admin changes the order. Emails to the shop stay in the website's language.
+- "Shop emails" is a document with the owner's own subjects, headings, closing texts and footer.
+- `SNN_TR_Front::enter( 'de' )` … `leave()` puts any piece of code into a language. Every callback must do nothing while
+  `lang()` is ''. WooCommerce keeps the first subject it builds: `forget()` after each email.
+- Test with a real checkout: `.build/translation-audit/order.php` (dev site, emails are caught).
 
 ## Overview (the first tab)
 - Cards for the chosen language: words on the website, translated, still to translate, to check, published. Below: progress
@@ -115,8 +132,7 @@ typed text; a person confirms or edits them (or marks all listed ones as checked
 Declare every string attribute in `translatable()` (`rich`, `text`, `url`, `none`). The test fails otherwise.
 
 ## Not covered yet
-- Translated URL slugs (`/de/about/` keeps the source slug).
-- Emails, image files per language, custom fields of terms and options pages, texts a script brings itself.
+- WordPress's own emails (password reset), image files per language, custom fields of terms and options pages, texts a script brings itself.
 - Translation memory across pages, a glossary table, a Translator role, XLIFF.
 - Must-use plugins and WordPress itself in the list of plugins and themes.
 - The screen's own texts are in English only (not in `languages/*.po` yet).

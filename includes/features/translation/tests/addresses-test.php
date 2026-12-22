@@ -201,6 +201,9 @@ if ( function_exists( 'WC' ) ) {
 		$m = $send( 'customer_completed_order', $order( 'de' ) );
 		$ok( "an email without own texts: WooCommerce's German subject", '' !== $m['subject'] && false === stripos( $m['subject'], 'order' ), $m['subject'] );
 	}
+	$one = $send( 'customer_completed_order', $order( 'en' ) )['subject'];
+	$two = $send( 'customer_completed_order', $order( 'de' ) )['subject'];
+	$ok( 'several orders in one go: each subject in its language', false !== stripos( $one, 'order' ) && $one !== $two && $one === $send( 'customer_completed_order', $order( 'en' ) )['subject'], $one . ' / ' . $two );
 	$ok( 'afterwards everything is as before', '' === SNN_TR_Front::lang() && determine_locale() === $before && 'Subtotal:' === __( 'Subtotal:', 'woocommerce' ), SNN_TR_Front::lang() . ' ' . determine_locale() . ' ' . __( 'Subtotal:', 'woocommerce' ) );
 	$m = $send( 'customer_processing_order', $order( 'en' ) );
 	$ok( 'an English order after it is English', 0 === strpos( $m['subject'], 'Thanks from' ) && false !== strpos( $m['message'], 'Subtotal' ), $m['subject'] );

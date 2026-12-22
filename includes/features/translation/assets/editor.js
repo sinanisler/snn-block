@@ -107,17 +107,18 @@
 		error: __( 'Not saved', 'snn' ),
 		ai: __( 'AI draft', 'snn' ),
 		pack: data.lang === 'en' ? __( 'Original', 'snn' ) : __( 'Language pack', 'snn' ),
+		same: __( 'Optional: the same as in the source', 'snn' ),
 		working: __( 'AI is translating…', 'snn' ),
 	};
 
 	/* What needs a person has a button or a sign here; the words are for screen readers and the tooltip. */
-	const SIGNS = { new: '○', done: '✓', changed: '!', dirty: '…', saving: '…', error: '!', lost: '!', ai: '✓', pack: '', working: '…' };
+	const SIGNS = { new: '○', done: '✓', changed: '!', dirty: '…', saving: '…', error: '!', lost: '!', ai: '✓', pack: '', same: '', working: '…' };
 
 	// Where the browser cannot size a text field by its text, it is measured.
 	const SIZED = window.CSS.supports( 'field-sizing', 'content' );
 
 	const rowStatus = ( seg, state, lost ) =>
-		state.working ? 'working' : state.error || state.aiError ? 'error' : state.saving ? 'saving' : state.dirty ? ( lost ? 'lost' : 'dirty' ) : seg.ai ? 'ai' : seg.pack ? 'pack' : seg.status;
+		state.working ? 'working' : state.error || state.aiError ? 'error' : state.saving ? 'saving' : state.dirty ? ( lost ? 'lost' : 'dirty' ) : seg.ai ? 'ai' : seg.pack ? 'pack' : isAddress( seg ) && ! state.value ? 'same' : seg.status;
 	const toConfirm = ( seg, state ) => ( seg.status === 'changed' || seg.ai ) && !! state.value && ! state.dirty;
 	const confirmName = ( seg ) => ( seg.ai ? __( 'Looks good', 'snn' ) : __( 'Still correct', 'snn' ) );
 
@@ -385,7 +386,9 @@
 		const say = ( text, type, actions ) => setMessage( text ? { text, type: type || 'info', actions: actions || [] } : null );
 		// A new list is read from its start.
 		const toStart = () => {
-			const y = root.getBoundingClientRect().top + window.scrollY;
+			// The header stays below the admin bar: so far up that it covers no text.
+			const bar = document.getElementById( 'wpadminbar' );
+			const y = root.getBoundingClientRect().top + window.scrollY - ( bar ? bar.offsetHeight : 0 );
 			if ( window.scrollY > y ) {
 				window.scrollTo( 0, y );
 			}
@@ -831,7 +834,16 @@
 					setSearchNow( '' );
 				}
 				setLimit( ( n ) => Math.max( n, list.indexOf( hit ) + PAGE ) );
-				setTimeout( () => goTo( key ) );
+				setTimeout( () => {
+					goTo( key );
+					// Safari leaves the cursor in the preview when the row was only just drawn.
+					setTimeout( () => {
+						if ( document.activeElement === frame.current ) {
+							frame.current.blur();
+							goTo( key );
+						}
+					}, 60 );
+				} );
 			};
 			const leave = ( e ) => {
 				if ( live.current.aiRun || Object.values( live.current.rows ).some( ( r ) => r.dirty || r.saving ) ) {

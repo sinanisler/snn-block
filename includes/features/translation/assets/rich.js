@@ -466,7 +466,8 @@
 					const out = document.createDocumentFragment();
 					node.childNodes.forEach( ( n ) => {
 						if ( n.nodeType === 3 ) {
-							out.append( n.data.replace( /\s*\n\s*/g, ' ' ) );
+							// Safari and Word write the spaces next to formatting as &nbsp;. One inside a text (10 kg) is meant.
+							out.append( n.data.replace( /[^\S\u00a0]*\n[^\S\u00a0]*/g, ' ' ).replace( /^\u00a0|\u00a0$/g, ' ' ) );
 						} else if ( n.nodeType === 1 ) {
 							const own = n.dataset.m;
 							const kids = walk( n );

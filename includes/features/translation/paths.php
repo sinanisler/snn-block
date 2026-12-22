@@ -231,24 +231,26 @@ class SNN_TR_Paths {
 		return 0;
 	}
 
-	/** Former addresses without those a page of the source language has now. */
-	private static function free( array $old ) {
+	/** Those of many paths that pages of the source language have: path => post ID. One question for all of them. */
+	private static function owners( array $paths ) {
 		global $wpdb;
 		$names = array();
-		foreach ( array_keys( $old ) as $path ) {
+		foreach ( $paths as $path ) {
 			$names[ sanitize_title( basename( (string) $path ) ) ][] = (string) $path;
 		}
-		if ( $names ) {
-			$in = implode( ',', array_fill( 0, count( $names ), '%s' ) );
-			foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT post_name FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_name IN ($in)", array_map( 'strval', array_keys( $names ) ) ) ) as $name ) { // phpcs:ignore WordPress.DB.PreparedSQL -- placeholders only.
+		$out = array();
+		foreach ( array_chunk( array_map( 'strval', array_keys( $names ) ), 1000 ) as $some ) {
+			$in = implode( ',', array_fill( 0, count( $some ), '%s' ) );
+			foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT post_name FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_name IN ($in)", $some ) ) as $name ) { // phpcs:ignore WordPress.DB.PreparedSQL -- placeholders only.
 				foreach ( $names[ $name ] ?? array() as $path ) {
-					if ( self::owner( $path ) ) {
-						unset( $old[ $path ] );
+					$id = self::owner( $path );
+					if ( $id ) {
+						$out[ $path ] = $id;
 					}
 				}
 			}
 		}
-		return $old;
+		return $out;
 	}
 
 	/* Writing */
@@ -331,12 +333,14 @@ class SNN_TR_Paths {
 		foreach ( array_keys( SNN_TR_Languages::targets() ) as $lang ) {
 			$to   = array();
 			$used = array();
-			foreach ( self::all( $lang ) as $source => $row ) {
+			$all    = self::all( $lang );
+			$owners = self::owners( array_column( $all, 0 ) );
+			foreach ( $all as $source => $row ) {
 				if ( $row[0] === $source || isset( $used[ $row[0] ] ) ) {
 					continue;
 				}
 				// A page of the source language that came later has this address: it keeps it.
-				$owner = 'base' === $row[1] ? 0 : self::owner( $row[0] );
+				$owner = 'base' === $row[1] ? 0 : ( $owners[ $row[0] ] ?? 0 );
 				if ( $owner && $owner !== $row[1] ) {
 					continue;
 				}
@@ -349,7 +353,8 @@ class SNN_TR_Paths {
 					$old[ $path ] = $source;
 				}
 			}
-			$old = self::free( array_slice( array_diff_key( $old, $used ), -self::OLD, null, true ) );
+			$old = array_slice( array_diff_key( $old, $used ), -self::OLD, null, true );
+			$old = array_diff_key( $old, self::owners( array_keys( $old ) ) );
 			if ( $to || $old ) {
 				$after[ $lang ] = array( 'to' => $to, 'old' => $old );
 			}

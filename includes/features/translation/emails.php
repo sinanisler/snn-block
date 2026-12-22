@@ -98,15 +98,24 @@ class SNN_TR_Emails {
 			if ( null !== $lang ) {
 				self::$in = true;
 				SNN_TR_Front::enter( $lang );
+				self::forget( $email );
 			}
 		}
 		return $recipient;
+	}
+
+	/** WooCommerce keeps the first subject it made for all later emails of a request: several orders completed at once. */
+	private static function forget( $email ) {
+		if ( is_callable( array( $email, 'init_settings' ) ) ) {
+			$email->init_settings();
+		}
 	}
 
 	public static function stop( $allow, $email = null ) {
 		if ( self::$in && $email === self::$email ) {
 			self::$in = false;
 			SNN_TR_Front::leave();
+			self::forget( $email );
 		}
 		self::$email = null;
 		return $allow;
