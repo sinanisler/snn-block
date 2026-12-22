@@ -1,6 +1,6 @@
 /* SNN Translate: light and flat like WordPress; the admin theme colour for accents. */
 .snn-tr { --a: var(--wp-admin-theme-color, #3858e9); --line: #e0e0e0; --soft: #646970; --ink: #1e1e1e; --fill: #f6f7f7; --ok: #00a32a; --warn: #dba617; --warn-ink: #996800; --bad: #d63638;
-	--f-bold: #ffe7a3; --f-italic: #f7d3ec; --f-link: #cde3ff; --f-code: #dfe3e8; --f-other: #c8eedd; }
+	--f-bold: #fff5d6; --f-italic: #fdebf7; --f-link: #e6f1ff; --f-code: #eceef1; --f-other: #e3f6ec; }
 .snn-tr * { box-sizing: border-box; }
 
 /* Settings */
@@ -121,7 +121,7 @@ div.snn-tr-field { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text;
 :is(.snn-tr-source, div.snn-tr-field) .is-alone { padding: 1px 4px; font-size: 11px; color: var(--ink); }
 :is(.snn-tr-source, div.snn-tr-field) :is(small, sub, sup) { display: inline; margin: 0; color: inherit; font-size: 11px; line-height: 1; }
 :is(.snn-tr-source, div.snn-tr-field) code { margin: 0; font-size: 12px; color: inherit; }
-::highlight(snn-tr-code) { background-color: #dfe3e8; }
+::highlight(snn-tr-code) { background-color: #eceef1; }
 /* The same piece on both sides; and one the translation still needs. */
 .snn-tr-row [data-on] { outline: 2px solid var(--ink); outline-offset: -1px; }
 .snn-tr-source [data-lost] { outline: 2px dashed var(--bad); }
