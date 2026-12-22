@@ -1,6 +1,6 @@
 # SNN SEO
 
-Titles, descriptions, share tags, structured data, sitemap, crawlers, redirects. Code: `includes/features/seo/`.
+Titles, descriptions, share tags, structured data, sitemap, crawlers. Code: `includes/features/seo/`.
 Screen: **SNN Settings → SEO**. Panel: the magnifier in the block editor. Test: `tests/seo-test.php`.
 
 ## How it works
@@ -13,7 +13,7 @@ Screen: **SNN Settings → SEO**. Panel: the magnifier in the block editor. Test
   REST: saved, undone and restored with the page.
 - Titles use the tags of the blocks (`{the_title}`, `{site_title}`); the older names (`{post_title}`) work on. An empty
   tag takes its separator along.
-- Three switches under SNN Settings → Customizations: SEO, Redirects, Pages not found. One screen shows what is on.
+- Redirects are not part of SEO: [redirects.md](redirects.md).
 - With Yoast SEO, Rank Math, SEOPress or All in One SEO active, ours prints nothing.
 
 ## Rules
@@ -25,8 +25,6 @@ Screen: **SNN Settings → SEO**. Panel: the magnifier in the block editor. Test
   WooCommerce adds Product; its own website and breadcrumb data are left out.
 - Breadcrumbs: `{breadcrumbs}` in a text block or `[snn_breadcrumbs]`. A block can use `SNN_SEO_Breadcrumbs::trail()`.
 - The first picture of at least 300 px in the first section loads at once (`fetchpriority="high"`).
-- Redirects: `/old/*` takes everything below, `~pattern` is a regular expression; 301, 302, 307, 410. A page that gets
-  a new address redirects the old one. Only counts are stored: no IP address, no browser.
 - Checks (`checks.php`) read the rendered page and list problems. No score and no keyword density, on purpose.
 
 ## For AI assistants

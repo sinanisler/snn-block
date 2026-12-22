@@ -8,7 +8,7 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 ## Decisions (owner)
 
-- 22 Dec 2026: SEO go (all steps): dynamic tags of the blocks in SEO too, redirects and 404 in the SEO screen, no IP addresses in logs. Keep it minimal.
+- 22 Dec 2026: SEO go (all steps): dynamic tags of the blocks in SEO too, no IP addresses in logs. Redirects (with 404) are a feature and page of their own, never part of SEO. Keep it minimal.
 - 22 Dec 2026: translation is a new scope (SNN Translate, built 22 Dec), built before the large block build-out, with a polished translation editor for editors, project managers and clients. It will start very soon.
 - 22 Dec 2026: page cache and translation tests run on W3 Total Cache (free) and Polylang (free, widely used). Report: cache-translation-report-2026-12-22/. Open: whether to fix the OS and cookie visitor conditions under the page cache, and whether Polylang stays active on the dev site.
 - 20 Dec 2026: Site Editor templates, starter sites, and pattern libraries depend on having the full block set ready — build the block contract, components, new blocks, Query Loop v2, and WooCommerce blocks *before* building Site Editor templates and starter sites.
@@ -82,7 +82,7 @@ The theme's own translation system and editor, no plugin: [translation.md](trans
 
 ## Phase 1.6 — SNN SEO (built 22 Dec 2026)
 
-New core, settings screen, editor panel, structured data, sitemap, redirects: [seo.md](seo.md).
+New core, settings screen, editor panel, structured data, sitemap: [seo.md](seo.md). Redirects, separate: [redirects.md](redirects.md).
 
 - [x] All 17 bugs of seo-research-report-2026-12-22 and steps S1 to S6 (seo-build-report-2026-12-22).
 - [ ] Automatic share pictures (needs a bundled font), Search Console numbers, AI alt texts, import of title templates.
