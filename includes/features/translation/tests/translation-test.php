@@ -146,7 +146,6 @@ $ok( 'German locale', 'de_DE' === determine_locale() );
 
 // Preview mode reads the drafts, and reading them reads the SEO meta: this once recursed until memory ran out.
 $preview = new ReflectionProperty( 'SNN_TR_Front', 'preview' );
-$preview->setAccessible( true );
 $preview->setValue( null, true );
 $ok( 'preview reads drafts without recursion', 'Suchtitel' === get_post_meta( $page, '_snn_seo_title', true ) );
 
