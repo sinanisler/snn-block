@@ -9,10 +9,15 @@
  *   text.php       formatting as <1>…</1> markers, checks on what a translator may save
  *   document.php   which texts a page holds, and writing translations back into its blocks
  *   store.php      documents (a post, the site's name, theme and plugin texts), saving and publishing
+ *   scan.php       finds the texts in the files of a plugin or theme
+ *   bundles.php    plugins and themes as documents: their texts, language packs, .po files
+ *   files.php      their published translations as files WordPress loads, on the website and in the admin area
+ *   counts.php     words and progress of the whole website
  *   ai.php         AI translation with the theme's AI settings
  *   front.php      /de/ addresses, showing the translation, links, language switcher
- *   rest.php       the editor's two routes
+ *   rest.php       the routes of the editor and the screens
  *   admin.php      SNN Settings → Translation (assets/editor.js, assets/admin.css)
+ *   views.php      its overview and its list of plugins and themes (assets/admin.js)
  *
  * Nothing changes on the site until translation is switched on there. Tests: tests/translation-test.php.
  */
@@ -21,12 +26,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-foreach ( array( 'languages', 'text', 'document', 'store', 'ai', 'front', 'rest', 'admin' ) as $snn_tr_file ) {
+foreach ( array( 'languages', 'text', 'document', 'store', 'scan', 'bundles', 'files', 'counts', 'ai', 'front', 'rest', 'admin', 'views' ) as $snn_tr_file ) {
 	require_once __DIR__ . '/' . $snn_tr_file . '.php';
 }
 unset( $snn_tr_file );
 
+SNN_TR_Files::boot(); // Before the language of the page is chosen, which loads all texts again.
 SNN_TR_Front::boot(); // Now, not on a hook: the address must be read before WordPress routes it.
 SNN_TR_Rest::init();
 SNN_TR_Admin::init();
+SNN_TR_Counts::init();
 add_action( 'save_post', array( 'SNN_TR_Store', 'follow' ), 20 );

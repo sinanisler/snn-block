@@ -15,12 +15,14 @@ class SNN_TR_Admin {
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 20 );
 		add_action( 'admin_init', array( __CLASS__, 'register' ) );
+		add_action( 'admin_post_snn_tr_export', array( __CLASS__, 'export' ) );
 		add_action( 'add_option_' . SNN_TR_Languages::OPTION, array( __CLASS__, 'install_packs' ) );
 		add_action( 'update_option_' . SNN_TR_Languages::OPTION, array( __CLASS__, 'install_packs' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( 'post_row_actions', array( __CLASS__, 'row_action' ), 10, 2 );
 		add_filter( 'page_row_actions', array( __CLASS__, 'row_action' ), 10, 2 );
 		add_action( 'admin_bar_menu', array( __CLASS__, 'bar' ), 81 ); // After Edit.
+		add_filter( 'plugin_action_links', array( __CLASS__, 'plugin_action' ), 10, 2 );
 	}
 
 	/** "Translate" in the lists of pages, posts, components and patterns. */
@@ -28,6 +30,17 @@ class SNN_TR_Admin {
 		$lang = key( SNN_TR_Languages::targets() );
 		if ( $lang && ( is_post_type_viewable( $post->post_type ) || in_array( $post->post_type, SNN_TR_Document::PARTS, true ) ) && SNN_TR_Store::exists( $post->ID ) && SNN_TR_Store::can( $post->ID ) ) {
 			$actions['snn_translate'] = sprintf( '<a href="%s">%s</a>', esc_url( self::link( array( 'doc' => $post->ID, 'lang' => $lang ) ) ), esc_html__( 'Translate', 'snn' ) );
+		}
+		return $actions;
+	}
+
+	/** "Translate" in the list of plugins. */
+	public static function plugin_action( $actions, $file ) {
+		$doc = 'plugin-' . sanitize_key( '.' === dirname( $file ) ? basename( $file, '.php' ) : dirname( $file ) );
+		if ( SNN_TR_Bundles::can() ) {
+			$lang = SNN_TR_Languages::targets() ? key( SNN_TR_Languages::targets() ) : SNN_TR_Languages::settings()['default'];
+			$args = SNN_TR_Bundles::scan_of( $doc ) ? array( 'doc' => $doc, 'lang' => $lang ) : array( 'tab' => 'plugins' );
+			$actions['snn_translate'] = sprintf( '<a href="%s">%s</a>', esc_url( self::link( $args ) ), esc_html__( 'Translate', 'snn' ) );
 		}
 		return $actions;
 	}
@@ -59,9 +72,9 @@ class SNN_TR_Admin {
 		register_setting( 'snn_translation', SNN_TR_Languages::OPTION, array( 'sanitize_callback' => array( 'SNN_TR_Languages', 'sanitize' ) ) );
 	}
 
-	/** Saving the settings gets WordPress's own texts for the chosen languages, as choosing a site language does. */
-	public static function install_packs() {
-		if ( ! is_admin() || ! current_user_can( 'install_languages' ) ) {
+	/** Saving the settings gets WordPress's own texts for the chosen languages, as choosing a site language does. $now: from our own route, not the hook. */
+	public static function install_packs( $now = false ) {
+		if ( ( true !== $now && ! is_admin() ) || ! current_user_can( 'install_languages' ) ) {
 			return;
 		}
 		$missing = SNN_TR_Languages::missing_packs();
@@ -75,15 +88,30 @@ class SNN_TR_Admin {
 		}
 	}
 
-	private static function link( array $args = array() ) {
+	public static function link( array $args = array() ) {
 		return add_query_arg( array( 'page' => self::PAGE ) + $args, admin_url( 'admin.php' ) );
+	}
+
+	/** Downloads a plugin's or theme's translation as a .po file. */
+	public static function export() {
+		check_admin_referer( 'snn_tr_export' );
+		$editing = self::editing();
+		if ( ! $editing || ! SNN_TR_Bundles::is( $editing[0] ) ) {
+			wp_die( esc_html__( 'This translation cannot be exported.', 'snn' ), '', array( 'response' => 403 ) );
+		}
+		$bundle = SNN_TR_Bundles::get( $editing[0] );
+		nocache_headers();
+		header( 'Content-Type: text/x-gettext-translation; charset=UTF-8' );
+		header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $bundle['domain'] . '-' . SNN_TR_Languages::locale( $editing[1] ) ) . '.po"' );
+		echo SNN_TR_Bundles::export( $editing[0], $editing[1] ); // phpcs:ignore WordPress.Security.EscapeOutput -- a file, not a page.
+		exit;
 	}
 
 	/** The document and language of the editor, or null. */
 	private static function editing() {
 		$doc  = isset( $_GET['doc'] ) ? sanitize_key( $_GET['doc'] ) : '';
 		$lang = isset( $_GET['lang'] ) ? sanitize_key( $_GET['lang'] ) : '';
-		if ( '' === $doc || ! isset( SNN_TR_Languages::targets()[ $lang ] ) || ! SNN_TR_Store::exists( $doc ) || ! SNN_TR_Store::can( $doc ) ) {
+		if ( '' === $doc || ! isset( SNN_TR_Rest::languages( $doc )[ $lang ] ) || ! SNN_TR_Store::exists( $doc ) || ! SNN_TR_Store::can( $doc ) ) {
 			return null;
 		}
 		return array( $doc, $lang );
@@ -98,6 +126,8 @@ class SNN_TR_Admin {
 		wp_enqueue_style( 'snn-translation', $url . 'admin.css', array(), filemtime( $dir . 'admin.css' ) );
 		$editing = self::editing();
 		if ( ! $editing ) {
+			wp_enqueue_script( 'snn-translation-admin', $url . 'admin.js', array( 'wp-api-fetch', 'wp-i18n' ), filemtime( $dir . 'admin.js' ), true );
+			wp_set_script_translations( 'snn-translation-admin', 'snn', get_template_directory() . '/languages' );
 			return;
 		}
 		list( $doc, $lang ) = $editing;
@@ -112,8 +142,9 @@ class SNN_TR_Admin {
 			$preview = add_query_arg( 'snn_tr_preview', wp_create_nonce( 'snn_tr_preview' ), $view );
 			$view    = 'publish' === $post->post_status ? $view : '';
 		}
+		$bundle    = SNN_TR_Bundles::get( $doc );
 		$languages = array();
-		foreach ( SNN_TR_Languages::targets() as $code => $l ) {
+		foreach ( SNN_TR_Rest::languages( $doc ) as $code => $l ) {
 			$languages[] = array( 'code' => $code, 'name' => $l[0], 'url' => self::link( array( 'doc' => $doc, 'lang' => $code ) ) );
 		}
 		$parts = array();
@@ -129,7 +160,14 @@ class SNN_TR_Admin {
 				);
 			}
 		}
-		$catalog = SNN_TR_Languages::catalog();
+		$catalog  = SNN_TR_Languages::catalog();
+		$segments = array_map(
+			function ( $seg ) {
+				unset( $seg['value'], $seg['from'], $seg['given'], $seg['raw'], $seg['live'] );
+				return $seg;
+			},
+			array_values( SNN_TR_Store::merged( $doc, $lang ) )
+		);
 		wp_add_inline_script(
 			'snn-translation',
 			'window.snnTranslation = ' . wp_json_encode(
@@ -137,12 +175,17 @@ class SNN_TR_Admin {
 					'doc'         => (string) $doc,
 					'lang'        => $lang,
 					'rtl'         => $catalog[ $lang ][2],
-					'source'      => $catalog[ SNN_TR_Languages::settings()['default'] ][0],
+					'source'      => $bundle ? __( 'Original', 'snn' ) : $catalog[ SNN_TR_Languages::settings()['default'] ][0],
 					'title'       => SNN_TR_Store::title( $doc ),
-					'segments'    => array_values( SNN_TR_Store::merged( $doc, $lang ) ),
+					'segments'    => $segments,
 					'languages'   => $languages,
 					'preview'     => $preview,
-					'back'        => self::link(),
+					'back'        => self::link( array( 'tab' => $bundle ? 'plugins' : 'content' ) ),
+					'bundle'      => $bundle ? array(
+						'old'    => (bool) ( SNN_TR_Bundles::scan_of( $doc )['old'] ?? false ),
+						'export' => add_query_arg( array( 'action' => 'snn_tr_export', 'doc' => $doc, 'lang' => $lang, '_wpnonce' => wp_create_nonce( 'snn_tr_export' ) ), admin_url( 'admin-post.php' ) ),
+					) : null,
+					'text'        => isset( $_GET['text'] ) ? sanitize_text_field( wp_unslash( $_GET['text'] ) ) : '',
 					'canPublish'  => SNN_TR_Store::can( $doc, true ),
 					'view'        => $view,
 					'live'        => SNN_TR_Store::is_live( $doc, $lang ),
@@ -170,12 +213,19 @@ class SNN_TR_Admin {
 		$admin = current_user_can( 'manage_options' );
 		$on    = (bool) SNN_TR_Languages::targets();
 		$tab   = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : '';
-		$tab   = $admin && ( 'settings' === $tab || ! $on ) ? 'settings' : 'content';
+		$tabs  = $on ? array( 'overview' => __( 'Overview', 'snn' ), 'content' => __( 'Content', 'snn' ) ) : array();
+		if ( SNN_TR_Bundles::can() ) {
+			$tabs['plugins'] = __( 'Plugins and themes', 'snn' );
+		}
+		if ( $admin ) {
+			$tabs['settings'] = __( 'Settings', 'snn' );
+		}
+		$tab = isset( $tabs[ $tab ] ) ? $tab : ( $on ? 'overview' : ( $admin ? 'settings' : 'content' ) );
 
 		echo '<h1>' . esc_html__( 'Translation', 'snn' ) . '</h1>';
-		if ( $admin ) {
+		if ( $tabs ) {
 			echo '<nav class="nav-tab-wrapper">';
-			foreach ( array( 'content' => __( 'Content', 'snn' ), 'settings' => __( 'Settings', 'snn' ) ) as $id => $label ) {
+			foreach ( $tabs as $id => $label ) {
 				printf( '<a class="nav-tab%s" href="%s">%s</a>', $id === $tab ? ' nav-tab-active' : '', esc_url( self::link( array( 'tab' => $id ) ) ), esc_html( $label ) );
 			}
 			echo '</nav>';
@@ -183,6 +233,10 @@ class SNN_TR_Admin {
 		settings_errors();
 		if ( 'settings' === $tab ) {
 			self::settings_tab();
+		} elseif ( 'plugins' === $tab ) {
+			SNN_TR_Views::plugins();
+		} elseif ( 'overview' === $tab ) {
+			SNN_TR_Views::overview();
 		} else {
 			self::content_tab();
 		}
@@ -288,23 +342,27 @@ class SNN_TR_Admin {
 		<?php
 	}
 
+	/** " · 12 texts" after the kind of a document. */
+	private static function size( $doc, $lang ) {
+		$n = SNN_TR_Counts::of( $doc, $lang )['total'];
+		/* translators: %s: number of texts */
+		return $n ? ' · ' . sprintf( _n( '%s text', '%s texts', $n, 'snn' ), number_format_i18n( $n ) ) : '';
+	}
+
 	private static function content_tab() {
 		$languages = SNN_TR_Languages::targets();
 		if ( ! $languages ) {
 			echo '<p>' . esc_html__( 'Translation is off. An administrator can switch it on under Settings.', 'snn' ) . '</p>';
 			return;
 		}
-		$types = array_values( array_diff( get_post_types( array( 'public' => true ) ), array( 'attachment' ) ) );
-		$types = array_merge( $types, SNN_TR_Document::PARTS );
-		$types = apply_filters( 'snn_translation_post_types', $types );
-
+		$types  = SNN_TR_Counts::types();
 		$page   = max( 1, (int) ( $_GET['paged'] ?? 1 ) );
 		$type   = isset( $_GET['type'] ) ? sanitize_key( $_GET['type'] ) : '';
 		$search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 		$query  = new WP_Query(
 			array(
 				'post_type'      => in_array( $type, $types, true ) ? $type : $types,
-				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'post_status'    => SNN_TR_Counts::STATUSES,
 				'posts_per_page' => 20,
 				'paged'          => $page,
 				's'              => $search,
@@ -312,7 +370,7 @@ class SNN_TR_Admin {
 			)
 		);
 
-		echo '<form method="get" class="snn-tr-filter"><input type="hidden" name="page" value="' . esc_attr( self::PAGE ) . '">';
+		echo '<form method="get" class="snn-tr-filter"><input type="hidden" name="page" value="' . esc_attr( self::PAGE ) . '"><input type="hidden" name="tab" value="content">';
 		echo '<select name="type"><option value="">' . esc_html__( 'All content', 'snn' ) . '</option>';
 		foreach ( $types as $t ) {
 			$object = get_post_type_object( $t );
@@ -342,18 +400,17 @@ class SNN_TR_Admin {
 			if ( ! SNN_TR_Store::can( $doc ) ) {
 				continue;
 			}
-			echo '<tr><td><strong>' . esc_html( SNN_TR_Store::title( $doc ) ) . '</strong><span>' . esc_html( $kind ) . '</span></td>';
+			echo '<tr><td><strong>' . esc_html( SNN_TR_Store::title( $doc ) ) . '</strong><span>' . esc_html( $kind . self::size( $doc, (string) key( $languages ) ) ) . '</span></td>';
 			foreach ( $languages as $code => $l ) {
-				$p    = SNN_TR_Store::progress( SNN_TR_Store::merged( $doc, $code ) );
+				$p    = SNN_TR_Counts::of( $doc, $code );
 				$url  = self::link( array( 'doc' => $doc, 'lang' => $code ) );
-				$done = $p['total'] ? (int) floor( 100 * $p['done'] / $p['total'] ) : 0;
 				if ( ! $p['total'] ) {
 					$state = 'strings' === $doc ? __( 'Visit a translated page to list them', 'snn' ) : __( 'No text', 'snn' );
 				} elseif ( $p['changed'] ) {
 					/* translators: %d: number of texts */
 					$state = sprintf( __( '%d changed', 'snn' ), $p['changed'] );
-				} elseif ( SNN_TR_Store::is_live( $doc, $code ) ) {
-					$state = SNN_TR_Store::unpublished( $doc, $code ) ? __( 'Unpublished changes', 'snn' ) : __( 'Published', 'snn' );
+				} elseif ( $p['live'] ) {
+					$state = $p['open'] ? __( 'Unpublished changes', 'snn' ) : __( 'Published', 'snn' );
 				} else {
 					$state = $p['done'] ? __( 'Not published', 'snn' ) : __( 'Not started', 'snn' );
 				}
@@ -362,12 +419,12 @@ class SNN_TR_Admin {
 					$state .= ' · ' . sprintf( _n( '%d AI draft', '%d AI drafts', $p['ai'], 'snn' ), $p['ai'] );
 				}
 				printf(
-					'<td data-label="%s"><a href="%s"><i class="snn-tr-bar"><b style="width:%d%%"></b></i>%d / %d<span class="%s">%s</span></a></td>',
+					'<td data-label="%s"><a href="%s">%s%s<span class="%s">%s</span></a></td>',
 					esc_attr( $l[0] ),
 					esc_url( $url ),
-					(int) $done,
-					(int) $p['done'],
-					(int) $p['total'],
+					SNN_TR_Views::bar( $p, 'is-thin' ), // phpcs:ignore WordPress.Security.EscapeOutput -- escaped there.
+					/* translators: 1: translated words, 2: all words */
+					esc_html( sprintf( __( '%1$s / %2$s words', 'snn' ), number_format_i18n( $p['words_done'] ), number_format_i18n( $p['words'] ) ) ),
 					$p['changed'] ? 'is-changed' : '',
 					esc_html( $state )
 				);

@@ -136,6 +136,79 @@ class SNN_TR_Text {
 		return $tags;
 	}
 
+	/** The placeholders of a text with their numbers, sorted: "%s of %d" is %1$s, %2$d. So a changed order is noticed. */
+	private static function placeholders( $value ) {
+		preg_match_all( self::PRINTF, (string) $value, $m );
+		$n   = 0;
+		$out = array();
+		foreach ( $m[0] as $p ) {
+			$out[] = '%%' === $p || preg_match( '/^%\d+\$/', $p ) ? $p : '%' . ( ++$n ) . '$' . substr( $p, 1 );
+		}
+		sort( $out );
+		return $out;
+	}
+
+	/**
+	 * Markers back to the text of a plugin or theme. Unlike join() it keeps & and quotes as the source writes them,
+	 * because such a text is also printed in emails and by JavaScript. A translation can still not add a tag.
+	 */
+	public static function code( $target, $source ) {
+		$split = self::split( $source );
+		if ( is_wp_error( self::check_markers( $target, $split['text'] ) ) ) {
+			return null;
+		}
+		$entities = (bool) preg_match( '/&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/i', $source );
+		$out      = '';
+		foreach ( preg_split( self::MARKER, $target, -1, PREG_SPLIT_DELIM_CAPTURE ) as $i => $part ) {
+			if ( $i % 2 ) {
+				$out .= $split['tags'][ $part ] ?? '';
+				continue;
+			}
+			$part = preg_replace( '#<(?=[a-z/!?])#i', '&lt;', $entities ? str_replace( array( '&', "\xc2\xa0" ), array( '&amp;', '&nbsp;' ), $part ) : $part );
+			$out .= preg_replace( '#&(?:amp;)?lt;(/?\d+/?)&(?:amp;)?gt;#', $entities ? '&lt;$1&gt;' : '<$1>', $part );
+		}
+		return $out;
+	}
+
+	/** A finished translation as a translator sees it, with the marker numbers of its source: its tags may stand in another order. */
+	public static function shown_as( $translation, $source ) {
+		$have = self::split( $translation );
+		$want = self::split( $source )['tags'];
+		if ( ! $have['tags'] ) {
+			return $have['text'];
+		}
+		$map  = array();
+		$used = array();
+		foreach ( $have['tags'] as $marker => $tag ) {
+			if ( '/' === $marker[1] ) {
+				continue;
+			}
+			foreach ( $want as $to => $same ) {
+				if ( $same === $tag && '/' !== $to[1] && ! isset( $used[ $to ] ) ) {
+					$used[ $to ]                                 = 1;
+					$map[ preg_replace( '/\D/', '', $marker ) ] = preg_replace( '/\D/', '', $to );
+					break;
+				}
+			}
+		}
+		if ( count( $map ) !== count( array_unique( preg_replace( '/\D/', '', array_keys( $have['tags'] ) ) ) ) ) {
+			return $have['text']; // Other tags than the source's.
+		}
+		return preg_replace_callback( '#<(/?)(\d+)(/?)>#', function ( $m ) use ( $map ) {
+			return '<' . $m[1] . $map[ $m[2] ] . $m[3] . '>';
+		}, $have['text'] );
+	}
+
+	/** The number of words people read in a text. Languages written without spaces are counted by their characters. */
+	public static function words( $value ) {
+		$text = preg_replace( array( SNN_Dynamic_Data::PATTERN, self::PRINTF ), ' ', html_entity_decode( wp_strip_all_tags( str_replace( '<', ' <', (string) $value ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		$dense = preg_match_all( '/[\p{Han}\p{Hiragana}\p{Katakana}]/u', $text );
+		$thai  = preg_match_all( '/[\p{Thai}\p{Lao}\p{Khmer}]/u', $text );
+		$text  = preg_replace( '/[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}]+/u', ' ', $text );
+		// About five characters make a Thai word.
+		return (int) $dense + (int) ceil( $thai / 5 ) + (int) preg_match_all( "/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’\-.][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/u", $text );
+	}
+
 	/** Every match of a pattern, sorted. */
 	private static function found( $pattern, $value ) {
 		preg_match_all( $pattern, (string) $value, $m );
@@ -177,9 +250,9 @@ class SNN_TR_Text {
 		if ( self::tags( $target ) !== self::tags( $source ) ) {
 			return new WP_Error( 'snn_tr_tags', __( 'Keep the dynamic tags {…} of the source as they are. Only words in quotes after @fallback, @before and @after may change.', 'snn' ) );
 		}
-		$placeholders = $code ? self::found( self::PRINTF, $source ) : array();
-		if ( $placeholders && ( self::found( self::PRINTF, $target ) !== $placeholders || substr_count( $target, '%' ) !== substr_count( $source, '%' ) ) ) {
-			return new WP_Error( 'snn_tr_printf', __( 'Keep the placeholders like %s or %d of the source.', 'snn' ) );
+		$placeholders = $code ? self::placeholders( $source ) : array();
+		if ( $placeholders && ( self::placeholders( $target ) !== $placeholders || substr_count( $target, '%' ) !== substr_count( $source, '%' ) ) ) {
+			return new WP_Error( 'snn_tr_printf', __( 'Keep the placeholders like %s or %d of the source, in the same order. To change the order, number them: %1$s, %2$s.', 'snn' ) );
 		}
 		if ( 'rich' === $type ) {
 			$ok = self::check_markers( $target, $source );

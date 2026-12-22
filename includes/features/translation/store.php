@@ -1,7 +1,7 @@
 <?php
 /**
- * Documents and their translations. A document is a post ID, 'site' (name and tagline) or 'strings' (texts of the
- * theme and plugins found on translated pages).
+ * Documents and their translations. A document is a post ID, 'site' (name and tagline), 'strings' (texts of the theme
+ * and plugins found on translated pages) or a whole plugin or theme ('plugin-…', 'theme-…'), which bundles.php keeps.
  *
  * For each document and language there are two maps:
  *   work  key => array( h: hash of the source it translates, s: that source, t: translation, u: user, d: time )
@@ -43,7 +43,7 @@ class SNN_TR_Store {
 	}
 
 	public static function exists( $doc ) {
-		return 'site' === $doc || 'strings' === $doc || (bool) self::post( $doc );
+		return 'site' === $doc || 'strings' === $doc || (bool) self::post( $doc ) || (bool) SNN_TR_Bundles::get( $doc );
 	}
 
 	public static function title( $doc ) {
@@ -51,7 +51,10 @@ class SNN_TR_Store {
 			return __( 'Site name and tagline', 'snn' );
 		}
 		if ( 'strings' === $doc ) {
-			return __( 'Theme and plugin texts', 'snn' );
+			return __( 'Texts seen on your pages', 'snn' );
+		}
+		if ( SNN_TR_Bundles::is( $doc ) ) {
+			return SNN_TR_Bundles::get( $doc )['name'] ?? '';
 		}
 		$post = self::post( $doc );
 		return $post ? ( $post->post_title ? $post->post_title : '#' . $post->ID ) : '';
@@ -60,7 +63,9 @@ class SNN_TR_Store {
 	/** Who may translate (and, with $publish, put it live). */
 	public static function can( $doc, $publish = false ) {
 		$post = self::post( $doc );
-		if ( $post ) {
+		if ( SNN_TR_Bundles::is( $doc ) ) {
+			$can = SNN_TR_Bundles::can();
+		} elseif ( $post ) {
 			$can = current_user_can( 'edit_post', $post->ID );
 			if ( $publish && 'publish' === $post->post_status ) {
 				$type = get_post_type_object( $post->post_type );
@@ -229,6 +234,9 @@ class SNN_TR_Store {
 	 * identical source.
 	 */
 	public static function merged( $doc, $lang ) {
+		if ( SNN_TR_Bundles::is( $doc ) ) {
+			return SNN_TR_Bundles::merged( $doc, $lang );
+		}
 		$segments = self::segments( $doc );
 		$work     = self::read( $doc, $lang );
 		$orphans  = array();
@@ -248,17 +256,31 @@ class SNN_TR_Store {
 			$seg['ai']     = 'done' === $seg['status'] && ! empty( $row['a'] );
 		}
 		unset( $seg );
+		if ( 'strings' === $doc ) {
+			// What the plugin's own document says is settled there.
+			foreach ( (array) get_option( self::FOUND, array() ) as $key => $row ) {
+				if ( SNN_TR_Files::has( $row[0], $row[1], $row[2], $lang ) ) {
+					unset( $segments[ $key ] );
+				}
+			}
+		}
 		return $segments;
 	}
 
-	/** How much is translated. Links are optional (they stay right without a translation), so they do not count. */
+	/** How much is translated, in texts and in words of the source. Links are optional (they stay right without a translation), so they do not count. */
 	public static function progress( array $merged ) {
-		$count = array( 'total' => 0, 'done' => 0, 'changed' => 0, 'new' => 0, 'ai' => 0 );
+		$count = array( 'total' => 0, 'done' => 0, 'changed' => 0, 'new' => 0, 'ai' => 0, 'words' => 0, 'words_done' => 0, 'words_changed' => 0, 'words_ai' => 0 );
 		foreach ( $merged as $seg ) {
 			if ( 'url' !== $seg['type'] ) {
 				++$count['total'];
 				++$count[ $seg['status'] ];
 				$count['ai'] += (int) $seg['ai'];
+				$words        = SNN_TR_Text::words( $seg['value'] );
+				$count['words'] += $words;
+				if ( 'new' !== $seg['status'] ) {
+					$count[ 'words_' . $seg['status'] ] += $words;
+				}
+				$count['words_ai'] += $seg['ai'] ? $words : 0;
 			}
 		}
 		return $count;
@@ -293,6 +315,9 @@ class SNN_TR_Store {
 	 * that already has a current translation keeps it. Returns array( 'saved' => key => ..., 'errors' => key => WP_Error ).
 	 */
 	public static function save_many( $doc, $lang, array $items, $ai = false, $replace = true ) {
+		if ( SNN_TR_Bundles::is( $doc ) ) {
+			return SNN_TR_Bundles::save_many( $doc, $lang, $items, $ai, $replace );
+		}
 		$segments = self::segments( $doc );
 		$saved    = array();
 		$errors   = array();
@@ -360,6 +385,9 @@ class SNN_TR_Store {
 
 	/** Takes the AI mark off drafts a person has checked. Returns their keys or a WP_Error. */
 	public static function approve( $doc, $lang, array $keys ) {
+		if ( SNN_TR_Bundles::is( $doc ) ) {
+			return SNN_TR_Bundles::approve( $doc, $lang, $keys );
+		}
 		$drafts = array_filter( array_intersect_key( self::merged( $doc, $lang ), array_flip( $keys ) ), function ( $seg ) {
 			return $seg['ai'];
 		} );
@@ -386,8 +414,15 @@ class SNN_TR_Store {
 		return $done;
 	}
 
-	/** Puts the current translations live. */
+	/** Puts the current translations live. Returns true or a WP_Error. */
 	public static function publish( $doc, $lang ) {
+		if ( SNN_TR_Bundles::is( $doc ) ) {
+			$done = SNN_TR_Bundles::publish( $doc, $lang );
+			if ( ! is_wp_error( $done ) ) {
+				do_action( 'snn_translation_published', $doc, $lang );
+			}
+			return $done;
+		}
 		$merged = array_filter( self::merged( $doc, $lang ), function ( $seg ) {
 			return '' !== $seg['target'];
 		} );
@@ -397,11 +432,14 @@ class SNN_TR_Store {
 			clean_post_cache( (int) $doc ); // Cache plugins drop the page.
 		}
 		do_action( 'snn_translation_published', $doc, $lang );
+		return true;
 	}
 
 	/** Takes a translation off the site; the work stays, so Publish brings it back. */
 	public static function unpublish( $doc, $lang ) {
-		if ( is_numeric( $doc ) ) {
+		if ( SNN_TR_Bundles::is( $doc ) ) {
+			SNN_TR_Bundles::unpublish( $doc, $lang );
+		} elseif ( is_numeric( $doc ) ) {
 			delete_post_meta( (int) $doc, self::name( $doc, $lang, true ) );
 			clean_post_cache( (int) $doc );
 		} else {
@@ -476,6 +514,9 @@ class SNN_TR_Store {
 
 	/** True when visitors see something else than the latest work. */
 	public static function unpublished( $doc, $lang ) {
+		if ( SNN_TR_Bundles::is( $doc ) ) {
+			return SNN_TR_Bundles::unpublished( $doc, $lang );
+		}
 		$work = self::targets( $doc, $lang );
 		$live = self::read( $doc, $lang, true );
 		ksort( $work );
@@ -484,6 +525,9 @@ class SNN_TR_Store {
 	}
 
 	public static function is_live( $doc, $lang ) {
+		if ( SNN_TR_Bundles::is( $doc ) ) {
+			return SNN_TR_Bundles::is_live( $doc, $lang );
+		}
 		return (bool) self::read( $doc, $lang, true );
 	}
 }

@@ -21,6 +21,8 @@
 	const plain = ( text ) => text.replace( /<\/?\d+\/?>/g, '' ).replace( /&lt;(\/?\d+\/?)&gt;/g, '<$1>' ).replace( /\s+/g, ' ' ).trim();
 	const elementId = ( key ) => ( key.indexOf( '|' ) > 0 ? key.split( '|' )[ 0 ].split( '#' )[ 0 ] : '' );
 	const post = ( route, body ) => wp.apiFetch( { path: '/snn/v1/translation/' + route, method: 'POST', data: { doc: data.doc, lang: data.lang, ...body } } );
+	// How many rows are drawn at first: a plugin can have ten thousand texts.
+	const PAGE = 100;
 	const wait = ( ms ) => new Promise( ( done ) => setTimeout( done, ms ) );
 
 	// The lengths search engines show; longer ones are cut off there.
@@ -102,6 +104,7 @@
 		saving: __( 'Saving…', 'snn' ),
 		error: __( 'Not saved', 'snn' ),
 		ai: __( 'AI draft', 'snn' ),
+		pack: data.lang === 'en' ? __( 'Original', 'snn' ) : __( 'Language pack', 'snn' ),
 		working: __( 'AI is translating…', 'snn' ),
 	};
 
@@ -141,7 +144,7 @@
 		};
 
 		const lost = missing( seg, value );
-		const status = state.working ? 'working' : state.error ? 'error' : state.saving ? 'saving' : state.dirty ? 'dirty' : seg.ai ? 'ai' : seg.status;
+		const status = state.working ? 'working' : state.error ? 'error' : state.saving ? 'saving' : state.dirty ? 'dirty' : seg.ai ? 'ai' : seg.pack ? 'pack' : seg.status;
 		const changes = seg.before ? diff( seg.before, seg.shown ) : null;
 		const limit = LIMITS[ seg.key ];
 		const length = [ ...value ].length;
@@ -162,6 +165,7 @@
 					'div',
 					{ className: 'snn-tr-source', dir: 'auto' },
 					changes ? changes.after : chips( seg.shown ),
+					seg.note ? el( 'small', null, seg.note ) : null,
 					seg.before ? el( 'small', null, __( 'Before:', 'snn' ) + ' ', changes ? changes.before : chips( seg.before ) ) : null
 				),
 				el(
@@ -211,6 +215,7 @@
 						data.ai && ! data.ai.missing && seg.type !== 'url'
 							? link( value ? __( 'Translate again with AI', 'snn' ) : __( 'Translate with AI', 'snn' ), () => act.ai( seg.key ), { disabled: aiBusy } )
 							: null,
+						seg.mine && ! state.dirty ? link( __( 'Remove my text', 'snn' ), () => act.fill( seg.key, '' ) ) : null,
 						value !== seg.shown ? link( __( 'Copy source', 'snn' ), () => act.fill( seg.key, seg.shown ) ) : null,
 						same
 							? /* translators: %d: number of texts */
@@ -228,7 +233,9 @@
 		const [ segs, drawSegs ] = useState( data.segments );
 		const [ rows, drawRows ] = useState( () => Object.fromEntries( data.segments.map( ( s ) => [ s.key, { value: s.target } ] ) ) );
 		const [ filter, setFilterNow ] = useState( 'all' );
-		const [ search, setSearchNow ] = useState( '' );
+		const [ search, setSearchNow ] = useState( () => ( data.segments.find( ( s ) => s.key === data.text ) || { shown: '' } ).shown );
+		const [ area, setAreaNow ] = useState( '' );
+		const [ limit, setLimit ] = useState( PAGE );
 		// Texts worked on since the filter was chosen: they stay in the list although they no longer match it.
 		const [ kept, setKept ] = useState( () => new Set() );
 		const [ pending, setPending ] = useState( data.unpublished );
@@ -259,11 +266,18 @@
 		const say = ( text, type, actions ) => setMessage( text ? { text, type: type || 'info', actions: actions || [] } : null );
 		const setFilter = ( id ) => {
 			setKept( new Set() );
+			setLimit( PAGE );
 			setFilterNow( id );
 		};
 		const setSearch = ( text ) => {
 			setKept( new Set() );
+			setLimit( PAGE );
 			setSearchNow( text );
+		};
+		const setArea = ( id ) => {
+			setKept( new Set() );
+			setLimit( PAGE );
+			setAreaNow( id );
 		};
 		const keep = ( key ) => setKept( ( k ) => ( k.has( key ) ? k : new Set( k ).add( key ) ) );
 
@@ -404,7 +418,7 @@
 
 		// The open texts in steps the service can answer in one go. Equal texts share a step, so they are paid for once.
 		const steps = () => {
-			const list = open( live.current.segs ).filter( ( s ) => ! isDirty( s.key ) );
+			const list = open( scope() ).filter( ( s ) => ! isDirty( s.key ) );
 			const first = {};
 			list.forEach( ( s, i ) => ( first[ s.hash ] = first[ s.hash ] ?? i ) );
 			const out = [];
@@ -424,7 +438,15 @@
 			return out;
 		};
 
+		// Of a page all texts; of a plugin those in the list, so one can choose what to pay for.
+		const scope = () => ( data.bundle ? live.current.visible : live.current.segs );
+
 		const aiAll = async () => {
+			const many = open( scope() ).length;
+			/* translators: %s: number of texts */
+			if ( many > 300 && ! window.confirm( sprintf( __( 'Translate %s texts with AI? This uses the credit of your AI account and takes a while. To do less, filter or search the list first.', 'snn' ), many.toLocaleString() ) ) ) {
+				return;
+			}
 			stop.current = false;
 			say( '' );
 			setAiRun( { done: 0, total: 0 } );
@@ -514,6 +536,14 @@
 
 		const textarea = ( key ) => document.querySelector( '.snn-tr-row[data-key="' + window.CSS.escape( key ) + '"] textarea' );
 
+		const goTo = ( key ) => {
+			const field = textarea( key );
+			if ( field ) {
+				field.closest( '.snn-tr-row' ).scrollIntoView( { block: 'center' } );
+				field.focus( { preventScroll: true } );
+			}
+		};
+
 		const matches = ( s ) => {
 			const row = rows[ s.key ];
 			const byFilter = {
@@ -521,11 +551,14 @@
 				open: ( s.type !== 'url' && s.status !== 'done' ) || !! ( row.error || row.aiError ),
 				changed: s.status === 'changed',
 				ai: s.ai,
+				mine: s.mine,
 			};
-			return byFilter[ filter ] && ( ! needle || ( s.shown + ' ' + row.value + ' ' + s.label ).toLowerCase().includes( needle ) );
+			return byFilter[ filter ] && ( area === '' || String( s.area ) === area ) && ( ! needle || ( s.shown + ' ' + row.value + ' ' + s.label ).toLowerCase().includes( needle ) );
 		};
 		const needle = search.trim().toLowerCase();
 		const visible = segs.filter( ( s ) => kept.has( s.key ) || matches( s ) );
+		live.current.visible = visible;
+		const listed = visible.slice( 0, limit );
 
 		// To the next text of the list; $work: to the next one that needs a person (untranslated, changed or an AI draft).
 		const move = ( key, step, work ) => {
@@ -533,9 +566,10 @@
 			for ( let i = list.indexOf( key ) + step; i >= 0 && i < list.length; i += step ) {
 				const seg = segOf( list[ i ] );
 				if ( ! work || seg.ai || ( seg.status !== 'done' && seg.type !== 'url' ) ) {
-					const field = textarea( list[ i ] );
-					field.focus( { preventScroll: true } );
-					field.closest( '.snn-tr-row' ).scrollIntoView( { block: 'center' } );
+					if ( i >= limit ) {
+						setLimit( i + PAGE );
+					}
+					setTimeout( () => goTo( list[ i ] ) );
 					return;
 				}
 			}
@@ -586,6 +620,11 @@
 		}
 
 		useEffect( () => {
+			if ( data.text ) {
+				goTo( data.text );
+			}
+		}, [] );
+		useEffect( () => {
 			const listen = ( e ) => {
 				if ( e.origin !== window.location.origin || ! e.data || ! Array.isArray( e.data.snnTr ) ) {
 					return;
@@ -609,11 +648,8 @@
 					setFilter( 'all' );
 					setSearchNow( '' );
 				}
-				setTimeout( () => {
-					const field = textarea( key );
-					field.closest( '.snn-tr-row' ).scrollIntoView( { block: 'center' } );
-					field.focus( { preventScroll: true } );
-				} );
+				setLimit( ( n ) => Math.max( n, list.indexOf( hit ) + PAGE ) );
+				setTimeout( () => goTo( key ) );
 			};
 			const leave = ( e ) => {
 				if ( live.current.aiRun || Object.values( live.current.rows ).some( ( r ) => r.dirty || r.saving ) ) {
@@ -654,11 +690,11 @@
 				await post( 'publish', {} );
 				setPending( false );
 				const all = live.current.segs.filter( ( s ) => s.type !== 'url' );
-				const none = all.every( ( s ) => ! s.target );
+				const none = data.bundle ? all.every( ( s ) => ! s.mine ) : all.every( ( s ) => ! s.target );
 				const left = all.filter( ( s ) => s.status === 'new' ).length;
 				setOnline( ! none );
 				say(
-					[
+					data.bundle ? ( none ? __( 'Published. There are no texts of yours: the plugin shows its own.', 'snn' ) : __( 'Published. The website and the admin area show your texts now.', 'snn' ) ) : [
 						none ? __( 'Published without any translation: visitors see the source.', 'snn' ) : __( 'Published. Visitors see this translation now.', 'snn' ),
 						/* translators: 1: number of texts, 2: language */
 						left && ! none ? sprintf( _n( '%1$d text without a translation still shows in %2$s.', '%1$d texts without a translation still show in %2$s.', left, 'snn' ), left, data.source ) : '',
@@ -680,16 +716,44 @@
 				await post( 'unpublish', {} );
 				setOnline( false );
 				setPending( true );
-				say( __( 'The translation is offline. Visitors see the source.', 'snn' ), 'success' );
+				say( data.bundle ? __( 'Your texts are offline. The language pack or the original shows again.', 'snn' ) : __( 'The translation is offline. Visitors see the source.', 'snn' ), 'success' );
 			} catch ( e ) {
 				say( e.message, 'error' );
+			}
+		};
+
+		const importPo = async ( e ) => {
+			const file = e.target.files[ 0 ];
+			e.target.value = '';
+			if ( ! file ) {
+				return;
+			}
+			say( __( 'Reading the file…', 'snn' ) );
+			try {
+				await saveAll();
+				const body = new window.FormData();
+				body.append( 'doc', data.doc );
+				body.append( 'lang', data.lang );
+				body.append( 'file', file );
+				const res = await wp.apiFetch( { path: '/snn/v1/translation/import', method: 'POST', body } );
+				const text = [
+					/* translators: %d: number of texts */
+					sprintf( _n( '%d translation taken over.', '%d translations taken over.', res.taken, 'snn' ), res.taken ),
+					/* translators: 1: number of equal texts, 2: number of texts the plugin does not have */
+					sprintf( __( '%1$d were the same already, %2$d are not in this plugin.', 'snn' ), res.same, res.unknown ),
+					/* translators: %d: number of texts */
+					res.errors ? sprintf( _n( '%d was refused because a placeholder or formatting is missing.', '%d were refused because a placeholder or formatting is missing.', res.errors, 'snn' ), res.errors ) : '',
+				].join( ' ' );
+				say( text, 'success', res.taken ? [ [ __( 'Show them', 'snn' ), () => window.location.reload() ] ] : [] );
+			} catch ( err ) {
+				say( err.message, 'error' );
 			}
 		};
 
 		/* The screen */
 
 		const groups = [];
-		visible.forEach( ( s ) => {
+		listed.forEach( ( s ) => {
 			if ( ! groups.length || groups[ groups.length - 1 ].name !== s.group ) {
 				groups.push( { name: s.group, items: [] } );
 			}
@@ -701,7 +765,8 @@
 
 		const openCount = segs.filter( ( s ) => ( s.type !== 'url' && s.status !== 'done' ) || rows[ s.key ].error || rows[ s.key ].aiError ).length;
 		const listedDrafts = visible.filter( ( s ) => s.ai && ! rows[ s.key ].dirty ).map( ( s ) => s.key );
-		const toTranslate = open( segs ).length;
+		const toTranslate = open( data.bundle ? visible : segs ).length;
+		const mine = segs.filter( ( s ) => s.mine ).length;
 		const share = ( n ) => ( counted.length ? ( 100 * n ) / counted.length : 0 ) + '%';
 
 		const tab = ( id, label, count ) =>
@@ -831,6 +896,15 @@
 					  )
 					: null
 			),
+			data.bundle
+				? el(
+						'div',
+						{ className: 'snn-tr-file' },
+						data.bundle.old ? el( 'a', { href: data.back }, __( 'This plugin was updated: scan it again to find new texts', 'snn' ) ) : null,
+						el( 'a', { className: 'button button-small', href: data.bundle.export }, __( 'Export .po', 'snn' ) ),
+						el( 'label', { className: 'button button-small' }, __( 'Import .po', 'snn' ), el( 'input', { type: 'file', accept: '.po', onChange: importPo } ) )
+				  )
+				: null,
 			data.parts.length
 				? el(
 						'nav',
@@ -859,6 +933,17 @@
 						tab( 'open', __( 'Needs work', 'snn' ), openCount ),
 						changed || filter === 'changed' ? tab( 'changed', __( 'Source changed', 'snn' ), changed ) : null,
 						drafts || filter === 'ai' ? tab( 'ai', __( 'AI drafts', 'snn' ), drafts ) : null,
+						data.bundle && ( mine || filter === 'mine' ) ? tab( 'mine', __( 'Your texts', 'snn' ), mine ) : null,
+						data.bundle
+							? el(
+									'select',
+									{ value: area, 'aria-label': __( 'Where the text is used', 'snn' ), onChange: ( e ) => setArea( e.target.value ) },
+									el( 'option', { value: '' }, __( 'Everywhere', 'snn' ) ),
+									el( 'option', { value: '0' }, __( 'Website', 'snn' ) ),
+									el( 'option', { value: '1' }, __( 'Website or admin area', 'snn' ) ),
+									el( 'option', { value: '2' }, __( 'Admin area', 'snn' ) )
+							  )
+							: null,
 						el( 'input', { type: 'search', value: search, placeholder: __( 'Search…', 'snn' ), 'aria-label': __( 'Search', 'snn' ), onChange: ( e ) => setSearch( e.target.value ) } )
 					),
 					filter === 'ai' && listedDrafts.length && ! aiRun
@@ -879,12 +964,24 @@
 							g.items.map( ( seg ) => el( Row, { key: seg.key, seg, state: rows[ seg.key ], same: sameCount( seg ), aiBusy: aiOne || !! aiRun, layout, act } ) )
 						)
 					),
+					visible.length > limit
+						? el(
+								'p',
+								{ className: 'snn-tr-more' },
+								/* translators: 1: listed, 2: all */
+								el( 'span', null, sprintf( __( '%1$s of %2$s', 'snn' ), limit.toLocaleString(), visible.length.toLocaleString() ) ),
+								/* translators: %d: number of texts */
+								el( 'button', { type: 'button', className: 'button', onClick: () => setLimit( limit + PAGE ) }, sprintf( __( 'Show %d more', 'snn' ), Math.min( PAGE, visible.length - limit ) ) )
+						  )
+						: null,
 					! visible.length
 						? el(
 								'p',
 								{ className: 'snn-tr-empty' },
 								! segs.length
-									? __( 'No texts yet. For theme and plugin texts, visit a translated page while logged in.', 'snn' )
+									? data.bundle
+										? __( 'No texts yet: scan this plugin or theme first, under Plugins and themes.', 'snn' )
+										: __( 'No texts yet. For theme and plugin texts, visit a translated page while logged in.', 'snn' )
 									: needle
 									? __( 'No text matches your search.', 'snn' )
 									: filter === 'open'

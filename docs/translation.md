@@ -1,7 +1,8 @@
 # SNN Translate
 
 The theme's own translation system (owner, 22 Dec 2026: no translation plugin). Code: `includes/features/translation/`.
-Screen: **SNN Settings → Translation**. Test: `tests/translation-test.php`.
+Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
+`tests/plugins-test.php` (run both as the web server's user, so the files they write belong to it).
 
 ## How it works
 - One post per page. Translations are stored beside it and written into its blocks while `/de/…` is shown. Layout,
@@ -9,7 +10,8 @@ Screen: **SNN Settings → Translation**. Test: `tests/translation-test.php`.
 - Per document and language: `work` (saved while typing) and `live` (copied by **Publish**). Visitors see `live`.
 - A translation is flagged "Source changed" when the source's hash differs.
 - Documents: pages, posts, public post types, components (with the texts of their variants), synced patterns, saved
-  templates and template parts, site name, tagline and cookie banner, theme and plugin texts.
+  templates and template parts, site name, tagline and cookie banner, theme and plugin texts seen on pages, and whole
+  plugins and themes.
 - WordPress's own blocks, plugin blocks and classic content (product descriptions) are cut into the texts people read.
   They have no IDs, so a text is known by its words: it can move, but a rewritten one starts untranslated. Custom HTML,
   shortcodes and code are left alone.
@@ -23,6 +25,32 @@ Screen: **SNN Settings → Translation**. Test: `tests/translation-test.php`.
 - Formatting is shown as `<1>…</1>` markers. Dynamic tags `{…}` must match the source, except
   words after `@fallback`, `@before`, `@after`, `@prev_text` and `@next_text`. Placeholders `%s` are checked only in theme
   and plugin texts.
+
+## Overview (the first tab)
+- Cards for the chosen language: words on the website, translated, still to translate, to check, published. Below: progress
+  by language and by type of content, plugins and themes, and what to translate next.
+- Words are those of the source, without markup, dynamic tags and placeholders. Links do not count. Chinese and Japanese are
+  counted by characters, Thai by five characters a word.
+- The numbers of a post are kept in its meta `_snn_tr_count` until it, its translation or the languages change. Many
+  uncounted posts are counted in steps while the overview is open. Code: `counts.php`, `views.php`.
+
+## Plugins and themes (like Loco Translate)
+- **Scan** reads the PHP, JavaScript and `block.json` files of a plugin (nothing of it is run) in steps of six seconds.
+  Checked against WooCommerce's own `.pot`: every text except font names and web addresses, none too many.
+- **Find a text** searches all scanned plugins and themes by the original, your text or the language pack's text.
+- **Language packs**: what a pack translates counts as translated and is shown in the editor. "Get free language packs"
+  installs the waiting ones from WordPress.org.
+- The site's own language is offered too: to translate a plugin on a site in one language (also while "Translate this
+  website" is off), or to change its wording.
+- **Publish** writes `wp-content/languages/snn/<domain>-<language>.l10n.php` (and `.js.php` for scripts). WordPress loads it
+  before the language pack, on the website, in the admin area and in emails. Plugin updates never touch it; after an
+  update the list asks for a new scan. Missing files are written again from the database.
+- Every plural form is a row of its own ("For 2, 3, 4 …"). It goes live when all forms have a text.
+- `.po` export and import, for the plugin's own text domain. Fuzzy entries arrive as AI drafts.
+- For administrators only (filter `snn_translation_can`). Tables: `snn_tr_texts`, `snn_tr_words`. Code: `scan.php`,
+  `bundles.php`, `files.php`.
+- Limits: texts a plugin builds from variables, or keeps in its settings, are not found. Texts of WordPress itself come from
+  its language packs. "Website" and "Admin area" are judged by the file's folder.
 
 ## The editor
 - Reached from **Translation**, from "Translate" in the page lists and in the admin bar of a page.
@@ -49,9 +77,9 @@ Declare every string attribute in `translatable()` (`rich`, `text`, `url`, `none
 
 ## Not covered yet
 - Translated URL slugs (`/de/about/` keeps the source slug).
-- Texts printed by JavaScript (for example WooCommerce cart and checkout blocks) unless the plugin ships its `.mo`/JSON.
 - Menus of the core Navigation block, category and tag names, emails, image files per language.
 - Translation memory across pages, a glossary table, a Translator role, XLIFF.
+- Must-use plugins and WordPress itself in the list of plugins and themes.
 - The screen's own texts are in English only (not in `languages/*.po` yet).
 - Translated pages are not page-cached (`DONOTCACHEPAGE`).
 

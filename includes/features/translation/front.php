@@ -341,6 +341,12 @@ class SNN_TR_Front {
 		$busy = true;
 		$key  = SNN_TR_Store::string_key( $domain, $context, $text );
 		$map  = self::map( 'strings' );
+		// A plugin or theme translated as a whole (bundles.php) has the last word on its texts.
+		$own  = ( ! empty( $map[ $key ] ) || $translation === $text ) && SNN_TR_Files::has( $domain, $context, $text, self::$lang );
+		if ( $own ) {
+			$busy = false;
+			return $translation;
+		}
 		if ( ! empty( $map[ $key ] ) ) {
 			$html        = SNN_TR_Text::join( $map[ $key ], $text );
 			$translation = null !== $html ? $html : $translation;

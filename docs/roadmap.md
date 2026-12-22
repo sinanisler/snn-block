@@ -78,6 +78,7 @@ Standardize the contract and component model *before* building 20–100+ blocks 
 The theme's own translation system and editor, no plugin: [translation.md](translation.md). Polylang is deactivated on the dev site.
 
 - [x] Blocks, components, synced patterns, theme and plugin texts, `/de/` addresses, editor, settings.
+- [x] Plugins and themes as a whole (scan, search, language packs, .po) and the overview with word counts: 22 Dec 2026, `plugin-translation-report-2026-12-22/`.
 - [ ] Translated slugs, menus and terms, translation memory, review, Translator role.
 
 ## Phase 1.6 — SNN SEO (built 22 Dec 2026)
