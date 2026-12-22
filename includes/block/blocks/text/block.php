@@ -35,6 +35,13 @@ class SNN_Text_Block extends SNN_Block {
 		);
 	}
 
+	public static function translatable() {
+		return array(
+			'content' => 'rich',
+			'dynamicSource' => 'rich',
+		);
+	}
+
 	public static function clean( $raw ) {
 		$source = is_array( $raw ) && is_string( $raw['dynamicSource'] ?? null ) ? trim( $raw['dynamicSource'] ) : '';
 		return array(

@@ -1,0 +1,158 @@
+<?php
+/**
+ * The text of a segment.
+ *
+ * A translator never sees or types HTML. Each tag is shown as a numbered marker:
+ *   'Ship <strong>faster</strong><br>now'  is shown as  'Ship <1>faster</1><2/>now'
+ * On the way back the markers become the source's own tags and everything else is escaped, so a translation can never
+ * add markup or script. Dynamic tags ({post_title}) and printf placeholders (%s) must be the same as in the source: a
+ * translation can never read data the source does not show, nor break the code that fills the placeholders.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class SNN_TR_Text {
+
+	const MARKER = '#(</?\d+/?>)#';
+	const PRINTF = '/%(?:\d+\$)?[-+0\']*\d*(?:\.\d+)?[bcdeEfFgGosuxX%]/';
+	const VOIDS  = array( 'br', 'img', 'wbr', 'hr', 'input' );
+	const MAX    = 20000;
+
+	/** True when there is something to translate: a letter outside tags and dynamic tags. */
+	public static function has_words( $value ) {
+		$text = preg_replace( SNN_Dynamic_Data::PATTERN, ' ', wp_strip_all_tags( (string) $value ) );
+		return 1 === preg_match( '/\p{L}/u', html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+	}
+
+	/** HTML as markers: array( 'text' => shown, 'tags' => array( marker => original tag ) ). */
+	public static function split( $html ) {
+		$text = '';
+		$tags = array();
+		$open = array();
+		$n    = 0;
+		foreach ( wp_html_split( (string) $html ) as $i => $part ) {
+			if ( 0 === $i % 2 ) {
+				$text .= html_entity_decode( $part, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				continue;
+			}
+			if ( preg_match( '#^</\s*([a-z0-9-]+)#i', $part, $m ) ) {
+				$name = strtolower( $m[1] );
+				for ( $k = count( $open ) - 1; $k >= 0; $k-- ) {
+					if ( $open[ $k ][0] === $name ) {
+						$marker          = '</' . $open[ $k ][1] . '>';
+						$tags[ $marker ] = $part;
+						$text           .= $marker;
+						array_splice( $open, $k, 1 );
+						break;
+					}
+				}
+				continue;
+			}
+			if ( ! preg_match( '#^<([a-z][a-z0-9-]*)#i', $part, $m ) ) {
+				continue; // A comment or a stray declaration is left out of the translation.
+			}
+			$name = strtolower( $m[1] );
+			++$n;
+			if ( in_array( $name, self::VOIDS, true ) || '/>' === substr( $part, -2 ) ) {
+				$marker = '<' . $n . '/>';
+			} else {
+				$marker = '<' . $n . '>';
+				$open[] = array( $name, $n );
+			}
+			$tags[ $marker ] = $part;
+			$text           .= $marker;
+		}
+		return array( 'text' => $text, 'tags' => $tags );
+	}
+
+	/** Markers back to HTML. Null when they no longer fit the source (the caller keeps the source text). */
+	public static function join( $target, $source_html ) {
+		$source = self::split( $source_html );
+		if ( is_wp_error( self::check_markers( $target, $source['text'] ) ) ) {
+			return null;
+		}
+		$out = '';
+		foreach ( preg_split( self::MARKER, $target, -1, PREG_SPLIT_DELIM_CAPTURE ) as $i => $part ) {
+			$out .= 0 === $i % 2
+				? str_replace( "\xc2\xa0", '&nbsp;', htmlspecialchars( $part, ENT_NOQUOTES, 'UTF-8' ) )
+				: ( $source['tags'][ $part ] ?? '' );
+		}
+		return $out;
+	}
+
+	/** The markers of the source, each exactly once, pairs opened before they are closed and properly nested. */
+	public static function check_markers( $target, $source_shown ) {
+		preg_match_all( self::MARKER, $source_shown, $want );
+		preg_match_all( self::MARKER, $target, $have );
+		$a = $want[0];
+		$b = $have[0];
+		sort( $a );
+		sort( $b );
+		if ( $a !== $b ) {
+			return new WP_Error( 'snn_tr_markers', __( 'Keep every formatting marker of the source, each one once.', 'snn' ) );
+		}
+		$stack = array();
+		foreach ( $have[0] as $marker ) {
+			if ( '/' === substr( $marker, -2, 1 ) ) {
+				continue;
+			}
+			$n = preg_replace( '/\D/', '', $marker );
+			if ( '/' !== $marker[1] ) {
+				// A tag the source never closes does not have to be closed here either.
+				if ( in_array( '</' . $n . '>', $want[0], true ) ) {
+					$stack[] = $n;
+				}
+			} elseif ( array_pop( $stack ) !== $n ) {
+				return new WP_Error( 'snn_tr_nesting', __( 'A formatting marker is closed in the wrong order.', 'snn' ) );
+			}
+		}
+		return true;
+	}
+
+	/** Every match of a pattern, sorted. */
+	private static function found( $pattern, $value ) {
+		preg_match_all( $pattern, (string) $value, $m );
+		sort( $m[0] );
+		return $m[0];
+	}
+
+	/**
+	 * What a translator typed, cleaned and checked. $type: rich, text or url. $source: the text as the translator sees
+	 * it. Returns the string to store ('' means not translated) or a WP_Error to show.
+	 */
+	public static function clean_target( $type, $target, $source ) {
+		$target = wp_check_invalid_utf8( (string) $target );
+		if ( '' === trim( $target ) ) {
+			return '';
+		}
+		if ( mb_strlen( $target ) > self::MAX ) {
+			return new WP_Error( 'snn_tr_long', __( 'This translation is too long.', 'snn' ) );
+		}
+		if ( 'url' === $type ) {
+			$target = trim( $target );
+			if ( $target === $source ) {
+				return $target;
+			}
+			if ( self::found( SNN_Dynamic_Data::PATTERN, $source . ' ' . $target ) ) {
+				return new WP_Error( 'snn_tr_url_tags', __( 'A link with a dynamic tag cannot be changed.', 'snn' ) );
+			}
+			$url = esc_url_raw( $target );
+			return '' === $url ? new WP_Error( 'snn_tr_url', __( 'This is not a usable link address.', 'snn' ) ) : $url;
+		}
+		$target = preg_replace( '/[\x00-\x08\x0B-\x1F\x7F]/', '', str_replace( array( "\r\n", "\r" ), "\n", $target ) );
+		if ( self::found( SNN_Dynamic_Data::PATTERN, $target ) !== self::found( SNN_Dynamic_Data::PATTERN, $source ) ) {
+			return new WP_Error( 'snn_tr_tags', __( 'Keep the dynamic tags {…} of the source exactly as they are.', 'snn' ) );
+		}
+		$placeholders = self::found( self::PRINTF, $source );
+		if ( $placeholders && ( self::found( self::PRINTF, $target ) !== $placeholders || substr_count( $target, '%' ) !== substr_count( $source, '%' ) ) ) {
+			return new WP_Error( 'snn_tr_printf', __( 'Keep the placeholders like %s or %d of the source.', 'snn' ) );
+		}
+		if ( 'rich' === $type ) {
+			$ok = self::check_markers( $target, $source );
+			return is_wp_error( $ok ) ? $ok : $target;
+		}
+		return SNN_Block::plain_text( $target );
+	}
+}

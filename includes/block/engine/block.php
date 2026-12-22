@@ -57,6 +57,18 @@ abstract class SNN_Block {
 	}
 
 	/**
+	 * What a translator may change (features/translation): attribute => type, for every string attribute of attributes().
+	 *   'rich'  text with inline formatting and dynamic tags
+	 *   'text'  plain text
+	 *   'url'   a link address
+	 *   'none'  never translated (a setting, code, an ID)
+	 * A test (features/translation/tests) fails when a string attribute is missing here.
+	 */
+	public static function translatable() {
+		return array();
+	}
+
+	/**
 	 * The block's own steps from an older shape to the current one: the raw attributes, written in version $from, in the
 	 * current shape. The engine's steps have run already (engine/migrations.php). Safe to run on attributes already in the
 	 * current shape. The editor's copy goes in the block's editor.js: snn.registerBlock( name, { migrate } ).

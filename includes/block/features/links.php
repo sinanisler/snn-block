@@ -21,6 +21,11 @@ class SNN_Block_Link {
 		);
 	}
 
+	/** What a translator may change (see SNN_Block::translatable()). */
+	public static function translatable() {
+		return array( 'linkUrl' => 'url', 'linkAriaLabel' => 'text', 'linkRel' => 'none' );
+	}
+
 	/** The settings, cleaned. */
 	public static function clean( array $raw ) {
 		$text = function ( $value, $max ) {

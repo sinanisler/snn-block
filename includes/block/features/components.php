@@ -710,7 +710,9 @@ class SNN_Components {
 		$values = self::clean_instance_props( $values, $props );
 		self::$copies[ $id ] = ( self::$copies[ $id ] ?? 0 ) + 1;
 		$suffix = self::$copies[ $id ] > 1 ? '-' . self::$copies[ $id ] : '';
-		$blocks = self::apply( parse_blocks( $post->post_content ), self::overrides( $props, $values ), $suffix );
+		/** The master's blocks before the instance's values: translation writes the master's texts here. */
+		$master = (array) apply_filters( 'snn_component_blocks', parse_blocks( $post->post_content ), $id );
+		$blocks = self::apply( $master, self::overrides( $props, $values ), $suffix );
 
 		self::$stack[] = array( 'id' => $id, 'fill' => $fill, 'ctx' => $ctx, 'editor' => (bool) $editor );
 		try {

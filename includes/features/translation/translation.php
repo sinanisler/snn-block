@@ -1,0 +1,30 @@
+<?php
+/**
+ * SNN Translate: the theme's own translation system. Design: docs/translation.md.
+ *
+ * A page stays ONE post. Its translations are stored beside it and written into its blocks while /de/… is shown, so
+ * the layout is always the source's and no post content is ever copied or overwritten.
+ *
+ *   languages.php  the settings and the list of languages
+ *   text.php       formatting as <1>…</1> markers, checks on what a translator may save
+ *   document.php   which texts a page holds, and writing translations back into its blocks
+ *   store.php      documents (a post, the site's name, theme and plugin texts), saving and publishing
+ *   front.php      /de/ addresses, showing the translation, links, language switcher
+ *   rest.php       the editor's two routes
+ *   admin.php      SNN Settings → Translation (assets/editor.js, assets/admin.css)
+ *
+ * Nothing changes on the site until translation is switched on there. Tests: tests/translation-test.php.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+foreach ( array( 'languages', 'text', 'document', 'store', 'front', 'rest', 'admin' ) as $snn_tr_file ) {
+	require_once __DIR__ . '/' . $snn_tr_file . '.php';
+}
+unset( $snn_tr_file );
+
+SNN_TR_Front::boot(); // Now, not on a hook: the address must be read before WordPress routes it.
+SNN_TR_Rest::init();
+SNN_TR_Admin::init();

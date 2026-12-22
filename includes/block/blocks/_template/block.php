@@ -72,6 +72,12 @@ class SNN_Template_Block extends SNN_Block {
 	}
 
 	/** The block's own settings, cleaned: the right type and the allowed values. */
+	public static function translatable() {
+		return array(
+			'exampleText' => 'text',
+		);
+	}
+
 	public static function clean( $raw ) {
 		$raw = is_array( $raw ) ? $raw : array();
 		return array(

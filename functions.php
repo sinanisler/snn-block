@@ -17,6 +17,9 @@ require_once SNN_PATH . 'includes/features/landmarks.php';
 require_once SNN_PATH . 'includes/block/blocks.php';
 
 
+// Translation: languages under /de/…, a translation editor (includes/features/translation)
+if ( snn_feature_enabled('snn-translation') )            require_once SNN_PATH . 'includes/features/translation/translation.php';
+
 // Main Features and Settings
 require_once SNN_PATH . 'includes/features/settings-page.php';
 

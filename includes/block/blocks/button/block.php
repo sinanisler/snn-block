@@ -96,6 +96,13 @@ class SNN_Button_Block extends SNN_Block {
 		);
 	}
 
+	public static function translatable() {
+		return array(
+			'text' => 'rich',
+			'iconPosition' => 'none',
+		);
+	}
+
 	public static function clean( $raw ) {
 		$raw = is_array( $raw ) ? $raw : array();
 		// The icon's size, colour and gap are style values (the property table), cleaned by the engine.

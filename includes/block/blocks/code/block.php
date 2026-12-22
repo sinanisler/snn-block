@@ -55,6 +55,14 @@ class SNN_Code_Block extends SNN_Block {
 		);
 	}
 
+	public static function translatable() {
+		return array(
+			'code' => 'none',
+			'cssCode' => 'none',
+			'jsCode' => 'none',
+		);
+	}
+
 	public static function clean( $raw ) {
 		$raw = is_array( $raw ) ? $raw : array();
 		$str = function ( $key ) use ( $raw ) {

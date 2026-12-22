@@ -1,0 +1,432 @@
+<?php
+/**
+ * The website in another language.
+ *
+ * /de/about/ is read as /about/ (the prefix is taken off before WordPress routes the request), and while it is shown
+ * the published German texts are put in place of the source's, the locale is German (so every theme and plugin text
+ * with a .mo file is German by itself) and the page's own links get the /de/ prefix.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class SNN_TR_Front {
+
+	/** The language of this request; '' = the source language. */
+	private static $lang = '';
+	/** A translator's preview: unpublished work is shown. */
+	private static $preview = false;
+	/** Untranslated theme and plugin texts of this request; after links(), only those the page shows. */
+	private static $found = array();
+	private static $printed = false;
+	/** True while the admin bar is built: its labels are not the website's. */
+	private static $paused = false;
+
+	public static function lang() {
+		return self::$lang;
+	}
+
+	/** Splits a request URI: array( language or '', the URI without the prefix ). */
+	public static function parse( $uri, $home_path, array $codes ) {
+		$base = rtrim( (string) $home_path, '/' );
+		if ( ! $codes || ! preg_match( '#^' . preg_quote( $base, '#' ) . '/(' . implode( '|', array_map( 'preg_quote', $codes ) ) . ')(?=/|\?|$)(.*)$#s', (string) $uri, $m ) ) {
+			return array( '', $uri );
+		}
+		return array( $m[1], $base . '/' . ltrim( $m[2], '/' ) );
+	}
+
+	/** An address of this site in a language ('' = source). Files, the admin and other sites stay as they are. */
+	public static function url( $url, $lang ) {
+		$home = untrailingslashit( get_option( 'home' ) );
+		$path = (string) wp_parse_url( $home, PHP_URL_PATH );
+		if ( 0 === strpos( $url, $home ) ) {
+			$rest = substr( $url, strlen( $home ) );
+		} elseif ( '/' === ( $url[0] ?? '' ) && '/' !== ( $url[1] ?? '' ) && 0 === strpos( $url, $path . '/' ) ) {
+			$home = $path;
+			$rest = substr( $url, strlen( $path ) );
+		} else {
+			return $url;
+		}
+		if ( '' !== $rest && ! in_array( $rest[0], array( '/', '?', '#' ), true ) ) {
+			return $url; // Another folder that merely starts alike.
+		}
+		$rest  = preg_replace( '#^/(' . implode( '|', array_keys( SNN_TR_Languages::catalog() ) ) . ')(?=/|\?|\#|$)#', '', $rest );
+		$clean = (string) strtok( $rest, '?#' );
+		if ( preg_match( '#^/(wp-admin|wp-content|wp-includes|wp-json)(/|$)|\.[a-z0-9]{2,5}$#i', $clean ) ) {
+			return $url;
+		}
+		return $home . ( '' !== $lang ? '/' . $lang : '' ) . ( '' !== $rest ? $rest : '/' );
+	}
+
+	public static function boot() {
+		add_action( 'wp_head', array( __CLASS__, 'alternates' ), 2 );
+		add_action( 'wp_footer', array( __CLASS__, 'switcher' ) );
+		add_shortcode( 'snn_languages', array( __CLASS__, 'switcher_html' ) );
+
+		$codes = array_keys( SNN_TR_Languages::targets() );
+		if ( ! $codes || is_admin() || empty( $_SERVER['REQUEST_URI'] ) ) {
+			return;
+		}
+		list( $lang, $uri ) = self::parse( wp_unslash( $_SERVER['REQUEST_URI'] ), wp_parse_url( get_option( 'home' ), PHP_URL_PATH ), $codes );
+		if ( '' === $lang ) {
+			return;
+		}
+		$_SERVER['REQUEST_URI'] = wp_slash( $uri );
+		self::activate( $lang );
+	}
+
+	/** Shows the rest of this request in a language. */
+	public static function activate( $lang ) {
+		self::$lang = $lang;
+		// A page cache that keys on the address without the prefix would show this language to everyone: no caching.
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		add_filter( 'locale', array( __CLASS__, 'locale' ) );
+		add_filter( 'determine_locale', array( __CLASS__, 'locale' ) );
+		add_filter( 'redirect_canonical', array( __CLASS__, 'canonical' ) );
+		add_action( 'init', array( __CLASS__, 'preview_check' ), 1 );
+		add_action( 'template_redirect', array( __CLASS__, 'buffer' ), 100 );
+
+		add_filter( 'the_content', array( __CLASS__, 'content' ), 1 );
+		add_filter( 'the_title', array( __CLASS__, 'post_title' ), 10, 2 );
+		add_filter( 'single_post_title', array( __CLASS__, 'single_title' ), 10, 2 );
+		add_filter( 'get_the_excerpt', array( __CLASS__, 'excerpt' ), 1, 2 );
+		add_filter( 'get_post_metadata', array( __CLASS__, 'meta' ), 10, 4 );
+		add_filter( 'pre_render_block', array( __CLASS__, 'pattern' ), 10, 2 );
+		add_filter( 'snn_component_blocks', array( __CLASS__, 'component' ), 10, 2 );
+		add_filter( 'pre_option_blogname', array( __CLASS__, 'site_option' ), 10, 2 );
+		add_filter( 'pre_option_blogdescription', array( __CLASS__, 'site_option' ), 10, 2 );
+		add_filter( 'gettext', array( __CLASS__, 'gettext' ), 20, 3 );
+		add_filter( 'gettext_with_context', array( __CLASS__, 'gettext_context' ), 20, 4 );
+		add_filter( 'ngettext', array( __CLASS__, 'ngettext' ), 20, 5 );
+		add_filter( 'wp_robots', array( __CLASS__, 'robots' ) );
+		add_action( 'shutdown', array( __CLASS__, 'keep_found' ) );
+		add_action( 'admin_bar_menu', array( __CLASS__, 'pause' ), -9999 );
+		add_action( 'wp_after_admin_bar_render', array( __CLASS__, 'resume' ) );
+	}
+
+	public static function pause() {
+		self::$paused = true;
+	}
+
+	public static function resume() {
+		self::$paused = false;
+	}
+
+	public static function locale() {
+		return SNN_TR_Languages::catalog()[ self::$lang ][1];
+	}
+
+	public static function canonical( $url ) {
+		return $url ? self::url( $url, self::$lang ) : $url;
+	}
+
+	public static function preview_check() {
+		$nonce = isset( $_GET['snn_tr_preview'] ) ? sanitize_text_field( wp_unslash( $_GET['snn_tr_preview'] ) ) : '';
+		if ( $nonce && wp_verify_nonce( $nonce, 'snn_tr_preview' ) && current_user_can( 'edit_posts' ) ) {
+			self::$preview = true;
+			nocache_headers();
+			add_filter( 'show_admin_bar', '__return_false' );
+			add_action( 'wp_footer', array( __CLASS__, 'preview_script' ), 99 );
+		}
+	}
+
+	/** The translations to show for a document (published, or the work in a preview). */
+	private static function map( $doc ) {
+		static $cache = array();
+		$id = self::$lang . '|' . $doc . '|' . (int) self::$preview;
+		if ( ! isset( $cache[ $id ] ) ) {
+			// Empty while loading: reading the source (its meta, its labels) asks for this map again and must get the source.
+			$cache[ $id ] = array();
+			$cache[ $id ] = self::$preview && SNN_TR_Store::can( $doc ) ? SNN_TR_Store::targets( $doc, self::$lang ) : SNN_TR_Store::read( $doc, self::$lang, true );
+		}
+		return $cache[ $id ];
+	}
+
+	private static function translate_content( $content, $doc ) {
+		$map = self::map( $doc );
+		return $map ? serialize_blocks( SNN_TR_Document::apply( parse_blocks( $content ), $map ) ) : $content;
+	}
+
+	public static function content( $content ) {
+		$post = get_post();
+		if ( $post && $content === $post->post_content && ! post_password_required( $post ) ) {
+			return self::translate_content( $content, $post->ID );
+		}
+		return $content;
+	}
+
+	private static function field( $value, $post_id, $key ) {
+		$map = $post_id ? self::map( (int) $post_id ) : array();
+		return ! empty( $map[ $key ] ) ? $map[ $key ] : $value;
+	}
+
+	public static function post_title( $title, $post_id = 0 ) {
+		return self::field( $title, $post_id, 'post:title' );
+	}
+
+	public static function single_title( $title, $post = null ) {
+		return $post ? self::field( $title, $post->ID, 'post:title' ) : $title;
+	}
+
+	public static function excerpt( $excerpt, $post = null ) {
+		$post = get_post( $post );
+		return $post ? self::field( $excerpt, $post->ID, 'post:excerpt' ) : $excerpt;
+	}
+
+	public static function meta( $value, $post_id, $key, $single ) {
+		if ( '_snn_seo_title' !== $key && '_snn_seo_description' !== $key ) {
+			return $value;
+		}
+		$map = self::map( (int) $post_id );
+		if ( empty( $map[ 'meta:' . $key ] ) ) {
+			return $value;
+		}
+		return $single ? $map[ 'meta:' . $key ] : array( $map[ 'meta:' . $key ] );
+	}
+
+	/** Synced patterns and saved template parts are posts of their own, rendered here in the language. */
+	public static function pattern( $pre, $block ) {
+		static $inside = array();
+		$post = null;
+		if ( 'core/block' === $block['blockName'] && ! empty( $block['attrs']['ref'] ) ) {
+			$post = get_post( (int) $block['attrs']['ref'] );
+		} elseif ( 'core/template-part' === $block['blockName'] && ! empty( $block['attrs']['slug'] ) ) {
+			$template = get_block_template( get_stylesheet() . '//' . $block['attrs']['slug'], 'wp_template_part' );
+			$post     = $template && $template->wp_id ? get_post( $template->wp_id ) : null;
+		}
+		if ( null !== $pre || ! $post || 'publish' !== $post->post_status || isset( $inside[ $post->ID ] ) || ! self::map( $post->ID ) ) {
+			return $pre;
+		}
+		$inside[ $post->ID ] = true;
+		$html                = do_blocks( self::translate_content( $post->post_content, $post->ID ) );
+		unset( $inside[ $post->ID ] );
+		return $html;
+	}
+
+	public static function component( $blocks, $id ) {
+		$map = self::map( (int) $id );
+		return $map ? SNN_TR_Document::apply( $blocks, $map ) : $blocks;
+	}
+
+	public static function site_option( $pre, $option ) {
+		$map = self::map( 'site' );
+		return ! empty( $map[ $option ] ) ? $map[ $option ] : $pre;
+	}
+
+	private static function string( $translation, $text, $domain, $context = '' ) {
+		static $busy = false;
+		// WordPress's own texts come from its language packs.
+		if ( $busy || 'default' === $domain ) {
+			return $translation;
+		}
+		$busy = true;
+		$key  = SNN_TR_Store::string_key( $domain, $context, $text );
+		$map  = self::map( 'strings' );
+		if ( ! empty( $map[ $key ] ) ) {
+			$html        = SNN_TR_Text::join( $map[ $key ], $text );
+			$translation = null !== $html ? $html : $translation;
+		} elseif ( ! self::$paused && $translation === $text && SNN_TR_Text::has_words( $text ) ) {
+			self::$found[ $key ] = array( $domain, $context, $text );
+		}
+		$busy = false;
+		return $translation;
+	}
+
+	public static function gettext( $translation, $text, $domain ) {
+		return self::string( $translation, $text, $domain );
+	}
+
+	public static function gettext_context( $translation, $text, $context, $domain ) {
+		return self::string( $translation, $text, $domain, $context );
+	}
+
+	public static function ngettext( $translation, $single, $plural, $number, $domain ) {
+		return self::string( $translation, 1 === (int) $number ? $single : $plural, $domain );
+	}
+
+	/**
+	 * The texts a visitor can read in the page: whole text pieces and label attributes. Most translation calls of a
+	 * request are admin labels that are never shown, and listing those would bury the few that matter.
+	 */
+	public static function printed( array $found, $html ) {
+		$html  = (string) preg_replace( '#<(script|style|template)\b.*?</\1>#is', '', (string) $html );
+		$nodes = preg_split( '/<[^>]*>/', $html );
+		preg_match_all( '/\s(?:title|alt|aria-label|placeholder|value)=(["\'])(.*?)\1/is', $html, $m );
+		$clean = function ( $v ) {
+			return trim( (string) preg_replace( '/\s+/u', ' ', html_entity_decode( $v, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) );
+		};
+		$nodes = array_flip( array_filter( array_map( $clean, array_merge( $nodes, $m[2] ) ), 'strlen' ) );
+		$all   = $clean( wp_strip_all_tags( $html ) );
+		return array_filter(
+			$found,
+			function ( $row ) use ( $nodes, $all, $clean ) {
+				$text = $clean( wp_strip_all_tags( $row[2] ) );
+				if ( wp_strip_all_tags( $row[2] ) !== $row[2] ) {
+					return false !== strpos( $all, $text ); // With markup inside, it spans several pieces.
+				}
+				if ( isset( $nodes[ $text ] ) ) {
+					return true;
+				}
+				$parts = preg_split( SNN_TR_Text::PRINTF, $text );
+				if ( count( $parts ) < 2 || mb_strlen( implode( '', $parts ) ) < 4 ) {
+					return false;
+				}
+				$pattern = '/^' . implode( '.+?', array_map( function ( $p ) { return preg_quote( $p, '/' ); }, $parts ) ) . '$/u';
+				return (bool) preg_grep( $pattern, array_map( 'strval', array_keys( $nodes ) ) );
+			}
+		);
+	}
+
+	/** Texts without a translation are listed in the editor, but only from the visits of people who can edit. */
+	public static function keep_found() {
+		if ( ! self::$printed || ! self::$found || ! function_exists( 'current_user_can' ) || ! current_user_can( 'edit_others_posts' ) ) {
+			return;
+		}
+		$all = (array) get_option( SNN_TR_Store::FOUND, array() );
+		$new = array_diff_key( self::$found, $all );
+		if ( $new ) {
+			update_option( SNN_TR_Store::FOUND, array_slice( $all + $new, 0, SNN_TR_Store::MAX_FOUND, true ), false );
+		}
+	}
+
+	/** A page nobody has published in this language yet shows the source: search engines should skip it. */
+	public static function robots( $robots ) {
+		if ( is_singular() && ! SNN_TR_Store::is_live( get_queried_object_id(), self::$lang ) ) {
+			$robots['noindex'] = true;
+		}
+		return $robots;
+	}
+
+	public static function buffer() {
+		if ( ! is_feed() && ! is_robots() && ! is_trackback() ) {
+			ob_start( array( __CLASS__, 'links' ) );
+		}
+	}
+
+	/** Links and forms of the page stay in the language. */
+	public static function links( $html ) {
+		$tags      = new WP_HTML_Tag_Processor( $html );
+		$live_page = ! is_singular() || SNN_TR_Store::is_live( get_queried_object_id(), self::$lang );
+		while ( $tags->next_tag() ) {
+			$tag  = $tags->get_tag();
+			$name = 'A' === $tag ? 'href' : ( 'FORM' === $tag ? 'action' : '' );
+			if ( 'LINK' === $tag && $live_page && 'canonical' === $tags->get_attribute( 'rel' ) ) {
+				$name = 'href';
+			}
+			if ( '' === $name || null !== $tags->get_attribute( 'data-snn-lang' ) ) {
+				continue;
+			}
+			$url = $tags->get_attribute( $name );
+			if ( is_string( $url ) && '' !== $url ) {
+				$tags->set_attribute( $name, self::url( $url, self::$lang ) );
+			}
+		}
+		if ( current_user_can( 'edit_others_posts' ) ) {
+			self::$found   = self::printed( self::$found, $html );
+			self::$printed = true;
+		}
+		return $tags->get_updated_html();
+	}
+
+	/** The address of the current page without a language. */
+	private static function here() {
+		$home = wp_parse_url( get_option( 'home' ) );
+		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
+		$port = isset( $home['port'] ) ? ':' . $home['port'] : '';
+		return $home['scheme'] . '://' . $home['host'] . $port . remove_query_arg( 'snn_tr_preview', $uri );
+	}
+
+	/** The languages this page can be read in: code => address. */
+	private static function versions() {
+		$targets = SNN_TR_Languages::targets();
+		if ( ! $targets ) {
+			return array();
+		}
+		$here = self::here();
+		$out  = array( SNN_TR_Languages::settings()['default'] => self::url( $here, '' ) );
+		foreach ( array_keys( $targets ) as $code ) {
+			if ( ! is_singular() || SNN_TR_Store::is_live( get_queried_object_id(), $code ) ) {
+				$out[ $code ] = self::url( $here, $code );
+			}
+		}
+		return $out;
+	}
+
+	public static function alternates() {
+		$versions = self::versions();
+		if ( count( $versions ) < 2 || is_404() ) {
+			return;
+		}
+		foreach ( $versions as $code => $url ) {
+			printf( '<link rel="alternate" hreflang="%s" href="%s">' . "\n", esc_attr( $code ), esc_url( $url ) );
+		}
+		printf( '<link rel="alternate" hreflang="x-default" href="%s">' . "\n", esc_url( reset( $versions ) ) );
+	}
+
+	public static function switcher_html() {
+		$versions = self::versions();
+		if ( count( $versions ) < 2 ) {
+			return '';
+		}
+		$current = '' !== self::$lang ? self::$lang : SNN_TR_Languages::settings()['default'];
+		$out     = '';
+		foreach ( $versions as $code => $url ) {
+			$name = SNN_TR_Languages::catalog()[ $code ][0];
+			$out .= sprintf(
+				'<a data-snn-lang="%1$s" hreflang="%1$s" lang="%1$s" href="%2$s" title="%3$s"%4$s>%5$s</a>',
+				esc_attr( $code ),
+				esc_url( $url ),
+				esc_attr( $name ),
+				$code === $current ? ' aria-current="true"' : '',
+				esc_html( strtoupper( $code ) )
+			);
+		}
+		return '<nav class="snn-languages" aria-label="' . esc_attr__( 'Language', 'snn' ) . '">' . $out . '</nav>';
+	}
+
+	public static function switcher() {
+		if ( ! SNN_TR_Languages::settings()['switcher'] || self::$preview ) {
+			return;
+		}
+		$html = self::switcher_html();
+		if ( '' === $html ) {
+			return;
+		}
+		echo '<style>.snn-languages-floating{position:fixed;left:16px;bottom:16px;z-index:999}.snn-languages-floating .snn-languages{display:flex;gap:2px;padding:4px;background:#fff;border:1px solid #e0e0e0;border-radius:999px}.snn-languages-floating a{padding:6px 10px;border-radius:999px;font:600 12px/1 sans-serif;color:#1e1e1e;text-decoration:none}.snn-languages-floating a[aria-current]{background:#1e1e1e;color:#fff}</style>';
+		echo '<div class="snn-languages-floating">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built above.
+	}
+
+	/** In the editor's preview: a click selects the text in the editor, and the editor can point at an element. */
+	public static function preview_script() {
+		?>
+<style>[data-snn-on]{outline:2px solid #3858e9 !important;outline-offset:3px}</style>
+<script>
+( function () {
+	document.addEventListener( 'click', function ( e ) {
+		e.preventDefault();
+		var el = e.target.closest( '[id]' );
+		if ( el ) {
+			window.parent.postMessage( { snnTr: el.id }, location.origin );
+		}
+	}, true );
+	window.addEventListener( 'message', function ( e ) {
+		if ( e.origin !== location.origin || ! e.data || ! e.data.snnTrShow ) {
+			return;
+		}
+		document.querySelectorAll( '[data-snn-on]' ).forEach( function ( n ) {
+			n.removeAttribute( 'data-snn-on' );
+		} );
+		var el = document.getElementById( e.data.snnTrShow );
+		if ( el ) {
+			el.setAttribute( 'data-snn-on', '' );
+			el.scrollIntoView( { block: 'center', behavior: 'smooth' } );
+		}
+	} );
+} )();
+</script>
+		<?php
+	}
+}

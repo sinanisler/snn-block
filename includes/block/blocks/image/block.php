@@ -100,6 +100,21 @@ class SNN_Image_Block extends SNN_Block {
 	}
 
 	/** The settings, cleaned: the right type, allowed values, and the defaults for anything missing. */
+	public static function translatable() {
+		return array(
+			'altText' => 'text',
+			'captionCustom' => 'text',
+			'linkUrl' => 'url',
+			'imageAlt' => 'none',
+			'imageUrl' => 'none',
+			'imageDynamic' => 'none',
+			'imageCustomUrl' => 'none',
+			'captionType' => 'none',
+			'loading' => 'none',
+			'linkTo' => 'none',
+		);
+	}
+
 	public static function clean( $raw ) {
 		$raw = is_array( $raw ) ? $raw : array();
 		$out = array();
