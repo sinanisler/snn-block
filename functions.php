@@ -48,8 +48,8 @@ if ( snn_feature_enabled('snn-custom-codes-snippets') )  require_once SNN_PATH .
 if ( snn_feature_enabled('snn-cookie-settings') )        require_once SNN_PATH . 'includes/features/cookie-banner.php';
 if ( snn_feature_enabled('snn-accessibility-settings') ) require_once SNN_PATH . 'includes/features/accessibility-settings.php';
 if ( snn_feature_enabled('snn-activity-log') )           require_once SNN_PATH . 'includes/features/activity-logs.php';
-// SEO, redirects and the addresses not found: three switches, one screen (includes/features/seo)
-if ( snn_feature_enabled('snn-seo-settings') || snn_feature_enabled('snn-301-redirects') || snn_feature_enabled('snn-404-logs') ) require_once SNN_PATH . 'includes/features/seo/seo.php';
+if ( snn_feature_enabled('snn-301-redirects') )          require_once SNN_PATH . 'includes/features/redirects/redirects.php';
+if ( snn_feature_enabled('snn-seo-settings') )           require_once SNN_PATH . 'includes/features/seo/seo.php';
 if ( snn_feature_enabled('snn-interactions') )           require_once SNN_PATH . 'includes/features/interactions.php';
 if ( snn_feature_enabled('snn-other-settings') )         require_once SNN_PATH . 'includes/features/draft-revision.php';
 if ( snn_feature_enabled('snn-static-deploy') )          require_once SNN_PATH . 'includes/features/static-deploy.php';

@@ -77,10 +77,6 @@ function snn_get_features() {
             'label'    => __( 'Login Settings', 'snn' ),
             'dashicon' => 'dashicons-admin-users',
         ),
-        'snn-404-logs' => array(
-            'label'    => __( 'Pages not found (404)', 'snn' ),
-            'dashicon' => 'dashicons-warning',
-        ),
         'snn-301-redirects' => array(
             'label'    => __( 'Redirects', 'snn' ),
             'dashicon' => 'dashicons-share',

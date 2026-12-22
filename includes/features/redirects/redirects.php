@@ -1,15 +1,15 @@
 <?php
 /**
- * Redirects, and the addresses visitors did not find. Both features have their own switch in SNN Settings and work
- * without the rest of SEO. A rule: from (a path; /old/* takes everything below; ~pattern is a regular expression), to,
- * and a code: 301 moved, 302 or 307 for now, 410 gone. Only counts are kept: no IP address, no browser name.
+ * Redirects, and the addresses visitors did not find. A feature of its own: it needs nothing of SEO. Screen: SNN
+ * Settings → Redirects (admin.php). A rule: from (a path; /old/* takes everything below; ~pattern is a regular
+ * expression), to, and a code: 301 moved, 302 or 307 for now, 410 gone. Only counts are kept: no IP address, no browser.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class SNN_SEO_Redirects {
+class SNN_Redirects {
 
 	const RULE    = 'snn_301_redirects';
 	const MISSING = 'snn_404_logs';
@@ -20,24 +20,45 @@ class SNN_SEO_Redirects {
 
 	private static $before = array();
 
-	public static function rules_on() {
-		return snn_feature_enabled( 'snn-301-redirects' );
+	const OPTION = 'snn_redirects';
+
+	/** auto: a page that moves redirects its old address. count: addresses not found are counted. */
+	public static function settings() {
+		$saved = get_option( self::OPTION );
+		if ( ! is_array( $saved ) ) {
+			// Not saved yet: what the older switches said.
+			$log   = get_option( 'snn_404_logging_enabled', null );
+			$saved = array( 'count' => ! in_array( 'snn-404-logs', snn_get_disabled_features(), true ) && ( null === $log || '1' === $log ) );
+			$seo   = get_option( 'snn_seo' );
+			if ( is_array( $seo ) ) {
+				$saved['auto']  = $seo['auto_redirect'] ?? true;
+				$saved['count'] = $saved['count'] && ( $seo['log_404'] ?? true );
+			}
+		}
+		return array( 'auto' => (bool) ( $saved['auto'] ?? true ), 'count' => (bool) ( $saved['count'] ?? true ) );
 	}
 
-	public static function missing_on() {
-		return snn_feature_enabled( 'snn-404-logs' );
+	public static function save_settings( array $patch ) {
+		$next = array_map( 'rest_sanitize_boolean', array_intersect_key( $patch, array( 'auto' => 1, 'count' => 1 ) ) ) + self::settings();
+		update_option( self::OPTION, $next );
+	}
+
+	/** Post types with pages of their own. */
+	private static function post_types() {
+		return array_values( array_diff( array_filter( get_post_types( array( 'public' => true ) ), 'is_post_type_viewable' ), array( 'attachment' ) ) );
+	}
+
+	/** An address in the language of this request (SNN Translate). */
+	private static function localize( $url ) {
+		return class_exists( 'SNN_TR_Front' ) && '' !== SNN_TR_Front::lang() ? SNN_TR_Front::url( $url, SNN_TR_Front::lang() ) : $url;
 	}
 
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'types' ) );
-		if ( self::rules_on() ) {
-			add_action( 'template_redirect', array( __CLASS__, 'run' ), 0 );
-			add_action( 'pre_post_update', array( __CLASS__, 'remember' ) );
-			add_action( 'post_updated', array( __CLASS__, 'moved' ), 20, 3 );
-		}
-		if ( self::missing_on() ) {
-			add_action( 'template_redirect', array( __CLASS__, 'note_missing' ), 99 );
-		}
+		add_action( 'template_redirect', array( __CLASS__, 'run' ), 0 );
+		add_action( 'pre_post_update', array( __CLASS__, 'remember' ) );
+		add_action( 'post_updated', array( __CLASS__, 'moved' ), 20, 3 );
+		add_action( 'template_redirect', array( __CLASS__, 'note_missing' ), 99 );
 		// Rows of the older per-visit logs hold IP addresses: they run out after their 30 days.
 		add_action( 'snn_cleanup_redirect_logs_cron', array( __CLASS__, 'drop_old_logs' ) );
 		add_action( 'admin_init', array( __CLASS__, 'schedule' ) );
@@ -152,7 +173,7 @@ class SNN_SEO_Redirects {
 
 	/** A target as a full address: paths belong to this site. */
 	private static function target( $to ) {
-		return preg_match( '#^https?://#i', $to ) ? $to : SNN_SEO::localize( home_url( '/' . ltrim( $to, '/' ) ) );
+		return preg_match( '#^https?://#i', $to ) ? $to : self::localize( home_url( '/' . ltrim( $to, '/' ) ) );
 	}
 
 	public static function run() {
@@ -280,7 +301,7 @@ class SNN_SEO_Redirects {
 	/* A page got another address: the old one leads to it. */
 
 	public static function remember( $id ) {
-		if ( 'publish' === get_post_status( $id ) && in_array( get_post_type( $id ), SNN_SEO_Settings::post_types(), true ) ) {
+		if ( 'publish' === get_post_status( $id ) && in_array( get_post_type( $id ), self::post_types(), true ) ) {
 			self::$before[ $id ] = get_permalink( $id );
 		}
 	}
@@ -288,11 +309,11 @@ class SNN_SEO_Redirects {
 	public static function moved( $id, $after, $before ) {
 		$old = self::$before[ $id ] ?? '';
 		unset( self::$before[ $id ] );
-		if ( '' === $old || ! SNN_SEO_Settings::get( 'auto_redirect' ) || 'publish' !== $after->post_status || wp_is_post_revision( $id ) ) {
+		if ( '' === $old || ! self::settings()['auto'] || 'publish' !== $after->post_status || wp_is_post_revision( $id ) ) {
 			return;
 		}
 		$new = get_permalink( $id );
-		if ( $new === $old || false !== strpos( $old . $new, '?' ) || self::path( $new ) === self::path( $old ) || SNN_SEO_Page::front() === (int) $id ) {
+		if ( $new === $old || false !== strpos( $old . $new, '?' ) || self::path( $new ) === self::path( $old ) || ( 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === (int) $id ) ) {
 			return;
 		}
 		$from = self::path( $old );
@@ -320,7 +341,7 @@ class SNN_SEO_Redirects {
 	}
 
 	public static function note_missing() {
-		if ( ! is_404() || ! SNN_SEO_Settings::get( 'log_404' ) || 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || is_user_logged_in() && isset( $_GET['preview'] ) || 410 === http_response_code() ) {
+		if ( ! is_404() || ! self::settings()['count'] || 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || is_user_logged_in() && isset( $_GET['preview'] ) || 410 === http_response_code() ) {
 			return;
 		}
 		$path = self::path( strtok( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), '?' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
@@ -402,7 +423,7 @@ class SNN_SEO_Redirects {
 		static $pages = null;
 		if ( null === $pages ) {
 			global $wpdb;
-			$types = SNN_SEO_Settings::post_types();
+			$types = self::post_types();
 			$pages = $types ? $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_name FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_type IN (" . implode( ',', array_fill( 0, count( $types ), '%s' ) ) . ') ORDER BY post_modified DESC LIMIT 3000', $types ) ) : array(); // phpcs:ignore WordPress.DB
 		}
 		$slug = sanitize_title( basename( $path ) );
@@ -457,3 +478,7 @@ class SNN_SEO_Redirects {
 		}
 	}
 }
+
+require_once __DIR__ . '/admin.php';
+SNN_Redirects::init();
+SNN_Redirects_Admin::init();

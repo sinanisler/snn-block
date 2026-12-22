@@ -249,7 +249,9 @@ class SNN_SEO_Checks {
 				$page = array( 'id' => $id, 'title' => SNN_SEO_Text::plain( get_the_title( $post ) ), 'type' => get_post_type_object( $post->post_type )->labels->singular_name, 'edit' => (string) get_edit_post_link( $id, 'raw' ), 'view' => get_permalink( $post ) );
 				$titles[ mb_strtolower( $scan['title'] ) ][] = $page;
 				foreach ( $scan['issues'] as $issue => $count ) {
-					$groups[ $issue ][] = $page + array( 'count' => $count, 'detail' => 'broken' === $issue ? implode( ', ', array_map( array( 'SNN_SEO_Redirects', 'path' ), $scan['broken'] ) ) : '' );
+					$groups[ $issue ][] = $page + array( 'count' => $count, 'detail' => 'broken' === $issue ? implode( ', ', array_map( function ( $url ) {
+						return rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+					}, $scan['broken'] ) ) : '' );
 				}
 			}
 		}

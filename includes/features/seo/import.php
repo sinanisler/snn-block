@@ -103,8 +103,8 @@ class SNN_SEO_Import {
 				}
 			}
 		}
-		foreach ( self::redirects( $source ) as $r ) {
-			$done['redirects'] += is_wp_error( SNN_SEO_Redirects::save( $r[0], $r[1], $r[2] ) ) ? 0 : 1;
+		foreach ( class_exists( 'SNN_Redirects' ) ? self::redirects( $source ) : array() as $r ) {
+			$done['redirects'] += is_wp_error( SNN_Redirects::save( $r[0], $r[1], $r[2] ) ) ? 0 : 1;
 		}
 		SNN_SEO_Sitemap::bump();
 		return $done;

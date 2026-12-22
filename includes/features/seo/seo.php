@@ -1,6 +1,6 @@
 <?php
 /**
- * SNN SEO: titles, descriptions, social tags, structured data, sitemap, redirects.
+ * SNN SEO: titles, descriptions, social tags, structured data, sitemap.
  *
  * One request has one answer: SNN_SEO_Page::current() decides title, description, canonical, robots and image, and
  * the head, the structured data and the breadcrumbs only print it. Texts of SNN blocks come from SNN_SEO_Text.
@@ -44,7 +44,7 @@ class SNN_SEO {
 	}
 }
 
-foreach ( array( 'settings', 'text', 'tags', 'page', 'breadcrumbs', 'schema', 'head', 'sitemap', 'crawlers', 'redirects', 'checks', 'ai', 'import', 'editor', 'rest', 'admin', 'abilities' ) as $snn_seo_part ) {
+foreach ( array( 'settings', 'text', 'tags', 'page', 'breadcrumbs', 'schema', 'head', 'sitemap', 'crawlers', 'checks', 'ai', 'import', 'editor', 'rest', 'admin', 'abilities' ) as $snn_seo_part ) {
 	require_once __DIR__ . '/' . $snn_seo_part . '.php';
 }
 unset( $snn_seo_part );
@@ -53,7 +53,6 @@ SNN_SEO_Head::init();
 SNN_SEO_Breadcrumbs::init();
 SNN_SEO_Sitemap::init();
 SNN_SEO_Crawlers::init();
-SNN_SEO_Redirects::init();
 SNN_SEO_Editor::init();
 SNN_SEO_Rest::init();
 SNN_SEO_Admin::init();

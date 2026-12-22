@@ -1,6 +1,6 @@
 <?php
 /**
- * SNN Settings → SEO: one screen with tabs (assets/admin.js). The older screens for 301 redirects and 404 logs lead here.
+ * SNN Settings → SEO: one screen with tabs (assets/admin.js).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -12,21 +12,12 @@ class SNN_SEO_Admin {
 	const PAGE = 'snn-seo-settings';
 
 	public static function init() {
-		add_action( 'admin_menu', array( __CLASS__, 'forward' ), 1 );
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 	}
 
 	public static function url( $tab = '' ) {
 		return admin_url( 'admin.php?page=' . self::PAGE ) . ( '' !== $tab ? '#' . $tab : '' );
-	}
-
-	public static function forward() {
-		$page = isset( $_GET['page'] ) ? sanitize_key( $_GET['page'] ) : '';
-		if ( 'snn-404-logs' === $page || 'snn-301-redirects' === $page ) {
-			wp_safe_redirect( self::url( 'redirects' ) );
-			exit;
-		}
 	}
 
 	public static function menu() {
@@ -89,8 +80,6 @@ class SNN_SEO_Admin {
 			'home'      => home_url( '/' ),
 			'front'     => $front ? (string) get_edit_post_link( $front, 'raw' ) : '',
 			'seo'       => snn_feature_enabled( 'snn-seo-settings' ),
-			'redirects' => SNN_SEO_Redirects::rules_on(),
-			'missing'   => SNN_SEO_Redirects::missing_on(),
 			'other'     => SNN_SEO::other_plugin(),
 			'ai'        => SNN_SEO_AI::available(),
 			'aiReady'   => 'yes' === get_option( 'snn_ai_enabled' ),

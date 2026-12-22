@@ -28,7 +28,6 @@ class SNN_SEO_Rest {
 			'pages'     => array( 'GET', $admin ),
 			'business'  => array( 'POST', $admin ),
 			'robots'    => array( 'GET', $admin ),
-			'redirects' => array( 'GET,POST', $admin ),
 			'import'    => array( 'POST', $admin ),
 			'reset'     => array( 'POST', $admin ),
 			'save'      => array( 'POST', $own ),
@@ -171,41 +170,6 @@ class SNN_SEO_Rest {
 
 	public static function robots() {
 		return array( 'text' => SNN_SEO_Crawlers::robots_now() );
-	}
-
-	public static function redirects( WP_REST_Request $r ) {
-		$result = array();
-		if ( 'POST' === $r->get_method() ) {
-			switch ( (string) $r['do'] ) {
-				case 'save':
-					$id = SNN_SEO_Redirects::save( $r['from'], $r['to'], (int) $r['code'], (int) $r['id'] );
-					if ( is_wp_error( $id ) ) {
-						return $id;
-					}
-					break;
-				case 'delete':
-					SNN_SEO_Redirects::delete( (int) $r['id'] );
-					break;
-				case 'forget':
-					SNN_SEO_Redirects::forget( (string) $r['path'] );
-					break;
-				case 'clear':
-					SNN_SEO_Redirects::clear_missing();
-					break;
-				case 'import':
-					$result = array( 'added' => 0, 'errors' => array() );
-					foreach ( array_slice( (array) $r['rows'], 0, 2000 ) as $row ) {
-						$done = SNN_SEO_Redirects::save( (string) ( $row['from'] ?? '' ), (string) ( $row['to'] ?? '' ), (int) ( $row['code'] ?? 301 ) );
-						if ( is_wp_error( $done ) ) {
-							$result['errors'][] = ( $row['from'] ?? '' ) . ': ' . $done->get_error_message();
-						} else {
-							++$result['added'];
-						}
-					}
-					$result['errors'] = array_slice( $result['errors'], 0, 20 );
-			}
-		}
-		return $result + array( 'rules' => SNN_SEO_Redirects::all(), 'missing' => SNN_SEO_Redirects::missing_on() ? SNN_SEO_Redirects::missing() : array() );
 	}
 
 	public static function import( WP_REST_Request $r ) {

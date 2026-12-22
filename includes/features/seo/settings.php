@@ -43,8 +43,6 @@ class SNN_SEO_Settings {
 			'verify'           => array( 'google' => '', 'bing' => '', 'pinterest' => '', 'yandex' => '' ),
 			'indexnow'         => false,
 			'indexnow_key'     => '',
-			'auto_redirect'    => true,
-			'log_404'          => true,
 		);
 	}
 
@@ -216,10 +214,6 @@ class SNN_SEO_Settings {
 		}
 		if ( $get( 'robots_txt_enabled' ) ) {
 			$out['robots_own'] = (string) $get( 'robots_txt_content', '' );
-		}
-		$log = get_option( 'snn_404_logging_enabled', null );
-		if ( null !== $log ) {
-			$out['log_404'] = '1' === $log;
 		}
 		$rows = function ( $flags, $sitemap, array $texts ) {
 			$rows  = array();
