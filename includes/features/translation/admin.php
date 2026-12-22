@@ -15,6 +15,8 @@ class SNN_TR_Admin {
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 20 );
 		add_action( 'admin_init', array( __CLASS__, 'register' ) );
+		add_action( 'add_option_' . SNN_TR_Languages::OPTION, array( __CLASS__, 'install_packs' ) );
+		add_action( 'update_option_' . SNN_TR_Languages::OPTION, array( __CLASS__, 'install_packs' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( 'post_row_actions', array( __CLASS__, 'row_action' ), 10, 2 );
 		add_filter( 'page_row_actions', array( __CLASS__, 'row_action' ), 10, 2 );
@@ -55,6 +57,22 @@ class SNN_TR_Admin {
 
 	public static function register() {
 		register_setting( 'snn_translation', SNN_TR_Languages::OPTION, array( 'sanitize_callback' => array( 'SNN_TR_Languages', 'sanitize' ) ) );
+	}
+
+	/** Saving the settings gets WordPress's own texts for the chosen languages, as choosing a site language does. */
+	public static function install_packs() {
+		if ( ! is_admin() || ! current_user_can( 'install_languages' ) ) {
+			return;
+		}
+		$missing = SNN_TR_Languages::missing_packs();
+		if ( ! $missing ) {
+			return;
+		}
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/translation-install.php';
+		if ( wp_can_install_language_pack() ) {
+			array_map( 'wp_download_language_pack', array_keys( $missing ) );
+		}
 	}
 
 	private static function link( array $args = array() ) {
@@ -186,6 +204,19 @@ class SNN_TR_Admin {
 				<div class="notice notice-warning inline"><p><?php esc_html_e( 'Another translation plugin is active. Deactivate it, or the two will work against each other.', 'snn' ); ?></p></div>
 			<?php endif; ?>
 
+			<?php if ( $s['enabled'] && ! $s['languages'] ) : ?>
+				<div class="notice notice-warning inline"><p><?php esc_html_e( 'Choose at least one language under "Translate into": nothing is translated until then.', 'snn' ); ?></p></div>
+			<?php endif; ?>
+			<?php $packs = SNN_TR_Languages::missing_packs(); ?>
+			<?php if ( $packs ) : ?>
+				<div class="notice notice-warning inline"><p>
+					<?php
+					/* translators: %s: languages */
+					echo esc_html( sprintf( __( 'WordPress\'s own texts are not installed for: %s. Save the settings to try again.', 'snn' ), implode( ', ', $packs ) ) );
+					?>
+				</p></div>
+			<?php endif; ?>
+
 			<section class="snn-tr-card">
 				<label class="snn-tr-switch">
 					<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[enabled]" value="1" <?php checked( $s['enabled'] ); ?>>
@@ -220,6 +251,14 @@ class SNN_TR_Admin {
 					<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[switcher]" value="1" <?php checked( $s['switcher'] ); ?>>
 					<span><strong><?php esc_html_e( 'Show a language switcher', 'snn' ); ?></strong>
 					<em><?php esc_html_e( 'A small switcher in the lower left corner. To place it yourself, leave this off and use the shortcode [snn_languages].', 'snn' ); ?></em></span>
+				</label>
+			</section>
+
+			<section class="snn-tr-card">
+				<label class="snn-tr-switch">
+					<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[fresh]" value="1" <?php checked( $s['fresh'] ); ?>>
+					<span><strong><?php esc_html_e( 'Hide outdated translations', 'snn' ); ?></strong>
+					<em><?php esc_html_e( 'When you change a text, visitors see it in the source language until its translation is updated and published. Off: they see the old translation, which may name an old price.', 'snn' ); ?></em></span>
 				</label>
 			</section>
 

@@ -185,6 +185,8 @@ class SNN_Components {
 				'attributes'        => array(
 					'componentId' => array( 'type' => 'number', 'default' => 0 ),
 					'props'       => array( 'type' => 'object', 'default' => array() ),
+					// The block's lasting ID (engine/ids.php), by which its translations are found. Not printed.
+					'htmlId'      => array( 'type' => 'string', 'default' => '' ),
 					// A nested instance inside a master is a binding target too (its props.<id> paths).
 					self::NODE_ATTR => array( 'type' => 'string', 'default' => '' ),
 				),
@@ -203,6 +205,7 @@ class SNN_Components {
 					'name'          => array( 'type' => 'string', 'default' => 'content' ),
 					'label'         => array( 'type' => 'string', 'default' => '' ),
 					'allowedBlocks' => array( 'type' => 'array', 'default' => array() ),
+					'htmlId'        => array( 'type' => 'string', 'default' => '' ),
 				),
 				'render_callback'   => array( __CLASS__, 'render_slot' ),
 				'skip_inner_blocks' => true,
@@ -380,7 +383,8 @@ class SNN_Components {
 	public static function props( $id ) {
 		$raw  = get_post_meta( (int) $id, self::META_PROPS, true );
 		$list = is_string( $raw ) ? json_decode( $raw, true ) : ( is_array( $raw ) ? $raw : array() );
-		return self::clean_props( is_array( $list ) ? $list : array() );
+		/** The properties before they are used: translation writes the texts of the variants here. */
+		return (array) apply_filters( 'snn_component_props', self::clean_props( is_array( $list ) ? $list : array() ), (int) $id );
 	}
 
 	/** The props an instance sets, cleaned against the master's properties: unknown IDs and bad variant choices are dropped. */

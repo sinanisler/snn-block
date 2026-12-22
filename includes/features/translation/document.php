@@ -5,7 +5,10 @@
  * One walk over the blocks finds them (segments()) and writes them back (apply()), so both always agree on the keys.
  * A key is the block's htmlId, '|' and the field: content, linkUrl, attr:title, props.p_title,
  * props.p_link.linkUrl. A second block with the same ID gets #2. Post fields are post:title, post:excerpt and
- * meta:<key>.
+ * meta:<key>. The texts of a component's variants are variant:<property>.<choice>.<node>|<path>.
+ * WordPress's own blocks, plugin blocks and classic content have no lasting IDs: their HTML is cut into the pieces
+ * people read, and a piece is known by its text (text:<hash>). It keeps its translation wherever it moves, and shows the
+ * source again when it is rewritten.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -18,7 +21,35 @@ class SNN_TR_Document {
 	const ATTRIBUTES = array( 'title', 'aria-label', 'placeholder', 'alt' );
 
 	/** Post types that are parts of pages: no title, excerpt or SEO fields of their own. */
-	const PARTS = array( 'snn_component', 'wp_block', 'wp_template_part' );
+	const PARTS = array( 'snn_component', 'wp_block', 'wp_template_part', 'wp_template' );
+
+	/** What the text settings of a component can hold: attribute => type. */
+	const PROPS = array(
+		'content'       => 'rich',
+		'text'          => 'rich',
+		'dynamicSource' => 'rich',
+		'altText'       => 'text',
+		'captionCustom' => 'text',
+		'linkAriaLabel' => 'text',
+		'linkUrl'       => 'url',
+	);
+
+	/** Tags that stand inside a sentence. Any other tag ends the piece of text before it. */
+	const INLINE = array( 'a', 'abbr', 'b', 'bdi', 'bdo', 'br', 'cite', 'code', 'data', 'del', 'dfn', 'em', 'font', 'i', 'img', 'ins', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strike', 'strong', 'sub', 'sup', 'time', 'tt', 'u', 'var', 'wbr' );
+	/** Tags whose inside is not text. */
+	const CLOSED = array( 'script', 'style', 'svg', 'textarea', 'iframe', 'template', 'noscript' );
+	/** Blocks whose HTML is code, as in the Code block. */
+	const CODE = array( 'core/html', 'core/shortcode', 'core/code' );
+	/** Texts that WordPress's own blocks keep in their settings instead of their HTML. */
+	const CORE_ATTRS = array(
+		'core/search'                    => array( 'label', 'placeholder', 'buttonText' ),
+		'core/read-more'                 => array( 'content' ),
+		'core/post-excerpt'              => array( 'moreText' ),
+		'core/query-pagination-previous' => array( 'label' ),
+		'core/query-pagination-next'     => array( 'label' ),
+		'core/comments-pagination-previous' => array( 'label' ),
+		'core/comments-pagination-next'  => array( 'label' ),
+	);
 
 	/** key => array( type, value (as saved), label, group ). */
 	public static function segments( WP_Post $post ) {
@@ -54,8 +85,21 @@ class SNN_TR_Document {
 					$add( $f['key'], $f['type'], $f['value'], $label . ' · ' . $f['label'], $group );
 				}
 				return null;
+			},
+			function ( $type, $value, $label, $group ) use ( $add ) {
+				$add( self::text_key( $type, $value ), $type, $value, $label, $group );
+				return null;
 			}
 		);
+		if ( SNN_Components::POST_TYPE === $post->post_type ) {
+			self::variants(
+				SNN_Components::props( $post->ID ),
+				function ( $key, $type, $value, $label ) use ( $add ) {
+					$add( $key, $type, $value, $label, __( 'Variants', 'snn' ) );
+					return null;
+				}
+			);
+		}
 		return $out;
 	}
 
@@ -69,6 +113,10 @@ class SNN_TR_Document {
 					$out[ $f['key'] ] = $f['value'];
 				}
 				return null;
+			},
+			function ( $type, $value ) use ( &$out ) {
+				$out[ self::text_key( $type, $value ) ] = $value;
+				return null;
 			}
 		);
 		return $out;
@@ -81,22 +129,80 @@ class SNN_TR_Document {
 			function ( $fields, $label, $group, $attrs ) use ( $targets ) {
 				$changed = false;
 				foreach ( $fields as $f ) {
-					$new = $targets[ $f['key'] ] ?? '';
-					if ( '' !== $new && 'rich' === $f['type'] ) {
-						$new = (string) SNN_TR_Text::join( $new, $f['value'] );
-					}
-					if ( '' !== $new && $new !== $f['value'] ) {
+					$new = self::target( $targets, $f['key'], $f['type'], $f['value'] );
+					if ( null !== $new ) {
 						$attrs   = self::write( $attrs, $f['path'], $new );
 						$changed = true;
 					}
 				}
 				return $changed ? $attrs : null;
+			},
+			function ( $type, $value ) use ( $targets ) {
+				return self::target( $targets, self::text_key( $type, $value ), $type, $value );
 			}
 		);
 		return $blocks;
 	}
 
+	/** A component's properties with the translated texts of its variants. */
+	public static function apply_variants( array $props, array $targets ) {
+		return self::variants(
+			$props,
+			function ( $key, $type, $value ) use ( $targets ) {
+				return self::target( $targets, $key, $type, $value );
+			}
+		);
+	}
+
+	/** The translation as it is written into the page, or null to keep the source. */
+	private static function target( array $targets, $key, $type, $value ) {
+		$new = $targets[ $key ] ?? '';
+		if ( '' !== $new && 'rich' === $type ) {
+			$new = (string) SNN_TR_Text::join( $new, $value );
+		}
+		return '' === $new || $new === $value ? null : $new;
+	}
+
+	private static function text_key( $type, $value ) {
+		return 'text:' . md5( $type . $value );
+	}
+
+	/** Calls $fn( key, type, value, label ) for every text a variant's choice sets; returns the properties with its answers. */
+	private static function variants( array $props, callable $fn ) {
+		foreach ( $props as &$prop ) {
+			if ( 'variant' !== $prop['type'] ) {
+				continue;
+			}
+			foreach ( $prop['options'] as &$option ) {
+				$label = $prop['label'] . ' · ' . $option['label'];
+				foreach ( $option['sets'] as &$set ) {
+					$parts = explode( '.', $set['path'] );
+					$last  = end( $parts );
+					$key   = 'variant:' . $prop['id'] . '.' . $option['value'] . '.' . $set['node'] . '|' . $set['path'];
+					if ( isset( self::PROPS[ $last ] ) && is_string( $set['value'] ) ) {
+						$set['value'] = $fn( $key, self::PROPS[ $last ], $set['value'], $label ) ?? $set['value'];
+					} elseif ( ( '@link' === $last || '@image' === $last ) && is_array( $set['value'] ) ) {
+						foreach ( array_intersect_key( self::PROPS, $set['value'] ) as $sub => $type ) {
+							if ( is_string( $set['value'][ $sub ] ) ) {
+								$set['value'][ $sub ] = $fn( $key . '.' . $sub, $type, $set['value'][ $sub ], $label ) ?? $set['value'][ $sub ];
+							}
+						}
+					}
+				}
+				unset( $set );
+			}
+			unset( $option );
+		}
+		unset( $prop );
+		return $props;
+	}
+
 	private static function write( array $attrs, $path, $value ) {
+		if ( 'library:caption' === $path ) {
+			$attrs['captionType']   = 'custom';
+			$attrs['captionCustom'] = $value;
+			return $attrs;
+		}
 		if ( 0 === strpos( $path, 'attr:' ) ) {
 			$name = substr( $path, 5 );
 			foreach ( (array) ( $attrs['customAttributes'] ?? array() ) as $i => $row ) {
@@ -118,22 +224,27 @@ class SNN_TR_Document {
 		return $attrs;
 	}
 
-	/** Calls $fn( fields, block label, group, attributes ) for every block with text; it returns new attributes or null. */
-	private static function walk( array &$blocks, callable $fn ) {
+	/**
+	 * Calls $fn( fields, block label, group, attributes ) for every SNN block with text; it returns new attributes or null.
+	 * Calls $html( type, value, label, group ) for every text of the other blocks; it returns the new text or null.
+	 */
+	private static function walk( array &$blocks, callable $fn, callable $html ) {
 		$seen    = array();
 		$section = 0;
 		foreach ( $blocks as &$top ) {
 			if ( empty( $top['blockName'] ) ) {
+				// Classic content: HTML outside any block.
+				self::visit( $top, $fn, $html, $seen, __( 'Page content', 'snn' ), '0' );
 				continue;
 			}
 			++$section;
 			/* translators: %d: number of a top-level part of the page */
-			self::visit( $top, $fn, $seen, sprintf( __( 'Section %d', 'snn' ), $section ), (string) $section );
+			self::visit( $top, $fn, $html, $seen, sprintf( __( 'Section %d', 'snn' ), $section ), (string) $section );
 		}
 		unset( $top );
 	}
 
-	private static function visit( array &$block, callable $fn, array &$seen, $group, $position ) {
+	private static function visit( array &$block, callable $fn, callable $html, array &$seen, $group, $position ) {
 		$name = (string) $block['blockName'];
 		if ( 0 === strpos( $name, 'snn/' ) ) {
 			$attrs = is_array( $block['attrs'] ) ? $block['attrs'] : array();
@@ -157,14 +268,135 @@ class SNN_TR_Document {
 					$block['attrs'] = $new;
 				}
 			}
+		} elseif ( ! in_array( $name, self::CODE, true ) ) {
+			self::other_block( $block, $name, $html, $group );
 		}
 		if ( ! empty( $block['innerBlocks'] ) ) {
 			$i = 0;
 			foreach ( $block['innerBlocks'] as &$inner ) {
-				self::visit( $inner, $fn, $seen, $group, $position . '.' . ( ++$i ) );
+				self::visit( $inner, $fn, $html, $seen, $group, $position . '.' . ( ++$i ) );
 			}
 			unset( $inner );
 		}
+	}
+
+	/** The texts of a block that is not ours: its HTML and, for some, its settings. */
+	private static function other_block( array &$block, $name, callable $html, $group ) {
+		$type  = '' !== $name ? WP_Block_Type_Registry::get_instance()->get_registered( $name ) : null;
+		$label = $type && $type->title ? $type->title : __( 'Text', 'snn' );
+		$swap  = function ( $kind, $value, $more = '' ) use ( $html, $label, $group ) {
+			return $html( $kind, $value, '' !== $more ? $label . ' · ' . $more : $label, $group );
+		};
+		foreach ( $block['innerContent'] as &$chunk ) {
+			if ( is_string( $chunk ) ) {
+				$chunk = self::html_texts( $chunk, $swap );
+			}
+		}
+		unset( $chunk );
+		foreach ( self::CORE_ATTRS[ $name ] ?? array() as $attr ) {
+			$value = $block['attrs'][ $attr ] ?? '';
+			if ( is_string( $value ) && SNN_TR_Text::has_words( $value ) ) {
+				$block['attrs'][ $attr ] = $swap( 'text', $value, $attr ) ?? $value;
+			}
+		}
+	}
+
+	/** Calls $swap( type, value, attribute name ) for each piece of text of some HTML; returns it with the answers. */
+	private static function html_texts( $html, callable $swap ) {
+		if ( ! preg_match( '/\p{L}/u', $html ) ) {
+			return $html;
+		}
+		$out    = '';
+		$run    = '';
+		$closed = '';
+		$flush  = function () use ( &$out, &$run, $swap ) {
+			$out .= self::html_run( $run, $swap );
+			$run  = '';
+		};
+		foreach ( wp_html_split( $html ) as $i => $part ) {
+			if ( '' !== $closed ) {
+				$out .= $part;
+				if ( $i % 2 && preg_match( '#^</' . $closed . '\b#i', $part ) ) {
+					$closed = '';
+				}
+				continue;
+			}
+			if ( 0 === $i % 2 ) {
+				// An empty line starts a new paragraph in classic content.
+				foreach ( preg_split( '/(\r?\n[ \t]*\r?\n)/', $part, -1, PREG_SPLIT_DELIM_CAPTURE ) as $k => $piece ) {
+					if ( $k % 2 ) {
+						$flush();
+						$out .= $piece;
+					} else {
+						$run .= $piece;
+					}
+				}
+				continue;
+			}
+			$tag = preg_match( '#^</?([a-z][a-z0-9-]*)#i', $part, $m ) ? strtolower( $m[1] ) : '';
+			if ( in_array( $tag, self::INLINE, true ) || ( '' === $tag && ! preg_match( '/^<[!?]/', $part ) ) ) {
+				$run .= $part;
+				continue;
+			}
+			$flush();
+			$out .= $part;
+			if ( in_array( $tag, self::CLOSED, true ) && '/' !== $part[1] && '/>' !== substr( $part, -2 ) ) {
+				$closed = $tag;
+			}
+		}
+		$flush();
+
+		// The labels in its tags.
+		$parts = wp_html_split( $out );
+		foreach ( $parts as $i => &$part ) {
+			if ( $i % 2 && preg_match( '/^<[a-z]/i', $part ) ) {
+				$part = preg_replace_callback(
+					'/(\s(' . implode( '|', self::ATTRIBUTES ) . ')=")([^"]+)"/i',
+					function ( $m ) use ( $swap ) {
+						$value = html_entity_decode( $m[3], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+						$new   = SNN_TR_Text::has_words( $value ) ? $swap( 'text', $value, strtolower( $m[2] ) ) : null;
+						return null === $new ? $m[0] : $m[1] . esc_attr( $new ) . '"';
+					},
+					$part
+				);
+			}
+		}
+		unset( $part );
+		return implode( '', $parts );
+	}
+
+	/** One piece of text with its inline tags. Tags around all of it, such as a button's link, stay out of the translation. */
+	private static function html_run( $run, callable $swap ) {
+		// A shortcode on its own is not a text.
+		if ( ! SNN_TR_Text::has_words( preg_replace( '/\[[^\]]*\]/', '', $run ) ) ) {
+			return $run;
+		}
+		$before = '';
+		$after  = '';
+		do {
+			preg_match( '/^(\s*)(.*?)(\s*)$/s', $run, $m );
+			$before .= $m[1];
+			$after   = $m[3] . $after;
+			$run     = $m[2];
+			$split   = SNN_TR_Text::split( $run );
+			$around  = preg_match( '#^<(\d+)>.*</\1>$#s', $split['text'], $n );
+			if ( $around ) {
+				$open    = $split['tags'][ '<' . $n[1] . '>' ];
+				$close   = $split['tags'][ '</' . $n[1] . '>' ];
+				$before .= $open;
+				$after   = $close . $after;
+				$run     = substr( $run, strlen( $open ), -strlen( $close ) );
+			}
+		} while ( $around );
+
+		// HTML that does not come back the same (a tag closed in another piece) is left alone.
+		$plain = function ( $v ) {
+			return html_entity_decode( (string) $v, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		};
+		if ( $plain( SNN_TR_Text::join( $split['text'], $run ) ) !== $plain( $run ) ) {
+			return $before . $run . $after;
+		}
+		return $before . ( $swap( 'rich', $run ) ?? $run ) . $after;
 	}
 
 	/** The text fields of one block: array( label, list of array( path, type, value, label ) ). */
@@ -226,6 +458,10 @@ class SNN_TR_Document {
 			}
 			$field( $key, $type, $value, $labels[ $key ] ?? $key );
 		}
+		// The caption of the media library, which an image shows unless told otherwise.
+		if ( 'snn/image' === $name && 'attachment' === $clean['captionType'] && $clean['imageId'] && '' === $clean['imageDynamic'] && '' === $clean['imageCustomUrl'] ) {
+			$field( 'library:caption', 'text', trim( (string) wp_get_attachment_caption( $clean['imageId'] ) ), __( 'Caption', 'snn' ) );
+		}
 		foreach ( $clean['customAttributes'] as $row ) {
 			if ( in_array( $row['name'], self::ATTRIBUTES, true ) ) {
 				$field( 'attr:' . $row['name'], 'text', $row['value'], $row['name'] );
@@ -240,29 +476,43 @@ class SNN_TR_Document {
 		if ( ! $values ) {
 			return;
 		}
-		$types = array(
-			'content'       => 'rich',
-			'text'          => 'rich',
-			'dynamicSource' => 'rich',
-			'altText'       => 'text',
-			'captionCustom' => 'text',
-			'linkAriaLabel' => 'text',
-			'linkUrl'       => 'url',
-		);
-		foreach ( SNN_Components::props( (int) ( $attrs['componentId'] ?? 0 ) ) as $prop ) {
+		$master = (int) ( $attrs['componentId'] ?? 0 );
+		foreach ( SNN_Components::props( $master ) as $prop ) {
 			$id = $prop['id'];
-			if ( 'variant' === $prop['type'] || ! isset( $values[ $id ] ) || ! $prop['bindings'] ) {
+			if ( 'variant' === $prop['type'] || ! isset( $values[ $id ] ) ) {
 				continue;
 			}
-			$parts = explode( '.', $prop['bindings'][0]['path'] );
-			$last  = end( $parts );
-			if ( isset( $types[ $last ] ) && is_string( $values[ $id ] ) ) {
-				$field( 'props.' . $id, $types[ $last ], $values[ $id ], $prop['label'] );
-			} elseif ( ( '@link' === $last || '@image' === $last ) && is_array( $values[ $id ] ) ) {
-				foreach ( '@link' === $last ? array( 'linkUrl', 'linkAriaLabel' ) : array( 'altText' ) as $sub ) {
-					$field( 'props.' . $id . '.' . $sub, $types[ $sub ], $values[ $id ][ $sub ] ?? '', $prop['label'] );
+			$sets = self::prop_sets( $master, $prop );
+			if ( isset( self::PROPS[ $sets ] ) && is_string( $values[ $id ] ) ) {
+				$field( 'props.' . $id, self::PROPS[ $sets ], $values[ $id ], $prop['label'] );
+			} elseif ( ( '@link' === $sets || '@image' === $sets ) && is_array( $values[ $id ] ) ) {
+				foreach ( '@link' === $sets ? array( 'linkUrl', 'linkAriaLabel' ) : array( 'altText' ) as $sub ) {
+					$field( 'props.' . $id . '.' . $sub, self::PROPS[ $sub ], $values[ $id ][ $sub ] ?? '', $prop['label'] );
 				}
 			}
 		}
+	}
+
+	/** The attribute with text that a property sets in the end, also through components inside its component. '' for none. */
+	private static function prop_sets( $master, array $prop, $depth = 0 ) {
+		foreach ( $prop['bindings'] as $binding ) {
+			$parts = explode( '.', $binding['path'] );
+			$last  = end( $parts );
+			if ( isset( self::PROPS[ $last ] ) || '@link' === $last || '@image' === $last ) {
+				return $last;
+			}
+			if ( 'props' !== $parts[0] || $depth >= SNN_Components::MAX_DEPTH ) {
+				continue;
+			}
+			$post  = get_post( $master );
+			$inner = $post ? (int) SNN_Components::master_value( parse_blocks( $post->post_content ), $binding['node'], 'componentId' ) : 0;
+			foreach ( $inner ? SNN_Components::props( $inner ) : array() as $p ) {
+				$found = $p['id'] === $last ? self::prop_sets( $inner, $p, $depth + 1 ) : '';
+				if ( '' !== $found ) {
+					return $found;
+				}
+			}
+		}
+		return '';
 	}
 }

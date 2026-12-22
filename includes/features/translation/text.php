@@ -19,11 +19,25 @@ class SNN_TR_Text {
 	const PRINTF = '/%(?:\d+\$)?[-+0\']*\d*(?:\.\d+)?[bcdeEfFgGosuxX%]/';
 	const VOIDS  = array( 'br', 'img', 'wbr', 'hr', 'input' );
 	const MAX    = 20000;
+	/** The words inside a dynamic tag that people read: {post_title @fallback:'No title'}. */
+	const TAG_WORDS = "/@(fallback|before|after|prev[-_]text|next[-_]text|prev|next):(?:'([^']*)'|([^\\s{}]*))/";
 
-	/** True when there is something to translate: a letter outside tags and dynamic tags. */
+	/** True when there is something to translate: a letter outside tags and dynamic tags, or in the words of a tag. */
 	public static function has_words( $value ) {
-		$text = preg_replace( SNN_Dynamic_Data::PATTERN, ' ', wp_strip_all_tags( (string) $value ) );
+		$text = preg_replace_callback(
+			SNN_Dynamic_Data::PATTERN,
+			function ( $m ) {
+				preg_match_all( self::TAG_WORDS, $m[0], $words );
+				return ' ' . implode( ' ', array_merge( $words[2], $words[3] ) ) . ' ';
+			},
+			wp_strip_all_tags( (string) $value )
+		);
 		return 1 === preg_match( '/\p{L}/u', html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+	}
+
+	/** Text that merely looks like a marker ("Press <1>") is shown as &lt;1&gt;, so it is never taken for one. */
+	private static function literal( $text ) {
+		return preg_replace( '#<(/?\d+/?)>#', '&lt;$1&gt;', $text );
 	}
 
 	/** HTML as markers: array( 'text' => shown, 'tags' => array( marker => original tag ) ). */
@@ -34,7 +48,11 @@ class SNN_TR_Text {
 		$n    = 0;
 		foreach ( wp_html_split( (string) $html ) as $i => $part ) {
 			if ( 0 === $i % 2 ) {
-				$text .= html_entity_decode( $part, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				$text .= self::literal( html_entity_decode( $part, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+				continue;
+			}
+			if ( ! preg_match( '#^<[/!?a-z]#i', $part ) || preg_match( '#^</?\d#', $part ) ) {
+				$text .= self::literal( $part ); // Not a tag: "a < b" or a written <1>.
 				continue;
 			}
 			if ( preg_match( '#^</\s*([a-z0-9-]+)#i', $part, $m ) ) {
@@ -76,7 +94,7 @@ class SNN_TR_Text {
 		$out = '';
 		foreach ( preg_split( self::MARKER, $target, -1, PREG_SPLIT_DELIM_CAPTURE ) as $i => $part ) {
 			$out .= 0 === $i % 2
-				? str_replace( "\xc2\xa0", '&nbsp;', htmlspecialchars( $part, ENT_NOQUOTES, 'UTF-8' ) )
+				? preg_replace( '#&amp;lt;(/?\d+/?)&amp;gt;#', '&lt;$1&gt;', str_replace( "\xc2\xa0", '&nbsp;', htmlspecialchars( $part, ENT_NOQUOTES, 'UTF-8' ) ) )
 				: ( $source['tags'][ $part ] ?? '' );
 		}
 		return $out;
@@ -111,6 +129,13 @@ class SNN_TR_Text {
 		return true;
 	}
 
+	/** The dynamic tags of a text without the words a translator may change in them, sorted. */
+	private static function tags( $value ) {
+		$tags = preg_replace( self::TAG_WORDS, "@$1:''", self::found( SNN_Dynamic_Data::PATTERN, $value ) );
+		sort( $tags );
+		return $tags;
+	}
+
 	/** Every match of a pattern, sorted. */
 	private static function found( $pattern, $value ) {
 		preg_match_all( $pattern, (string) $value, $m );
@@ -120,9 +145,9 @@ class SNN_TR_Text {
 
 	/**
 	 * What a translator typed, cleaned and checked. $type: rich, text or url. $source: the text as the translator sees
-	 * it. Returns the string to store ('' means not translated) or a WP_Error to show.
+	 * it. $code: a text of the theme or a plugin, whose %s placeholders must stay. Returns the string to store ('' means not translated) or a WP_Error to show.
 	 */
-	public static function clean_target( $type, $target, $source ) {
+	public static function clean_target( $type, $target, $source, $code = true ) {
 		$target = wp_check_invalid_utf8( (string) $target );
 		if ( '' === trim( $target ) ) {
 			return '';
@@ -138,14 +163,21 @@ class SNN_TR_Text {
 			if ( self::found( SNN_Dynamic_Data::PATTERN, $source . ' ' . $target ) ) {
 				return new WP_Error( 'snn_tr_url_tags', __( 'A link with a dynamic tag cannot be changed.', 'snn' ) );
 			}
+			if ( ! preg_match( '#^(?:[/\#?]|[a-z][a-z0-9+.-]*:)#i', $target ) ) {
+				// esc_url_raw() would turn "contact/" into the website http://contact/.
+				if ( ! preg_match( '#^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:[/?\#:]|$)#i', $target ) ) {
+					return new WP_Error( 'snn_tr_url_start', __( 'Start a link to a page of this website with /, for example /contact/, and any other with https://.', 'snn' ) );
+				}
+				$target = 'https://' . $target;
+			}
 			$url = esc_url_raw( $target );
 			return '' === $url ? new WP_Error( 'snn_tr_url', __( 'This is not a usable link address.', 'snn' ) ) : $url;
 		}
 		$target = preg_replace( '/[\x00-\x08\x0B-\x1F\x7F]/', '', str_replace( array( "\r\n", "\r" ), "\n", $target ) );
-		if ( self::found( SNN_Dynamic_Data::PATTERN, $target ) !== self::found( SNN_Dynamic_Data::PATTERN, $source ) ) {
-			return new WP_Error( 'snn_tr_tags', __( 'Keep the dynamic tags {…} of the source exactly as they are.', 'snn' ) );
+		if ( self::tags( $target ) !== self::tags( $source ) ) {
+			return new WP_Error( 'snn_tr_tags', __( 'Keep the dynamic tags {…} of the source as they are. Only words in quotes after @fallback, @before and @after may change.', 'snn' ) );
 		}
-		$placeholders = self::found( self::PRINTF, $source );
+		$placeholders = $code ? self::found( self::PRINTF, $source ) : array();
 		if ( $placeholders && ( self::found( self::PRINTF, $target ) !== $placeholders || substr_count( $target, '%' ) !== substr_count( $source, '%' ) ) ) {
 			return new WP_Error( 'snn_tr_printf', __( 'Keep the placeholders like %s or %d of the source.', 'snn' ) );
 		}

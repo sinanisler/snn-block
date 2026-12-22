@@ -29,3 +29,4 @@ unset( $snn_tr_file );
 SNN_TR_Front::boot(); // Now, not on a hook: the address must be read before WordPress routes it.
 SNN_TR_Rest::init();
 SNN_TR_Admin::init();
+add_action( 'save_post', array( 'SNN_TR_Store', 'follow' ), 20 );

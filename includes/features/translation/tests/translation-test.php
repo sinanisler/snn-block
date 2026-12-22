@@ -45,6 +45,13 @@ $ok( 'lost placeholder refused', is_wp_error( SNN_TR_Text::clean_target( 'rich',
 $ok( 'extra percent refused', is_wp_error( SNN_TR_Text::clean_target( 'rich', '%d % Artikel', '%d items' ) ) );
 $ok( 'script link refused', is_wp_error( SNN_TR_Text::clean_target( 'url', 'javascript:alert(1)', '/a/' ) ) );
 
+$ok( 'a written <1> is text, not a marker', 'Press &lt;1&gt; now' === SNN_TR_Text::join( SNN_TR_Text::split( 'Press &lt;1&gt; now' )['text'], 'Press &lt;1&gt; now' ) );
+$ok( 'a smaller-than sign stays', 'under &lt; 5 and &gt; 3' === SNN_TR_Text::join( SNN_TR_Text::split( 'under < 5 and > 3' )['text'], 'under < 5 and > 3' ) );
+$ok( 'a percent sign in a page text is no placeholder', '50 % Rabatt' === SNN_TR_Text::clean_target( 'text', '50 % Rabatt', '50%discount', false ) );
+$ok( 'the words in a dynamic tag can be translated', SNN_TR_Text::has_words( "{post_meta:x @fallback:'No price'}" ) && ! SNN_TR_Text::has_words( '{post_title}' ) && ! is_wp_error( SNN_TR_Text::clean_target( 'rich', "Ab {post_meta:x @fallback:'Kein Preis'}", "From {post_meta:x @fallback:'No price'}" ) ) );
+$ok( 'but not the tag itself', is_wp_error( SNN_TR_Text::clean_target( 'rich', "Ab {post_meta:y @fallback:'Kein Preis'}", "From {post_meta:x @fallback:'No price'}" ) ) );
+$ok( 'a link without a start is explained, not made a website', is_wp_error( SNN_TR_Text::clean_target( 'url', 'kontakt/', '/contact/' ) ) && 'https://example.com/a' === SNN_TR_Text::clean_target( 'url', 'example.com/a', '/a/' ) && '/kontakt/' === SNN_TR_Text::clean_target( 'url', '/kontakt/', '/contact/' ) );
+
 echo "# Addresses\n";
 $p = SNN_TR_Front::parse( '/blog/de/about/?x=1', '/blog', array( 'de' ) );
 $ok( 'prefix read and removed', array( 'de', '/blog/about/?x=1' ) === $p );
@@ -102,7 +109,8 @@ foreach ( get_posts( array( 'post_type' => array( 'page', 'post', 'snn_component
 			$list
 		);
 	};
-	if ( $norm( $again ) !== $norm( $orig ) ) {
+	// The keys of texts without an ID are made from the text, so only its spelling (&#8217; or ’) may change them.
+	if ( array_values( $norm( $again ) ) !== array_values( $norm( $orig ) ) ) {
 		$bad[] = $p->ID;
 	}
 }
@@ -240,6 +248,7 @@ foreach ( $ai_before as $o => $v ) {
 }
 
 echo "# A translated request\n";
+$test_id = $id; // setup_postdata() below writes the globals $id, $page, $pages and $more.
 $make = function ( $type, $content, $title = 'T' ) {
 	return wp_insert_post( wp_slash( array( 'post_type' => $type, 'post_status' => 'publish', 'post_title' => $title, 'post_content' => $content ) ) );
 };
@@ -255,43 +264,125 @@ $translate = function ( $post_id, array $by_source, $publish = true ) {
 };
 $pattern   = $make( 'wp_block', '<!-- wp:snn/text {"content":"Pattern text","htmlId":"pt1"} /-->' );
 $component = $make( 'snn_component', '<!-- wp:snn/text {"content":"Master text","htmlId":"mt1"} /-->' );
-$page      = $make( 'page', '<!-- wp:snn/text {"content":"Page text","htmlId":"pg1"} /--><!-- wp:block {"ref":' . $pattern . '} /--><!-- wp:snn/component {"componentId":' . $component . '} /-->', 'Front title' );
-update_post_meta( $page, '_snn_seo_title', 'Search title' );
-$translate( $page, array( 'Page text' => 'Seitentext', 'Front title' => 'Titel vorne', 'Search title' => 'Suchtitel' ) );
+$front      = $make( 'page', '<!-- wp:snn/text {"content":"Page text","htmlId":"pg1"} /--><!-- wp:block {"ref":' . $pattern . '} /--><!-- wp:snn/component {"componentId":' . $component . '} /-->', 'Front title' );
+update_post_meta( $front, '_snn_seo_title', 'Search title' );
+$translate( $front, array( 'Page text' => 'Seitentext', 'Front title' => 'Titel vorne', 'Search title' => 'Suchtitel' ) );
 $translate( $pattern, array( 'Pattern text' => 'Mustertext' ) );
 $translate( $component, array( 'Master text' => 'Vorlagentext' ) );
 update_option( SNN_TR_Store::FOUND, array_merge( (array) get_option( SNN_TR_Store::FOUND, array() ), array( SNN_TR_Store::string_key( 'snn-test', '', '%d items' ) => array( 'snn-test', '', '%d items' ) ) ), false );
+// Texts of variants and of components inside components, a template, a header, other blocks and split pages.
+$json = function ( $post_id, $props ) {
+	update_post_meta( $post_id, SNN_Components::META_PROPS, wp_slash( wp_json_encode( $props ) ) );
+};
+$card  = $make( 'snn_component', '<!-- wp:snn/text {"content":"Card","htmlId":"cd1","snnNodeId":"n_test01"} /-->' );
+$json( $card, array(
+	array( 'id' => 'p_text', 'label' => 'Text', 'type' => 'value', 'bindings' => array( array( 'node' => 'n_test01', 'path' => 'content' ) ) ),
+	array( 'id' => 'p_look', 'label' => 'Look', 'type' => 'variant', 'default' => 'a', 'bindings' => array( array( 'node' => 'n_test01', 'path' => 'content' ) ), 'options' => array( array( 'value' => 'a', 'label' => 'A' ), array( 'value' => 'b', 'label' => 'B', 'sets' => array( array( 'node' => 'n_test01', 'path' => 'content', 'value' => 'Variant text' ) ) ) ) ),
+) );
+$outer = $make( 'snn_component', '<!-- wp:snn/component {"componentId":' . $card . ',"snnNodeId":"n_test02"} /-->' );
+$json( $outer, array( array( 'id' => 'p_out', 'label' => 'Out', 'type' => 'value', 'bindings' => array( array( 'node' => 'n_test02', 'path' => 'props.p_text' ) ) ) ) );
+$mixed = $make( 'page', '<!-- wp:snn/component {"componentId":' . $outer . ',"props":{"p_out":"Nested text"}} /--><!-- wp:snn/component {"componentId":' . $card . ',"props":{"p_look":"b"}} /-->'
+	. '<!-- wp:paragraph --><p class="x">Core <strong>text</strong></p><!-- /wp:paragraph --><!-- wp:buttons --><div class="wp-block-buttons"><!-- wp:button --><div class="wp-block-button"><a class="wp-block-button__link" href="/a/" title="Tip">Core button</a></div><!-- /wp:button --></div><!-- /wp:buttons -->', 'More' );
+$old  = $make( 'page', "First words\n\nSecond [gallery] <em>words</em>\n<!--nextpage-->\nThird words", 'Classic' );
+$tpl  = $make( 'wp_template', '<!-- wp:snn/text {"content":"Template text","htmlId":"tp1"} /-->' );
+$head = $make( 'wp_template_part', '<!-- wp:snn/text {"content":"Header text","htmlId":"hd1"} /--><!-- wp:shortcode -->[snn_languages]<!-- /wp:shortcode -->' );
+wp_update_post( array( 'ID' => $head, 'post_name' => 'snn-test-header' ) );
+wp_update_post( array( 'ID' => $tpl, 'post_name' => 'snn-test-template' ) );
+foreach ( array( $head, $tpl ) as $p ) {
+	wp_set_post_terms( $p, get_stylesheet(), 'wp_theme' );
+}
+wp_set_post_terms( $head, 'header', 'wp_template_part_area' );
+$keys = array_column( SNN_TR_Store::merged( (string) $mixed, 'de' ), 'shown' );
+$ok( 'other blocks: whole texts without the tags around them, and labels', ! array_diff( array( 'Core <1>text</1>', 'Core button', 'Tip', 'Nested text' ), $keys ) );
+$translate( $mixed, array( 'Nested text' => 'Innentext', 'Core <strong>text</strong>' => 'Kern <1>Text</1>', 'Core button' => 'Kernknopf', 'Tip' => 'Tipp', 'More' => 'Mehr' ) );
+$translate( $card, array( 'Variant text' => 'Variantentext' ) );
+$translate( $old, array( 'First words' => 'Erste Worte', 'Second [gallery] <em>words</em>' => 'Zweite [gallery] <1>Worte</1>', 'Third words' => 'Dritte Worte' ) );
+$translate( $tpl, array( 'Template text' => 'Vorlagenworte' ) );
+$translate( $head, array( 'Header text' => 'Kopftext' ) );
+$plain_core = $GLOBALS['wp_locale']->get_month( 3 );
+
+// A block that gets a new ID keeps its live translation; an outdated text can be hidden.
+$copy = $make( 'page', '<!-- wp:snn/text {"content":"Moving","htmlId":"mv1"} /--><!-- wp:snn/text {"content":"Price 10","htmlId":"mv2"} /-->' );
+$translate( $copy, array( 'Moving' => 'Umzug', 'Price 10' => 'Preis 10' ) );
+wp_update_post( wp_slash( array( 'ID' => $copy, 'post_content' => '<!-- wp:snn/text {"content":"Moving","htmlId":"mv9"} /--><!-- wp:snn/text {"content":"Price 20","htmlId":"mv2"} /-->' ) ) );
+$live = SNN_TR_Store::live( (string) $copy, 'de' );
+$ok( 'a renamed block stays translated for visitors', 'Umzug' === ( $live['mv9|content'] ?? '' ) );
+$ok( 'an outdated translation stays by default', 'Preis 10' === ( $live['mv2|content'] ?? '' ) );
+update_option( SNN_TR_Languages::OPTION, array( 'fresh' => 1 ) + get_option( SNN_TR_Languages::OPTION ) );
+$live = SNN_TR_Store::live( (string) $copy, 'de' );
+$ok( 'and is hidden when asked', ! isset( $live['mv2|content'] ) && isset( $live['mv9|content'] ) );
+$ok( 'components keep their ID in the editor', isset( WP_Block_Type_Registry::get_instance()->get_registered( 'snn/component' )->attributes['htmlId'] ) );
+$banner_before = get_option( SNN_OPTIONS );
+update_option( SNN_OPTIONS, array( 'snn_cookie_settings_enable_cookie_banner' => 'yes', 'snn_cookie_settings_banner_description' => '<p>We use <a href="/privacy/">cookies</a>.</p>', 'snn_cookie_settings_accept_button' => 'Accept', 'snn_cookie_settings_services' => array( array( 'name' => 'Maps', 'description' => 'Shows a map' ) ) ) );
+$old_site = array( get_option( '_snn_tr_de_site' ), get_option( '_snn_trl_de_site' ), get_option( '_snn_trs_de_site' ) );
+foreach ( SNN_TR_Store::merged( 'site', 'de' ) as $k => $seg ) {
+	$to = array( 'Accept' => 'Annehmen', 'Shows a map' => 'Zeigt eine Karte', '<1>We use <2>cookies</2>.</1>' => '<1>Wir nutzen <2>Cookies</2>.</1>' )[ $seg['shown'] ] ?? null;
+	null !== $to && SNN_TR_Store::save( 'site', 'de', $k, $to, $seg['hash'] );
+}
+SNN_TR_Store::publish( 'site', 'de' );
+
 $old_strings = array( SNN_TR_Store::read( 'strings', 'de' ), SNN_TR_Store::read( 'strings', 'de', true ) );
+$old_from    = get_option( '_snn_trs_de_strings' );
 $key         = SNN_TR_Store::string_key( 'snn-test', '', '%d items' );
 SNN_TR_Store::save( 'strings', 'de', $key, '%d Artikel', md5( '%d items' ) );
 SNN_TR_Store::publish( 'strings', 'de' );
 
 SNN_TR_Front::activate( 'de' );
-$GLOBALS['post'] = get_post( $page );
-$html            = apply_filters( 'the_content', get_post( $page )->post_content );
+$GLOBALS['post'] = get_post( $front );
+$html            = apply_filters( 'the_content', get_post( $front )->post_content );
 $ok( 'page text', false !== strpos( $html, 'Seitentext' ) );
 $ok( 'synced pattern', false !== strpos( $html, 'Mustertext' ) );
 $ok( 'component master', false !== strpos( $html, 'Vorlagentext' ) );
-$ok( 'title', 'Titel vorne' === get_the_title( $page ) );
-$ok( 'SEO title', 'Suchtitel' === get_post_meta( $page, '_snn_seo_title', true ) );
+$ok( 'title', 'Titel vorne' === get_the_title( $front ) );
+$ok( 'SEO title', 'Suchtitel' === get_post_meta( $front, '_snn_seo_title', true ) );
 $ok( 'plugin text with placeholder', '7 Artikel' === sprintf( __( '%d items', 'snn-test' ), 7 ) );
 $ok( 'German locale', 'de_DE' === determine_locale() );
+
+$GLOBALS['post'] = get_post( $mixed );
+$html            = apply_filters( 'the_content', get_post( $mixed )->post_content );
+$ok( 'a text passed into an inner component', false !== strpos( $html, 'Innentext' ) );
+$ok( 'a text of a variant', false !== strpos( $html, 'Variantentext' ) );
+$ok( 'core paragraph and button', false !== strpos( $html, 'Kern <strong>Text</strong></p>' ) && preg_match( '#<a class="wp-block-button__link[^>]*title="Tipp"[^>]*>Kernknopf</a>#', $html ) );
+setup_postdata( $GLOBALS['post'] = get_post( $old ) );
+$first = get_the_content();
+$ok( 'classic content and a page break', false !== strpos( $first, 'Erste Worte' ) && false !== strpos( $first, 'Zweite [gallery] <em>Worte</em>' ) && false === strpos( $first, 'Dritte' ) && false !== strpos( $GLOBALS['pages'][1], 'Dritte Worte' ) );
+$ok( 'an automatic excerpt', 0 === strpos( get_the_excerpt( $old ), 'Erste Worte' ) );
+$html = do_blocks( '<!-- wp:template-part {"slug":"snn-test-header"} /-->' );
+$ok( 'a header keeps its element and its shortcodes', 0 === strpos( trim( $html ), '<header' ) && false !== strpos( $html, 'Kopftext' ) && false === strpos( $html, '[snn_languages]' ) );
+$ok( 'a saved template', false !== strpos( get_block_template( get_stylesheet() . '//snn-test-template' )->content, 'Vorlagenworte' ) );
+$ok( 'and the post cache keeps the source', false !== strpos( get_post( $tpl )->post_content, 'Template text' ) );
+$banner = get_option( SNN_OPTIONS );
+$ok( 'cookie banner', 'Annehmen' === $banner['snn_cookie_settings_accept_button'] && 'Zeigt eine Karte' === $banner['snn_cookie_settings_services'][0]['description'] && '<p>Wir nutzen <a href="/privacy/">Cookies</a>.</p>' === $banner['snn_cookie_settings_banner_description'] );
+wp_update_post( array( 'ID' => $front, 'post_password' => 'x' ) );
+$ok( 'a protected title keeps its prefix', (bool) preg_match( '/.+: Titel vorne$/u', get_the_title( $front ) ) );
+if ( in_array( 'de_DE', get_available_languages(), true ) ) {
+	$ok( "WordPress's own texts and dates", 'Suchen' === __( 'Search' ) && 'März' === $GLOBALS['wp_locale']->get_month( 3 ) && 'März' !== $plain_core );
+}
+wp_set_current_user( $admin->ID );
+update_option( SNN_OPTIONS, $banner_before );
+foreach ( array( '_snn_tr_de_site', '_snn_trl_de_site', '_snn_trs_de_site' ) as $i => $name ) {
+	false === $old_site[ $i ] ? delete_option( $name ) : update_option( $name, $old_site[ $i ], false );
+}
+foreach ( array( $card, $outer, $mixed, $old, $tpl, $head, $copy ) as $p ) {
+	wp_delete_post( $p, true );
+}
 
 // Preview mode reads the drafts, and reading them reads the SEO meta: this once recursed until memory ran out.
 $preview = new ReflectionProperty( 'SNN_TR_Front', 'preview' );
 $preview->setValue( null, true );
-$ok( 'preview reads drafts without recursion', 'Suchtitel' === get_post_meta( $page, '_snn_seo_title', true ) );
+$ok( 'preview reads drafts without recursion', 'Suchtitel' === get_post_meta( $front, '_snn_seo_title', true ) );
 
-foreach ( array( $page, $pattern, $component ) as $p ) {
+foreach ( array( $front, $pattern, $component ) as $p ) {
 	wp_delete_post( $p, true );
 }
 update_option( '_snn_tr_de_strings', $old_strings[0], false );
 update_option( '_snn_trl_de_strings', $old_strings[1], false );
+false === $old_from ? delete_option( '_snn_trs_de_strings' ) : update_option( '_snn_trs_de_strings', $old_from, false );
 $found = (array) get_option( SNN_TR_Store::FOUND, array() );
 unset( $found[ $key ] );
 update_option( SNN_TR_Store::FOUND, $found, false );
 
-wp_delete_post( $id, true );
+wp_delete_post( $test_id, true );
 false === $before ? delete_option( SNN_TR_Languages::OPTION ) : update_option( SNN_TR_Languages::OPTION, $before );
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

@@ -92,21 +92,50 @@ class SNN_TR_Front {
 		add_action( 'template_redirect', array( __CLASS__, 'buffer' ), 100 );
 
 		add_filter( 'the_content', array( __CLASS__, 'content' ), 1 );
-		add_filter( 'the_title', array( __CLASS__, 'post_title' ), 10, 2 );
+		add_filter( 'content_pagination', array( __CLASS__, 'pages' ), 10, 2 );
+		add_filter( 'the_title', array( __CLASS__, 'post_title' ), 1, 2 );
 		add_filter( 'single_post_title', array( __CLASS__, 'single_title' ), 10, 2 );
 		add_filter( 'get_the_excerpt', array( __CLASS__, 'excerpt' ), 1, 2 );
 		add_filter( 'get_post_metadata', array( __CLASS__, 'meta' ), 10, 4 );
 		add_filter( 'pre_render_block', array( __CLASS__, 'pattern' ), 10, 2 );
+		add_filter( 'the_posts', array( __CLASS__, 'templates' ) );
 		add_filter( 'snn_component_blocks', array( __CLASS__, 'component' ), 10, 2 );
+		add_filter( 'snn_component_props', array( __CLASS__, 'variants' ), 10, 2 );
+		add_filter( 'option_snn_cookie_settings_options', array( __CLASS__, 'cookie_banner' ) );
+		add_filter( 'woocommerce_short_description', array( __CLASS__, 'short_description' ), 1 );
+		foreach ( array( 'name', 'description', 'short_description' ) as $field ) {
+			add_filter( 'woocommerce_product_get_' . $field, array( __CLASS__, 'product' ), 10, 2 );
+		}
 		add_filter( 'pre_option_blogname', array( __CLASS__, 'site_option' ), 10, 2 );
 		add_filter( 'pre_option_blogdescription', array( __CLASS__, 'site_option' ), 10, 2 );
 		add_filter( 'gettext', array( __CLASS__, 'gettext' ), 20, 3 );
 		add_filter( 'gettext_with_context', array( __CLASS__, 'gettext_context' ), 20, 4 );
 		add_filter( 'ngettext', array( __CLASS__, 'ngettext' ), 20, 5 );
+		add_filter( 'ngettext_with_context', array( __CLASS__, 'ngettext_context' ), 20, 6 );
 		add_filter( 'wp_robots', array( __CLASS__, 'robots' ) );
 		add_action( 'shutdown', array( __CLASS__, 'keep_found' ) );
 		add_action( 'admin_bar_menu', array( __CLASS__, 'pause' ), -9999 );
 		add_action( 'wp_after_admin_bar_render', array( __CLASS__, 'resume' ) );
+		self::load_texts();
+	}
+
+	/**
+	 * WordPress and the plugins loaded their texts before the theme, in the site's language. They are loaded again in this
+	 * one, with the names of days and months and the writing direction (as WP_Locale_Switcher does).
+	 */
+	private static function load_texts() {
+		$locale = self::locale();
+		load_default_textdomain( $locale );
+		foreach ( array_keys( (array) ( $GLOBALS['l10n'] ?? array() ) ) as $domain ) {
+			if ( 'default' !== $domain ) {
+				unload_textdomain( $domain, true );
+				get_translations_for_domain( $domain );
+			}
+		}
+		$GLOBALS['wp_locale'] = new WP_Locale();
+		WP_Translation_Controller::get_instance()->set_locale( $locale );
+		// Also right without the language pack, which is where WordPress reads it.
+		$GLOBALS['wp_locale']->text_direction = SNN_TR_Languages::catalog()[ self::$lang ][2] ? 'rtl' : 'ltr';
 	}
 
 	public static function pause() {
@@ -132,6 +161,7 @@ class SNN_TR_Front {
 			nocache_headers();
 			add_filter( 'show_admin_bar', '__return_false' );
 			add_action( 'wp_footer', array( __CLASS__, 'preview_script' ), 99 );
+			add_filter( 'render_block_snn/component', array( __CLASS__, 'mark_instance' ), 10, 2 );
 		}
 	}
 
@@ -142,7 +172,7 @@ class SNN_TR_Front {
 		if ( ! isset( $cache[ $id ] ) ) {
 			// Empty while loading: reading the source (its meta, its labels) asks for this map again and must get the source.
 			$cache[ $id ] = array();
-			$cache[ $id ] = self::$preview && SNN_TR_Store::can( $doc ) ? SNN_TR_Store::targets( $doc, self::$lang ) : SNN_TR_Store::read( $doc, self::$lang, true );
+			$cache[ $id ] = self::$preview && SNN_TR_Store::can( $doc ) ? SNN_TR_Store::targets( $doc, self::$lang ) : SNN_TR_Store::live( $doc, self::$lang );
 		}
 		return $cache[ $id ];
 	}
@@ -160,13 +190,38 @@ class SNN_TR_Front {
 		return $content;
 	}
 
+	/** A post split with page breaks (or a "more" tag) reaches the_content in parts: they are cut from the translation. */
+	public static function pages( $pages, $post ) {
+		if ( ! $post instanceof WP_Post || ( count( $pages ) < 2 && false === strpos( $post->post_content, '<!--more' ) ) || ! self::map( $post->ID ) || post_password_required( $post ) ) {
+			return $pages;
+		}
+		$copy               = clone $post;
+		$copy->post_content = self::translate_content( $post->post_content, $post->ID );
+		remove_filter( 'content_pagination', array( __CLASS__, 'pages' ) );
+		$parts = ( new WP_Query() )->generate_postdata( $copy );
+		add_filter( 'content_pagination', array( __CLASS__, 'pages' ), 10, 2 );
+		return $parts ? $parts['pages'] : $pages;
+	}
+
+	/** The text an excerpt is cut from: the post's own excerpt or its content, in the language. */
+	public static function source( WP_Post $post ) {
+		return '' !== $post->post_excerpt ? self::field( $post->post_excerpt, $post->ID, 'post:excerpt' ) : self::translate_content( $post->post_content, $post->ID );
+	}
+
 	private static function field( $value, $post_id, $key ) {
 		$map = $post_id ? self::map( (int) $post_id ) : array();
 		return ! empty( $map[ $key ] ) ? $map[ $key ] : $value;
 	}
 
 	public static function post_title( $title, $post_id = 0 ) {
-		return self::field( $title, $post_id, 'post:title' );
+		$new  = self::field( '', $post_id, 'post:title' );
+		$post = '' !== $new ? get_post( $post_id ) : null;
+		if ( ! $post ) {
+			return $title;
+		}
+		// WordPress has put "Protected:" or "Private:" in front already.
+		$own = $post->post_title;
+		return '' !== $own && $title !== $own && str_ends_with( (string) $title, $own ) ? substr( $title, 0, -strlen( $own ) ) . $new : $new;
 	}
 
 	public static function single_title( $title, $post = null ) {
@@ -175,7 +230,37 @@ class SNN_TR_Front {
 
 	public static function excerpt( $excerpt, $post = null ) {
 		$post = get_post( $post );
-		return $post ? self::field( $excerpt, $post->ID, 'post:excerpt' ) : $excerpt;
+		if ( ! $post ) {
+			return $excerpt;
+		}
+		if ( '' === trim( (string) $excerpt ) && ! post_password_required( $post ) && self::map( $post->ID ) ) {
+			// WordPress would cut one from the source's content.
+			$copy               = clone $post;
+			$copy->post_content = self::translate_content( $post->post_content, $post->ID );
+			return wp_trim_excerpt( '', $copy );
+		}
+		return self::field( $excerpt, $post->ID, 'post:excerpt' );
+	}
+
+	/** WooCommerce prints the short description from the post itself. */
+	public static function short_description( $text ) {
+		$post = get_post();
+		return $post && $text === $post->post_excerpt ? self::field( $text, $post->ID, 'post:excerpt' ) : $text;
+	}
+
+	/** Product names and descriptions that WooCommerce reads from the product (lists, cart). */
+	public static function product( $value, $product ) {
+		$id = $product->get_id();
+		if ( ! $id || ! is_string( $value ) || '' === $value ) {
+			return $value;
+		}
+		switch ( current_filter() ) {
+			case 'woocommerce_product_get_name':
+				return self::field( $value, $id, 'post:title' );
+			case 'woocommerce_product_get_short_description':
+				return self::field( $value, $id, 'post:excerpt' );
+		}
+		return self::translate_content( $value, $id );
 	}
 
 	public static function meta( $value, $post_id, $key, $single ) {
@@ -189,15 +274,44 @@ class SNN_TR_Front {
 		return $single ? $map[ 'meta:' . $key ] : array( $map[ 'meta:' . $key ] );
 	}
 
-	/** Synced patterns and saved template parts are posts of their own, rendered here in the language. */
+	/**
+	 * Saved templates, headers and footers: WordPress queries their posts and prints them itself, so their content is
+	 * translated in the query's result. In copies: the post cache keeps the source.
+	 */
+	public static function templates( $posts ) {
+		foreach ( is_array( $posts ) ? $posts : array() as $i => $post ) {
+			if ( $post instanceof WP_Post && in_array( $post->post_type, array( 'wp_template', 'wp_template_part' ), true ) && self::map( $post->ID ) ) {
+				$original = array( $post );
+				update_post_cache( $original );
+				$posts[ $i ]               = clone $post;
+				$posts[ $i ]->post_content = self::translate_content( $post->post_content, $post->ID );
+			}
+		}
+		return $posts;
+	}
+
+	public static function variants( $props, $id ) {
+		$map = self::map( (int) $id );
+		return $map ? SNN_TR_Document::apply_variants( $props, $map ) : $props;
+	}
+
+	public static function cookie_banner( $options ) {
+		$map = is_array( $options ) ? self::map( 'site' ) : array();
+		return $map ? SNN_TR_Store::cookie_banner(
+			$options,
+			function ( $key, $type, $value ) use ( $map ) {
+				$new = $map[ $key ] ?? '';
+				return '' === $new ? null : ( 'rich' === $type ? SNN_TR_Text::join( $new, $value ) : $new );
+			}
+		) : $options;
+	}
+
+	/** Synced patterns are posts of their own, rendered here in the language. */
 	public static function pattern( $pre, $block ) {
 		static $inside = array();
 		$post = null;
 		if ( 'core/block' === $block['blockName'] && ! empty( $block['attrs']['ref'] ) ) {
 			$post = get_post( (int) $block['attrs']['ref'] );
-		} elseif ( 'core/template-part' === $block['blockName'] && ! empty( $block['attrs']['slug'] ) ) {
-			$template = get_block_template( get_stylesheet() . '//' . $block['attrs']['slug'], 'wp_template_part' );
-			$post     = $template && $template->wp_id ? get_post( $template->wp_id ) : null;
 		}
 		if ( null !== $pre || ! $post || 'publish' !== $post->post_status || isset( $inside[ $post->ID ] ) || ! self::map( $post->ID ) ) {
 			return $pre;
@@ -247,6 +361,10 @@ class SNN_TR_Front {
 
 	public static function ngettext( $translation, $single, $plural, $number, $domain ) {
 		return self::string( $translation, 1 === (int) $number ? $single : $plural, $domain );
+	}
+
+	public static function ngettext_context( $translation, $single, $plural, $number, $context, $domain ) {
+		return self::string( $translation, 1 === (int) $number ? $single : $plural, $domain, $context );
 	}
 
 	/**
@@ -334,20 +452,25 @@ class SNN_TR_Front {
 	}
 
 	/** The address of the current page without a language. */
-	private static function here() {
+	private static function here( $clean = false ) {
 		$home = wp_parse_url( get_option( 'home' ) );
 		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
 		$port = isset( $home['port'] ) ? ':' . $home['port'] : '';
-		return $home['scheme'] . '://' . $home['host'] . $port . remove_query_arg( 'snn_tr_preview', $uri );
+		$uri  = remove_query_arg( 'snn_tr_preview', $uri );
+		if ( $clean && isset( $GLOBALS['wp'] ) ) {
+			// Only what chooses the page (?s=, ?p=): search engines get no campaign or click IDs.
+			$uri = remove_query_arg( array_diff( array_map( 'strval', array_keys( $_GET ) ), $GLOBALS['wp']->public_query_vars ), $uri );
+		}
+		return $home['scheme'] . '://' . $home['host'] . $port . $uri;
 	}
 
 	/** The languages this page can be read in: code => address. */
-	private static function versions() {
+	private static function versions( $clean = false ) {
 		$targets = SNN_TR_Languages::targets();
 		if ( ! $targets ) {
 			return array();
 		}
-		$here = self::here();
+		$here = self::here( $clean );
 		$out  = array( SNN_TR_Languages::settings()['default'] => self::url( $here, '' ) );
 		foreach ( array_keys( $targets ) as $code ) {
 			if ( ! is_singular() || SNN_TR_Store::is_live( get_queried_object_id(), $code ) ) {
@@ -358,7 +481,7 @@ class SNN_TR_Front {
 	}
 
 	public static function alternates() {
-		$versions = self::versions();
+		$versions = self::versions( true );
 		if ( count( $versions ) < 2 || is_404() ) {
 			return;
 		}
@@ -386,7 +509,11 @@ class SNN_TR_Front {
 				esc_html( strtoupper( $code ) )
 			);
 		}
-		return '<nav class="snn-languages" aria-label="' . esc_attr__( 'Language', 'snn' ) . '">' . $out . '</nav>';
+		// :where() has no weight, so any style of the website wins.
+		static $styled = false;
+		$style  = $styled ? '' : '<style>:where(.snn-languages){display:flex;flex-wrap:wrap;gap:.25em .75em}:where(.snn-languages a[aria-current]){font-weight:700}</style>';
+		$styled = true;
+		return $style . '<nav class="snn-languages" aria-label="' . esc_attr__( 'Language', 'snn' ) . '">' . $out . '</nav>';
 	}
 
 	public static function switcher() {
@@ -401,6 +528,19 @@ class SNN_TR_Front {
 		echo '<div class="snn-languages-floating">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built above.
 	}
 
+	/** In the preview, every element of a component knows the blocks it was made by: the inner one first. */
+	public static function mark_instance( $html, $block ) {
+		$id = $block['attrs']['htmlId'] ?? '';
+		if ( '' === $id ) {
+			return $html;
+		}
+		$tags = new WP_HTML_Tag_Processor( $html );
+		while ( $tags->next_tag() ) {
+			$tags->set_attribute( 'data-snn-in', trim( $tags->get_attribute( 'data-snn-in' ) . ' ' . $id ) );
+		}
+		return $tags->get_updated_html();
+	}
+
 	/** In the editor's preview: a click selects the text in the editor, and the editor can point at an element. */
 	public static function preview_script() {
 		?>
@@ -410,22 +550,31 @@ class SNN_TR_Front {
 	document.addEventListener( 'click', function ( e ) {
 		e.preventDefault();
 		// From the clicked element outwards: the editor takes the first one it knows.
-		var ids = [];
-		for ( var el = e.target; el; el = el.parentElement ) {
-			if ( el.id ) {
-				ids.push( el.id );
+		// The texts of the innermost elements tell apart the several texts of one component, and find those without an ID.
+		var ids = [], texts = [];
+		for ( var el = e.target; el && el !== document.body; el = el.parentElement ) {
+			ids = ids.concat( el.id || [], ( el.dataset && el.dataset.snnIn || '' ).split( ' ' ).filter( Boolean ) );
+			if ( texts.length < 5 && el.textContent.length < 5000 ) {
+				texts.push( el.textContent.replace( /\s+/g, ' ' ).trim() );
 			}
 		}
-		window.parent.postMessage( { snnTr: ids }, location.origin );
+		window.parent.postMessage( { snnTr: ids, texts: texts }, location.origin );
 	}, true );
 	window.addEventListener( 'message', function ( e ) {
-		if ( e.origin !== location.origin || ! e.data || ! e.data.snnTrShow ) {
+		if ( e.origin !== location.origin || ! e.data || typeof e.data.snnTrShow !== 'string' ) {
 			return;
 		}
 		document.querySelectorAll( '[data-snn-on]' ).forEach( function ( n ) {
 			n.removeAttribute( 'data-snn-on' );
 		} );
 		var el = document.getElementById( e.data.snnTrShow );
+		if ( ! el || e.data.text ) {
+			// A text of a component, or of a block without an ID: the innermost element that shows it.
+			var inside = '[data-snn-in~="' + CSS.escape( e.data.snnTrShow ) + '"]';
+			el = el || Array.from( document.querySelectorAll( e.data.snnTrShow ? inside : 'body *' ) ).filter( function ( n ) {
+				return n.textContent.replace( /\s+/g, ' ' ).trim() === e.data.text;
+			} ).pop() || ( e.data.snnTrShow ? document.querySelector( inside ) : null );
+		}
 		if ( el ) {
 			el.setAttribute( 'data-snn-on', '' );
 			el.scrollIntoView( { block: 'center', behavior: 'smooth' } );

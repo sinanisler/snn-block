@@ -84,7 +84,7 @@ class SNN_TR_AI {
 			if ( is_wp_error( $answers ) ) {
 				return $answers;
 			}
-			$wrong = self::sort_answers( $ask, $same, $answers, $items );
+			$wrong = self::sort_answers( $ask, $same, $answers, $items, 'strings' === $doc );
 		}
 		$result = self::store( $doc, $lang, $items, $replace );
 		if ( is_wp_error( $result ) || ! $wrong ) {
@@ -96,7 +96,7 @@ class SNN_TR_AI {
 		$keys_of = array_values( array_intersect_key( $same, $wrong ) );
 		$items   = array();
 		$answers = self::request( self::messages( $doc, $lang, $again, $merged, array_values( $wrong ) ) );
-		$left    = is_wp_error( $answers ) ? array_values( $wrong ) : self::sort_answers( $again, $keys_of, $answers, $items );
+		$left    = is_wp_error( $answers ) ? array_values( $wrong ) : self::sort_answers( $again, $keys_of, $answers, $items, 'strings' === $doc );
 		$second  = self::store( $doc, $lang, $items, $replace );
 		if ( ! is_wp_error( $second ) ) {
 			$result['saved']  += $second['saved'];
@@ -112,7 +112,7 @@ class SNN_TR_AI {
 	}
 
 	/** Puts the usable answers in $items. Returns the others: position => array( answer, problem ). */
-	private static function sort_answers( array $ask, array $same, array $answers, array &$items ) {
+	private static function sort_answers( array $ask, array $same, array $answers, array &$items, $code ) {
 		$wrong = array();
 		foreach ( $ask as $i => $seg ) {
 			$text = $answers[ $i + 1 ] ?? '';
@@ -120,7 +120,7 @@ class SNN_TR_AI {
 			if ( trim( $seg['shown'] ) === $seg['shown'] ) {
 				$text = trim( $text );
 			}
-			$clean = SNN_TR_Text::clean_target( $seg['type'], $text, $seg['shown'] );
+			$clean = SNN_TR_Text::clean_target( $seg['type'], $text, $seg['shown'], $code );
 			if ( is_wp_error( $clean ) || '' === $clean ) {
 				$wrong[ $i ] = array(
 					'answer'  => $text,
@@ -171,6 +171,7 @@ class SNN_TR_AI {
 			. "Write natural, idiomatic {$to} as a native copywriter would, and keep the tone of the source.\n"
 			. ( $address[ $settings['address'] ] ?? "Address the reader the same way in every text.\n" )
 			. "Keep every marker such as <1>, </1> or <2/> (each exactly once, around the matching words), every {tag} and every placeholder such as %s or %1\$d exactly as written.\n"
+			. "Inside a {tag}, translate only the words in quotes after @fallback, @before or @after, and keep the quotes.\n"
 			. "Keep brand and product names. Keep short labels and buttons short. Keep an SEO title under 60 and an SEO description under 160 characters.\n"
 			. "Use the same words as in \"already_translated\" for the same things.\n"
 			. ( $wrong ? "Each text comes with a wrong answer and its problem: write a correct translation.\n" : '' )

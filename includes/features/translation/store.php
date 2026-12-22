@@ -6,7 +6,9 @@
  * For each document and language there are two maps:
  *   work  key => array( h: hash of the source it translates, s: that source, t: translation, u: user, d: time )
  *   live  key => translation: what visitors see, written by publish()
- * A translation is outdated when the source's hash differs, so nothing has to run when a page is saved.
+ *   from  key => hash of the source each live translation was made from
+ * A translation is outdated when the source's hash differs. Saving a page runs follow(): a block that got a new ID (a
+ * copy placed before its original) keeps its live translation.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,6 +16,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class SNN_TR_Store {
+
+	/** Cookie banner settings with a text: key => type. */
+	const COOKIE = array(
+		'banner_description'     => 'rich',
+		'accept_button'          => 'text',
+		'deny_button'            => 'text',
+		'preferences_button'     => 'text',
+		'preferences_title'      => 'text',
+		'iframe_block_text'      => 'text',
+		'additional_description' => 'rich',
+	);
 
 	/** Option: the theme and plugin texts seen so far: key => array( domain, context, text ). */
 	const FOUND     = 'snn_tr_found';
@@ -61,10 +74,21 @@ class SNN_TR_Store {
 
 	public static function segments( $doc ) {
 		if ( 'site' === $doc ) {
-			return array(
+			$site = array(
 				'blogname'        => array( 'type' => 'text', 'value' => (string) get_option( 'blogname' ), 'label' => __( 'Site name', 'snn' ), 'group' => __( 'Site', 'snn' ) ),
 				'blogdescription' => array( 'type' => 'text', 'value' => (string) get_option( 'blogdescription' ), 'label' => __( 'Tagline', 'snn' ), 'group' => __( 'Site', 'snn' ) ),
 			);
+			$banner = defined( 'SNN_OPTIONS' ) ? get_option( SNN_OPTIONS ) : array();
+			if ( is_array( $banner ) && 'yes' === ( $banner['snn_cookie_settings_enable_cookie_banner'] ?? '' ) ) {
+				self::cookie_banner(
+					$banner,
+					function ( $key, $type, $value, $label ) use ( &$site ) {
+						$site[ $key ] = array( 'type' => $type, 'value' => $value, 'label' => $label, 'group' => __( 'Cookie banner', 'snn' ) );
+						return null;
+					}
+				);
+			}
+			return $site;
 		}
 		if ( 'strings' === $doc ) {
 			$out = array();
@@ -83,6 +107,39 @@ class SNN_TR_Store {
 		return $post ? SNN_TR_Document::segments( $post ) : array();
 	}
 
+	/**
+	 * Calls $fn( key, type, value, label ) for every text of the cookie banner's settings; returns them with its answers. The
+	 * services are known by their text, not their place in the list.
+	 */
+	public static function cookie_banner( array $options, callable $fn ) {
+		$labels = array(
+			'banner_description'     => __( 'Text', 'snn' ),
+			'accept_button'          => __( 'Accept button', 'snn' ),
+			'deny_button'            => __( 'Deny button', 'snn' ),
+			'preferences_button'     => __( 'Preferences button', 'snn' ),
+			'preferences_title'      => __( 'Preferences title', 'snn' ),
+			'iframe_block_text'      => __( 'Text over blocked content', 'snn' ),
+			'additional_description' => __( 'Legal text', 'snn' ),
+		);
+		foreach ( self::COOKIE as $name => $type ) {
+			$value = $options[ 'snn_cookie_settings_' . $name ] ?? '';
+			if ( is_string( $value ) && SNN_TR_Text::has_words( $value ) ) {
+				$options[ 'snn_cookie_settings_' . $name ] = $fn( 'cookie:' . $name, $type, $value, $labels[ $name ] ) ?? $value;
+			}
+		}
+		foreach ( array( 'services', 'blocked_scripts' ) as $list ) {
+			foreach ( (array) ( $options[ 'snn_cookie_settings_' . $list ] ?? array() ) as $i => $row ) {
+				foreach ( is_array( $row ) ? array( 'name' => __( 'Service', 'snn' ), 'description' => __( 'Service description', 'snn' ) ) : array() as $part => $label ) {
+					$value = $row[ $part ] ?? '';
+					if ( is_string( $value ) && SNN_TR_Text::has_words( $value ) ) {
+						$options[ 'snn_cookie_settings_' . $list ][ $i ][ $part ] = $fn( 'cookie:' . md5( $value ), 'text', $value, $label ) ?? $value;
+					}
+				}
+			}
+		}
+		return $options;
+	}
+
 	private static function name( $doc, $lang, $live ) {
 		return ( $live ? '_snn_trl_' : '_snn_tr_' ) . sanitize_key( $lang ) . ( is_numeric( $doc ) ? '' : '_' . $doc );
 	}
@@ -92,8 +149,73 @@ class SNN_TR_Store {
 		return is_array( $data ) ? $data : array();
 	}
 
+	/** The name under which the sources of the live translations are kept. */
+	private static function from_name( $doc, $lang ) {
+		return '_snn_trs_' . sanitize_key( $lang ) . ( is_numeric( $doc ) ? '' : '_' . $doc );
+	}
+
+	private static function from( $doc, $lang ) {
+		$data = is_numeric( $doc ) ? get_post_meta( (int) $doc, self::from_name( $doc, $lang ), true ) : get_option( self::from_name( $doc, $lang ) );
+		return is_array( $data ) ? $data : array();
+	}
+
+	/**
+	 * key => translation, as visitors see it. With "fresh" on in the settings, a text whose source changed since it was
+	 * translated is left out, so the source is shown. Translations published before the sources were kept stay.
+	 */
+	public static function live( $doc, $lang ) {
+		$live = self::read( $doc, $lang, true );
+		if ( ! $live || 'strings' === $doc || ! SNN_TR_Languages::settings()['fresh'] ) {
+			return $live;
+		}
+		$from     = self::from( $doc, $lang );
+		$segments = self::segments( $doc );
+		return array_filter(
+			$live,
+			function ( $key ) use ( $from, $segments ) {
+				return ! isset( $from[ $key ], $segments[ $key ] ) || md5( $segments[ $key ]['value'] ) === $from[ $key ];
+			},
+			ARRAY_FILTER_USE_KEY
+		);
+	}
+
+	/** After a post was saved: a text without a live translation takes the one of the same source text, if there is one. */
+	public static function follow( $post_id ) {
+		$doc  = (string) $post_id;
+		$post = wp_is_post_revision( $post_id ) ? null : self::post( $doc );
+		foreach ( $post ? array_keys( SNN_TR_Languages::targets() ) : array() as $lang ) {
+			$live = self::read( $doc, $lang, true );
+			$from = $live ? self::from( $doc, $lang ) : array();
+			if ( ! $from ) {
+				continue;
+			}
+			$known = array(); // Source hash => translation, of block texts.
+			foreach ( $from as $key => $hash ) {
+				if ( isset( $live[ $key ] ) && strpos( $key, '|' ) ) {
+					$known[ $hash ] = $live[ $key ];
+				}
+			}
+			$new = 0;
+			foreach ( self::segments( $doc ) as $key => $seg ) {
+				$hash = md5( $seg['value'] );
+				if ( ! isset( $live[ $key ] ) && strpos( $key, '|' ) && isset( $known[ $hash ] ) ) {
+					$live[ $key ] = $known[ $hash ];
+					$from[ $key ] = $hash;
+					++$new;
+				}
+			}
+			if ( $new ) {
+				self::write( $doc, $lang, true, $live );
+				self::store( $doc, self::from_name( $doc, $lang ), $from );
+			}
+		}
+	}
+
 	private static function write( $doc, $lang, $live, array $data ) {
-		$name = self::name( $doc, $lang, $live );
+		self::store( $doc, self::name( $doc, $lang, $live ), $data );
+	}
+
+	private static function store( $doc, $name, array $data ) {
 		if ( is_numeric( $doc ) ) {
 			update_post_meta( (int) $doc, $name, wp_slash( $data ) );
 		} else {
@@ -121,6 +243,7 @@ class SNN_TR_Store {
 			$seg['shown']  = 'rich' === $seg['type'] ? SNN_TR_Text::split( $seg['value'] )['text'] : $seg['value'];
 			$seg['target'] = $row ? $row['t'] : '';
 			$seg['status'] = ! $row ? 'new' : ( $row['h'] === $hash ? 'done' : 'changed' );
+			$seg['from']   = $row ? $row['h'] : '';
 			$seg['before'] = 'changed' === $seg['status'] ? $row['s'] : '';
 			$seg['ai']     = 'done' === $seg['status'] && ! empty( $row['a'] );
 		}
@@ -188,7 +311,7 @@ class SNN_TR_Store {
 			}
 			$seg   = $segments[ $key ];
 			$shown = 'rich' === $seg['type'] ? SNN_TR_Text::split( $seg['value'] )['text'] : $seg['value'];
-			$clean = SNN_TR_Text::clean_target( $seg['type'], $target, $shown );
+			$clean = SNN_TR_Text::clean_target( $seg['type'], $target, $shown, 'strings' === $doc );
 			if ( is_wp_error( $clean ) ) {
 				$clean->add_data( array( 'status' => 400 ) );
 				$errors[ $key ] = $clean;
@@ -246,6 +369,10 @@ class SNN_TR_Store {
 		}
 		$done = array();
 		foreach ( $drafts as $key => $seg ) {
+			if ( ! isset( $work[ $key ] ) ) {
+				// A draft found again by its source after its block got a new ID: it is kept under the new one.
+				$work[ $key ] = array( 'h' => $seg['hash'], 's' => $seg['shown'], 't' => $seg['target'], 'u' => 0, 'd' => time(), 'a' => 1 );
+			}
 			if ( isset( $work[ $key ] ) && $work[ $key ]['t'] === $seg['target'] ) {
 				unset( $work[ $key ]['a'] );
 				$work[ $key ]['u'] = get_current_user_id();
@@ -261,7 +388,11 @@ class SNN_TR_Store {
 
 	/** Puts the current translations live. */
 	public static function publish( $doc, $lang ) {
-		self::write( $doc, $lang, true, self::targets( $doc, $lang ) );
+		$merged = array_filter( self::merged( $doc, $lang ), function ( $seg ) {
+			return '' !== $seg['target'];
+		} );
+		self::write( $doc, $lang, true, wp_list_pluck( $merged, 'target' ) );
+		self::store( $doc, self::from_name( $doc, $lang ), wp_list_pluck( $merged, 'from' ) );
 		if ( is_numeric( $doc ) ) {
 			clean_post_cache( (int) $doc ); // Cache plugins drop the page.
 		}
@@ -313,10 +444,34 @@ class SNN_TR_Store {
 					$walk( parse_blocks( $template->content ) );
 				}
 			}
+			$template = self::template( $post );
+			if ( $template ) {
+				$out[ $template->wp_id ] = (string) $template->wp_id;
+				$walk( parse_blocks( $template->content ) );
+			}
 			$out['site']    = 'site';
 			$out['strings'] = 'strings';
 		}
 		return array_values( array_filter( $out, array( __CLASS__, 'can' ) ) );
+	}
+
+	/** The saved template a post is shown with, or null when it comes from the theme's files. */
+	private static function template( WP_Post $post ) {
+		$own   = (string) get_page_template_slug( $post );
+		$slugs = 'page' === $post->post_type
+			? array( $own, 'page-' . $post->post_name, 'page-' . $post->ID, 'page', 'singular', 'index' )
+			: array( $own, 'single-' . $post->post_type . '-' . $post->post_name, 'single-' . $post->post_type, 'single', 'singular', 'index' );
+		if ( (int) get_option( 'page_on_front' ) === $post->ID && 'page' === get_option( 'show_on_front' ) ) {
+			array_unshift( $slugs, 'front-page' );
+		}
+		$slugs = array_values( array_unique( array_filter( $slugs ) ) );
+		$found = array_column( get_block_templates( array( 'slug__in' => $slugs ) ), null, 'slug' );
+		foreach ( $slugs as $slug ) {
+			if ( isset( $found[ $slug ] ) ) {
+				return $found[ $slug ]->wp_id ? $found[ $slug ] : null;
+			}
+		}
+		return null;
 	}
 
 	/** True when visitors see something else than the latest work. */

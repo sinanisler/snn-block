@@ -51,6 +51,8 @@ class SNN_TR_Languages {
 			'default'   => $default,
 			'languages' => $list,
 			'switcher'  => ! empty( $raw['switcher'] ),
+			// What visitors see after a source text changed: the old translation, or (true) the source until it is checked.
+			'fresh'     => ! empty( $raw['fresh'] ),
 			// For the AI: how readers are addressed ('' = as the AI finds right) and the owner's notes.
 			'address'   => in_array( $address, array( 'formal', 'informal' ), true ) ? $address : '',
 			'notes'     => mb_substr( $notes, 0, 2000 ),
@@ -59,6 +61,17 @@ class SNN_TR_Languages {
 
 	public static function settings() {
 		return self::sanitize( get_option( self::OPTION ) );
+	}
+
+	/** The locales in use whose WordPress language pack is not installed: locale => own name. English needs none. */
+	public static function missing_packs() {
+		$out = array();
+		foreach ( self::targets() as $l ) {
+			if ( 'en_US' !== $l[1] && ! in_array( $l[1], get_available_languages(), true ) ) {
+				$out[ $l[1] ] = $l[0];
+			}
+		}
+		return $out;
 	}
 
 	/** The languages translated into; none while translation is off. */

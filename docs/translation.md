@@ -8,11 +8,21 @@ Screen: **SNN Settings → Translation**. Test: `tests/translation-test.php`.
   styles and images are always the source's.
 - Per document and language: `work` (saved while typing) and `live` (copied by **Publish**). Visitors see `live`.
 - A translation is flagged "Source changed" when the source's hash differs.
-- Documents: pages, posts, public post types, components, synced patterns, saved template parts, site name and
-  tagline, theme and plugin texts.
+- Documents: pages, posts, public post types, components (with the texts of their variants), synced patterns, saved
+  templates and template parts, site name, tagline and cookie banner, theme and plugin texts.
+- WordPress's own blocks, plugin blocks and classic content (product descriptions) are cut into the texts people read.
+  They have no IDs, so a text is known by its words: it can move, but a rewritten one starts untranslated. Custom HTML,
+  shortcodes and code are left alone.
+- A block that gets a new ID (a copy placed before its original) keeps its live translation (`SNN_TR_Store::follow()`).
+- **Settings → Hide outdated translations** (off by default): a text whose source changed shows the source to visitors
+  until its translation is updated and published. Works for translations published since 22 Dec 2026.
+- WordPress's own texts, dates and the writing direction follow the language. Saving the settings installs the WordPress
+  language packs of the chosen languages; plugin packs (WooCommerce) come with WordPress's translation updates.
 - Theme and plugin texts: a locale with a `.mo` file works by itself. Texts without one are listed after an editor
   visits a translated page (only texts found in that page's HTML), up to 2,000.
-- Formatting is shown as `<1>…</1>` markers. Dynamic tags `{…}` and placeholders `%s` must match the source.
+- Formatting is shown as `<1>…</1>` markers. Dynamic tags `{…}` must match the source, except
+  words after `@fallback`, `@before`, `@after`, `@prev_text` and `@next_text`. Placeholders `%s` are checked only in theme
+  and plugin texts.
 
 ## The editor
 - Reached from **Translation**, from "Translate" in the page lists and in the admin bar of a page.

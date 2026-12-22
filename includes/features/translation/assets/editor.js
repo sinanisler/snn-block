@@ -16,6 +16,9 @@
 
 	const mod = /Mac|iPhone|iPad/.test( window.navigator.platform ) ? '⌘' : 'Ctrl+';
 	const PARTS = /(<\/?\d+\/?>|\{[a-z][a-z0-9_]*(?::[^{}]*)?(?:\s+@[^{}]*)?\s*\})/; // Markers and dynamic tags.
+	// The words in a dynamic tag that may be translated ({post_title @fallback:'No title'}) do not count when tags are compared.
+	const bare = ( text ) => text.replace( /@(fallback|before|after|prev[-_]text|next[-_]text|prev|next):(?:'[^']*'|[^\s{}]*)/g, "@$1:''" );
+	const plain = ( text ) => text.replace( /<\/?\d+\/?>/g, '' ).replace( /&lt;(\/?\d+\/?)&gt;/g, '<$1>' ).replace( /\s+/g, ' ' ).trim();
 	const elementId = ( key ) => ( key.indexOf( '|' ) > 0 ? key.split( '|' )[ 0 ].split( '#' )[ 0 ] : '' );
 	const post = ( route, body ) => wp.apiFetch( { path: '/snn/v1/translation/' + route, method: 'POST', data: { doc: data.doc, lang: data.lang, ...body } } );
 	const wait = ( ms ) => new Promise( ( done ) => setTimeout( done, ms ) );
@@ -46,7 +49,7 @@
 			const open = part.match( /^<(\d+)>$/ );
 			const close = open && seg.shown.includes( '</' + open[ 1 ] + '>' ) ? '</' + open[ 1 ] + '>' : '';
 			const inside = close ? seg.shown.split( part )[ 1 ].split( close )[ 0 ].replace( /<\/?\d+\/?>/g, '' ) : '';
-			const noOpen = ! value.includes( part );
+			const noOpen = ! bare( value ).includes( bare( part ) );
 			if ( close && noOpen && ! value.includes( close ) ) {
 				out.push( { open: part, close, label: inside } );
 			} else if ( noOpen ) {
@@ -543,8 +546,9 @@
 
 		const point = ( key ) => {
 			const id = elementId( key );
-			if ( id && frame.current ) {
-				frame.current.contentWindow.postMessage( { snnTrShow: id }, window.location.origin );
+			if ( ( id || key.startsWith( 'text:' ) ) && frame.current ) {
+				const text = plain( live.current.rows[ key ].value || segOf( key ).shown );
+				frame.current.contentWindow.postMessage( { snnTrShow: id, text }, window.location.origin );
 			}
 		};
 
@@ -588,7 +592,11 @@
 				}
 				const list = live.current.segs;
 				const id = e.data.snnTr.find( ( x ) => list.some( ( s ) => elementId( s.key ) === x ) );
-				if ( ! id ) {
+				const texts = e.data.texts || [];
+				const shows = ( s ) => texts.includes( plain( s.shown ) ) || ( s.target && texts.includes( plain( s.target ) ) );
+				const own = list.filter( ( s ) => id && elementId( s.key ) === id );
+				const hit = own.find( shows ) || own[ 0 ] || list.find( ( s ) => s.key.startsWith( 'text:' ) && shows( s ) );
+				if ( ! hit ) {
 					say(
 						data.parts.length
 							? __( 'That text does not belong to this page itself. Look under "Also on this page".', 'snn' )
@@ -596,7 +604,7 @@
 					);
 					return;
 				}
-				const key = list.find( ( s ) => elementId( s.key ) === id ).key;
+				const key = hit.key;
 				if ( ! textarea( key ) ) {
 					setFilter( 'all' );
 					setSearchNow( '' );
