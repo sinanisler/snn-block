@@ -19,6 +19,7 @@ class SNN_TR_Admin {
 		add_action( 'add_option_' . SNN_TR_Languages::OPTION, array( __CLASS__, 'install_packs' ) );
 		add_action( 'update_option_' . SNN_TR_Languages::OPTION, array( __CLASS__, 'install_packs' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
+		add_filter( 'admin_body_class', array( __CLASS__, 'body_class' ) );
 		add_filter( 'post_row_actions', array( __CLASS__, 'row_action' ), 10, 2 );
 		add_filter( 'page_row_actions', array( __CLASS__, 'row_action' ), 10, 2 );
 		add_filter( 'plugin_action_links', array( __CLASS__, 'plugin_action' ), 10, 2 );
@@ -92,6 +93,11 @@ class SNN_TR_Admin {
 		exit;
 	}
 
+	/** The editor fills the window, without the menu and the notices of the admin area. */
+	public static function body_class( $classes ) {
+		return isset( $_GET['page'] ) && self::PAGE === $_GET['page'] && self::editing() ? $classes . ' snn-tr-app ' : $classes;
+	}
+
 	/** The document and language of the editor, or null. */
 	private static function editing() {
 		$doc  = isset( $_GET['doc'] ) ? sanitize_key( $_GET['doc'] ) : '';
@@ -143,6 +149,7 @@ class SNN_TR_Admin {
 					'done'  => $p['done'],
 					'total' => $p['total'],
 					'live'  => ! SNN_TR_Store::unpublished( $part, $lang ),
+					'own'   => is_numeric( $part ), // A component, pattern, header: always seen with the page.
 				);
 			}
 		}
@@ -179,6 +186,7 @@ class SNN_TR_Admin {
 					) : null,
 					'text'        => isset( $_GET['text'] ) ? sanitize_text_field( wp_unslash( $_GET['text'] ) ) : '',
 					'canPublish'  => SNN_TR_Store::can( $doc, true ),
+					'whole'       => SNN_TR_Store::needs_all( $doc, $lang ),
 					'view'        => $view,
 					'live'        => SNN_TR_Store::is_live( $doc, $lang ),
 					'parts'       => $parts,
@@ -416,6 +424,9 @@ class SNN_TR_Admin {
 				} elseif ( $p['changed'] ) {
 					/* translators: %d: number of texts */
 					$state = sprintf( __( '%d changed', 'snn' ), $p['changed'] );
+				} elseif ( $p['live'] && $p['new'] && SNN_TR_Store::needs_all( $doc, $code ) ) {
+					/* translators: %d: number of texts */
+					$state = sprintf( _n( 'Online, %d text open', 'Online, %d texts open', $p['new'], 'snn' ), $p['new'] );
 				} elseif ( $p['live'] ) {
 					$state = $p['open'] ? __( 'Unpublished changes', 'snn' ) : __( 'Published', 'snn' );
 				} else {

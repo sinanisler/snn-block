@@ -452,6 +452,22 @@ class SNN_TR_Store {
 		return $done;
 	}
 
+	/**
+	 * True for documents that go live only when they are complete (owner, 23 Dec 2026): visitors never get a page in two
+	 * languages. Not for plugins, themes and the texts seen on pages: there one changes single texts, and the others come
+	 * from language packs.
+	 */
+	public static function needs_all( $doc, $lang = '' ) {
+		return 'strings' !== $doc && ! SNN_TR_Bundles::is( $doc ) && ! apply_filters( 'snn_translation_publish_partial', false, $doc, $lang );
+	}
+
+	/** Texts without a translation or with one of an older source. */
+	public static function open_texts( array $merged ) {
+		return count( array_filter( $merged, function ( $seg ) {
+			return 'done' !== $seg['status'] && ! SNN_TR_Text::is_address( $seg['type'] );
+		} ) );
+	}
+
 	/** Puts the current translations live. Returns true or a WP_Error. */
 	public static function publish( $doc, $lang ) {
 		if ( SNN_TR_Bundles::is( $doc ) ) {
@@ -462,7 +478,12 @@ class SNN_TR_Store {
 			return $done;
 		}
 		$merged = self::merged( $doc, $lang );
-		$words  = SNN_TR_Paths::auto( $doc, $lang, $merged );
+		$left   = self::needs_all( $doc, $lang ) ? self::open_texts( $merged ) : 0;
+		if ( $left ) {
+			/* translators: %d: number of texts */
+			return new WP_Error( 'snn_tr_open', sprintf( _n( '%d text is still open. A translation goes online when all of it is done.', '%d texts are still open. A translation goes online when all of it is done.', $left, 'snn' ), $left ), array( 'status' => 409, 'open' => $left ) );
+		}
+		$words = SNN_TR_Paths::auto( $doc, $lang, $merged );
 		$work   = $words ? self::lock( $doc, $lang ) : null;
 		if ( is_array( $work ) ) {
 			foreach ( $words as $key => $word ) {
@@ -571,7 +592,11 @@ class SNN_TR_Store {
 		if ( SNN_TR_Bundles::is( $doc ) ) {
 			return SNN_TR_Bundles::unpublished( $doc, $lang );
 		}
-		$work = self::targets( $doc, $lang );
+		$merged = self::merged( $doc, $lang );
+		if ( SNN_TR_Paths::waits( $merged ) ) {
+			return true;
+		}
+		$work = array_filter( wp_list_pluck( $merged, 'target' ), 'strlen' );
 		$live = self::read( $doc, $lang, true );
 		ksort( $work );
 		ksort( $live );

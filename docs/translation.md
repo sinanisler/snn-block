@@ -117,11 +117,19 @@ Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
 - Browser tests: `.build/editor-ux/run.sh` with `keys.js`, `rich.js` (also with `BROWSER=firefox`) or `.build/shots/translation-ux-e2e.js` (on the dev site).
 - "Also on this page" links to the components, patterns, saved header and footer, site name and theme texts.
 - **Take offline** removes the live map only; Publish brings it back.
+- **Only 100% goes online** (owner, 23 Dec 2026): `SNN_TR_Store::publish()` refuses a document with open texts (new, or with
+  a changed source), so REST does too. AI drafts count as translated, links and addresses do not count. Not for plugins, themes and "Texts seen on
+  your pages" (`needs_all()`). A page that gets a new text later stays online; its next publish waits. Components, patterns
+  and headers are documents of their own: the message after Publish names those that are not finished. Filter for imports
+  and tests: `snn_translation_publish_partial`.
+- The progress line goes over the whole width under the header: percent of texts, one colour per state, "next one" goes to
+  the next open text whatever filter or search is on. Publish is `aria-disabled` until then and a click says why.
+- The editor is a workspace of its own (body class `snn-tr-app`): no admin menu, no notices. The admin bar stays.
 
 ## AI translation
 Shown only while AI is enabled in **SNN Settings → AI Settings**; uses its provider, model and key (server side). With
 AI on but no key or model, the editor links to the setup. Results are saved as **AI drafts** and pass the same checks as
-typed text; a person confirms or edits them (or marks all listed ones as checked). Publish does not require it.
+typed text; a person confirms or edits them (or marks all listed ones as checked). Publish does not require checking them.
 - "Translate N with AI" fills only untranslated and changed texts, in steps of up to 20 texts or 6,000 characters. Equal
   texts are sent once. Up to 20 finished translations go along, so words stay the same.
 - An answer that breaks formatting goes back once with its problem. A busy service (429, 5xx) is tried again after its

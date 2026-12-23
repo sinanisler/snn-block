@@ -31,14 +31,21 @@
 .snn-tr-bar { display: block; width: 100%; max-width: 140px; height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 2px 0 4px; }
 .snn-tr-bar b { display: block; height: 100%; background: var(--a); }
 
+/* The editor is a workspace of its own: the whole window, without the menu and the notices of the admin area. */
+.snn-tr-app :is(#adminmenumain, #wpfooter, #wp-admin-bar-menu-toggle), .snn-tr-app #wpbody-content > :not(.snn-tr, script, style, .clear) { display: none !important; }
+.snn-tr-app { background: #fff; }
+.snn-tr-app #wpcontent { margin: 0; padding: 0; }
+.snn-tr-app #wpbody-content { padding: 0; float: none; }
+.snn-tr-app .snn-tr { margin: 0; }
+
 /* Editor: a header that stays, one line a text, and a bar at the bottom for the current text. */
 #snn-tr-editor { --bar: 32px; --head: 100px; --keyboard: 0px; }
-.snn-tr-top { position: sticky; top: var(--bar); z-index: 30; margin: 10px 0 0; background: #fff; border: 1px solid var(--line); border-radius: 8px 8px 0 0; }
-.snn-tr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; }
+.snn-tr-top { position: sticky; top: var(--bar); z-index: 30; background: #fff; border-bottom: 1px solid var(--line); }
+.snn-tr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 20px 8px; }
 .snn-tr-head > .button, .snn-tr-lang select, .snn-tr-run .button { min-height: 32px; height: auto; padding-top: 0; padding-bottom: 0; line-height: 30px; font-size: 13px; }
 .snn-tr-back { text-decoration: none; font-size: 20px; }
 .snn-tr-title { flex: 1 1 180px; min-width: 0; }
-.snn-tr-title h1 { font-size: 15px; line-height: 1.3; font-weight: 600; margin: 0; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.snn-tr-title h1 { font-size: 16px; line-height: 1.3; font-weight: 600; margin: 0; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .snn-tr-title div { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 12px; color: var(--soft); }
 .snn-tr-title .button-link { font-size: 12px; }
 .snn-tr-live::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #a7aaad; }
@@ -49,16 +56,24 @@
 .snn-tr-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .snn-tr-file .is-changed { color: var(--warn-ink); }
 .snn-tr-lang { display: flex; align-items: center; gap: 8px; color: var(--soft); white-space: nowrap; }
-.snn-tr-progress { min-width: 150px; font-size: 12px; line-height: 1.3; color: var(--soft); }
-.snn-tr-progress .snn-tr-bar, .snn-tr-run .snn-tr-bar { display: flex; }
-.snn-tr-progress em { float: right; font-style: normal; }
-.snn-tr-bar .is-draft { opacity: .45; }
+/* How far one is: from left to right over the whole width. */
+.snn-tr-progress { display: flex; align-items: center; gap: 14px; padding: 4px 20px 12px; font-size: 13px; line-height: 26px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.snn-tr-progress strong { min-width: 58px; font-size: 22px; font-weight: 600; color: var(--ink); }
+.snn-tr .snn-tr-progress .snn-tr-parts-bar { flex: 1; width: auto; height: 10px; gap: 0; border-radius: 5px; background: var(--line); }
+.snn-tr-progress .snn-tr-parts-bar b { transition: flex-grow .35s ease-out; }
+.snn-tr .snn-tr-progress.is-full .is-done { background: var(--ok); }
+.snn-tr-progress.is-full strong, .snn-tr-ready { color: #008a20; }
+.snn-tr-ready { font-weight: 600; }
+.snn-tr-saved { font-style: normal; }
+.snn-tr .button-primary.is-waiting { background: var(--line); border-color: var(--line); color: var(--soft); }
+.snn-tr-run .snn-tr-bar { display: flex; }
+@media (prefers-reduced-motion: reduce) { .snn-tr-progress .snn-tr-parts-bar b { transition: none; } }
 .snn-tr-run { display: flex; align-items: center; gap: 10px; font-size: 12px; }
 .snn-tr-run .snn-tr-bar { width: 80px; margin: 0; }
 .snn-tr-run .snn-tr-bar b { transition: width .3s; }
 
 /* Tabs as on the SEO screen: a line under the current one. */
-.snn-tr-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; padding: 0 8px; border-top: 1px solid var(--line); }
+.snn-tr-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; padding: 0 20px 0 8px; border-top: 1px solid var(--line); }
 .snn-tr :is(.snn-tr-filters, .snn-tr-widths) button, .snn-tr-pills a { border: 0; border-bottom: 2px solid transparent; background: none; padding: 10px 12px 8px; font-size: 13px; line-height: 18px; color: var(--ink); text-decoration: none; cursor: pointer; white-space: nowrap; }
 .snn-tr :is(.snn-tr-filters, .snn-tr-widths) button:hover, .snn-tr-pills a:hover { color: var(--a); }
 .snn-tr :is(.snn-tr-filters, .snn-tr-widths) button.is-on, .snn-tr-pills a[aria-current] { border-bottom-color: var(--a); color: var(--a); font-weight: 600; }
@@ -68,22 +83,23 @@
 .snn-tr-filters input { margin-left: auto; width: 220px; max-width: 100%; }
 .snn-tr-review { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--line); color: var(--soft); }
 
-.snn-tr-parts { display: flex; align-items: center; gap: 6px; padding: 6px 12px; overflow-x: auto; background: #fff; border: 1px solid var(--line); border-top: 0; font-size: 12px; color: var(--soft); white-space: nowrap; }
+.snn-tr-parts { display: flex; align-items: center; gap: 6px; padding: 6px 20px; overflow-x: auto; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--soft); white-space: nowrap; }
 .snn-tr-parts { gap: 6px 16px; }
 .snn-tr-parts a { text-decoration: none; }
 .snn-tr-parts a:hover { text-decoration: underline; }
 .snn-tr-parts b { margin-left: 6px; font-weight: 400; color: var(--soft); }
 .snn-tr-parts .is-done b { color: var(--ok); }
 
-.snn-tr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.snn-tr-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .snn-tr-body.has-preview { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
-.snn-tr-body aside { position: sticky; top: calc(var(--bar) + var(--head) + 10px); height: calc(100vh - var(--bar) - var(--head) - 22px); margin-top: 10px; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.snn-tr-body aside { position: sticky; top: calc(var(--bar) + var(--head)); height: calc(100vh - var(--bar) - var(--head)); display: flex; flex-direction: column; background: #fff; border-left: 1px solid var(--line); overflow: hidden; }
 .snn-tr-widths { display: flex; justify-content: center; gap: 2px; border-bottom: 1px solid var(--line); }
 .snn-tr-frame { flex: 1; position: relative; overflow: hidden; background: var(--fill); }
 .snn-tr-frame iframe { position: absolute; top: 0; border: 0; background: #fff; transform-origin: 0 0; }
 
-#snn-tr-editor main { background: #fff; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; }
-#snn-tr-editor section h2 { position: sticky; top: calc(var(--bar) + var(--head)); z-index: 5; margin: 0; padding: 4px 12px; background: var(--fill); border-bottom: 1px solid var(--line); font-size: 11px; line-height: 1.5; font-weight: 600; color: var(--soft); }
+#snn-tr-editor main { display: flex; flex-direction: column; min-height: calc(100vh - var(--bar) - var(--head)); background: #fff; }
+#snn-tr-editor main > .snn-tr-bar-now { margin-top: auto; }
+#snn-tr-editor section h2 { position: sticky; top: calc(var(--bar) + var(--head)); z-index: 5; margin: 0; padding: 4px 20px; background: var(--fill); border-bottom: 1px solid var(--line); font-size: 11px; line-height: 1.5; font-weight: 600; color: var(--soft); }
 
 .snn-tr-row { --mark: transparent; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; align-items: start; border-bottom: 1px solid var(--fill); box-shadow: inset 3px 0 var(--mark); scroll-margin: calc(var(--bar) + var(--head) + 70px) 0 calc(150px + var(--keyboard)); }
 .snn-tr-row:hover { background: var(--fill); }
@@ -93,7 +109,7 @@
 .snn-tr-row:is(.is-changed, .is-lost) { --mark: var(--warn); }
 .snn-tr-row.is-error { --mark: var(--bad); }
 .snn-tr-row.is-working { opacity: .6; }
-.snn-tr-source { padding: 7px 10px 7px 14px; font-size: 13px; line-height: 1.45; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.snn-tr-source { padding: 7px 10px 7px 20px; font-size: 13px; line-height: 1.45; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .snn-tr-source::after { content: ""; display: block; clear: both; }
 .snn-tr-tag { float: right; max-width: 45%; margin: 1px 0 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--soft); }
 [dir="rtl"] .snn-tr-tag { float: left; margin: 1px 10px 0 0; }
@@ -139,7 +155,7 @@ div.snn-tr-field { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text;
 .snn-tr-more { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; padding: 10px; color: var(--soft); }
 
 /* The bar of the current text */
-.snn-tr-bar-now { position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 42px; padding: 5px 8px 5px 14px; background: #fff; border-top: 1px solid var(--line); font-size: 12px; color: var(--soft); }
+.snn-tr-bar-now { position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 46px; padding: 5px 16px 5px 20px; background: #fff; border-top: 1px solid var(--line); font-size: 12px; color: var(--soft); }
 .snn-tr-bar-now.is-nudged { background: #fcf0d0; }
 .snn-tr-about { flex: 1 1 200px; min-width: 0; }
 .snn-tr-what { flex: 1 1 200px; display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -166,19 +182,24 @@ div.snn-tr-field { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text;
 
 @media (max-width: 1100px) {
 	.snn-tr-title { flex-basis: 120px; }
-	.snn-tr-progress { min-width: 120px; }
 	.snn-tr-body.has-preview { grid-template-columns: minmax(0, 1fr); }
-	.snn-tr-body aside { position: static; grid-row: 1; height: 50vh; margin: 10px 0 0; }
+	.snn-tr-body aside { position: static; grid-row: 1; height: 50vh; border: 0; border-bottom: 1px solid var(--line); }
 }
 @media (max-width: 782px) {
 	#snn-tr-editor { --bar: 0px; }
 	.snn-tr-top { position: static; }
-	#snn-tr-editor section h2 { top: 0; }
+	#snn-tr-editor section h2 { top: 0; padding: 4px 12px; }
 	.snn-tr-head > .button { flex: 1; text-align: center; }
 	.snn-tr-title { flex-basis: calc(100% - 40px); }
 	.snn-tr-lang { font-size: 0; gap: 0; }
 	.snn-tr-lang select { font-size: 14px; }
-	.snn-tr-progress { flex: 1; }
+	.snn-tr-head { padding: 8px 12px; }
+	/* The line below the numbers. */
+	.snn-tr-progress { flex-wrap: wrap; gap: 4px 12px; padding: 0 12px 10px; }
+	.snn-tr .snn-tr-progress .snn-tr-parts-bar { flex: 1 0 100%; order: 1; height: 8px; }
+	.snn-tr-progress > span:not(.snn-tr-ready) { flex: 1; }
+	.snn-tr-filters { padding: 0 8px; }
+	.snn-tr-parts { padding: 6px 12px; }
 	.snn-tr-filters { flex-wrap: nowrap; overflow-x: auto; }
 	.snn-tr-filters button { flex: none; }
 	.snn-tr-filters select { order: 1; flex: none; width: auto; max-width: 150px; }
@@ -188,7 +209,7 @@ div.snn-tr-field { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text;
 	.snn-tr-source { grid-column: 1 / -1; padding: 7px 12px 0 14px; color: var(--soft); }
 	.snn-tr-target { padding: 0 0 4px 5px; }
 	.snn-tr-field { font-size: 16px; min-height: 32px; }
-	.snn-tr-bar-now { position: fixed; left: 0; right: 0; bottom: var(--keyboard); border-radius: 0; box-shadow: 0 -2px 10px rgb(0 0 0 / .1); }
+	.snn-tr-bar-now { padding: 5px 12px; position: fixed; left: 0; right: 0; bottom: var(--keyboard); border-radius: 0; box-shadow: 0 -2px 10px rgb(0 0 0 / .1); }
 	.snn-tr-about, .snn-tr-what { flex-basis: 100%; }
 	.snn-tr-tools { flex-wrap: nowrap; justify-content: flex-start; width: 100%; margin: 0; overflow-x: auto; }
 	.snn-tr .snn-tr-tools .button { flex: none; min-height: 36px; }

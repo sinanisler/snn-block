@@ -343,6 +343,12 @@ class SNN_TR_Paths {
 		return $out;
 	}
 
+	/** True when a finished translation still gets its address with the next publish. */
+	public static function waits( array $merged ) {
+		$title = $merged['post:title'] ?? null;
+		return $title && isset( $merged['post:slug'] ) && '' === $merged['post:slug']['target'] && '' !== $title['target'] && $title['target'] !== $title['value'];
+	}
+
 	private static function word( $text, $lang ) {
 		return rawurldecode( sanitize_title( remove_accents( wp_strip_all_tags( str_replace( '/', '-', $text ) ), SNN_TR_Languages::catalog()[ $lang ][1] ) ) );
 	}

@@ -918,10 +918,38 @@
 		const unsaved = Object.values( rows ).some( ( r ) => r.dirty );
 		const saving = Object.values( rows ).some( ( r ) => r.saving );
 
+		// To the next open text of the page, wherever it is: filter and search give way.
+		const nextOpen = () => {
+			const all = live.current.segs;
+			const from = all.findIndex( ( s ) => s.key === focused.current );
+			const isOpen = ( s ) => ! isAddress( s ) && s.status !== 'done' && ! isDirty( s.key );
+			const next = all.slice( from + 1 ).find( isOpen ) || all.find( isOpen );
+			if ( ! next ) {
+				return;
+			}
+			if ( ! textarea( next.key ) ) {
+				setFilter( 'all' );
+				setSearchNow( '' );
+				setAreaNow( '' );
+				setLimit( ( n ) => Math.max( n, all.indexOf( next ) + PAGE ) );
+			}
+			setTimeout( () => goTo( next.key ) );
+		};
+		const leftIn = ( list ) => list.filter( ( s ) => ! isAddress( s ) && s.status !== 'done' ).length;
+		const blocked = ( n ) =>
+			/* translators: %d: number of texts */
+			say( sprintf( _n( '%d text is still open. You can publish when everything is translated.', '%d texts are still open. You can publish when everything is translated.', n, 'snn' ), n ), 'info', [ [ __( 'Go to the next one', 'snn' ), nextOpen, true ] ] );
+
 		const publish = async () => {
 			setPublishing( true );
 			try {
 				await saveAll();
+				const missingNow = leftIn( live.current.segs );
+				if ( data.whole && missingNow && ! Object.values( live.current.rows ).some( ( r ) => r.dirty || r.error ) ) {
+					blocked( missingNow );
+					setPublishing( false );
+					return;
+				}
 				if ( Object.values( live.current.rows ).some( ( r ) => r.dirty || r.error ) ) {
 					setFilter( 'open' );
 					Object.keys( live.current.rows ).filter( isDirty ).forEach( keep );
@@ -940,11 +968,14 @@
 				const all = live.current.segs.filter( ( s ) => ! isAddress( s ) );
 				const none = data.bundle ? all.every( ( s ) => ! s.mine ) : all.every( ( s ) => ! s.target );
 				const left = all.filter( ( s ) => s.status === 'new' ).length;
+				const shared = data.parts.filter( ( p ) => p.own && ( p.done < p.total || ! p.live ) );
 				setOnline( ! none );
 				say(
 					data.bundle ? ( none ? __( 'Published. There are no texts of yours: the plugin shows its own.', 'snn' ) : __( 'Published. The website and the admin area show your texts now.', 'snn' ) ) : [
 						none ? __( 'Published without any translation: visitors see the source.', 'snn' ) : __( 'Published. Visitors see this translation now.', 'snn' ),
 						/* translators: 1: number of texts, 2: language */
+						// Components, patterns and the header are translated on their own.
+						shared.length ? /* translators: %s: names */ sprintf( __( 'Also on this page and not finished yet: %s.', 'snn' ), shared.map( ( p ) => p.title ).join( ', ' ) ) : '',
 						left && ! none ? sprintf( _n( '%1$d text without a translation still shows in %2$s.', '%1$d texts without a translation still show in %2$s.', left, 'snn' ), left, data.source ) : '',
 					].join( ' ' ),
 					'success',
@@ -1013,7 +1044,32 @@
 		const listedDrafts = visible.filter( ( s ) => s.ai && ! rows[ s.key ].dirty ).map( ( s ) => s.key );
 		const toTranslate = open( data.bundle ? visible : segs ).length;
 		const current = visible.find( ( s ) => s.key === active );
-		const share = ( n ) => ( counted.length ? ( 100 * n ) / counted.length : 0 ) + '%';
+		const total = counted.length;
+		const left = total - done;
+		// 100 only when nothing is left.
+		const percent = total ? Math.floor( ( 100 * done ) / total ) : 100;
+		const stale = counted.filter( ( s ) => s.status === 'changed' ).length;
+		const stop100 = data.whole && left > 0;
+		/* translators: 1: translated, 2: all */
+		const progressText = sprintf( __( '%1$s of %2$s texts', 'snn' ), done.toLocaleString(), total.toLocaleString() );
+		const progress = () =>
+			el(
+				'div',
+				{ className: 'snn-tr-progress' + ( left ? '' : ' is-full' ) },
+				el( 'strong', null, percent + '%' ),
+				el(
+					'div',
+					{ className: 'snn-tr-parts-bar', role: 'progressbar', 'aria-label': __( 'Translated', 'snn' ), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': percent, 'aria-valuetext': progressText },
+					[ [ 'done', done - drafts, __( 'Translated', 'snn' ) ], [ 'ai', drafts, __( 'AI drafts', 'snn' ) ], [ 'changed', stale, __( 'Source changed', 'snn' ) ], [ 'new', left - stale, __( 'To translate', 'snn' ) ] ].map( ( [ id, n, label ] ) =>
+						el( 'b', { key: id, className: 'is-' + id, title: label + ': ' + n.toLocaleString(), style: { flexGrow: n, minWidth: n ? 4 : 0 } } )
+					)
+				),
+				el( 'span', null, progressText ),
+				left
+					? /* translators: %s: number of texts */
+					  el( 'button', { type: 'button', className: 'button button-small', onClick: nextOpen }, sprintf( _n( '%s left: go to it', '%s left: next one', left, 'snn' ), left.toLocaleString() ) )
+					: el( 'span', { className: 'snn-tr-ready' }, '✓ ' + ( pending && data.canPublish ? __( 'Ready to publish', 'snn' ) : __( 'Complete', 'snn' ) ) )
+			);
 
 		const tab = ( id, label, count ) =>
 			el( 'button', { type: 'button', className: filter === id ? 'is-on' : '', 'aria-pressed': filter === id, onClick: () => setFilter( id ) }, label, el( 'b', null, count.toLocaleString() ) );
@@ -1075,6 +1131,7 @@
 							'div',
 							null,
 							el( 'span', { className: 'snn-tr-live' + ( online ? ' is-on' : '' ) }, online ? ( pending ? __( 'Online, with unpublished changes', 'snn' ) : __( 'Online', 'snn' ) ) : __( 'Not published', 'snn' ) ),
+							el( 'em', { className: 'snn-tr-saved', role: 'status' }, saving ? __( 'Saving…', 'snn' ) : unsaved ? __( 'Not saved yet', 'snn' ) : __( 'Saved', 'snn' ) ),
 							online && data.view ? el( 'a', { href: data.view, target: '_blank', rel: 'noopener' }, __( 'View page', 'snn' ) ) : null,
 							online && data.canPublish ? el( 'button', { type: 'button', className: 'button-link', onClick: takeOffline }, __( 'Take offline', 'snn' ) ) : null,
 							data.bundle
@@ -1104,14 +1161,6 @@
 							data.languages.map( ( l ) => el( 'option', { key: l.code, value: l.code }, l.name ) )
 						)
 					),
-					el(
-						'div',
-						{ className: 'snn-tr-progress' },
-						el( 'i', { className: 'snn-tr-bar' }, el( 'b', { style: { width: share( done - drafts ) } } ), el( 'b', { className: 'is-draft', style: { width: share( drafts ) } } ) ),
-						/* translators: 1: translated, 2: all */
-						el( 'span', null, sprintf( __( '%1$s of %2$s', 'snn' ), done.toLocaleString(), counted.length.toLocaleString() ) ),
-						el( 'em', null, saving ? __( 'Saving…', 'snn' ) : unsaved ? __( 'Not saved yet', 'snn' ) : __( 'Saved', 'snn' ) )
-					),
 					data.preview
 						? el( 'button', { type: 'button', className: 'button', 'aria-pressed': showPreview, onClick: () => setShowPreview( ! showPreview ) }, showPreview ? __( 'Hide preview', 'snn' ) : __( 'Preview', 'snn' ) )
 						: null,
@@ -1119,11 +1168,20 @@
 					data.canPublish
 						? el(
 								'button',
-								{ type: 'button', className: 'button button-primary', disabled: publishing || !! aiRun || ( ! pending && ! unsaved ), onClick: publish },
+								{
+									type: 'button',
+									className: 'button button-primary' + ( stop100 ? ' is-waiting' : '' ),
+									disabled: publishing || !! aiRun || ( ! stop100 && ! pending && ! unsaved ),
+									// Not switched off: a click says why it waits, and leads to the next open text.
+									'aria-disabled': stop100,
+									title: stop100 ? __( 'You can publish when everything is translated.', 'snn' ) : undefined,
+									onClick: () => ( stop100 && ! unsaved ? blocked( left ) : publish() ),
+								},
 								publishing ? __( 'Publishing…', 'snn' ) : __( 'Publish', 'snn' )
 						  )
 						: null
 				),
+				total ? progress() : null,
 				el(
 					'div',
 					{ className: 'snn-tr-filters' },
@@ -1233,7 +1291,7 @@
 							'div',
 							{ className: 'snn-tr-message is-' + message.type, role: message.type === 'error' ? 'alert' : 'status' },
 							el( 'p', null, message.text ),
-							message.actions.map( ( [ label, to ] ) =>
+							message.actions.map( ( [ label, to, stay ] ) =>
 								typeof to === 'string'
 									? el( 'a', { key: label, className: 'button button-small', href: to, target: '_blank', rel: 'noopener' }, label )
 									: el(
@@ -1245,7 +1303,9 @@
 												onClick: () => {
 													to();
 													say( '' );
-													window.scrollTo( 0, 0 );
+													if ( ! stay ) {
+														window.scrollTo( 0, 0 );
+													}
 												},
 											},
 											label

@@ -5,6 +5,8 @@
  */
 
 require getenv( 'SNN_WP_LOAD' );
+// Here single texts are published. The rule itself is tested in addresses-test.php.
+add_filter( 'snn_translation_publish_partial', '__return_true' );
 
 $pass = 0;
 $fail = 0;

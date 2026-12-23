@@ -8,6 +8,7 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 ## Decisions (owner)
 
+- 23 Dec 2026: a translation can be published only when it is 100% done. Plugins and themes are the exception (single texts).
 - 23 Dec 2026: page addresses are not translated separately. The first Publish of a translation makes them from its title, as WordPress does.
 
 - 22 Dec 2026: SEO go (all steps): dynamic tags of the blocks in SEO too, no IP addresses in logs. Redirects (with 404) are a feature and page of their own, never part of SEO. Keep it minimal.

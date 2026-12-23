@@ -6,6 +6,8 @@
  */
 
 require getenv( 'SNN_WP_LOAD' ) ? getenv( 'SNN_WP_LOAD' ) : dirname( __DIR__, 7 ) . '/wp-load.php';
+// Here single texts are published. The rule itself is tested in addresses-test.php.
+add_filter( 'snn_translation_publish_partial', '__return_true' );
 
 $pass = 0;
 $fail = 0;
@@ -71,7 +73,9 @@ $seg = SNN_TR_Store::merged( (string) $page, 'de' )['q1|content'];
 SNN_TR_Store::save( (string) $page, 'de', 'q1|content', 'Quittenmarmelade', $seg['hash'] );
 $ok( 'a draft', 'draft' === SNN_TR_Bar::state( (string) $page, 'de' )[0] );
 $translate( $page, array( 'Lists test' => 'Listentest', 'Quince jam' => 'Quittenmarmelade', 'One line' => 'Eine Zeile', 'First' => 'Erstens', 'Some <1>rich</1> text' => 'Etwas <1>reicher</1> Text' ) );
-$ok( 'published', 'on' === SNN_TR_Bar::state( (string) $page, 'de' )[0] );
+$ok( 'online with open texts', 'warn' === SNN_TR_Bar::state( (string) $page, 'de' )[0] );
+$translate( $nav, array( 'Our <1>jam</1>' => 'Unsere <1>Marmelade</1>' ) );
+$ok( 'published', 'on' === SNN_TR_Bar::state( (string) $nav, 'de' )[0] );
 wp_update_post( wp_slash( array( 'ID' => $page, 'post_content' => '<!-- wp:snn/text {"content":"Quince jam 2","htmlId":"q1"} /-->' ) ) );
 $ok( 'a changed source', 'warn' === SNN_TR_Bar::state( (string) $page, 'de' )[0] );
 $translate( $page, array( 'Quince jam 2' => 'Quittenmarmelade' ) );

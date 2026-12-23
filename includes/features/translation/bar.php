@@ -27,15 +27,17 @@ class SNN_TR_Bar {
 		if ( ! $c['total'] ) {
 			return array( 'off', __( 'No text', 'snn' ) );
 		}
-		if ( $c['live'] && $c['changed'] ) {
+		// Online, and the page was changed or got new texts since.
+		$todo = $c['changed'] + $c['new'];
+		if ( $c['live'] && $todo ) {
 			/* translators: %d: number of texts */
-			return array( 'warn', sprintf( _n( '%d text changed', '%d texts changed', $c['changed'], 'snn' ), $c['changed'] ) );
+			return array( 'warn', sprintf( _n( 'Online, %d text open', 'Online, %d texts open', $todo, 'snn' ), $todo ) );
 		}
 		if ( $c['live'] ) {
 			return $c['open'] ? array( 'warn', __( 'Unpublished changes', 'snn' ) ) : array( 'on', __( 'Published', 'snn' ) );
 		}
 		/* translators: %d: percent */
-		return $c['done'] ? array( 'draft', sprintf( __( 'Draft, %d%%', 'snn' ), SNN_TR_Views::percent( $c ) ) ) : array( 'off', __( 'Not translated', 'snn' ) );
+		return $c['done'] ? array( 'draft', sprintf( __( 'Draft, %d%%', 'snn' ), (int) floor( 100 * $c['done'] / $c['total'] ) ) ) : array( 'off', __( 'Not translated', 'snn' ) );
 	}
 
 	/** The document one looks at, '' for none. */

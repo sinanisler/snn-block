@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class SNN_TR_Counts {
 
 	const META     = '_snn_tr_count';
-	const VERSION  = 1;
+	const VERSION  = 2;
 	const STATUSES = array( 'publish', 'draft', 'pending', 'private', 'future' );
 
 	public static function init() {

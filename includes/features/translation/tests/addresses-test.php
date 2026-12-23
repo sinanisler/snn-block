@@ -6,6 +6,8 @@
  */
 
 require getenv( 'SNN_WP_LOAD' ) ? getenv( 'SNN_WP_LOAD' ) : dirname( __DIR__, 7 ) . '/wp-load.php';
+// Here single texts are published. The rule itself is tested in addresses-test.php.
+add_filter( 'snn_translation_publish_partial', '__return_true' );
 
 $pass = 0;
 $fail = 0;
@@ -159,6 +161,26 @@ if ( class_exists( 'SNN_SEO_Sitemap' ) && SNN_SEO_Sitemap::active() ) {
 SNN_TR_Store::unpublish( (string) $about, 'de' );
 $x = $go( '/de/zz-wir/' );
 $ok( 'taken offline: its address leads to the source\'s', 301 === $x[0] && '/de/zz-who/' === $x[1], $x[0] . ' ' . $x[1] );
+
+echo "# Only a complete translation goes online\n";
+remove_filter( 'snn_translation_publish_partial', '__return_true' );
+$half = $make( 'page', 'Zz half', array(), '<!-- wp:snn/text {"content":"First words","htmlId":"h1"} /--><!-- wp:snn/button {"text":"Go","htmlId":"h2","linkUrl":"https://example.com/"} /-->' );
+$set( $half, 'post:title', 'Zz halb' );
+$set( $half, 'h1|content', 'Erste Worte' );
+$r = SNN_TR_Store::publish( (string) $half, 'de' );
+$ok( 'one text missing: refused, with the number', is_wp_error( $r ) && 1 === $r->get_error_data()['open'] );
+$ok( 'and nothing is online', ! SNN_TR_Store::is_live( (string) $half, 'de' ) && '' === (string) get_post_meta( $half, SNN_TR_Paths::META . 'de', true ) );
+$q = new WP_REST_Request( 'POST', '/snn/v1/translation/publish' );
+$q->set_body_params( array( 'doc' => (string) $half, 'lang' => 'de' ) );
+$ok( 'also when asked directly', 409 === rest_do_request( $q )->get_status() );
+SNN_TR_Store::save_many( (string) $half, 'de', array( 'h2|text' => array( 'Los', SNN_TR_Store::merged( (string) $half, 'de' )['h2|text']['hash'] ) ), true );
+$ok( 'complete (an AI draft counts, a link does not): online', true === SNN_TR_Store::publish( (string) $half, 'de' ) && SNN_TR_Store::is_live( (string) $half, 'de' ) );
+wp_update_post( wp_slash( array( 'ID' => $half, 'post_content' => get_post( $half )->post_content . '<!-- wp:snn/text {"content":"New words","htmlId":"h3"} /-->' ) ) );
+$ok( 'a new text on the page: it stays online and says so', SNN_TR_Store::is_live( (string) $half, 'de' ) && 'warn' === SNN_TR_Bar::state( (string) $half, 'de' )[0] );
+$set( $half, 'post:title', 'Zz halbe' );
+$ok( 'and waits for the new text', is_wp_error( SNN_TR_Store::publish( (string) $half, 'de' ) ) && 'Zz halb' === SNN_TR_Store::live( (string) $half, 'de' )['post:title'] );
+$ok( 'single texts of plugins can go online', ! SNN_TR_Store::needs_all( 'strings' ) && ! SNN_TR_Store::needs_all( 'plugin-woocommerce' ) && SNN_TR_Store::needs_all( 'terms' ) );
+add_filter( 'snn_translation_publish_partial', '__return_true' );
 
 echo "# Automatic excerpts\n";
 $snn = $make( 'post', 'Zz excerpt', array(), '<!-- wp:snn/section {} --><!-- wp:snn/text {"tagName":"h1","content":"Big heading","htmlId":"x1"} /--><!-- wp:snn/text {"content":"The \u003cstrong\u003efirst\u003c/strong\u003e words of this post.","htmlId":"x2"} /--><!-- wp:snn/button {"text":"Click","htmlId":"x3"} /--><!-- wp:snn/text {"content":"{post_excerpt}","htmlId":"x4"} /--><!-- /wp:snn/section -->' );
