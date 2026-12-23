@@ -678,6 +678,7 @@ class SNN_TR_Front {
 			return array();
 		}
 		$here = self::here( $clean );
+		$here = $clean ? (string) apply_filters( 'snn_tr_alternates_of', $here ) : $here;
 		$out  = array( SNN_TR_Languages::settings()['default'] => self::url( $here, '' ) );
 		foreach ( array_keys( $targets ) as $code ) {
 			if ( ! is_singular() || SNN_TR_Store::is_live( get_queried_object_id(), $code ) ) {

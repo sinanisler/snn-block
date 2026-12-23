@@ -93,7 +93,8 @@ The theme's own translation system and editor, no plugin: [translation.md](trans
 New core, settings screen, editor panel, structured data, sitemap: [seo.md](seo.md). Redirects, separate: [redirects.md](redirects.md).
 
 - [x] All 17 bugs of seo-research-report-2026-12-22 and steps S1 to S6 (seo-build-report-2026-12-22).
-- [ ] Automatic share pictures (needs a bundled font), Search Console numbers, AI alt texts, import of title templates.
+- [x] 23 Dec 2026: 12 bugs of the audit, nine tabs, AI switches (shared line, Bing tags, "Do not quote"), results of Google and Bing, 3 MCP tools, the panel on products and categories, drawn share pictures, AI alt texts, own JSON-LD, link ideas, import of title patterns and All in One SEO (seo-complete-report-2026-12-23).
+- [ ] Connect a real Search Console property and a real Bing key.
 - [ ] Try with a real AI key, a real Yoast site and Google's Rich Results Test.
 - [ ] The `breadcrumbs` block of Phase 2 uses `SNN_SEO_Breadcrumbs::trail()`.
 

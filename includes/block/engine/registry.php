@@ -300,6 +300,8 @@ class SNN_Blocks {
 			'backgroundVideoPoster' => array( 'type' => 'string', 'default' => '' ),
 			'backgroundVideoMobile' => array( 'type' => 'string', 'default' => '' ),
 			'customAttributes' => array( 'type' => 'array', 'default' => array() ),
+			// Search engines and AI answers do not quote this block (data-nosnippet, for div and section only).
+			'noSnippet'        => array( 'type' => 'boolean', 'default' => false ),
 			// The block's stable ID inside a component master: what a component property binds to (features/components.php).
 			'snnNodeId'        => array( 'type' => 'string', 'default' => '' ),
 			// The engine version the attributes were written in; 1 (the default) means before versions. See migrations.php.
@@ -411,6 +413,7 @@ class SNN_Blocks {
 		}
 		$out['backgroundVideoMobile'] = '0' === (string) ( is_scalar( $out['backgroundVideoMobile'] ) ? $out['backgroundVideoMobile'] : '' ) ? '0' : '';
 		$out['customAttributes'] = self::clean_attributes( $out['customAttributes'] );
+		$out['noSnippet']        = true === $out['noSnippet'];
 		$out['snnNodeId']        = is_string( $out['snnNodeId'] ) && preg_match( '/^n_[a-z0-9]{4,16}$/', $out['snnNodeId'] ) ? $out['snnNodeId'] : '';
 		$out['responsive']       = SNN_Style::clean_responsive( $out['responsive'] );
 		$out['states']           = SNN_Style::clean_states( $out['states'] );

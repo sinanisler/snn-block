@@ -32,12 +32,17 @@ class SNN_SEO_Settings {
 			'image'            => 0,
 			'twitter'          => '',
 			'hide_author'      => false,
+			'share_auto'       => false,
+			'share_color'      => '',
+			'sep'              => '-',
 			'business'         => self::business( array() ),
 			'breadcrumbs_home' => '',
 			'sitemap'          => true,
 			'robots_own'       => '',
 			'bots_search'      => true,
 			'bots_train'       => true,
+			'bing_answers'     => 'all',
+			'llms_woo'         => true,
 			'llms'             => false,
 			'llms_own'         => '',
 			'verify'           => array( 'google' => '', 'bing' => '', 'pinterest' => '', 'yandex' => '' ),
@@ -128,7 +133,7 @@ class SNN_SEO_Settings {
 			} elseif ( is_int( $default ) ) {
 				$out[ $key ] = absint( $value );
 			} elseif ( in_array( $key, array( 'robots_own', 'llms_own', 'ai_notes' ), true ) ) {
-				$out[ $key ] = is_string( $value ) ? trim( sanitize_textarea_field( $value ) ) : '';
+				$out[ $key ] = is_string( $value ) ? self::lines( $value ) : '';
 			} elseif ( is_string( $default ) ) {
 				$out[ $key ] = is_string( $value ) ? sanitize_text_field( $value ) : $default;
 			}
@@ -137,6 +142,9 @@ class SNN_SEO_Settings {
 		foreach ( array( 'home_title', 'author_title', 'date_title', 'search_title', 'notfound_title' ) as $key ) {
 			$out[ $key ] = '' !== $out[ $key ] ? $out[ $key ] : self::defaults()[ $key ];
 		}
+		$out['sep']          = in_array( $out['sep'], array( '-', '|', '·', '–', '›' ), true ) ? $out['sep'] : '-';
+		$out['bing_answers'] = in_array( $out['bing_answers'], array( 'all', 'own', 'no' ), true ) ? $out['bing_answers'] : 'all';
+		$out['share_color']  = (string) sanitize_hex_color( $out['share_color'] );
 		$out['twitter']      = preg_replace( '/[^A-Za-z0-9_]/', '', preg_replace( '#^.*/#', '', $out['twitter'] ) );
 		$out['indexnow_key'] = preg_match( '/^[a-f0-9]{32}$/', $out['indexnow_key'] ) ? $out['indexnow_key'] : '';
 		$out['business']     = self::business( $raw['business'] ?? array() );
@@ -159,7 +167,7 @@ class SNN_SEO_Settings {
 						$new[ $text ] = sanitize_text_field( $row[ $text ] );
 					}
 				}
-				if ( isset( $new['schema'] ) && ! in_array( $new['schema'], array( 'WebPage', 'Article', 'BlogPosting', 'NewsArticle' ), true ) ) {
+				if ( isset( $new['schema'] ) && ! in_array( $new['schema'], array( 'WebPage', 'Service', 'Article', 'BlogPosting', 'NewsArticle' ), true ) ) {
 					unset( $new['schema'] );
 				}
 				foreach ( array( 'index', 'sitemap' ) as $flag ) {
@@ -173,6 +181,11 @@ class SNN_SEO_Settings {
 		return $out;
 	}
 
+	/** Text of several lines. Unlike sanitize_textarea_field() it keeps %C3%BC, which addresses in robots.txt need. */
+	private static function lines( $text ) {
+		return trim( str_replace( array( "\r\n", "\r" ), "\n", wp_strip_all_tags( wp_check_invalid_utf8( $text ) ) ) );
+	}
+
 	private static function business( $raw ) {
 		$raw = is_array( $raw ) ? $raw : array();
 		$out = array( 'kind' => in_array( $raw['kind'] ?? '', array( 'organization', 'local', 'person' ), true ) ? $raw['kind'] : 'organization' );
@@ -181,6 +194,18 @@ class SNN_SEO_Settings {
 		}
 		$out['type']     = isset( SNN_SEO_Schema::local_types()[ $out['type'] ] ) ? $out['type'] : 'LocalBusiness';
 		$out['country']  = strtoupper( substr( preg_replace( '/[^A-Za-z]/', '', $out['country'] ), 0, 2 ) );
+		$out['special']  = isset( $raw['special'] ) && is_string( $raw['special'] ) ? self::lines( $raw['special'] ) : '';
+		$out['geo']      = preg_match( '/^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/', is_string( $raw['geo'] ?? null ) ? $raw['geo'] : '', $m ) ? $m[1] . ', ' . $m[2] : '';
+		$out['places']   = array();
+		foreach ( array_slice( is_array( $raw['places'] ?? null ) ? $raw['places'] : array(), 0, 30 ) as $place ) {
+			$row = array();
+			foreach ( array( 'name', 'street', 'postcode', 'city', 'phone', 'hours' ) as $key ) {
+				$row[ $key ] = is_array( $place ) && is_string( $place[ $key ] ?? null ) ? sanitize_text_field( $place[ $key ] ) : '';
+			}
+			if ( '' !== implode( '', $row ) ) {
+				$out['places'][] = $row;
+			}
+		}
 		$out['email']    = sanitize_email( $raw['email'] ?? '' );
 		$out['logo']     = absint( $raw['logo'] ?? 0 );
 		$profiles        = $raw['profiles'] ?? '';

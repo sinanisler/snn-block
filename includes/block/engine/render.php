@@ -314,6 +314,9 @@ class SNN_Block_Render {
 		foreach ( $own['attrs'] as $attr_name => $attr_value ) {
 			$extra[ $attr_name ] = $attr_value;
 		}
+		if ( $a['noSnippet'] && in_array( $own['tag'], array( 'div', 'section', 'span' ), true ) ) {
+			$extra['data-nosnippet'] = 'true';
+		}
 		foreach ( $a['customAttributes'] as $row ) {
 			$extra[ $row['name'] ] = $row['value'];
 		}

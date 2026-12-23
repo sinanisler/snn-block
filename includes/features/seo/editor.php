@@ -1,7 +1,7 @@
 <?php
 /**
- * SEO where people write: the panel of the block editor (its values are saved with the page), a small box for the
- * classic editor (products), the fields of a category or tag, and one column in the lists.
+ * SEO where people write: the panel of the block editor (its values are saved with the page), the same panel in the
+ * classic editor (products) and on categories and tags (saved with their form), and one column in the lists.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,6 +13,7 @@ class SNN_SEO_Editor {
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'meta' ), 99 );
 		add_action( 'enqueue_block_editor_assets', array( __CLASS__, 'assets' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'form_assets' ) );
 		add_action( 'add_meta_boxes', array( __CLASS__, 'box' ) );
 		add_action( 'save_post', array( __CLASS__, 'save_box' ), 10, 2 );
 		add_action( 'admin_init', array( __CLASS__, 'lists' ) );
@@ -55,6 +56,10 @@ class SNN_SEO_Editor {
 				return absint( $value );
 		}
 		$value = is_string( $value ) ? $value : '';
+		if ( 'data' === $name ) {
+			$data = json_decode( trim( $value ), true );
+			return is_array( $data ) && $data ? (string) wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT ) : '';
+		}
 		if ( 'canonical' === $name ) {
 			return '' === trim( $value ) ? '' : esc_url_raw( trim( $value ), array( 'http', 'https' ) );
 		}
@@ -84,10 +89,41 @@ class SNN_SEO_Editor {
 		if ( ! SNN_SEO::on() || ! in_array( $pagenow, array( 'post.php', 'post-new.php' ), true ) || ! $post || ! in_array( $post->post_type, SNN_SEO_Settings::post_types(), true ) ) {
 			return;
 		}
-		wp_enqueue_style( 'snn-seo-editor', SNN_URL . 'includes/features/seo/assets/editor.css', array(), SNN_SEO::version( 'assets/editor.css' ) );
-		wp_enqueue_script( 'snn-seo-editor', SNN_URL . 'includes/features/seo/assets/editor.js', array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-components', 'wp-data', 'wp-core-data', 'wp-block-editor', 'wp-api-fetch', 'wp-i18n' ), SNN_SEO::version( 'assets/editor.js' ), true );
+		self::enqueue( array( 'wp-plugins', 'wp-editor', 'wp-core-data', 'wp-block-editor' ), array( 'schema' => SNN_SEO_Settings::type( $post->post_type )['schema'] ) );
+	}
+
+	private static function enqueue( array $needs, array $data ) {
+		wp_enqueue_media();
+		wp_enqueue_style( 'snn-seo-editor', SNN_URL . 'includes/features/seo/assets/editor.css', array( 'wp-components' ), SNN_SEO::version( 'assets/editor.css' ) );
+		wp_enqueue_script( 'snn-seo-shared', SNN_URL . 'includes/features/seo/assets/shared.js', array( 'wp-i18n' ), SNN_SEO::version( 'assets/shared.js' ), true );
+		wp_enqueue_script( 'snn-seo-editor', SNN_URL . 'includes/features/seo/assets/editor.js', array_merge( array( 'snn-seo-shared', 'wp-element', 'wp-components', 'wp-data', 'wp-api-fetch', 'wp-i18n' ), $needs ), SNN_SEO::version( 'assets/editor.js' ), true );
+		wp_set_script_translations( 'snn-seo-shared', 'snn', SNN_PATH . 'languages' );
 		wp_set_script_translations( 'snn-seo-editor', 'snn', SNN_PATH . 'languages' );
-		wp_add_inline_script( 'snn-seo-editor', 'window.snnSeoEditor = ' . wp_json_encode( array( 'ai' => SNN_SEO_AI::available(), 'site' => get_bloginfo( 'name' ), 'icon' => (string) get_site_icon_url( 64 ), 'schema' => SNN_SEO_Settings::type( $post->post_type )['schema'] ), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
+		wp_add_inline_script( 'snn-seo-editor', 'window.snnSeoEditor = ' . wp_json_encode( $data + array( 'ai' => SNN_SEO_AI::available(), 'site' => get_bloginfo( 'name' ), 'icon' => (string) get_site_icon_url( 64 ), 'google' => (bool) SNN_SEO_Connect::google() && '' !== SNN_SEO_Connect::site( 'google' ), 'schema' => 'WebPage', 'form' => null ), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
+	}
+
+	/** The panel inside a form: the classic editor, a category or tag. Without JavaScript three plain fields remain. */
+	public static function form_assets( $hook ) {
+		global $post, $tag;
+		if ( ! SNN_SEO::on() ) {
+			return;
+		}
+		$object = null;
+		if ( in_array( $hook, array( 'post.php', 'post-new.php' ), true ) && $post instanceof WP_Post && ! get_current_screen()->is_block_editor() && in_array( $post->post_type, SNN_SEO_Settings::post_types(), true ) ) {
+			$object = $post;
+		} elseif ( 'term.php' === $hook && in_array( get_current_screen()->taxonomy, SNN_SEO_Settings::taxonomies(), true ) ) {
+			$object = get_term( (int) ( $_GET['tag_ID'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		}
+		if ( ! $object instanceof WP_Post && ! $object instanceof WP_Term ) {
+			return;
+		}
+		$values = array();
+		foreach ( SNN_SEO_Page::FIELDS as $name => $kind ) {
+			$value           = self::clean( $name, SNN_SEO_Page::field( $object, $name ) );
+			$values[ $name ] = 'boolean' === $kind ? '1' === $value : $value;
+		}
+		$term = $object instanceof WP_Term;
+		self::enqueue( array(), array( 'schema' => $term ? '' : SNN_SEO_Settings::type( $object->post_type )['schema'], 'form' => array( 'kind' => $term ? 'term' : 'post', 'id' => $term ? $object->term_id : $object->ID, 'values' => $values ) ) );
 	}
 
 	/* Classic editor, categories and tags: the same three fields. */
@@ -103,11 +139,13 @@ class SNN_SEO_Editor {
 		wp_nonce_field( 'snn_seo_box', 'snn_seo_nonce' );
 		$p = SNN_SEO_Page::of_post( $post );
 		?>
+		<div id="snn-seo-form">
 		<p><label for="snn-seo-own-title"><strong><?php esc_html_e( 'Title', 'snn' ); ?></strong></label>
 		<input class="widefat" id="snn-seo-own-title" name="snn_seo[title]" value="<?php echo esc_attr( SNN_SEO_Page::field( $post, 'title' ) ); ?>" placeholder="<?php echo esc_attr( $p['title'] ); ?>"></p>
 		<p><label for="snn-seo-own-description"><strong><?php esc_html_e( 'Description', 'snn' ); ?></strong></label>
 		<textarea class="widefat" rows="2" id="snn-seo-own-description" name="snn_seo[description]" placeholder="<?php echo esc_attr( $p['description'] ); ?>"><?php echo esc_textarea( SNN_SEO_Page::field( $post, 'description' ) ); ?></textarea></p>
 		<p><label><input type="checkbox" name="snn_seo[noindex]" value="1" <?php checked( (bool) SNN_SEO_Page::field( $post, 'noindex' ) ); ?>> <?php esc_html_e( 'Hide from search engines', 'snn' ); ?></label></p>
+		</div>
 		<?php
 	}
 
@@ -116,6 +154,9 @@ class SNN_SEO_Editor {
 			return null;
 		}
 		$raw = wp_unslash( $_POST['snn_seo'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- clean() per field.
+		if ( ! empty( $raw['all'] ) ) { // The panel sends every field.
+			return array_intersect_key( $raw, SNN_SEO_Page::FIELDS );
+		}
 		return array( 'title' => $raw['title'] ?? '', 'description' => $raw['description'] ?? '', 'noindex' => ! empty( $raw['noindex'] ) );
 	}
 
@@ -132,9 +173,10 @@ class SNN_SEO_Editor {
 		$p = SNN_SEO_Page::of_term( $term );
 		wp_nonce_field( 'snn_seo_term', 'snn_seo_nonce' );
 		?>
-		<tr class="form-field"><th scope="row"><label for="snn-seo-own-title"><?php esc_html_e( 'SEO title', 'snn' ); ?></label></th><td><input id="snn-seo-own-title" name="snn_seo[title]" value="<?php echo esc_attr( SNN_SEO_Page::field( $term, 'title' ) ); ?>" placeholder="<?php echo esc_attr( $p['title'] ); ?>"></td></tr>
-		<tr class="form-field"><th scope="row"><label for="snn-seo-own-description"><?php esc_html_e( 'SEO description', 'snn' ); ?></label></th><td><textarea id="snn-seo-own-description" rows="3" name="snn_seo[description]" placeholder="<?php echo esc_attr( $p['description'] ); ?>"><?php echo esc_textarea( SNN_SEO_Page::field( $term, 'description' ) ); ?></textarea></td></tr>
-		<tr class="form-field"><th scope="row"><?php esc_html_e( 'Search engines', 'snn' ); ?></th><td><label><input type="checkbox" name="snn_seo[noindex]" value="1" <?php checked( (bool) SNN_SEO_Page::field( $term, 'noindex' ) ); ?>> <?php esc_html_e( 'Hide from search engines', 'snn' ); ?></label></td></tr>
+		<tr class="form-field" id="snn-seo-form-row" hidden><th scope="row"><?php esc_html_e( 'SEO', 'snn' ); ?></th><td><div id="snn-seo-form"></div></td></tr>
+		<tr class="form-field snn-seo-plain"><th scope="row"><label for="snn-seo-own-title"><?php esc_html_e( 'SEO title', 'snn' ); ?></label></th><td><input id="snn-seo-own-title" name="snn_seo[title]" value="<?php echo esc_attr( SNN_SEO_Page::field( $term, 'title' ) ); ?>" placeholder="<?php echo esc_attr( $p['title'] ); ?>"></td></tr>
+		<tr class="form-field snn-seo-plain"><th scope="row"><label for="snn-seo-own-description"><?php esc_html_e( 'SEO description', 'snn' ); ?></label></th><td><textarea id="snn-seo-own-description" rows="3" name="snn_seo[description]" placeholder="<?php echo esc_attr( $p['description'] ); ?>"><?php echo esc_textarea( SNN_SEO_Page::field( $term, 'description' ) ); ?></textarea></td></tr>
+		<tr class="form-field snn-seo-plain"><th scope="row"><?php esc_html_e( 'Search engines', 'snn' ); ?></th><td><label><input type="checkbox" name="snn_seo[noindex]" value="1" <?php checked( (bool) SNN_SEO_Page::field( $term, 'noindex' ) ); ?>> <?php esc_html_e( 'Hide from search engines', 'snn' ); ?></label></td></tr>
 		<?php
 	}
 
@@ -179,9 +221,13 @@ class SNN_SEO_Editor {
 			$dot( '#a7aaad', __( 'Hidden', 'snn' ) );
 			return;
 		}
-		$scan = get_post_meta( $id, SNN_SEO_Checks::META, true );
-		if ( ! is_array( $scan ) ) {
+		$scan = SNN_SEO_Checks::stored( $post );
+		if ( ! $scan ) {
 			echo '<span aria-hidden="true">—</span>';
+			return;
+		}
+		if ( ! $scan['current'] ) {
+			$dot( '#dba617', __( 'Checked soon', 'snn' ), __( 'The page changed after the last check.', 'snn' ) );
 			return;
 		}
 		$fix = array_filter( array_intersect_key( SNN_SEO_Checks::catalog(), $scan['issues'] ), function ( $c ) {

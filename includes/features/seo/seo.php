@@ -25,6 +25,8 @@ class SNN_SEO {
 			'RANK_MATH_VERSION' => 'Rank Math',
 			'SEOPRESS_VERSION'  => 'SEOPress',
 			'AIOSEO_VERSION'    => 'All in One SEO',
+			'THE_SEO_FRAMEWORK_VERSION' => 'The SEO Framework',
+			'SLIM_SEO_VER'      => 'Slim SEO',
 		);
 		foreach ( $names as $constant => $name ) {
 			if ( defined( $constant ) ) {
@@ -44,7 +46,7 @@ class SNN_SEO {
 	}
 }
 
-foreach ( array( 'settings', 'text', 'tags', 'page', 'breadcrumbs', 'schema', 'head', 'sitemap', 'crawlers', 'checks', 'ai', 'import', 'editor', 'rest', 'admin', 'abilities' ) as $snn_seo_part ) {
+foreach ( array( 'settings', 'text', 'tags', 'page', 'share', 'breadcrumbs', 'schema', 'head', 'sitemap', 'crawlers', 'checks', 'connect', 'google', 'bing', 'results', 'ai', 'import', 'editor', 'rest', 'admin', 'abilities' ) as $snn_seo_part ) {
 	require_once __DIR__ . '/' . $snn_seo_part . '.php';
 }
 unset( $snn_seo_part );
@@ -53,6 +55,9 @@ SNN_SEO_Head::init();
 SNN_SEO_Breadcrumbs::init();
 SNN_SEO_Sitemap::init();
 SNN_SEO_Crawlers::init();
+SNN_SEO_Share::init();
+SNN_SEO_Checks::init();
+SNN_SEO_Results::init();
 SNN_SEO_Editor::init();
 SNN_SEO_Rest::init();
 SNN_SEO_Admin::init();

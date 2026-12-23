@@ -106,6 +106,45 @@ class SNN_SEO_Text {
 		}
 	}
 
+	/** The library pictures of a page in order: list of attachment IDs. */
+	public static function pictures( WP_Post $post ) {
+		$out  = array();
+		$walk = function ( array $blocks, $depth ) use ( &$walk, &$out ) {
+			foreach ( $depth > 40 ? array() : $blocks as $b ) {
+				$attrs = is_array( $b['attrs'] ) ? $b['attrs'] : array();
+				if ( ! empty( $attrs['query']['enabled'] ) ) {
+					continue; // Pictures of other posts.
+				}
+				if ( SNN_Components::BLOCK === $b['blockName'] ) {
+					$master = SNN_Components::master( $attrs['componentId'] ?? 0 );
+					if ( $master ) {
+						$props = SNN_Components::props( $master->ID );
+						$walk( SNN_Components::apply( parse_blocks( $master->post_content ), SNN_Components::overrides( $props, SNN_Components::clean_instance_props( $attrs['props'] ?? array(), $props ) ) ), $depth + 10 );
+					}
+				} elseif ( ! empty( $attrs['imageId'] ) ) {
+					$out[] = (int) $attrs['imageId'];
+				} elseif ( preg_match_all( '/wp-image-(\d+)/', (string) $b['innerHTML'], $m ) ) {
+					$out = array_merge( $out, array_map( 'intval', $m[1] ) );
+				}
+				$walk( $b['innerBlocks'] ?? array(), $depth + 1 );
+			}
+		};
+		$walk( parse_blocks( $post->post_content ), 0 );
+		return array_values( array_unique( array_filter( $out ) ) );
+	}
+
+	/** The components a page uses, also inside each other: list of IDs. */
+	public static function components( $content, $depth = 0 ) {
+		$out = array();
+		if ( $depth < 10 && preg_match_all( '/"componentId":\s*"?(\d+)/', (string) $content, $m ) ) {
+			foreach ( array_unique( array_map( 'intval', $m[1] ) ) as $id ) {
+				$master = get_post( $id );
+				$out    = array_merge( $out, array( $id ), $master ? self::components( $master->post_content, $depth + 1 ) : array() );
+			}
+		}
+		return array_values( array_unique( $out ) );
+	}
+
 	private static function add( array &$out, $tag, $html ) {
 		$text = self::plain( $html );
 		if ( '' !== $text ) {

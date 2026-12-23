@@ -99,6 +99,7 @@
 		// Content tab: advanced
 		'classes': [ 'Classes', 'CSS classes. Press Enter or Space after each one.' ],
 		'classRemove': [ 'Remove class', 'Takes this class off the block.' ],
+		'noSnippet': [ 'Do not quote', 'Google, Bing and their AI answers do not quote this part. Visitors see it, and the page can still be found (data-nosnippet).' ],
 		'attributes': [ 'Attributes', 'Extra HTML attributes, such as data-* or aria-*.' ],
 		'attrName': [ 'Attribute name', 'Such as data-role. No on*, class, id or style.' ],
 		'attrValue': [ 'Attribute value', 'The value of this attribute.' ],

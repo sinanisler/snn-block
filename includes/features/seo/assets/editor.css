@@ -30,3 +30,20 @@
 .snn-seo-checks i.is-hint { background: #dba617; }
 .snn-seo-checks i.is-ok { background: #00a32a; }
 .snn-seo-checks small { display: block; color: #646970; font-size: 12px; }
+.snn-seo-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 11px; font-weight: 500; text-transform: uppercase; }
+.snn-seo-panel select.snn-seo-tag { width: auto; max-width: 104px; min-height: 0; height: 24px; margin: 0; padding: 0 20px 0 4px; border: 0; background-color: transparent; color: var(--wp-admin-theme-color, #3858e9); font-size: 12px; line-height: 1; box-shadow: none; text-transform: none; }
+.snn-seo-panel select.snn-seo-tag:focus { outline: 2px solid var(--wp-admin-theme-color, #3858e9); }
+.snn-seo-google.is-phone { max-width: 300px; }
+.snn-seo-checks .components-button.is-link, .snn-seo-links .components-button.is-link { font-size: 12px; }
+.snn-seo-links > b { display: block; margin-bottom: 4px; }
+.snn-seo-links > div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #f0f0f1; }
+.snn-seo-links a { overflow-wrap: anywhere; }
+.snn-seo-links .components-button { flex: none; }
+.snn-seo-inspect p { margin: 10px 0 0; font-size: 12px; line-height: 1.6; }
+.snn-seo-code textarea { font: 12px/1.5 Menlo, Consolas, monospace !important; }
+/* In a form: the classic editor, categories and tags. */
+#snn-seo-form.is-form { max-width: 640px; }
+.is-form .snn-seo-tab { padding: 16px 0 4px; }
+.is-form .components-tab-panel__tabs-item { flex: none; padding: 0 14px; }
+.is-form .components-tab-panel__tabs { position: static; background: none; }
+.is-form .snn-seo-google, .is-form .snn-seo-share { background: #fff; max-width: 480px; }

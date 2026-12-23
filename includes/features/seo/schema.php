@@ -95,6 +95,55 @@ class SNN_SEO_Schema {
 		return array( $out, $wrong );
 	}
 
+	/** Days that differ: "2026-12-24 closed" or "2026-12-31 10:00-14:00", one a line. Returns array( list, wrong lines ). */
+	public static function special( $text ) {
+		$out   = array();
+		$wrong = array();
+		foreach ( array_filter( array_map( 'trim', explode( "\n", (string) $text ) ) ) as $line ) {
+			if ( ! preg_match( '/^(\d{4}-\d{2}-\d{2})\s+(?:(closed|geschlossen)|(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2}))$/iu', $line, $m ) || ! wp_checkdate( (int) substr( $m[1], 5, 2 ), (int) substr( $m[1], 8, 2 ), (int) substr( $m[1], 0, 4 ), $m[1] ) || (int) ( $m[3] ?? 0 ) > 23 || (int) ( $m[5] ?? 0 ) > 23 ) {
+				$wrong[] = $line;
+				continue;
+			}
+			$closed = '' !== ( $m[2] ?? '' );
+			$out[]  = array( '@type' => 'OpeningHoursSpecification', 'validFrom' => $m[1], 'validThrough' => $m[1], 'opens' => $closed ? '00:00' : sprintf( '%02d:%s', $m[3], $m[4] ), 'closes' => $closed ? '00:00' : sprintf( '%02d:%s', $m[5], $m[6] ) );
+		}
+		return array( $out, $wrong );
+	}
+
+	/** The other locations of a business. */
+	private static function places( array $b ) {
+		$out = array();
+		foreach ( $b['places'] as $i => $place ) {
+			$out[] = array_filter(
+				array(
+					'@type'                     => $b['type'],
+					'@id'                       => home_url( '/#place-' . ( $i + 1 ) ),
+					'name'                      => '' !== $place['name'] ? $place['name'] : $b['name'],
+					'telephone'                 => $place['phone'],
+					'address'                   => array_filter( array( '@type' => 'PostalAddress', 'streetAddress' => $place['street'], 'postalCode' => $place['postcode'], 'addressLocality' => $place['city'], 'addressCountry' => $b['country'] ) ),
+					'openingHoursSpecification' => self::hours( $place['hours'] )[0],
+					'parentOrganization'        => array( '@id' => home_url( '/#publisher' ) ),
+				)
+			);
+		}
+		return $out;
+	}
+
+	/** Own data of a page (JSON-LD), with its tags filled in; null when it cannot be read. */
+	public static function own_data( WP_Post $post ) {
+		$data = json_decode( (string) SNN_SEO_Page::field( $post, 'data' ), true );
+		if ( ! is_array( $data ) || ! $data ) {
+			return null;
+		}
+		array_walk_recursive( $data, function ( &$value ) use ( $post ) {
+			if ( is_string( $value ) && false !== strpos( $value, '{' ) ) {
+				$value = SNN_SEO_Tags::render( $value, array( 'post' => $post ) );
+			}
+		} );
+		unset( $data['@context'] );
+		return isset( $data['@graph'] ) && is_array( $data['@graph'] ) ? array_values( array_filter( $data['@graph'], 'is_array' ) ) : ( array_is_list( $data ) ? array_values( array_filter( $data, 'is_array' ) ) : array( $data ) );
+	}
+
 	private static function image_node( $id ) {
 		$src = $id ? wp_get_attachment_image_src( $id, 'full' ) : null;
 		return $src ? array_filter( array( '@type' => 'ImageObject', 'url' => $src[0], 'width' => (int) $src[1], 'height' => (int) $src[2] ) ) : null;
@@ -126,6 +175,11 @@ class SNN_SEO_Schema {
 		}
 		if ( 'local' === $b['kind'] ) {
 			$node['openingHoursSpecification'] = self::hours( $b['hours'] )[0];
+			$node['specialOpeningHoursSpecification'] = self::special( $b['special'] )[0];
+			if ( '' !== $b['geo'] ) {
+				list( $lat, $long ) = array_map( 'floatval', explode( ',', $b['geo'] ) );
+				$node['geo'] = array( '@type' => 'GeoCoordinates', 'latitude' => $lat, 'longitude' => $long );
+			}
 			$node['priceRange']                = $b['price'];
 		}
 		return array_filter( $node );
@@ -151,7 +205,7 @@ class SNN_SEO_Schema {
 
 		$article = 'post' === $p['kind'] && in_array( $p['type'], array( 'Article', 'BlogPosting', 'NewsArticle' ), true );
 		$page    = array(
-			'@type'       => $article ? 'WebPage' : $p['type'],
+			'@type'       => $article || 'Service' === $p['type'] ? 'WebPage' : $p['type'],
 			'@id'         => $url,
 			'url'         => $url,
 			'name'        => $p['title'],
@@ -165,6 +219,9 @@ class SNN_SEO_Schema {
 		}
 		if ( is_front_page() ) {
 			$page['about'] = array( '@id' => home_url( '/#publisher' ) );
+			if ( 'local' === SNN_SEO_Settings::get( 'business' )['kind'] ) {
+				$graph = array_merge( $graph, self::places( SNN_SEO_Settings::get( 'business' ) ) );
+			}
 		}
 		$post = 'post' === $p['kind'] ? $p['object'] : null;
 		if ( $post ) {
@@ -186,7 +243,14 @@ class SNN_SEO_Schema {
 			$page['mainEntity'] = array( '@id' => $url . '#person' );
 			$graph[]            = self::person( $p['object'], $url . '#person' );
 		}
+		if ( $post && 'Service' === $p['type'] ) {
+			$page['mainEntity'] = array( '@id' => $url . '#service' );
+			$graph[]            = array_filter( array( '@type' => 'Service', '@id' => $url . '#service', 'name' => SNN_SEO_Text::plain( get_the_title( $post ) ), 'description' => $p['description'], 'url' => $url, 'image' => $image ? $image['url'] : '', 'provider' => array( '@id' => home_url( '/#publisher' ) ) ) );
+		}
 		$graph[] = array_filter( $page );
+		if ( $post ) {
+			$graph = array_merge( $graph, (array) self::own_data( $post ) );
+		}
 
 		if ( $article ) {
 			$author  = get_userdata( $post->post_author );

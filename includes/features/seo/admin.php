@@ -21,7 +21,7 @@ class SNN_SEO_Admin {
 	}
 
 	public static function menu() {
-		add_submenu_page( 'snn-settings', __( 'SEO', 'snn' ), __( 'SEO', 'snn' ), 'manage_options', self::PAGE, function () {
+		add_submenu_page( 'snn-settings', __( 'SEO', 'snn' ), __( 'SEO', 'snn' ), SNN_SEO::on() ? 'edit_others_posts' : 'manage_options', self::PAGE, function () {
 			echo '<div class="wrap snn-seo" id="snn-seo"><h1>' . esc_html__( 'SEO', 'snn' ) . '</h1></div>';
 		} );
 	}
@@ -33,7 +33,9 @@ class SNN_SEO_Admin {
 		$url = SNN_URL . 'includes/features/seo/assets/';
 		wp_enqueue_media();
 		wp_enqueue_style( 'snn-seo-admin', $url . 'admin.css', array(), SNN_SEO::version( 'assets/admin.css' ) );
-		wp_enqueue_script( 'snn-seo-admin', $url . 'admin.js', array( 'wp-element', 'wp-api-fetch', 'wp-i18n', 'media-editor' ), SNN_SEO::version( 'assets/admin.js' ), true );
+		wp_enqueue_script( 'snn-seo-shared', $url . 'shared.js', array( 'wp-i18n' ), SNN_SEO::version( 'assets/shared.js' ), true );
+		wp_set_script_translations( 'snn-seo-shared', 'snn', SNN_PATH . 'languages' );
+		wp_enqueue_script( 'snn-seo-admin', $url . 'admin.js', array( 'snn-seo-shared', 'wp-element', 'wp-api-fetch', 'wp-i18n', 'media-editor' ), SNN_SEO::version( 'assets/admin.js' ), true );
 		wp_set_script_translations( 'snn-seo-admin', 'snn', SNN_PATH . 'languages' );
 		wp_add_inline_script( 'snn-seo-admin', 'window.snnSeo = ' . wp_json_encode( self::data(), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 	}
@@ -71,6 +73,12 @@ class SNN_SEO_Admin {
 		$front = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0;
 		return array(
 			'settings'  => SNN_SEO_Settings::all(),
+			'admin'     => current_user_can( 'manage_options' ),
+			'draw'      => SNN_SEO_Share::possible(),
+			'color'     => SNN_SEO_Share::color(),
+			'connect'   => current_user_can( 'manage_options' ) ? SNN_SEO_Connect::status() : null,
+			'woo'       => function_exists( 'WC' ) ? array( 'llms' => class_exists( 'Automattic\\WooCommerce\\Internal\\LlmsTxt\\LlmsTxt' ), 'ai' => class_exists( 'Automattic\\WooCommerce\\Internal\\AgentReadiness\\AgentReadiness' ) ? admin_url( 'admin.php?page=wc-settings&tab=ai-tools' ) : '' ) : null,
+			'redirects' => class_exists( 'SNN_Redirects' ) && current_user_can( 'manage_options' ) ? admin_url( 'admin.php?page=snn-301-redirects' ) : '',
 			'types'     => $types,
 			'taxes'     => $taxes,
 			'pictures'  => (object) $pictures,

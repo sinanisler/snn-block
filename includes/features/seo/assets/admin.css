@@ -83,6 +83,36 @@
 .snn-seo-progress { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; flex: 1; min-width: 120px; }
 .snn-seo-progress b { display: block; height: 100%; background: var(--a); transition: width .2s; }
 
+/* Results */
+.snn-seo-numbers b em { margin-left: 8px; font-size: 13px; font-weight: 400; font-style: normal; color: var(--soft); }
+.snn-seo-curve svg { display: block; width: 100%; height: 120px; overflow: visible; }
+.snn-seo-curve polyline { stroke: var(--a); stroke-width: 2; }
+.snn-seo-curve line { stroke: #949494; stroke-width: 1; }
+.snn-seo-curve span { display: block; margin-top: 8px; color: var(--soft); }
+.snn-seo-steps { margin: 0 0 16px 20px; }
+.snn-seo-steps li { margin-bottom: 8px; }
+.snn-seo-handin { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0 0 12px 48px; }
+/* Alt texts, sharing, hours */
+.snn-seo-alts h3 { margin: 18px 0 4px; font-size: 14px; }
+.snn-seo-alt { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 12px 0; border-top: 1px solid #f0f0f1; }
+.snn-seo-alt img { width: 96px; height: 72px; object-fit: contain; background: #f6f7f7; border: 1px solid var(--line); }
+.snn-seo-alt .snn-seo-field { flex: 1; min-width: 200px; margin: 0; }
+.snn-seo-alt .button { min-height: 36px; }
+.snn-seo-color { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.snn-seo-color label { margin: 0; }
+.snn-seo-color input { width: 52px; height: 34px; padding: 2px; border: 1px solid #949494; background: #fff; }
+.snn-seo-drawn { display: block; width: 100%; max-width: 480px; height: auto; border: 1px solid var(--line); }
+.snn-seo-hours { margin: 0 0 16px; padding: 0; border: 0; }
+.snn-seo-hours > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 48px; padding: 6px 0; border-top: 1px solid #f0f0f1; }
+.snn-seo-hours > div > label { width: 130px; }
+.snn-seo-hours > div > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.snn-seo-hours > div > span > span { display: flex; gap: 6px; }
+.snn-seo-hours input[type="time"] { min-height: 34px; margin: 0; border: 1px solid #949494; }
+.snn-seo-place { padding: 14px 0; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.snn-seo-place:first-of-type { padding-top: 0; }
+.snn-seo-plan { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--line); }
+.snn-seo-field input[type="password"] { width: 100%; max-width: none; margin: 0; padding: 6px 10px; border: 1px solid #949494; border-radius: 4px; min-height: 36px; }
+
 /* Redirects */
 .snn-seo-new { display: grid; grid-template-columns: 1fr 1fr 200px auto; gap: 8px; align-items: end; }
 .snn-seo-new .snn-seo-field { margin: 0; }
@@ -118,6 +148,7 @@
 	.snn-seo-two, .snn-seo-new { grid-template-columns: 1fr; }
 	.snn-seo-new { gap: 12px; }
 	.snn-seo-tabs button { padding: 12px; }
+	.snn-seo-handin { padding-left: 0; }
 	/* A row becomes a small card: the address, what belongs to it, the buttons. */
 	.snn-seo-table thead { display: none; }
 	.snn-seo-table tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line); }

@@ -121,16 +121,16 @@ class SNN_SEO_Sitemap {
 	private static function index() {
 		$out = '';
 		foreach ( self::parts() as $name => $kind ) {
-			for ( $page = 1; $page <= 1000; $page++ ) {
-				$urls = self::urls( $name, $page );
-				if ( ! $urls ) {
-					break;
+			if ( 'type' === $kind ) {
+				foreach ( self::files( $name ) as $i => $date ) {
+					$out .= '<sitemap><loc>' . esc_url( self::url( 'sitemap-' . $name . '-' . ( $i + 1 ) . '.xml' ) ) . '</loc>' . ( '' !== $date ? '<lastmod>' . $date . '</lastmod>' : '' ) . "</sitemap>\n";
 				}
+				continue;
+			}
+			$urls = self::urls( $name );
+			if ( $urls ) {
 				$dates = array_filter( array_column( $urls, 'date' ) );
-				$out  .= '<sitemap><loc>' . esc_url( self::url( 'sitemap-' . $name . '-' . $page . '.xml' ) ) . '</loc>' . ( $dates ? '<lastmod>' . max( $dates ) . '</lastmod>' : '' ) . "</sitemap>\n";
-				if ( 'type' !== $kind ) {
-					break;
-				}
+				$out  .= '<sitemap><loc>' . esc_url( self::url( 'sitemap-' . $name . '-1.xml' ) ) . '</loc>' . ( $dates ? '<lastmod>' . max( $dates ) . '</lastmod>' : '' ) . "</sitemap>\n";
 			}
 		}
 		return self::head() . '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n" . $out . '</sitemapindex>';
@@ -156,27 +156,52 @@ class SNN_SEO_Sitemap {
 		return 'main' === $kind ? self::of_archives() : ( 'tax' === $kind ? self::of_tax( $name ) : self::of_authors() );
 	}
 
-	private static function of_type( $type, $page ) {
-		$posts = get_posts(
-			array(
-				'post_type'        => $type,
-				'post_status'      => 'publish',
-				'posts_per_page'   => self::PER_PAGE,
-				'offset'           => ( $page - 1 ) * self::PER_PAGE,
-				'orderby'          => 'ID',
-				'order'            => 'ASC',
-				'has_password'     => false,
-				'post__not_in'     => array_merge( SNN_SEO_Page::private_pages(), self::stand_ins() ), // phpcs:ignore WordPressVIPMinimum
-				'suppress_filters' => false,
-				'no_found_rows'    => true,
-				'meta_query'       => array( // phpcs:ignore WordPress.DB.SlowDBQuery
-					'relation' => 'OR',
-					array( 'key' => '_snn_seo_noindex', 'compare' => 'NOT EXISTS' ),
-					array( 'key' => '_snn_seo_noindex', 'value' => '1', 'compare' => '!=' ),
-				),
-			)
-		);
+	/** The files of a post type: list of their last changes. Only IDs and dates are read, not the posts. */
+	private static function files( $type ) {
+		global $wpdb;
 		$out = array();
+		for ( $page = 1; $page <= 1000; $page++ ) {
+			$ids = get_posts( array( 'fields' => 'ids', 'update_post_meta_cache' => false, 'update_post_term_cache' => false ) + self::args( $type, $page ) );
+			if ( ! $ids ) {
+				break;
+			}
+			$list  = implode( ',', array_map( 'intval', $ids ) );
+			$other = (int) $wpdb->get_var( "SELECT COUNT(DISTINCT post_id) FROM {$wpdb->postmeta} WHERE meta_key = '_snn_seo_canonical' AND meta_value <> '' AND post_id IN ($list)" ); // phpcs:ignore WordPress.DB
+			if ( $other >= count( $ids ) && ! self::of_type( $type, $page ) ) {
+				break; // Copies only.
+			}
+			$out[] = self::date( $wpdb->get_var( "SELECT MAX(post_modified_gmt) FROM {$wpdb->posts} WHERE ID IN ($list)" ) ); // phpcs:ignore WordPress.DB
+			if ( count( $ids ) < self::PER_PAGE ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/** The posts of one file. */
+	private static function args( $type, $page ) {
+		return array(
+			'post_type'        => $type,
+			'post_status'      => 'publish',
+			'posts_per_page'   => self::PER_PAGE,
+			'offset'           => ( $page - 1 ) * self::PER_PAGE,
+			'orderby'          => 'ID',
+			'order'            => 'ASC',
+			'has_password'     => false,
+			'post__not_in'     => array_merge( SNN_SEO_Page::private_pages(), self::stand_ins() ), // phpcs:ignore WordPressVIPMinimum
+			'suppress_filters' => false,
+			'no_found_rows'    => true,
+			'meta_query'       => array( // phpcs:ignore WordPress.DB.SlowDBQuery
+				'relation' => 'OR',
+				array( 'key' => '_snn_seo_noindex', 'compare' => 'NOT EXISTS' ),
+				array( 'key' => '_snn_seo_noindex', 'value' => '1', 'compare' => '!=' ),
+			),
+		);
+	}
+
+	private static function of_type( $type, $page ) {
+		$posts = get_posts( self::args( $type, $page ) );
+		$out   = array();
 		foreach ( $posts as $post ) {
 			$canonical = (string) SNN_SEO_Page::field( $post, 'canonical' );
 			$url       = get_permalink( $post );
@@ -228,7 +253,7 @@ class SNN_SEO_Sitemap {
 			$out[] = array( 'url' => home_url( '/' ), 'date' => self::last_change( 'post' ) );
 		} elseif ( get_option( 'page_for_posts' ) ) {
 			$page = get_post( (int) get_option( 'page_for_posts' ) );
-			if ( $page && ! SNN_SEO_Page::field( $page, 'noindex' ) ) {
+			if ( $page && '' === SNN_SEO_Page::hidden( $page ) ) {
 				$out[] = array( 'url' => get_permalink( $page ), 'date' => self::last_change( 'post' ) );
 			}
 		}

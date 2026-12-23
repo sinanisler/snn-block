@@ -14,10 +14,11 @@ $ok = function ( $label, $cond, $show = null ) use ( &$pass, &$fail ) {
 	echo ( $cond ? 'PASS ' : 'FAIL ' ) . $label . ( $cond || null === $show ? '' : ' => ' . ( is_string( $show ) ? $show : wp_json_encode( $show, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) ) . "\n";
 };
 
+require_once ABSPATH . 'wp-admin/includes/user.php';
 $admin = get_users( array( 'role' => 'administrator', 'number' => 1 ) )[0];
 wp_set_current_user( $admin->ID );
 $keep = array();
-foreach ( array( 'snn_seo', 'blog_public', 'show_on_front', 'page_on_front', 'page_for_posts', 'blogdescription', 'snn_translation', 'posts_per_page' ) as $o ) {
+foreach ( array( 'snn_seo', 'blog_public', 'show_on_front', 'page_on_front', 'page_for_posts', 'blogdescription', 'snn_translation', 'posts_per_page', 'snn_seo_connect', 'snn_seo_results', 'snn_seo_indexnow_log', 'snn_seo_templates_v' ) as $o ) {
 	$keep[ $o ] = get_option( $o, null );
 }
 $made  = array();
@@ -37,6 +38,7 @@ register_shutdown_function( function () use ( &$keep, &$made, &$terms, &$user, &
 	foreach ( $keep as $o => $v ) {
 		null === $v ? delete_option( $o ) : update_option( $o, $v );
 	}
+	wp_clear_scheduled_hook( 'snn_seo_check' );
 	SNN_SEO_Sitemap::bump();
 	echo "\n$pass passed, $fail failed\n";
 } );
@@ -259,21 +261,20 @@ if ( class_exists( 'WooCommerce' ) ) {
 if ( class_exists( 'SNN_TR_Front' ) ) {
 	echo "# Languages\n";
 	update_option( 'snn_translation', array( 'enabled' => 1, 'default' => 'en', 'languages' => array( 'de' ) ) );
-	foreach ( SNN_TR_Store::segments( $one ) as $key => $seg ) {
-		if ( 'post:title' === $key || false !== strpos( $seg['value'], 'We mix' ) ) {
-			SNN_TR_Store::save( $one, 'de', $key, 'post:title' === $key ? 'Testseite' : 'Wir mischen, falten und backen jeden Morgen von <1>Hand</1> und mit viel Liebe.', md5( $seg['value'] ) );
-		}
+	foreach ( SNN_TR_Store::segments( $one ) as $key => $seg ) { // All of them: only a complete translation can be published.
+		$text = 'post:title' === $key ? 'Testseite' : ( false !== strpos( $seg['value'], 'We mix' ) ? 'Wir mischen, falten und backen jeden Morgen von <1>Hand</1> und mit viel Liebe.' : 'Text auf Deutsch' );
+		SNN_TR_Store::save( $one, 'de', $key, $text, md5( $seg['value'] ) );
 	}
 	SNN_TR_Store::publish( $one, 'de' );
 	SNN_SEO_Sitemap::bump();
 	$map = SNN_SEO_Sitemap::file( 'sitemap-page-1.xml' );
-	$ok( 'sitemap has both languages', false !== strpos( $map, '<loc>' . home_url( '/de/seo-test-page/' ) . '</loc>' ) && false !== strpos( $map, 'hreflang="de"' ) );
+	$ok( 'sitemap has both languages', false !== strpos( $map, '<loc>' . SNN_TR_Front::url( get_permalink( $one ), 'de' ) . '</loc>' ) && false !== strpos( $map, 'hreflang="de"' ) );
 	SNN_TR_Front::activate( 'de' );
 	$p = $visit( '/seo-test-page/' );
 	$h = $head();
 	$ok( 'title in German', 0 === strpos( $p['title'], 'Testseite' ), $p['title'] );
 	$ok( 'automatic description in German', 0 === strpos( $p['description'], 'Wir mischen' ), $p['description'] );
-	$ok( 'og:url in German', false !== strpos( $h, 'og:url" content="' . home_url( '/de/seo-test-page/' ) ), $h );
+	$ok( 'og:url in German', false !== strpos( $h, 'og:url" content="' . SNN_TR_Front::url( get_permalink( $one ), 'de' ) ), $h );
 	$ok( 'og:locale in German', false !== strpos( $h, 'og:locale" content="de_DE"' ) );
 	// Back to the source language for the rest.
 	$lang = new ReflectionProperty( 'SNN_TR_Front', 'lang' );
@@ -326,6 +327,199 @@ $ok( 'overview lists the page', in_array( $bad, array_column( current( array_fil
 SNN_SEO_Editor::store( get_post( $bad ), array( 'title' => 'Changed' ) );
 $ok( 'a change makes it due again', in_array( $bad, SNN_SEO_Checks::overview()['stale'], true ) );
 
+echo "# Bugs of the audit of 23 Dec 2026\n";
+$to   = $add_post( array( 'post_title' => 'Seo target' ) );
+$from = $add_post( array( 'post_title' => 'Seo source', 'post_content' => $block( 'text', array( 'content' => '<a href="' . get_permalink( $to ) . '">Go</a>' ) ) ) );
+SNN_SEO_Checks::scan( $from );
+$due = function ( $id ) {
+	return in_array( $id, SNN_SEO_Checks::overview()['stale'], true );
+};
+$ok( '1 a checked page is not due', ! $due( $from ) && array( $to ) === SNN_SEO_Checks::stored( get_post( $from ) )['to'], SNN_SEO_Checks::stored( get_post( $from ) ) );
+wp_delete_post( $to, true );
+$ok( '1 it is due when the page it links to is deleted', $due( $from ) );
+$c_id = $add_post( array( 'post_title' => 'Seo comp', 'post_type' => 'snn_component', 'post_content' => $block( 'text', array( 'content' => 'One' ) ) ) );
+$uses = $add_post( array( 'post_title' => 'Seo uses', 'post_content' => $block( 'component', array( 'componentId' => $c_id ) ) ) );
+SNN_SEO_Checks::scan( $uses );
+$was = $due( $uses );
+wp_update_post( array( 'ID' => $c_id, 'post_content' => $block( 'text', array( 'content' => 'Two' ) ) ) );
+$ok( '1 and when a component changes', ! $was && $due( $uses ) );
+if ( class_exists( 'WooCommerce' ) ) {
+	SNN_SEO_Settings::update( array( 'types' => array( 'product' => array( 'index' => false ) ) ) );
+	$p = $visit( '/shop/' );
+	$ok( '2 products hidden: the shop too', $p['noindex'] && 'type' === SNN_SEO_Page::hidden( get_post( wc_get_page_id( 'shop' ) ) ), $p );
+	SNN_SEO_Settings::update( array( 'types' => array() ) );
+	$p = $visit( '/shop/' );
+	$ok( '2 and back again', ! $p['noindex'] && false === strpos( $p['description'], 'browse products in this store' ), $p );
+}
+$none = wp_insert_user( array( 'user_login' => 'seo-test-none', 'user_pass' => wp_generate_password(), 'role' => 'author' ) );
+$p    = $visit( '/author/seo-test-none/' );
+$ok( '3 an author without posts is hidden', 'author' === $p['kind'] && $p['noindex'], $p );
+$p = $visit( '/author/seo-test-user/' );
+$ok( '3 one with posts is not', ! $p['noindex'] );
+wp_delete_user( $none );
+$png = imagecreatetruecolor( 1000, 600 );
+ob_start();
+imagepng( $png );
+$file = wp_upload_bits( 'seo-test-big.png', null, ob_get_clean() );
+$pic  = wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_title' => 'Seo big' ), $file['file'] );
+wp_update_attachment_metadata( $pic, array( 'width' => 1000, 'height' => 600, 'file' => _wp_relative_upload_path( $file['file'] ) ) );
+$made[] = $pic;
+$image  = $block( 'image', array( 'imageId' => $pic, 'altDecorative' => true ) );
+$with   = $add_post( array( 'post_title' => 'Seo with picture', 'post_content' => $image ) );
+$ok( '4 the first large picture is shared', $pic === SNN_SEO_Page::of_post( get_post( $with ) )['image'] );
+wp_update_post( array( 'ID' => $c_id, 'post_content' => $image ) );
+$ok( '4 also one in a component', $pic === SNN_SEO_Page::of_post( get_post( $uses ) )['image'] );
+update_option( 'blog_public', 0 );
+$ids = array_column( SNN_SEO_Checks::report( get_post( $one ) )['checks'], 'id' );
+$ok( '5 a blocked website is not "can be found"', in_array( 'hidden', $ids, true ) && ! in_array( 'ok_index', $ids, true ) && 0 === SNN_SEO_Checks::overview()['found'], $ids );
+update_option( 'blog_public', 1 );
+$c = SNN_SEO_Settings::clean( array( 'robots_own' => "User-agent: *\r\nDisallow: /%C3%BCber-uns/\n<script>x</script>" ) );
+$ok( '7 encoded letters stay, tags go', "User-agent: *\nDisallow: /%C3%BCber-uns/" === $c['robots_own'], $c['robots_own'] );
+$ok( '8 decoration in a component is no missing alt text', ! isset( SNN_SEO_Checks::read( get_post( $uses ) )['issues']['alt'] ) );
+wp_update_post( array( 'ID' => $c_id, 'post_content' => $block( 'image', array( 'imageId' => $pic ) ) ) );
+$r = SNN_SEO_Checks::read( get_post( $uses ) );
+$ok( '8 a real one is, with its picture', 1 === ( $r['issues']['alt'] ?? 0 ) && array( $pic ) === $r['bare'], $r );
+ob_start();
+SNN_SEO_Editor::cell( 'snn_seo', $from );
+$ok( '9 the list does not say "Good" about an old result', false === strpos( ob_get_clean(), 'Good' ) );
+SNN_SEO_Settings::update( array( 'llms_woo' => false ) );
+$ok( '10 WooCommerce\'s llms.txt can be switched off', false === apply_filters( 'woocommerce_enable_llms_txt', true ) );
+SNN_SEO_Settings::update( array( 'llms_woo' => true ) );
+$formal = function () {
+	return 'de_DE_formal';
+};
+$visit( '/seo-test-page/' );
+add_filter( 'locale', $formal );
+$ok( '11 formal German is de_DE', false !== strpos( $head(), 'og:locale" content="de_DE"' ) );
+remove_filter( 'locale', $formal );
+SNN_SEO_Editor::store( get_post( $one ), array( 'type' => 'ContactPage' ) );
+$visit( '/seo-test-page/' );
+$ok( '12 a contact page has no article dates', false === strpos( $head(), 'article:' ) );
+
+echo "# AI switches\n";
+SNN_SEO_Settings::update( array( 'bots_train' => false, 'bing_answers' => 'own' ) );
+$robots = SNN_SEO_Crawlers::robots_now();
+$visit( '/seo-test-page/' );
+$h = $head();
+$ok( 'the shared line', false !== strpos( $robots, "User-agent: __usage_ai-training\nDisallow: /\n" ) && false !== strpos( $robots, 'User-agent: Amazonbot' ), $robots );
+$ok( 'the tags for Bing', false !== strpos( $h, '<meta name="Bingbot" content="ai-training:disallow">' ) && false !== strpos( $h, '<meta name="Bingbot" content="ai-grounding:disallowextended">' ), $h );
+SNN_SEO_Settings::update( array( 'bots_train' => true, 'bing_answers' => 'nonsense' ) );
+$visit( '/seo-test-page/' );
+$ok( 'allowed says nothing', false === strpos( $head(), 'Bingbot' ) && false === strpos( SNN_SEO_Crawlers::robots_now(), '__usage' ) );
+$ok( 'a block can stay unquoted', false !== strpos( do_blocks( $block( 'section', array( 'noSnippet' => true ), $block( 'text', array( 'content' => 'x' ) ) ) ), 'data-nosnippet' ) && false === strpos( do_blocks( $block( 'section', array(), '' ) ), 'nosnippet' ) );
+
+echo "# Sharing, data, titles\n";
+SNN_SEO_Settings::update( array( 'share_auto' => true, 'share_color' => '#7c5cff' ) );
+$im = SNN_SEO_Page::image( SNN_SEO_Page::of_post( get_post( $from ) ) );
+$at = $im ? wp_upload_dir()['basedir'] . '/snn-share/' . basename( $im['url'] ) : '';
+$ok( 'a picture is drawn', $im && 1200 === $im['width'] && file_exists( $at ) && array( 1200, 630 ) === array_slice( getimagesize( $at ), 0, 2 ), $im );
+$ok( 'not for letters the font lacks', '' === SNN_SEO_Share::file( 'パン屋' ) );
+$ok( 'an own picture comes first', false !== strpos( SNN_SEO_Page::image( SNN_SEO_Page::of_post( get_post( $with ) ) )['url'], 'seo-test-big' ) );
+if ( $at ) {
+	unlink( $at );
+}
+SNN_SEO_Settings::update( array( 'share_auto' => false, 'sep' => '|' ) );
+$ok( 'the character in titles', "Seo source | $site" === SNN_SEO_Page::of_post( get_post( $from ) )['title'], SNN_SEO_Page::of_post( get_post( $from ) )['title'] );
+SNN_SEO_Settings::update( array( 'sep' => '-' ) );
+SNN_SEO_Editor::store( get_post( $one ), array( 'type' => 'Service', 'data' => '{"@context":"https://schema.org","@type":"Event","name":"{the_title}","x":"</script>"}' ) );
+$visit( '/seo-test-page/' );
+$h = $head();
+$g = $graph( $h );
+$ok( 'service and own data', isset( $g['Service'], $g['Event'], $g['WebPage'] ) && 'SEO test page' === $g['Event']['name'] && 1 === substr_count( $h, '</script>' ), array_keys( $g ) );
+SNN_SEO_Editor::store( get_post( $one ), array( 'type' => '', 'data' => '{broken' ) );
+$ok( 'unreadable data is not kept', ! metadata_exists( 'post', $one, '_snn_seo_data' ) );
+$b = SNN_SEO_Settings::clean( array( 'business' => array( 'kind' => 'local', 'geo' => '52.52, 13.405', 'special' => "2026-12-24 10:00-14:00\n2026-12-25 closed\nquatsch", 'places' => array( array( 'name' => 'Nord', 'hours' => 'Mo 9-12' ), array() ) ) ) )['business'];
+$n = SNN_SEO_Schema::publisher( $b );
+$ok( 'map, holidays, locations', 52.52 === $n['geo']['latitude'] && 2 === count( $n['specialOpeningHoursSpecification'] ) && array( 'quatsch' ) === SNN_SEO_Schema::special( $b['special'] )[1] && 1 === count( $b['places'] ), $n );
+$ok( 'width of a title', SNN_SEO_Checks::width( 'WWWWWWWWWW' ) > 2 * SNN_SEO_Checks::width( 'iiiiiiiiii' ) );
+
+echo "# Google and Bing\n";
+$pair = openssl_pkey_new( array( 'private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA ) );
+openssl_pkey_export( $pair, $pem );
+$sent = array();
+$home = home_url( '/' );
+$fake = function ( $pre, $args, $url ) use ( &$sent, $pair, $home, $one ) {
+	$say = function ( $data, $code = 200 ) {
+		return array( 'headers' => array(), 'body' => wp_json_encode( $data ), 'response' => array( 'code' => $code, 'message' => '' ), 'cookies' => array(), 'filename' => null );
+	};
+	if ( 'https://oauth2.googleapis.com/token' === $url ) {
+		list( $a, $b, $c ) = explode( '.', $args['body']['assertion'] );
+		$good              = 1 === openssl_verify( "$a.$b", base64_decode( strtr( $c, '-_', '+/' ) ), openssl_pkey_get_details( $pair )['key'], OPENSSL_ALGO_SHA256 );
+		$sent['claim']     = json_decode( base64_decode( strtr( $b, '-_', '+/' ) ), true );
+		return $say( $good ? array( 'access_token' => 'tok' ) : array( 'error' => 'invalid_grant' ), $good ? 200 : 400 );
+	}
+	if ( false !== strpos( $url, 'googleapis.com' ) ) {
+		$sent['auth'] = $args['headers']['Authorization'];
+		if ( str_ends_with( $url, '/sites' ) ) {
+			return $say( array( 'siteEntry' => array( array( 'siteUrl' => 'https://other.example/', 'permissionLevel' => 'siteOwner' ), array( 'siteUrl' => $home, 'permissionLevel' => 'siteRestrictedUser' ), array( 'siteUrl' => 'https://unverified.example/', 'permissionLevel' => 'siteUnverifiedUser' ) ) ) );
+		}
+		if ( false !== strpos( $url, 'inspect' ) ) {
+			return $say( array( 'inspectionResult' => array( 'indexStatusResult' => array( 'verdict' => 'PASS', 'coverageState' => 'Submitted and indexed' ) ) ) );
+		}
+		if ( 'PUT' === $args['method'] ) {
+			return $say( array( 'error' => array( 'message' => 'no' ) ), 403 );
+		}
+		$q   = json_decode( (string) $args['body'], true );
+		$dim = implode( ',', $q['dimensions'] ?? array() );
+		$new = strtotime( $q['endDate'] ) > time() - 10 * DAY_IN_SECONDS;
+		$row = function ( $keys, $c, $i, $p = 5 ) {
+			return array( 'keys' => $keys, 'clicks' => $c, 'impressions' => $i, 'ctr' => $c / $i, 'position' => $p );
+		};
+		$url = get_permalink( $one );
+		if ( 'generativeAi' === ( $q['scope'] ?? '' ) ) {
+			return $say( array( 'rows' => array( $row( 'page' === $dim ? array( $url ) : array(), 7, 90 ) ) ) );
+		}
+		$rows = array(
+			''           => array( $row( array(), $new ? 100 : 80, 2000 ) ),
+			'page'       => $new ? array( $row( array( $home ), 95, 1000 ), $row( array( $url ), 5, 1000, 6.4 ) ) : array( $row( array( $home ), 20, 900 ), $row( array( $url ), 60, 1000 ) ),
+			'page,query' => array( $row( array( $url, 'sourdough' ), 5, 400 ) ),
+			'date'       => array( $row( array( $q['startDate'] ), 3, 50 ) ),
+			'query'      => array( $row( array( 'sourdough' ), 5, 400 ) ),
+		);
+		return $say( array( 'rows' => $rows[ $dim ] ) );
+	}
+	if ( false !== strpos( $url, 'ssl.bing.com' ) ) {
+		if ( false === strpos( $url, 'apikey=abcdefabcdefabcdef12' ) ) {
+			return $say( array( 'ErrorCode' => 3, 'Message' => 'InvalidApiKey' ), 400 );
+		}
+		$day = '/Date(' . ( ( time() - DAY_IN_SECONDS ) * 1000 ) . '-0700)/';
+		return $say( array( 'd' => false !== strpos( $url, 'GetUserSites' ) ? array( array( 'Url' => $home, 'IsVerified' => true ) ) : array( array( 'Query' => 'bread', 'Clicks' => 2, 'Impressions' => 10, 'AvgImpressionPosition' => 4, 'Date' => $day ), array( 'Query' => 'bread', 'Clicks' => 9, 'Impressions' => 10, 'Date' => '/Date(1399100400000)/' ) ) ) );
+	}
+	return $pre;
+};
+add_filter( 'pre_http_request', $fake, 10, 3 );
+do_action( 'rest_api_init' );
+$rest = function ( $route, array $body ) {
+	$q = new WP_REST_Request( 'POST', '/snn/v1/seo/' . $route );
+	foreach ( $body as $k => $v ) {
+		$q->set_param( $k, $v );
+	}
+	return rest_do_request( $q );
+};
+delete_option( 'snn_seo_connect' );
+delete_option( 'snn_seo_results' );
+$key = wp_json_encode( array( 'type' => 'service_account', 'client_email' => 'seo@test.iam.gserviceaccount.com', 'private_key' => $pem, 'token_uri' => 'https://evil.example/token' ) );
+$ok( 'something else is no key', 400 === $rest( 'connect', array( 'service' => 'google', 'key' => '{"type":"authorized_user"}' ) )->get_status() );
+$a = $rest( 'connect', array( 'service' => 'google', 'key' => $key ) );
+$d = $a->get_data();
+$ok( 'Google: connected to this website', 200 === $a->get_status() && $home === $d['connect']['google']['site'] && 2 === count( $d['sites'] ), $d );
+$ok( 'read-only, signed, to Google only', 'https://www.googleapis.com/auth/webmasters.readonly' === $sent['claim']['scope'] && 'https://oauth2.googleapis.com/token' === $sent['claim']['aud'] && 'Bearer tok' === $sent['auth'], $sent );
+$ok( 'the key is encrypted and never sent out', false === strpos( maybe_serialize( get_option( 'snn_seo_connect' ) ), 'PRIVATE KEY' ) && false === strpos( wp_json_encode( $d ), 'PRIVATE' ) );
+$ok( 'numbers', 100 === $d['google']['now']['clicks'] && 80 === $d['google']['before']['clicks'] && 7 === $d['google']['ai']['clicks'], $d['google'] );
+$ok( 'chances and losses', array( get_permalink( $one ) ) === array_column( $d['google']['chances'], 'key' ) && 45 === $d['google']['chances'][0]['missed'] && array( 'sourdough' ) === $d['google']['chances'][0]['words'] && array( get_permalink( $one ) ) === array_column( $d['google']['losing'], 'key' ), $d['google']['chances'] );
+$ok( 'a page in Google', true === $rest( 'inspect', array( 'id' => $one ) )->get_data()['found'] );
+$ok( 'handing in without the right explains it', false !== strpos( $rest( 'handin', array() )->get_data()['google'], 'Full' ) );
+$ok( 'Bing: a wrong key is named and not kept', 400 === $rest( 'connect', array( 'service' => 'bing', 'key' => 'wrongwrongwrongwrong' ) )->get_status() && '' === SNN_SEO_Connect::bing() );
+$d = $rest( 'connect', array( 'service' => 'bing', 'key' => 'abcdefabcdefabcdef12' ) )->get_data();
+$ok( 'Bing: only the last 28 days', 2 === $d['bing']['clicks'] && 1 === count( $d['bing']['words'] ) && 2 === $d['bing']['words'][0]['clicks'], $d['bing'] );
+$a = wp_get_ability( 'snn/get-seo-chances' )->execute( array() );
+$ok( 'chances for an assistant', ! is_wp_error( $a ) && $one === $a['chances'][0]['post_id'], $a );
+$a = wp_get_ability( 'snn/get-search-results' )->execute( array() );
+$ok( 'results for an assistant', ! is_wp_error( $a ) && ! isset( $a['connect'] ) && 100 === $a['google']['now']['clicks'], $a );
+$d = $rest( 'connect', array( 'service' => 'google', 'off' => true ) )->get_data();
+$ok( 'disconnected, numbers gone', ! $d['connect']['google']['on'] && null === $d['google'] && null !== $d['bing'] );
+remove_filter( 'pre_http_request', $fake, 10 );
+
 echo "# Import\n";
 $ok( 'variables', '{the_title} - {site_title}' === SNN_SEO_Import::tags( '%%title%% %%page%% %%sep%% %%sitename%%' ) && '{the_title} - {site_title}' === SNN_SEO_Import::tags( '%title% %sep% %sitename%' ), SNN_SEO_Import::tags( '%%title%% %%page%% %%sep%% %%sitename%%' ) );
 update_post_meta( $bad, '_yoast_wpseo_title', 'Theirs' );
@@ -337,6 +531,24 @@ SNN_SEO_Import::run( 'yoast' );
 SNN_SEO_Import::run( 'rankmath' );
 $ok( 'own title stays, empty description is filled', 'Changed' === get_post_meta( $bad, '_snn_seo_title', true ) && 'Their text 100% {the_title}' === get_post_meta( $bad, '_snn_seo_description', true ), get_post_meta( $bad, '_snn_seo_description', true ) );
 $ok( 'index stays index, noindex comes over', ! get_post_meta( $bad, '_snn_seo_noindex', true ) && get_post_meta( $loop, '_snn_seo_noindex', true ) );
+
+$plan = SNN_SEO_Import::run( 'yoast', true );
+$ok( 'a look changes nothing', isset( $plan['sample'] ) && 0 === $plan['posts'], $plan );
+global $wpdb;
+$wpdb->suppress_errors( true );
+$had = $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}aioseo_posts'" );
+if ( ! $had ) {
+	$wpdb->query( "CREATE TABLE {$wpdb->prefix}aioseo_posts (post_id bigint, title text, description text, robots_default tinyint, robots_noindex tinyint, robots_nofollow tinyint, canonical_url text, og_title text, og_description text)" );
+	$wpdb->insert( $wpdb->prefix . 'aioseo_posts', array( 'post_id' => $from, 'title' => '#post_title #separator_sa #site_title', 'description' => 'Theirs #1', 'robots_default' => 0, 'robots_noindex' => 1 ) );
+	update_option( 'aioseo_options_dynamic', wp_json_encode( array( 'searchAppearance' => array( 'postTypes' => array( 'post' => array( 'title' => '#post_title | #site_title' ) ) ) ) ) );
+	$found = SNN_SEO_Import::found();
+	$plan  = SNN_SEO_Import::run( 'aioseo', true );
+	$ok( 'All in One SEO: found, a look changes nothing', isset( $found['aioseo'] ) && 1 === $plan['posts'] && 1 === $plan['patterns'] && '' === get_post_meta( $from, '_snn_seo_title', true ), $plan );
+	SNN_SEO_Import::run( 'aioseo' );
+	$ok( 'and taken over with its pattern', '{the_title} - {site_title}' === get_post_meta( $from, '_snn_seo_title', true ) && 'Theirs #1' === get_post_meta( $from, '_snn_seo_description', true ) && '1' === get_post_meta( $from, '_snn_seo_noindex', true ) && '{the_title} | {site_title}' === SNN_SEO_Settings::type( 'post' )['title'], array( get_post_meta( $from ), SNN_SEO_Settings::type( 'post' ) ) );
+	$wpdb->query( "DROP TABLE {$wpdb->prefix}aioseo_posts" );
+	delete_option( 'aioseo_options_dynamic' );
+}
 
 echo "# AI and abilities\n";
 $ok( 'answer in a code fence', array( 'title' => 'A', 'description' => 'B x' ) === SNN_SEO_AI::parse( "<think>{\"title\":\"no\"}</think>```json\n{\"title\":\"A\",\"description\":\"B {x}\"}\n```" ) );
@@ -366,6 +578,8 @@ wp_set_current_user( $user );
 $ok( 'an author: not the settings, not another\'s page', 403 === $call( 'POST', 'settings' )->get_status() && 403 === $call( 'POST', 'save', array( 'id' => $one, 'fields' => array( 'title' => 'X' ) ) )->get_status() );
 wp_set_current_user( $admin->ID );
 $d = $call( 'POST', 'preview', array( 'id' => $one, 'title' => 'Unsaved', 'content' => $block( 'text', array( 'content' => 'Unsaved words, long enough to become the description here.' ) ), 'fields' => array( 'social_title' => 'x' ), 'checks' => true ) )->get_data();
+$ok( 'the page can be linked to where it is mentioned', in_array( get_permalink( $one ), array_column( $call( 'POST', 'links', array( 'id' => $with, 'content' => $block( 'text', array( 'content' => 'About the test page here.' ) ) ) )->get_data(), 'url' ), true ) );
+$ok( 'preview of a category', 'New name - ' . $site === $call( 'POST', 'preview', array( 'kind' => 'term', 'id' => $cat_a['term_id'], 'title' => 'New name', 'fields' => array() ) )->get_data()['title'] );
 $ok( 'preview of unsaved work', 0 === strpos( $d['title'], 'Unsaved' ) && 0 === strpos( $d['description'], 'Unsaved words' ) && $d['report'], $d );
 $ok( 'nothing was saved by it', 'SEO test page' === get_post( $one )->post_title && ! metadata_exists( 'post', $one, '_snn_seo_social_title' ) );
 $d = $call( 'GET', 'pages', array( 'of' => 'page', 'search' => 'Seo bad' ) )->get_data();

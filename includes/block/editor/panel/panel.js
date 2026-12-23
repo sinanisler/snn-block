@@ -1097,7 +1097,11 @@
 					value: Array.isArray( a.customAttributes ) ? a.customAttributes : [],
 					onChange: ( v ) => set( { customAttributes: v } ),
 				} )
-			)
+			),
+			// Google and Bing read data-nosnippet on these elements only.
+			[ 'div', 'section', 'span' ].includes( a.tagName )
+				? h( SwitchRow, { label: __( 'Do not quote', 'snn' ), tip: 'noSnippet', checked: !! a.noSnippet, onChange: ( v ) => set( { noSnippet: v } ) } )
+				: null
 		);
 	}
 

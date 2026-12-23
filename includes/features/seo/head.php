@@ -19,12 +19,37 @@ class SNN_SEO_Head {
 		// WooCommerce: its website and breadcrumb data would repeat ours.
 		add_filter( 'woocommerce_structured_data_website', array( __CLASS__, 'drop' ) );
 		add_filter( 'woocommerce_structured_data_breadcrumblist', array( __CLASS__, 'drop' ) );
+		add_filter( 'woocommerce_structured_data_product', array( __CLASS__, 'seller' ), 20 );
+		add_filter( 'woocommerce_structured_data_online_store', array( __CLASS__, 'store' ), 20 );
+		add_filter( 'snn_tr_alternates_of', array( __CLASS__, 'alternates_of' ) );
 		add_filter( 'render_block_data', array( __CLASS__, 'count_sections' ), 10, 3 );
 		add_filter( 'render_block_snn/image', array( __CLASS__, 'first_image' ) );
 	}
 
 	public static function drop( $data ) {
 		return SNN_SEO::on() ? array() : $data;
+	}
+
+	/** The shop is the business of the settings, so its products and the return policy point to it. */
+	public static function seller( $data ) {
+		if ( SNN_SEO::on() && is_array( $data ) && ! empty( $data['offers'] ) && is_array( $data['offers'] ) ) {
+			foreach ( $data['offers'] as $i => $offer ) {
+				if ( is_array( $offer ) && isset( $offer['seller'] ) ) {
+					$data['offers'][ $i ]['seller'] = array( '@id' => home_url( '/#publisher' ) );
+				}
+			}
+		}
+		return $data;
+	}
+
+	public static function store( $data ) {
+		return SNN_SEO::on() && is_array( $data ) && 'person' !== SNN_SEO_Settings::get( 'business' )['kind'] ? array( '@id' => home_url( '/#publisher' ) ) + $data : $data;
+	}
+
+	/** Language links of a list lead to its clean address, like its canonical: no sorting, no filter. */
+	public static function alternates_of( $url ) {
+		$p = SNN_SEO::on() && ! is_singular() ? SNN_SEO_Page::current() : null;
+		return $p && '' !== $p['url'] ? $p['url'] : $url;
 	}
 
 	/** The document title is printed as it is, so it is escaped here. */
@@ -83,6 +108,9 @@ class SNN_SEO_Head {
 		if ( in_array( $p['kind'], array( '', '404', 'search' ), true ) ) {
 			return;
 		}
+		foreach ( SNN_SEO_Crawlers::bing() as $rule ) {
+			self::meta( 'Bingbot', $rule, 'name' );
+		}
 		$url = SNN_SEO_Page::address( $p );
 		self::meta( 'description', $p['description'], 'name' );
 		if ( ! is_singular() && '' !== $url ) {
@@ -98,13 +126,15 @@ class SNN_SEO_Head {
 		$title = $own( 'social_title' );
 		$desc  = $own( 'social_description' );
 		$image = SNN_SEO_Page::image( $p );
-		self::meta( 'og:type', $post && in_array( $p['type'], array( 'Article', 'BlogPosting', 'NewsArticle' ), true ) ? 'article' : ( 'author' === $p['kind'] ? 'profile' : 'website' ) );
+		$article = $post && in_array( $p['type'], array( 'Article', 'BlogPosting', 'NewsArticle' ), true );
+		self::meta( 'og:type', $article ? 'article' : ( 'author' === $p['kind'] ? 'profile' : 'website' ) );
 		self::meta( 'og:site_name', get_bloginfo( 'name' ) );
-		self::meta( 'og:locale', get_locale() );
+		// de_DE_formal is a WordPress name; networks know de_DE.
+		self::meta( 'og:locale', preg_replace( '/^([a-z]{2,3}_[A-Z]{2})_.+$/', '$1', get_locale() ) );
 		self::meta( 'og:url', $url );
 		self::meta( 'og:title', '' !== $title ? $title : $p['title'] );
 		self::meta( 'og:description', '' !== $desc ? $desc : $p['description'] );
-		if ( $post && 'WebPage' !== $p['type'] ) {
+		if ( $article ) {
 			self::meta( 'article:published_time', get_post_time( 'c', true, $post ) );
 			self::meta( 'article:modified_time', get_post_modified_time( 'c', true, $post ) );
 		}
