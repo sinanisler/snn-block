@@ -71,6 +71,25 @@ $ok( 'typed as people write, kept as an address', ! is_wp_error( $r ) && 'ueber-
 $ok( 'only signs are refused', is_wp_error( $set( $about, 'post:slug', '!!!' ) ) );
 $r = $set( $about, 'post:slug', 'zz-kontakt' );
 $ok( 'the address of another page is refused, by name', is_wp_error( $r ) && false !== strpos( $r->get_error_message(), 'Zz kontakt' ), wp_json_encode( $r ) );
+$auto = $make( 'page', 'Zz opening hours' );
+$twin = $make( 'page', 'Zz hours too' );
+$kid  = $make( 'page', 'Zz brand' );
+$set( $auto, 'post:title', 'Zz Öffnungszeiten' );
+$set( $twin, 'post:title', 'Zz Öffnungszeiten' );
+$set( $kid, 'post:title', 'Zz brand' );
+foreach ( array( $auto, $twin, $kid ) as $p ) {
+	SNN_TR_Store::publish( (string) $p, 'de' );
+}
+$ok( 'made from the title by itself', 200 === $go( '/de/zz-oeffnungszeiten/' )[0] && 301 === $go( '/de/zz-opening-hours/' )[0] );
+$ok( 'a second one gets a number', '/de/zz-oeffnungszeiten-2/' === str_replace( home_url(), '', SNN_TR_Front::url( get_permalink( $twin ), 'de' ) ), SNN_TR_Front::url( get_permalink( $twin ), 'de' ) );
+$ok( 'the same title keeps its address', get_permalink( $kid ) === str_replace( '/de/', '/', SNN_TR_Front::url( get_permalink( $kid ), 'de' ) ) );
+$ok( 'nothing is left unpublished', ! SNN_TR_Store::unpublished( (string) $auto, 'de' ) );
+$set( $auto, 'post:title', 'Zz Wann wir offen haben' );
+SNN_TR_Store::publish( (string) $auto, 'de' );
+$ok( 'another title later does not change the address', 200 === $go( '/de/zz-oeffnungszeiten/' )[0] );
+$set( $auto, 'post:slug', 'zz-opening-hours' );
+SNN_TR_Store::publish( (string) $auto, 'de' );
+$ok( 'the English word on purpose', 200 === $go( '/de/zz-opening-hours/' )[0], $go( '/de/zz-opening-hours/' )[1] );
 $ok( 'a draft changes nothing yet', 200 === $go( '/de/zz-about-us/' )[0] );
 $set( $about, 'post:slug', 'zz-ueber-uns' );
 $set( $about, 'post:title', 'Zz Über uns' );

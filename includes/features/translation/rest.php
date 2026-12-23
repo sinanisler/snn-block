@@ -110,6 +110,17 @@ class SNN_TR_Rest {
 
 	public static function publish( WP_REST_Request $r ) {
 		$done = SNN_TR_Store::publish( (string) $r['doc'], (string) $r['lang'] );
-		return is_wp_error( $done ) ? $done : array( 'published' => true );
+		if ( is_wp_error( $done ) ) {
+			return $done;
+		}
+		// The addresses that were made from the titles, for the editor.
+		$words = array();
+		foreach ( SNN_TR_Bundles::is( (string) $r['doc'] ) ? array() : SNN_TR_Store::merged( (string) $r['doc'], (string) $r['lang'] ) as $key => $seg ) {
+			if ( 'slug' === $seg['type'] && '' !== $seg['target'] ) {
+				$words[ $key ] = $seg['target'];
+			}
+		}
+		$post = SNN_TR_Store::post( (string) $r['doc'] );
+		return array( 'published' => true, 'addresses' => (object) $words, 'view' => $post && 'publish' === $post->post_status && is_post_type_viewable( $post->post_type ) ? SNN_TR_Front::url( get_permalink( $post ), (string) $r['lang'] ) : '' );
 	}
 }

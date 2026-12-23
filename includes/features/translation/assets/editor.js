@@ -107,7 +107,7 @@
 		error: __( 'Not saved', 'snn' ),
 		ai: __( 'AI draft', 'snn' ),
 		pack: data.lang === 'en' ? __( 'Original', 'snn' ) : __( 'Language pack', 'snn' ),
-		same: __( 'Optional: the same as in the source', 'snn' ),
+		same: __( 'Nothing to do: links and addresses are filled in by themselves', 'snn' ),
 		working: __( 'AI is translating…', 'snn' ),
 	};
 
@@ -207,7 +207,7 @@
 							rows: 1,
 							value: seg.type === 'rich' ? unescape( value ) : value,
 							readOnly: !! state.working,
-							placeholder: seg.type === 'url' ? __( 'Same link', 'snn' ) : seg.type === 'slug' ? __( 'Same address', 'snn' ) : __( 'Translate…', 'snn' ),
+							placeholder: seg.type === 'url' ? __( 'Same link', 'snn' ) : seg.type === 'slug' ? ( seg.key.startsWith( 'base:' ) ? __( 'Same address', 'snn' ) : __( 'Made from the title when you publish', 'snn' ) ) : __( 'Translate…', 'snn' ),
 							onChange: ( e ) => act.change( seg.key, seg.type === 'rich' ? escape( e.target.value ) : e.target.value ),
 					  } ),
 				state.error || state.aiError ? el( 'p', { className: 'snn-tr-error', role: 'alert' }, state.error || state.aiError ) : null
@@ -927,7 +927,15 @@
 					Object.keys( live.current.rows ).filter( isDirty ).forEach( keep );
 					throw new Error( __( 'Not published: some texts could not be saved. They are listed below with the reason.', 'snn' ) );
 				}
-				await post( 'publish', {} );
+				const res = await post( 'publish', {} );
+				Object.entries( res.addresses || {} ).forEach( ( [ key, value ] ) => {
+					if ( segOf( key ) && ! live.current.rows[ key ].value ) {
+						patch( key, { value } );
+						setSegs( ( list ) => list.map( ( s ) => ( s.key === key ? { ...s, target: value, status: 'done' } : s ) ) );
+					}
+				} );
+				const view = res.view || data.view;
+				data.view = data.view && view;
 				setPending( false );
 				const all = live.current.segs.filter( ( s ) => ! isAddress( s ) );
 				const none = data.bundle ? all.every( ( s ) => ! s.mine ) : all.every( ( s ) => ! s.target );

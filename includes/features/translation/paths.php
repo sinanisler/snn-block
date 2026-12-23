@@ -257,11 +257,10 @@ class SNN_TR_Paths {
 
 	/** What a translator typed as the word of an address. '' or a WP_Error like SNN_TR_Text::clean_target(). */
 	public static function clean( $doc, $key, $target, $lang ) {
-		$locale = SNN_TR_Languages::catalog()[ $lang ][1];
-		$word   = trim( (string) $target ) === '' ? '' : rawurldecode( sanitize_title( remove_accents( wp_strip_all_tags( str_replace( '/', '-', $target ) ), $locale ) ) );
 		if ( '' === trim( (string) $target ) ) {
 			return '';
 		}
+		$word = self::word( (string) $target, $lang );
 		if ( '' === $word ) {
 			return new WP_Error( 'snn_tr_slug', __( 'This cannot be an address. Use letters and numbers.', 'snn' ) );
 		}
@@ -296,6 +295,56 @@ class SNN_TR_Paths {
 		}
 		/* translators: 1: address, 2: page */
 		return '' !== $taken ? new WP_Error( 'snn_tr_slug_taken', sprintf( __( 'The address %1$s belongs to "%2$s" already. Choose another word.', 'snn' ), '/' . $lang . '/' . $new . '/', wp_strip_all_tags( $taken ) ) ) : $word;
+	}
+
+	/**
+	 * The words made by themselves when a translation is published: from the translated title or name, once, as WordPress
+	 * does with a new page. A later title does not change the address, and a word a person typed stays. key => word.
+	 */
+	public static function auto( $doc, $lang, array $merged ) {
+		$todo = array();
+		foreach ( $merged as $key => $seg ) {
+			$from = 'post:slug' === $key ? 'post:title' : ( preg_match( '/^term:\d+\|slug$/', $key ) ? substr( $key, 0, -4 ) . 'name' : '' );
+			$name = '' !== $from ? ( $merged[ $from ] ?? null ) : null;
+			// The same name in both languages (a brand) keeps its address.
+			if ( $name && 'slug' === $seg['type'] && '' === $seg['target'] && '' !== $name['target'] && $name['target'] !== $name['value'] ) {
+				$todo[ $key ] = $name['target'];
+			}
+		}
+		if ( ! $todo ) {
+			return array();
+		}
+		list( $words, $bases ) = self::words( $lang );
+		$used = array();
+		foreach ( self::all( $lang ) as $source => $row ) {
+			$used[ $row[0] ] = $source;
+		}
+		$out = array();
+		foreach ( $todo as $key => $title ) {
+			$word = self::word( $title, $lang );
+			$term = is_numeric( $doc ) ? 0 : (int) substr( $key, 5 );
+			$id   = $term ? 'term:' . $term : (int) $doc;
+			$link = $term ? get_term_link( $term ) : ( 'publish' === get_post_status( (int) $doc ) ? get_permalink( (int) $doc ) : '' );
+			$mine = self::path( $link );
+			if ( '' === $word ) {
+				continue;
+			}
+			for ( $n = 1; '' !== $mine && $n < 100; $n++ ) {
+				$words[ $id ] = $word . ( $n > 1 ? '-' . $n : '' );
+				$new          = self::build( $mine, self::chain( $term ? $term : (int) $doc, $term ? 'term' : 'post' ), $words, $bases );
+				$owner        = $new === $mine ? 0 : self::owner( $new );
+				if ( ( ! isset( $used[ $new ] ) || $used[ $new ] === $mine ) && ( ! $owner || $owner === $id ) ) {
+					$used[ $new ] = $mine;
+					break;
+				}
+			}
+			$out[ $key ] = $words[ $id ] ?? $word;
+		}
+		return $out;
+	}
+
+	private static function word( $text, $lang ) {
+		return rawurldecode( sanitize_title( remove_accents( wp_strip_all_tags( str_replace( '/', '-', $text ) ), SNN_TR_Languages::catalog()[ $lang ][1] ) ) );
 	}
 
 	public static function later() {

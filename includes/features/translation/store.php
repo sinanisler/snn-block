@@ -461,7 +461,19 @@ class SNN_TR_Store {
 			}
 			return $done;
 		}
-		$merged = array_filter( self::merged( $doc, $lang ), function ( $seg ) {
+		$merged = self::merged( $doc, $lang );
+		$words  = SNN_TR_Paths::auto( $doc, $lang, $merged );
+		$work   = $words ? self::lock( $doc, $lang ) : null;
+		if ( is_array( $work ) ) {
+			foreach ( $words as $key => $word ) {
+				$work[ $key ]             = array( 'h' => $merged[ $key ]['hash'], 's' => $merged[ $key ]['shown'], 't' => $word, 'u' => get_current_user_id(), 'd' => time() );
+				$merged[ $key ]['target'] = $word;
+				$merged[ $key ]['from']   = $merged[ $key ]['hash'];
+			}
+			self::write( $doc, $lang, false, $work );
+			self::unlock( $doc, $lang );
+		}
+		$merged = array_filter( $merged, function ( $seg ) {
 			return '' !== $seg['target'];
 		} );
 		self::write( $doc, $lang, true, wp_list_pluck( $merged, 'target' ) );

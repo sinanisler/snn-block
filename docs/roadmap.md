@@ -8,6 +8,8 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 ## Decisions (owner)
 
+- 23 Dec 2026: page addresses are not translated separately. The first Publish of a translation makes them from its title, as WordPress does.
+
 - 22 Dec 2026: SEO go (all steps): dynamic tags of the blocks in SEO too, no IP addresses in logs. Redirects (with 404) are a feature and page of their own, never part of SEO. Keep it minimal.
 - 22 Dec 2026: translation is a new scope (SNN Translate, built 22 Dec), built before the large block build-out, with a polished translation editor for editors, project managers and clients. It will start very soon.
 - 22 Dec 2026: page cache and translation tests run on W3 Total Cache (free) and Polylang (free, widely used). Report: cache-translation-report-2026-12-22/. Open: whether to fix the OS and cookie visitor conditions under the page cache, and whether Polylang stays active on the dev site.

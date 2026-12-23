@@ -53,7 +53,8 @@ Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
 
 ## Translated addresses (paths.php)
 - Every page has a row "Address", every category too, and "Categories, tags and attributes" has the first parts of addresses
-  (product, category). Optional: they never count as open. "Make from the title" fills the row.
+  (product, category). Nobody has to fill them: the first Publish makes the word from the
+  translated title or name (`SNN_TR_Paths::auto()`), once, as WordPress does. A typed word stays. The same word as the source keeps its address.
 - `/de/ueber-uns/` is turned into `/about/` before WordPress routes, `SNN_TR_Front::url()` turns links the other way. All
   addresses go through `url()`: never put `/de/` in front of an address by hand.
 - `/de/about/` and former addresses answer 301 to the current one. A page of the source language always keeps its own word.
