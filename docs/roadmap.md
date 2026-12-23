@@ -112,7 +112,7 @@ All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-
 
 - [x] Login: Turnstile and the question are really checked, limit per visitor, hidden address, redirect, preview of the login page ([login.md](login.md), `login-report-2026-12-23/`).
 - [ ] Turnstile with real keys on a live domain (owner).
-- [ ] Next: cookie consent, "Disable comments", the 404 page, blocked REST addresses, then the rest in the order of the report.
+- [ ] Next: cookie consent, "Disable comments", the 404 page, blocked REST addresses, then the rest in the order of the report. Audited again 24 Dec 2026 with tested repair sketches and the order of all open work: `open-topics-report-2026-12-24/`. New: blocked scripts are still requested after "Deny", and consent is stored by position.
 
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
 
