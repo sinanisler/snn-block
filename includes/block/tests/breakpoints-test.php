@@ -96,7 +96,7 @@ bp_check( 'sanitize keeps the breakpoints', ( $clean['breakpoints'] ?? null ) ==
 bp_check( 'sanitize gives the defaults when there is none', ( SNN_Global_Styles::sanitize( array() )['breakpoints'] ?? null ) === array( 'tablet' => 991, 'mobile' => 478 ) );
 
 // Put the stored option back as it was.
-if ( false === $saved ) {
+if ( null === $saved ) {
 	delete_option( SNN_Global_Styles::OPTION );
 } else {
 	update_option( SNN_Global_Styles::OPTION, $saved, true );
