@@ -1,7 +1,7 @@
 # SNN Mail
 
 How WordPress sends its mail, and what became of it. Built 23 Dec 2026. Code: `includes/features/mail/`. Screens:
-**SNN Settings → Mail SMTP Settings** (tabs Connection, Domain check, Template) and **SNN Settings → Mail Logs**, a page
+**SNN Settings → SMTP Mail** (tabs SMTP Mail, Domain check, Custom Mail Template) and **SNN Settings → Mail Logs**, a page
 of its own with the same tab bar (owner). Test: `tests/mail-test.php`, on a test site only: it empties the log.
 
 ## Parts

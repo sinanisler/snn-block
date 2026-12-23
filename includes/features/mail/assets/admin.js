@@ -1,5 +1,5 @@
 /**
- * SNN Settings → Mail SMTP Settings (connection, domain check, template) and SNN Settings → Mail Logs.
+ * SNN Settings → SMTP Mail (connection, domain check, template) and SNN Settings → Mail Logs.
  * The tab bar is drawn by admin.php. Data: window.snnMail. Routes: snn/v1/mail and snn/v1/mail-log (rest.php).
  */
 ( function ( wp ) {
@@ -286,7 +286,7 @@
 		const load = () => { setBusy( true ); setError( '' ); post( 'mail', { do: 'domain' } ).then( setD, ( e ) => { setD( null ); setError( e.message ); } ).finally( () => setBusy( false ) ); };
 		useEffect( load, [] );
 		if ( error ) {
-			return h( Card, { title: __( 'Domain check', 'snn' ) }, h( 'p', { style: { margin: 0 } }, error, ' ', h( 'a', { href: 'admin.php?page=snn-smtp-settings' }, __( 'Go to Connection', 'snn' ) ) ) );
+			return h( Card, { title: __( 'Domain check', 'snn' ) }, h( 'p', { style: { margin: 0 } }, error, ' ', h( 'a', { href: 'admin.php?page=snn-smtp-settings' }, __( 'Go to SMTP Mail', 'snn' ) ) ) );
 		}
 		if ( ! d ) {
 			return h( 'p', { className: 'snn-seo-soft' }, __( 'Asking DNS…', 'snn' ) );
@@ -342,6 +342,12 @@
 
 	const root = document.getElementById( 'snn-mail' );
 	if ( root ) {
+		// On a phone the tabs scroll: show the one that is open.
+		const tabs = document.querySelector( '.snn-mail-tabs' );
+		const now = tabs && tabs.querySelector( '[aria-current]' );
+		if ( now ) {
+			tabs.scrollLeft = now.offsetLeft - tabs.offsetLeft - ( tabs.clientWidth - now.offsetWidth ) / 2;
+		}
 		const page = { connection: ConnectionPage, logs: LogPage, domain: DomainPage, template: TemplatePage }[ root.dataset.tab ];
 		wp.element.createRoot( root ).render( h( page ) );
 	}

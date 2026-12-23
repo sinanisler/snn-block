@@ -1,6 +1,6 @@
 <?php
 /**
- * SNN Settings → Mail SMTP Settings and SNN Settings → Mail Logs: two pages with one tab bar (owner, 23 Dec 2026).
+ * SNN Settings → SMTP Mail and SNN Settings → Mail Logs: two pages with one tab bar (owner, 23 Dec 2026).
  * Every tab is a normal link, so each has its own address. The content is drawn by assets/admin.js.
  */
 
@@ -20,7 +20,7 @@ class SNN_Mail_Admin {
 
 	public static function menu() {
 		if ( SNN_Mail::can_connect() ) {
-			add_submenu_page( 'snn-settings', __( 'Mail SMTP Settings', 'snn' ), __( 'Mail SMTP Settings', 'snn' ), 'manage_options', self::PAGE, array( __CLASS__, 'page' ) );
+			add_submenu_page( 'snn-settings', __( 'SMTP Mail', 'snn' ), __( 'SMTP Mail', 'snn' ), 'manage_options', self::PAGE, array( __CLASS__, 'page' ) );
 		}
 		if ( snn_feature_enabled( 'snn-mail-logs' ) ) {
 			add_submenu_page( 'snn-settings', __( 'Mail Logs', 'snn' ), __( 'Mail Logs', 'snn' ), 'manage_options', self::LOGS, array( __CLASS__, 'page' ) );
@@ -30,14 +30,14 @@ class SNN_Mail_Admin {
 	private static function tabs() {
 		$tabs = array();
 		if ( SNN_Mail::can_connect() ) {
-			$tabs['connection'] = array( __( 'Connection', 'snn' ), 'page=' . self::PAGE );
+			$tabs['connection'] = array( __( 'SMTP Mail', 'snn' ), 'page=' . self::PAGE );
 		}
 		if ( snn_feature_enabled( 'snn-mail-logs' ) ) {
 			$tabs['logs'] = array( __( 'Mail Logs', 'snn' ), 'page=' . self::LOGS );
 		}
 		if ( SNN_Mail::can_connect() ) {
 			$tabs['domain']   = array( __( 'Domain check', 'snn' ), 'page=' . self::PAGE . '&tab=domain' );
-			$tabs['template'] = array( __( 'Template', 'snn' ), 'page=' . self::PAGE . '&tab=template' );
+			$tabs['template'] = array( __( 'Custom Mail Template', 'snn' ), 'page=' . self::PAGE . '&tab=template' );
 		}
 		return $tabs;
 	}
@@ -54,7 +54,7 @@ class SNN_Mail_Admin {
 	public static function page() {
 		$now  = self::current();
 		$tabs = self::tabs();
-		echo '<div class="wrap snn-seo snn-mail"><h1>' . esc_html( SNN_Mail::can_connect() ? __( 'Mail', 'snn' ) : __( 'Mail Logs', 'snn' ) ) . '</h1>';
+		echo '<div class="wrap snn-seo snn-mail"><h1>' . esc_html( 'logs' === $now ? __( 'Mail Logs', 'snn' ) : __( 'SMTP Mail', 'snn' ) ) . '</h1>';
 		// Notices of WordPress and plugins land under the title, above the tabs.
 		echo '<hr class="wp-header-end">';
 		if ( count( $tabs ) > 1 ) {

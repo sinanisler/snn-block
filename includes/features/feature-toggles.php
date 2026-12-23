@@ -82,7 +82,7 @@ function snn_get_features() {
             'dashicon' => 'dashicons-share',
         ),
         'snn-smtp-settings' => array(
-            'label'    => __( 'Mail SMTP Settings', 'snn' ),
+            'label'    => __( 'SMTP Mail', 'snn' ),
             'dashicon' => 'dashicons-email',
         ),
         'snn-mail-logs' => array(
