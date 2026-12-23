@@ -548,9 +548,9 @@ $ok( 'a subdomain uses the DMARC record of its domain', 'good' === $r['DMARC'][0
 $dns['firma.de'] = array( 'v=spf1 a -all', 'v=spf1 mx -all' );
 $ok( 'two SPF records are a fault', 'bad' === $look( 'brevo', 'info@firma.de' )['SPF'][0] );
 $dns['firma.de'] = array( 'v=spf1 -all' );
-$ok( 'a record that allows nobody is a fault', 'bad' === $look( 'brevo', 'info@firma.de' )['SPF'][0] && 'bad' === $look( 'ionos', 'info@firma.de', array( 'user' => 'u', 'pass' => 'p' ) )['SPF'][0] );
+$ok( 'a record that allows nobody is a fault', 'bad' === $look( 'brevo', 'info@firma.de' )['SPF'][0] && 'bad' === $look( 'strato', 'info@firma.de', array( 'user' => 'u', 'pass' => 'p' ) )['SPF'][0] );
 $dns['firma.de'] = array( 'v=spf1 mx -all' );
-$ok( 'a record we cannot judge: please check', 'look' === $look( 'ionos', 'info@firma.de', array( 'user' => 'u', 'pass' => 'p' ) )['SPF'][0] );
+$ok( 'a record we cannot judge: please check', 'look' === $look( 'strato', 'info@firma.de', array( 'user' => 'u', 'pass' => 'p' ) )['SPF'][0] );
 $dns['firma.de'] = array( 'v=spf1 include:a.test -all' );
 $dns['a.test']   = array( 'v=spf1 include:firma.de -all' );
 $ok( 'includes in a circle end', 'bad' === $look( 'microsoft', 'info@firma.de', $ms )['SPF'][0] );

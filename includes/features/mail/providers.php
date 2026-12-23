@@ -116,7 +116,6 @@ class SNN_Mail_Providers {
 				__( 'Verify your domain under Sender Signatures.', 'snn' ),
 				__( 'Open your server, API Tokens, and copy the server token.', 'snn' ),
 			), array( 'user' => '=pass', 'pass' => __( 'Server API token', 'snn' ) ) ),
-			'ionos'     => self::smtp( 'IONOS', array( 'smtp.ionos.de' => 'ionos.de', 'smtp.ionos.com' => 'ionos.com', 'smtp.ionos.co.uk' => 'ionos.co.uk', 'smtp.ionos.fr' => 'ionos.fr', 'smtp.ionos.es' => 'ionos.es' ), 'https://mail.ionos.de', array( __( 'Use the address and the password of the mailbox.', 'snn' ) ), array( 'port' => 465, 'enc' => 'ssl' ) ),
 			'strato'    => self::smtp( 'STRATO', 'smtp.strato.de', 'https://www.strato.de/apps/CustomerService', array( __( 'Use the address and the password of the mailbox.', 'snn' ) ), array( 'port' => 465, 'enc' => 'ssl' ) ),
 			'hetzner'   => self::smtp( 'Hetzner', 'mail.your-server.de', 'https://konsoleh.hetzner.com', array( __( 'Use the address and the password of the mailbox.', 'snn' ) ) ),
 			'hostinger' => self::smtp( 'Hostinger', 'smtp.hostinger.com', 'https://hpanel.hostinger.com/emails', array( __( 'Use the address and the password of the mailbox.', 'snn' ) ), array( 'port' => 465, 'enc' => 'ssl' ) ),

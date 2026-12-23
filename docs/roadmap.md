@@ -102,7 +102,7 @@ New core, settings screen, editor panel, structured data, sitemap: [seo.md](seo.
 
 Providers, log, retry, backup, domain check, template: [mail.md](mail.md). Report: `mail-build-report-2026-12-23/`.
 
-- [x] 12 bugs of smtp-research-report-2026-12-23; 5 APIs, 17 ready SMTP providers; Mail Logs as a page of its own with shared tabs (owner), on by default, last 100 mails.
+- [x] 12 bugs of smtp-research-report-2026-12-23; 5 APIs, 16 ready SMTP providers; Mail Logs as a page of its own with shared tabs (owner), on by default, last 100 mails.
 - [ ] One real send per API with real keys (owner), Microsoft 365 first; Brevo with a picture inside the mail.
 - [ ] The Form block of Phase 2 sends through `wp_mail()`; nothing else is needed.
 

@@ -49,7 +49,7 @@
 
 	/* Connection */
 
-	const FIRST = [ 'microsoft', 'ses', 'brevo', 'sendgrid', 'mailgun', 'gmail', 'resend', 'postmark', 'ionos' ];
+	const FIRST = [ 'microsoft', 'ses', 'brevo', 'sendgrid', 'mailgun', 'gmail', 'resend', 'postmark' ];
 	const PORTS = { tls: '587', ssl: '465', none: '25' };
 	const byId = ( id ) => start.providers.find( ( p ) => p.id === id );
 
