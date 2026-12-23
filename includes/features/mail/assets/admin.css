@@ -18,7 +18,6 @@
 .snn-mail-tile { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 11px 13px; border: 1px solid #c3c4c7; background: #fff; cursor: pointer; color: inherit; font: inherit; line-height: 1.4; min-width: 0; }
 .snn-mail-tile b { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .snn-mail-tile span { color: var(--soft); font-size: 12px; }
-.snn-mail-tile i { display: block; font-style: normal; font-size: 12px; font-weight: 600; color: #00701a; }
 .snn-mail-tile:hover { border-color: var(--a); }
 .snn-mail-tile[aria-pressed="true"] { border-color: var(--a); box-shadow: inset 0 0 0 1px var(--a); }
 .snn-mail-tiles + .snn-seo-switch { margin-top: 16px; padding-top: 16px; border-top: 1px solid #f0f0f1; }

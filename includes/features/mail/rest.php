@@ -34,7 +34,7 @@ class SNN_Mail_Rest {
 				}
 				$fields[] = array( 'id' => $k ) + $f;
 			}
-			$list[] = array( 'id' => $id, 'name' => $p['name'], 'kind' => $p['kind'], 'needs' => $p['needs'], 'best' => ! empty( $p['best'] ), 'link' => $p['link'], 'guide' => $p['guide'], 'note' => $p['note'] ?? '', 'mailbox' => ! empty( $p['mailbox'] ), 'server' => isset( $p['host'] ) ? $p['host'] . ':' . $p['port'] : '', 'fields' => $fields );
+			$list[] = array( 'id' => $id, 'name' => $p['name'], 'kind' => $p['kind'], 'needs' => $p['needs'], 'link' => $p['link'], 'guide' => $p['guide'], 'note' => $p['note'] ?? '', 'mailbox' => ! empty( $p['mailbox'] ), 'server' => isset( $p['host'] ) ? $p['host'] . ':' . $p['port'] : '', 'fields' => $fields );
 		}
 		return array(
 			'settings'  => SNN_Mail_Settings::safe(),

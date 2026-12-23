@@ -3,7 +3,7 @@
  * Who can send the mail. kind api: api.php talks to the provider over https. kind smtp: a mail server with its address
  * already filled in, the user enters the login only. A new SMTP provider is one entry here.
  *
- * needs = what the user has to have at hand, best = our tip for beginners.
+ * needs = what the user has to have at hand. No provider is recommended over another (owner).
  * Fields: secret = encrypted and never sent to the browser. user = a fixed user name. spf = what the domain's SPF
  * record needs, dkim = the usual names of its key (domain.php).
  */
@@ -65,7 +65,6 @@ class SNN_Mail_Providers {
 			),
 			'brevo'     => array(
 				'needs'  => __( 'Paste a key', 'snn' ),
-				'best'   => true,
 				'name'   => 'Brevo',
 				'kind'   => 'api',
 				'link'   => 'https://app.brevo.com/settings/keys/api',

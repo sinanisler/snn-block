@@ -63,7 +63,7 @@
 
 	function Tiles( { value, onPick } ) {
 		const [ more, setMore ] = useState( false );
-		const tile = ( p ) => h( 'button', { key: p.id, type: 'button', className: 'snn-mail-tile', 'aria-pressed': value === p.id, onClick: () => onPick( p.id ) }, h( 'b', null, p.name ), h( 'span', null, p.id === 'smtp' ? p.needs : p.kind.toUpperCase() + ' · ' + p.needs ), p.best && h( 'i', null, __( 'Recommended', 'snn' ) ) );
+		const tile = ( p ) => h( 'button', { key: p.id, type: 'button', className: 'snn-mail-tile', 'aria-pressed': value === p.id, onClick: () => onPick( p.id ) }, h( 'b', null, p.name ), h( 'span', null, p.id === 'smtp' ? p.needs : p.kind.toUpperCase() + ' · ' + p.needs ) );
 		const rest = start.providers.filter( ( p ) => ! FIRST.includes( p.id ) && p.id !== 'smtp' );
 		const picked = rest.find( ( p ) => p.id === value );
 		return h( 'div', { className: 'snn-mail-tiles', role: 'group', 'aria-label': __( 'Provider', 'snn' ) },
@@ -169,7 +169,7 @@
 			h( Health, { line: health } ),
 			start.other && h( Message, { kind: 'error' }, sprintf( __( '%s is active too. Only one of them should send your mail: turn that plugin off, or turn sending off here.', 'snn' ), start.other ) ),
 			note && h( Message, { kind: note[ 0 ], onClose: () => setNote( null ) }, note[ 1 ] ),
-			h( Card, { title: __( 'Send email with', 'snn' ), text: __( 'Without a provider this server sends the mail itself, and it often lands in spam. New to this? Take Brevo: it has a free plan and needs only one key.', 'snn' ) },
+			h( Card, { title: __( 'Send email with', 'snn' ), text: __( 'Without a provider this server sends the mail itself, and it often lands in spam.', 'snn' ) },
 				h( Tiles, { value: s.main.provider, onPick: pick( 'main' ) } ),
 				ready && h( Toggle, { on: s.enabled, onChange: ( v ) => setS( { ...s, enabled: v } ), label: sprintf( __( 'Send all email of this website with %s', 'snn' ), byId( s.main.provider ).name ) } ) ),
 			ready && h( Card, { title: byId( s.main.provider ).name }, h( Connection, { conn: s.main, set: setConn( 'main' ) } ) ),
