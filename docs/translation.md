@@ -2,7 +2,7 @@
 
 The theme's own translation system (owner, 22 Dec 2026: no translation plugin). Code: `includes/features/translation/`.
 Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
-`tests/plugins-test.php`, `tests/lists-test.php`, `tests/addresses-test.php` (run them as the web server's user, so the files they write belong to it).
+`tests/plugins-test.php`, `tests/lists-test.php`, `tests/addresses-test.php`, `tests/shared-test.php` (run them as the web server's user, so the files they write belong to it).
 
 ## How it works
 - One post per page. Translations are stored beside it and written into its blocks while `/de/…` is shown. Layout,
@@ -50,6 +50,21 @@ Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
   (`background()`), except `context=edit`. Redirects stay in the language. `/DE/`, `/de` and `/de/de/` lead to `/de/`.
 - Visitors' switcher: codes, names or a drop-down (Settings, or `[snn_languages look="menu"]`).
 - Dev site tests over real HTTP: `.build/translation-audit/situations.php`, `.build/admin-bar/bar.js`, `visitor.js`.
+
+## Components and patterns in a page (shared.php)
+- The page editor also lists the texts of its components and synced patterns, as a marked group "Shared: Pricing Card", at
+  the end of the section they are in. They stay documents of their own: one translation for all pages.
+- Only texts the page really shows. `SNN_TR_Shared::in()` puts marks into the master's texts and looks which ones are left
+  after `SNN_Components::apply()`: own texts, hidden parts, filled slots, variants and nested components are right by
+  themselves. The others (`away`) come with "5 more texts, not on this page".
+- They never count in the page's percent and never stop it (owner). A line above the list says how many still show in the
+  source language, with a way to them.
+- A complete component or pattern is offered with Publish: "Also publish Pricing Card, used on 4 pages", ticked. It needs all of its own
+  texts for that, also those another page shows.
+- Who may not edit the component sees only that something is open.
+- "Open alone" (`&from=<page>`): the preview is the page, the arrow leads back to it.
+- In the editor such a text has the key `1243~pricing-btn|text`. `docOf()` and `keyIn()` take it apart before it is sent.
+- Browser tests (dev site): `.build/admin-bar/shared.sh [webkit] <outDir>`, `.build/editor-ux/run.sh shared-ai.js`. All tests in a row: `.build/translation-audit/all.sh`.
 
 ## Translated addresses (paths.php)
 - Every page has a row "Address", every category too, and "Categories, tags and attributes" has the first parts of addresses
@@ -115,7 +130,7 @@ Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
 - Undo after AI, Copy source or "Use for N more with the same text".
 - Rows are drawn by the hundred while one scrolls. Counts are made again only when a text is saved.
 - Browser tests: `.build/editor-ux/run.sh` with `keys.js`, `rich.js` (also with `BROWSER=firefox`) or `.build/shots/translation-ux-e2e.js` (on the dev site).
-- "Also on this page" links to the components, patterns, saved header and footer, site name and theme texts.
+- "Also on this page" links to the saved header and footer, site name, theme texts and parts of which the page shows no text.
 - **Take offline** removes the live map only; Publish brings it back.
 - **Only 100% goes online** (owner, 23 Dec 2026): `SNN_TR_Store::publish()` refuses a document with open texts (new, or with
   a changed source), so REST does too. AI drafts count as translated, links and addresses do not count. Not for plugins, themes and "Texts seen on

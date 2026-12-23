@@ -72,6 +72,21 @@
 .snn-tr-run .snn-tr-bar { width: 80px; margin: 0; }
 .snn-tr-run .snn-tr-bar b { transition: width .3s; }
 
+/* Components and patterns in the page: marked, because a change shows on other pages too. */
+.snn-tr-shared-line { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 0 20px 10px; font-size: 13px; color: var(--ink); }
+.snn-tr-shared-line :is(span, label) { display: inline-flex; align-items: center; gap: 8px; }
+.snn-tr-shared-line input { margin: 0; }
+.snn-tr-shared-line em { font-style: normal; color: var(--soft); }
+.snn-tr-shared-line .is-open { color: var(--warn-ink); }
+.snn-tr-shared-line .button-link { font-size: 13px; }
+#snn-tr-editor section h2.is-shared { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 7px 20px 7px 17px; background: color-mix(in srgb, var(--a) 9%, #fff); border-left: 3px solid var(--a); font-size: 12px; font-weight: 400; }
+.snn-tr h2.is-shared b { font-weight: 600; color: var(--ink); }
+.snn-tr h2.is-shared .dashicons { width: 16px; height: 16px; font-size: 16px; color: var(--a); }
+.snn-tr h2.is-shared :is(.button-link, a) { font-size: 12px; }
+.snn-tr h2.is-shared a { margin-left: auto; }
+.snn-tr section:has(> .is-shared) { box-shadow: inset 3px 0 var(--a); }
+.snn-tr section:has(> .is-shared) .snn-tr-row { margin-left: 3px; }
+
 /* Tabs as on the SEO screen: a line under the current one. */
 .snn-tr-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; padding: 0 20px 0 8px; border-top: 1px solid var(--line); }
 .snn-tr :is(.snn-tr-filters, .snn-tr-widths) button, .snn-tr-pills a { border: 0; border-bottom: 2px solid transparent; background: none; padding: 10px 12px 8px; font-size: 13px; line-height: 18px; color: var(--ink); text-decoration: none; cursor: pointer; white-space: nowrap; }
@@ -199,6 +214,8 @@ div.snn-tr-field { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text;
 	.snn-tr .snn-tr-progress .snn-tr-parts-bar { flex: 1 0 100%; order: 1; height: 8px; }
 	.snn-tr-progress > span:not(.snn-tr-ready) { flex: 1; }
 	.snn-tr-filters { padding: 0 8px; }
+	.snn-tr-shared-line { padding: 0 12px 10px; }
+	#snn-tr-editor section h2.is-shared { padding: 7px 12px 7px 9px; }
 	.snn-tr-parts { padding: 6px 12px; }
 	.snn-tr-filters { flex-wrap: nowrap; overflow-x: auto; }
 	.snn-tr-filters button { flex: none; }

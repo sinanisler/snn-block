@@ -13,6 +13,7 @@
  *   fields.php     custom fields and what WooCommerce keeps with a product
  *   paths.php      translated addresses: /about/ is /de/ueber-uns/
  *   emails.php     WooCommerce's emails in the customer's language
+ *   shared.php     components and patterns inside a page: which of their texts it shows
  *   scan.php       finds the texts in the files of a plugin or theme
  *   bundles.php    plugins and themes as documents: their texts, language packs, .po files
  *   files.php      their published translations as files WordPress loads, on the website and in the admin area
@@ -31,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-foreach ( array( 'languages', 'text', 'document', 'store', 'lists', 'fields', 'paths', 'emails', 'scan', 'bundles', 'files', 'counts', 'ai', 'front', 'rest', 'admin', 'views', 'bar' ) as $snn_tr_file ) {
+foreach ( array( 'languages', 'text', 'document', 'store', 'lists', 'fields', 'paths', 'emails', 'shared', 'scan', 'bundles', 'files', 'counts', 'ai', 'front', 'rest', 'admin', 'views', 'bar' ) as $snn_tr_file ) {
 	require_once __DIR__ . '/' . $snn_tr_file . '.php';
 }
 unset( $snn_tr_file );

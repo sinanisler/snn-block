@@ -160,6 +160,33 @@ class SNN_TR_Document {
 		return $blocks;
 	}
 
+	/** The blocks with $fn( key, type, value ) in place of each text; null keeps it. */
+	public static function rewrite( array $blocks, callable $fn ) {
+		self::walk(
+			$blocks,
+			function ( $fields, $label, $group, $attrs ) use ( $fn ) {
+				$changed = false;
+				foreach ( $fields as $f ) {
+					$new = $fn( $f['key'], $f['type'], $f['value'] );
+					if ( null !== $new ) {
+						$attrs   = self::write( $attrs, $f['path'], $new );
+						$changed = true;
+					}
+				}
+				return $changed ? $attrs : null;
+			},
+			function ( $type, $value ) use ( $fn ) {
+				return $fn( self::text_key( $type, $value ), $type, $value );
+			}
+		);
+		return $blocks;
+	}
+
+	/** The same for the texts a component's variants set. */
+	public static function rewrite_variants( array $props, callable $fn ) {
+		return self::variants( $props, $fn );
+	}
+
 	/** A component's properties with the translated texts of its variants. */
 	public static function apply_variants( array $props, array $targets ) {
 		return self::variants(

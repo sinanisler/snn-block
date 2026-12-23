@@ -108,6 +108,36 @@ class SNN_TR_Admin {
 		return array( $doc, $lang );
 	}
 
+	/** The page's texts with those of its components and patterns, at the end of the section each is in. */
+	private static function with_shared( array $segments, array $shared, callable $for_js ) {
+		foreach ( array_reverse( $shared ) as $part ) {
+			$at = 0;
+			foreach ( $segments as $i => $seg ) {
+				$own = isset( $seg['part'] ) ? 0 : self::section_of( $seg['group'] );
+				if ( ! isset( $seg['part'] ) && $own <= $part['section'] ) {
+					$at = $i + 1;
+				}
+			}
+			$new = array_map( function ( $seg ) use ( $part ) {
+				return array( 'key' => $part['doc'] . '~' . $seg['key'], 'part' => $part['doc'], 'group' => 'shared:' . $part['doc'] ) + $seg;
+			}, $for_js( $part['segments'] ) );
+			array_splice( $segments, $at, 0, $new );
+		}
+		return $segments;
+	}
+
+	/** "Section 3" => 3; 0 for the page's own fields. */
+	private static function section_of( $group ) {
+		static $names = array();
+		if ( ! $names ) {
+			for ( $i = 1; $i <= 500; $i++ ) {
+				/* translators: %d: number of a top-level part of the page */
+				$names[ sprintf( __( 'Section %d', 'snn' ), $i ) ] = $i;
+			}
+		}
+		return $names[ $group ] ?? 0;
+	}
+
 	public static function assets() {
 		if ( ! isset( $_GET['page'] ) || self::PAGE !== $_GET['page'] ) {
 			return;
@@ -137,10 +167,11 @@ class SNN_TR_Admin {
 		$bundle    = SNN_TR_Bundles::get( $doc );
 		$languages = array();
 		foreach ( SNN_TR_Rest::languages( $doc ) as $code => $l ) {
-			$languages[] = array( 'code' => $code, 'name' => $l[0], 'url' => self::link( array( 'doc' => $doc, 'lang' => $code ) ) );
+			$languages[] = array( 'code' => $code, 'name' => $l[0], 'url' => self::link( array( 'doc' => $doc, 'lang' => $code ) + ( isset( $_GET['from'] ) ? array( 'from' => absint( $_GET['from'] ) ) : array() ) ) );
 		}
-		$parts = array();
-		foreach ( SNN_TR_Store::parts( $doc ) as $part ) {
+		$shared = SNN_TR_Shared::of( $doc, $lang );
+		$parts  = array();
+		foreach ( array_diff( SNN_TR_Store::parts( $doc ), array_column( $shared, 'doc' ) ) as $part ) {
 			$p = SNN_TR_Store::progress( SNN_TR_Store::merged( $part, $lang ) );
 			if ( $p['total'] ) {
 				$parts[] = array(
@@ -154,7 +185,8 @@ class SNN_TR_Admin {
 			}
 		}
 		$catalog  = SNN_TR_Languages::catalog();
-		$segments = array_map(
+		$for_js   = function ( array $merged ) {
+			return array_map(
 			function ( $seg ) {
 				$tags = 'rich' === $seg['type'] && preg_match( SNN_TR_Text::MARKER, $seg['shown'] ) ? SNN_TR_Text::rules( SNN_TR_Text::split( $seg['value'] )['tags'] ) : array();
 				if ( $tags ) {
@@ -163,8 +195,22 @@ class SNN_TR_Admin {
 				unset( $seg['value'], $seg['from'], $seg['given'], $seg['raw'], $seg['live'] );
 				return $seg;
 			},
-			array_values( SNN_TR_Store::merged( $doc, $lang ) )
-		);
+			array_values( $merged )
+			);
+		};
+		$segments = self::with_shared( $for_js( SNN_TR_Store::merged( $doc, $lang ) ), $shared, $for_js );
+		// The preview of a component is a page that shows it.
+		$from = '';
+		if ( $post && '' === $preview && in_array( $post->post_type, array( SNN_Components::POST_TYPE, 'wp_block' ), true ) ) {
+			$pages = SNN_TR_Shared::pages( $post->ID );
+			$from  = isset( $_GET['from'] ) ? absint( $_GET['from'] ) : 0;
+			$at    = in_array( $from, $pages, true ) ? $from : ( $pages[0] ?? 0 );
+			$from  = in_array( $from, $pages, true ) && SNN_TR_Store::can( $from ) ? (string) $from : '';
+			$used  = count( $pages );
+			if ( $at && current_user_can( 'edit_post', $at ) ) {
+				$preview = add_query_arg( 'snn_tr_preview', wp_create_nonce( 'snn_tr_preview' ), SNN_TR_Front::url( get_permalink( $at ), $lang ) );
+			}
+		}
 		wp_add_inline_script(
 			'snn-translation-rich',
 			'window.snnTranslation = ' . wp_json_encode(
@@ -177,7 +223,13 @@ class SNN_TR_Admin {
 					'segments'    => $segments,
 					'languages'   => $languages,
 					'preview'     => $preview,
-					'back'        => self::link( array( 'tab' => $bundle ? 'plugins' : 'content' ) ),
+					'back'        => self::link( '' !== $from ? array( 'doc' => $from, 'lang' => $lang ) : array( 'tab' => $bundle ? 'plugins' : 'content' ) ),
+					'backTo'      => '' !== $from ? SNN_TR_Store::title( $from ) : '',
+					'used'        => $used ?? null,
+					'shared'      => array_map( function ( $part ) {
+						unset( $part['segments'] );
+						return $part;
+					}, $shared ),
 					// Bold, italic and line breaks may be added in texts of the website; a plugin's text allows only its own tags.
 					'adds'        => ! $bundle && 'strings' !== $doc,
 					'bundle'      => $bundle ? array(

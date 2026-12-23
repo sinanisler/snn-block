@@ -21,8 +21,13 @@
 	const TAGS = /(\{[a-z][a-z0-9_]*(?::[^{}]*)?(?:\s+@[^{}]*)?\s*\})/; // Dynamic tags.
 	// The words in a dynamic tag that may be translated ({post_title @fallback:'No title'}) do not count when tags are compared.
 	const bare = ( text ) => text.replace( /@(fallback|before|after|prev[-_]text|next[-_]text|prev|next):(?:'[^']*'|[^\s{}]*)/g, "@$1:''" );
-	const elementId = ( key ) => ( key.indexOf( '|' ) > 0 ? key.split( '|' )[ 0 ].split( '#' )[ 0 ] : '' );
+	// A text of a component or pattern in the page has its document in front: 1243~pricing-btn|text.
+	const keyIn = ( key ) => key.replace( /^\d+~/, '' );
+	const docOf = ( key ) => ( /^(\d+)~/.exec( key ) || [ '', data.doc ] )[ 1 ];
+	const inDoc = ( doc, key ) => ( doc === data.doc ? key : doc + '~' + key );
+	const elementId = ( key ) => ( keyIn( key ).indexOf( '|' ) > 0 ? keyIn( key ).split( '|' )[ 0 ].split( '#' )[ 0 ] : '' );
 	const post = ( route, body ) => wp.apiFetch( { path: '/snn/v1/translation/' + route, method: 'POST', data: { doc: data.doc, lang: data.lang, ...body } } );
+	const partOf = ( id ) => data.shared.find( ( x ) => x.doc === id );
 	// How many rows are drawn at first: a plugin can have ten thousand texts.
 	const PAGE = 100;
 	// What this person chose last time, on this device.
@@ -350,8 +355,10 @@
 		const [ limit, setLimit ] = useState( PAGE );
 		// Texts worked on since the filter was chosen: they stay in the list although they no longer match it.
 		const [ kept, setKept ] = useState( () => new Set() );
-		const [ pending, setPending ] = useState( data.unpublished );
+		const [ pending, drawPending ] = useState( data.unpublished );
 		const [ online, setOnline ] = useState( data.live );
+		// Of each component and pattern: pending, live, tick (publish it with the page), all (also list what this page does not show).
+		const [ sharedNow, drawParts ] = useState( () => Object.fromEntries( data.shared.map( ( x ) => [ x.doc, { pending: x.pending, live: x.live, tick: true, all: false } ] ) ) );
 		const [ publishing, setPublishing ] = useState( false );
 		// { text, type: info, success or error, actions: [ label, function or address ] }
 		const [ message, setMessage ] = useState( null );
@@ -375,6 +382,10 @@
 		const live = useRef( { rows, segs } );
 		live.current.aiRun = aiRun;
 		const setRows = ( fn ) => drawRows( ( live.current.rows = fn( live.current.rows ) ) );
+		live.current.parts = live.current.parts || sharedNow;
+		live.current.pending = live.current.pending ?? pending;
+		const setParts = ( fn ) => drawParts( ( live.current.parts = fn( live.current.parts ) ) );
+		const setPending = ( on ) => drawPending( ( live.current.pending = on ) );
 		const setSegs = ( fn ) => drawSegs( ( live.current.segs = fn( live.current.segs ) ) );
 		const timers = useRef( {} );
 		const queue = useRef( Promise.resolve() );
@@ -424,6 +435,9 @@
 			}, 600 );
 		};
 
+		// What is not online yet: the page itself, or a component or pattern in it.
+		const touched = ( key ) => ( docOf( key ) === data.doc ? setPending( true ) : setParts( ( x ) => ( { ...x, [ docOf( key ) ]: { ...x[ docOf( key ) ], pending: true } } ) ) );
+
 		/* Saving */
 
 		// Saves run one after another, so an older value can never arrive after a newer one.
@@ -438,11 +452,11 @@
 				const sent = row.value;
 				patch( key, { saving: true, dirty: false, error: '', aiError: '' } );
 				try {
-					const res = await post( 'save', { key, target: sent, hash: seg.hash, draft: !! row.draft } );
+					const res = await post( 'save', { doc: docOf( key ), key: keyIn( key ), target: sent, hash: seg.hash, draft: !! row.draft } );
 					setSegs( ( all ) => all.map( ( s ) => ( s.key === key ? { ...s, ...res, before: '' } : s ) ) );
 					// Keep what was typed while the request ran.
 					setRows( ( r ) => ( { ...r, [ key ]: { ...r[ key ], saving: false, value: r[ key ].value === sent ? res.target : r[ key ].value } } ) );
-					setPending( true );
+					touched( key );
 					refreshPreview();
 				} catch ( e ) {
 					patch( key, { saving: false, dirty: true, error: e.message } );
@@ -498,9 +512,11 @@
 			const mark = ( working ) => setRows( ( r ) => ( { ...r, ...Object.fromEntries( keys.map( ( k ) => [ k, { ...r[ k ], working } ] ) ) } ) );
 			mark( true );
 			try {
-				const res = await post( 'ai', { keys, replace } );
-				const saved = res.saved || {};
-				const errors = res.errors || {};
+				const from = docOf( keys[ 0 ] ); // steps() never mixes documents.
+				const res = await post( 'ai', { doc: from, keys: keys.map( keyIn ), replace } );
+				const named = ( list ) => Object.fromEntries( Object.entries( list || {} ).map( ( [ k, v ] ) => [ inDoc( from, k ), v ] ) );
+				const saved = named( res.saved );
+				const errors = named( res.errors );
 				setSegs( ( all ) => all.map( ( s ) => ( saved[ s.key ] ? { ...s, ...saved[ s.key ], before: '' } : s ) ) );
 				setRows( ( r ) => {
 					const next = { ...r };
@@ -517,7 +533,7 @@
 					return next;
 				} );
 				if ( Object.keys( saved ).length ) {
-					setPending( true );
+					touched( keys[ 0 ] );
 					refreshPreview();
 				}
 				return { saved: Object.keys( saved ).length, failed: Object.keys( errors ).length };
@@ -552,14 +568,16 @@
 		const steps = () => {
 			const list = open( scope() ).filter( ( s ) => ! isDirty( s.key ) );
 			const first = {};
-			list.forEach( ( s, i ) => ( first[ s.hash ] = first[ s.hash ] ?? i ) );
+			const same = ( s ) => ( s.part || '' ) + s.hash;
+			list.forEach( ( s, i ) => ( first[ same( s ) ] = first[ same( s ) ] ?? i ) );
 			const out = [];
 			let chars = 0;
-			list.map( ( s, i ) => [ first[ s.hash ], i, s ] )
-				.sort( ( a, b ) => a[ 0 ] - b[ 0 ] || a[ 1 ] - b[ 1 ] )
+			const order = [ ...new Set( list.map( ( s ) => s.part || '' ) ) ];
+			list.map( ( s, i ) => [ first[ same( s ) ], i, s ] )
+				.sort( ( a, b ) => order.indexOf( a[ 2 ].part || '' ) - order.indexOf( b[ 2 ].part || '' ) || a[ 0 ] - b[ 0 ] || a[ 1 ] - b[ 1 ] )
 				.forEach( ( [ , , s ] ) => {
 					const last = out[ out.length - 1 ];
-					if ( ! last || last.length >= data.ai.batch || chars + s.shown.length > data.ai.chars ) {
+					if ( ! last || docOf( last[ 0 ] ) !== docOf( s.key ) || last.length >= data.ai.batch || chars + s.shown.length > data.ai.chars ) {
 						out.push( [ s.key ] );
 						chars = 0;
 					} else {
@@ -653,8 +671,11 @@
 
 		const approve = async ( keys ) => {
 			try {
-				const res = await post( 'approve', { keys } );
-				const ok = new Set( res.approved );
+				const ok = new Set();
+				for ( const from of new Set( keys.map( docOf ) ) ) {
+					const res = await post( 'approve', { doc: from, keys: keys.filter( ( k ) => docOf( k ) === from ).map( keyIn ) } );
+					res.approved.forEach( ( k ) => ok.add( inDoc( from, k ) ) );
+				}
 				setSegs( ( all ) => all.map( ( s ) => ( ok.has( s.key ) ? { ...s, ai: false } : s ) ) );
 				setKept( new Set() );
 				/* translators: %d: number of texts */
@@ -693,9 +714,9 @@
 				ai: s.ai,
 				mine: s.mine,
 			};
-			return byFilter[ filter ] && ( area === '' || String( s.area ) === area ) && ( ! needle || ( s.shown + ' ' + row.value + ' ' + s.label ).toLowerCase().includes( needle ) );
+			return ( ! s.away || sharedNow[ s.part ].all ) && byFilter[ filter ] && ( area === '' || String( s.area ) === area ) && ( ! needle || ( s.shown + ' ' + row.value + ' ' + s.label ).toLowerCase().includes( needle ) );
 		};
-		const visible = useMemo( () => segs.filter( ( s ) => kept.has( s.key ) || matches( s ) ), [ segs, rows, kept, filter, needle, area ] );
+		const visible = useMemo( () => segs.filter( ( s ) => kept.has( s.key ) || matches( s ) ), [ segs, rows, kept, filter, needle, area, sharedNow ] );
 		live.current.visible = visible;
 		const listed = visible.slice( 0, limit );
 
@@ -723,7 +744,7 @@
 
 		const point = ( key ) => {
 			const id = elementId( key );
-			if ( ( id || key.startsWith( 'text:' ) ) && frame.current ) {
+			if ( ( id || keyIn( key ).startsWith( 'text:' ) ) && frame.current ) {
 				const text = plain( live.current.rows[ key ].value || segOf( key ).shown );
 				frame.current.contentWindow.postMessage( { snnTrShow: id, text }, window.location.origin );
 			}
@@ -815,11 +836,11 @@
 					return;
 				}
 				const list = live.current.segs;
-				const id = e.data.snnTr.find( ( x ) => list.some( ( s ) => elementId( s.key ) === x ) );
+				// From the innermost element outwards. A second copy of a component has -2 behind its IDs.
+				const near = e.data.snnTr.flatMap( ( x ) => list.filter( ( s ) => elementId( s.key ) && ( elementId( s.key ) === x || ( s.part && elementId( s.key ) === x.replace( /-\d+$/, '' ) ) ) ) );
 				const texts = e.data.texts || [];
 				const shows = ( s ) => texts.includes( plain( s.shown ) ) || ( s.target && texts.includes( plain( s.target ) ) );
-				const own = list.filter( ( s ) => id && elementId( s.key ) === id );
-				const hit = own.find( shows ) || own[ 0 ] || list.find( ( s ) => s.key.startsWith( 'text:' ) && shows( s ) );
+				const hit = near.find( shows ) || list.find( ( s ) => keyIn( s.key ).startsWith( 'text:' ) && shows( s ) ) || near.find( ( s ) => ! s.part );
 				if ( ! hit ) {
 					say(
 						data.parts.length
@@ -829,6 +850,9 @@
 					return;
 				}
 				const key = hit.key;
+				if ( hit.away ) {
+					setParts( ( x ) => ( { ...x, [ hit.part ]: { ...x[ hit.part ], all: true } } ) );
+				}
 				if ( ! textarea( key ) ) {
 					setFilter( 'all' );
 					setSearchNow( '' );
@@ -902,15 +926,16 @@
 		/* Publishing */
 
 		// Counted again only when a text was saved: going from text to text stays quick with ten thousand of them.
-		const { counted, done, drafts, changed, mine, twins } = useMemo( () => {
-			const own = segs.filter( ( s ) => ! isAddress( s ) );
+		const { counted, done, drafts, allDrafts, changed, mine, twins } = useMemo( () => {
+			const own = segs.filter( ( s ) => ! isAddress( s ) && ! s.part );
 			const same = {};
 			segs.forEach( ( s ) => ( same[ s.type + s.hash ] = ( same[ s.type + s.hash ] || 0 ) + 1 ) );
 			return {
 				counted: own,
 				done: own.filter( ( s ) => s.status === 'done' ).length,
 				drafts: own.filter( ( s ) => s.ai ).length,
-				changed: segs.filter( ( s ) => s.status === 'changed' ).length,
+				allDrafts: segs.filter( ( s ) => s.ai && ! s.away ).length,
+				changed: segs.filter( ( s ) => s.status === 'changed' && ! s.away ).length,
 				mine: segs.filter( ( s ) => s.mine ).length,
 				twins: same,
 			};
@@ -919,10 +944,11 @@
 		const saving = Object.values( rows ).some( ( r ) => r.saving );
 
 		// To the next open text of the page, wherever it is: filter and search give way.
-		const nextOpen = () => {
+		const nextOpen = ( part ) => {
 			const all = live.current.segs;
 			const from = all.findIndex( ( s ) => s.key === focused.current );
-			const isOpen = ( s ) => ! isAddress( s ) && s.status !== 'done' && ! isDirty( s.key );
+			const pageOpen = all.some( ( s ) => ! s.part && ! isAddress( s ) && s.status !== 'done' && ! isDirty( s.key ) );
+			const isOpen = ( s ) => ! isAddress( s ) && s.status !== 'done' && ! isDirty( s.key ) && ( part ? s.part === part && ( ! s.away || live.current.parts[ part ].all ) : ! s.away && ( ! pageOpen || ! s.part ) );
 			const next = all.slice( from + 1 ).find( isOpen ) || all.find( isOpen );
 			if ( ! next ) {
 				return;
@@ -935,10 +961,10 @@
 			}
 			setTimeout( () => goTo( next.key ) );
 		};
-		const leftIn = ( list ) => list.filter( ( s ) => ! isAddress( s ) && s.status !== 'done' ).length;
+		const leftIn = ( list ) => list.filter( ( s ) => ! s.part && ! isAddress( s ) && s.status !== 'done' ).length;
 		const blocked = ( n ) =>
 			/* translators: %d: number of texts */
-			say( sprintf( _n( '%d text is still open. You can publish when everything is translated.', '%d texts are still open. You can publish when everything is translated.', n, 'snn' ), n ), 'info', [ [ __( 'Go to the next one', 'snn' ), nextOpen, true ] ] );
+			say( sprintf( _n( '%d text is still open. You can publish when everything is translated.', '%d texts are still open. You can publish when everything is translated.', n, 'snn' ), n ), 'info', [ [ __( 'Go to the next one', 'snn' ), () => nextOpen(), true ] ] );
 
 		const publish = async () => {
 			setPublishing( true );
@@ -955,7 +981,12 @@
 					Object.keys( live.current.rows ).filter( isDirty ).forEach( keep );
 					throw new Error( __( 'Not published: some texts could not be saved. They are listed below with the reason.', 'snn' ) );
 				}
-				const res = await post( 'publish', {} );
+				const also = data.shared.filter( ( x ) => canGo( x ) && live.current.parts[ x.doc ].tick );
+				const res = live.current.pending || ! also.length || ! online ? await post( 'publish', {} ) : {};
+				for ( const x of also ) {
+					await post( 'publish', { doc: x.doc } );
+					setParts( ( all ) => ( { ...all, [ x.doc ]: { ...all[ x.doc ], pending: false, live: true } } ) );
+				}
 				Object.entries( res.addresses || {} ).forEach( ( [ key, value ] ) => {
 					if ( segOf( key ) && ! live.current.rows[ key ].value ) {
 						patch( key, { value } );
@@ -965,17 +996,19 @@
 				const view = res.view || data.view;
 				data.view = data.view && view;
 				setPending( false );
-				const all = live.current.segs.filter( ( s ) => ! isAddress( s ) );
+				const all = live.current.segs.filter( ( s ) => ! isAddress( s ) && ! s.part );
 				const none = data.bundle ? all.every( ( s ) => ! s.mine ) : all.every( ( s ) => ! s.target );
 				const left = all.filter( ( s ) => s.status === 'new' ).length;
-				const shared = data.parts.filter( ( p ) => p.own && ( p.done < p.total || ! p.live ) );
+				const shared = data.shared.filter( ( x ) => ! also.includes( x ) && notOnline( x ) ).concat( data.parts.filter( ( p ) => p.own && ( p.done < p.total || ! p.live ) ) );
 				setOnline( ! none );
 				say(
 					data.bundle ? ( none ? __( 'Published. There are no texts of yours: the plugin shows its own.', 'snn' ) : __( 'Published. The website and the admin area show your texts now.', 'snn' ) ) : [
 						none ? __( 'Published without any translation: visitors see the source.', 'snn' ) : __( 'Published. Visitors see this translation now.', 'snn' ),
 						/* translators: 1: number of texts, 2: language */
+						/* translators: %s: names of components */
+						also.length ? sprintf( __( 'Also published: %s.', 'snn' ), also.map( ( x ) => x.title ).join( ', ' ) ) : '',
 						// Components, patterns and the header are translated on their own.
-						shared.length ? /* translators: %s: names */ sprintf( __( 'Also on this page and not finished yet: %s.', 'snn' ), shared.map( ( p ) => p.title ).join( ', ' ) ) : '',
+						shared.length ? /* translators: %s: names */ sprintf( __( 'Still in the source language on this page: %s.', 'snn' ), shared.map( ( p ) => p.title ).join( ', ' ) ) : '',
 						left && ! none ? sprintf( _n( '%1$d text without a translation still shows in %2$s.', '%1$d texts without a translation still show in %2$s.', left, 'snn' ), left, data.source ) : '',
 					].join( ' ' ),
 					'success',
@@ -1040,7 +1073,7 @@
 		} );
 		const sameCount = ( s ) => ( twins[ s.type + s.hash ] > 1 && s.status === 'done' && ! s.ai && ! rows[ s.key ].dirty ? sameAs( s, segs, rows ).length : 0 );
 
-		const openCount = useMemo( () => segs.filter( ( s ) => ( ! isAddress( s ) && s.status !== 'done' ) || rows[ s.key ].error || rows[ s.key ].aiError ).length, [ segs, rows ] );
+		const openCount = useMemo( () => segs.filter( ( s ) => ! s.away && ( ( ! isAddress( s ) && s.status !== 'done' ) || rows[ s.key ].error || rows[ s.key ].aiError ) ).length, [ segs, rows ] );
 		const listedDrafts = visible.filter( ( s ) => s.ai && ! rows[ s.key ].dirty ).map( ( s ) => s.key );
 		const toTranslate = open( data.bundle ? visible : segs ).length;
 		const current = visible.find( ( s ) => s.key === active );
@@ -1050,6 +1083,94 @@
 		const percent = total ? Math.floor( ( 100 * done ) / total ) : 100;
 		const stale = counted.filter( ( s ) => s.status === 'changed' ).length;
 		const stop100 = data.whole && left > 0;
+		const openOf = ( x, away ) => ( x.can ? live.current.segs.filter( ( s ) => s.part === x.doc && !! s.away === away && ! isAddress( s ) && s.status !== 'done' ).length : away ? 0 : x.open );
+		// Complete, and not online as it is now.
+		const canGo = ( x ) => x.publish && x.can && live.current.parts[ x.doc ].pending && ! openOf( x, false ) && ! openOf( x, true );
+		const notOnline = ( x ) => openOf( x, false ) > 0 || ! live.current.parts[ x.doc ].live;
+		const usedOn = ( n ) =>
+			n > 1
+				? /* translators: %d: number of pages */ sprintf( _n( 'Used on %d page. A change shows on all of them.', 'Used on %d pages. A change shows on all of them.', n, 'snn' ), n )
+				: __( 'Used on one page.', 'snn' );
+		const showAll = ( id, all ) => setParts( ( x ) => ( { ...x, [ id ]: { ...x[ id ], all } } ) );
+		const goReady = data.shared.filter( ( x ) => canGo( x ) );
+		const goTicked = goReady.filter( ( x ) => sharedNow[ x.doc ].tick );
+		// What visitors will still read in the source language, and what goes online together with the page.
+		const sharedLine = () => {
+			const lines = data.shared.flatMap( ( x ) => {
+				const here = openOf( x, false );
+				const away = openOf( x, true );
+				if ( here ) {
+					return [
+						el(
+							'span',
+							{ key: x.doc, className: 'is-open' },
+							/* translators: 1: component, 2: number of texts */
+							sprintf( _n( '%1$s: %2$d text still shows in the source language', '%1$s: %2$d texts still show in the source language', here, 'snn' ), x.title, here ),
+							x.can ? el( 'button', { type: 'button', className: 'button-link', onClick: () => nextOpen( x.doc ) }, __( 'Go to it', 'snn' ) ) : ' · ' + __( 'someone with more rights has to translate it', 'snn' )
+						),
+					];
+				}
+				if ( away && sharedNow[ x.doc ].pending ) {
+					return [
+						el(
+							'span',
+							{ key: x.doc, className: 'is-open' },
+							/* translators: 1: component, 2: number of texts */
+							sprintf( _n( '%1$s goes online when %2$d more text is done, which this page does not show', '%1$s goes online when %2$d more texts are done, which this page does not show', away, 'snn' ), x.title, away ),
+							el(
+								'button',
+								{
+									type: 'button',
+									className: 'button-link',
+									onClick: () => {
+										showAll( x.doc, true );
+										setTimeout( () => nextOpen( x.doc ), 50 );
+									},
+								},
+								__( 'Show them', 'snn' )
+							)
+						),
+					];
+				}
+				return canGo( x )
+					? [
+							el(
+								'label',
+								{ key: x.doc },
+								el( 'input', { type: 'checkbox', checked: sharedNow[ x.doc ].tick, onChange: ( e ) => setParts( ( all ) => ( { ...all, [ x.doc ]: { ...all[ x.doc ], tick: e.target.checked } } ) ) } ),
+								/* translators: %s: component */
+								sprintf( __( 'Also publish %s', 'snn' ), x.title ),
+								/* translators: %d: number of pages */
+								el( 'em', null, sprintf( _n( 'used on %d page', 'used on %d pages', x.used, 'snn' ), x.used ) )
+							),
+					  ]
+					: [];
+			} );
+			return lines.length ? el( 'div', { className: 'snn-tr-shared-line', role: 'group', 'aria-label': __( 'Shared parts of this page', 'snn' ) }, lines ) : null;
+		};
+		const groupHead = ( g, key ) => {
+			const x = g.name.startsWith( 'shared:' ) && partOf( g.name.slice( 7 ) );
+			if ( ! x ) {
+				return el( 'h2', { key }, g.name );
+			}
+			const away = segs.filter( ( s ) => s.part === x.doc && s.away ).length;
+			return el(
+				'h2',
+				{ key, className: 'is-shared' },
+				el( 'span', { className: 'dashicons dashicons-admin-links', 'aria-hidden': true } ),
+				/* translators: %s: component */
+				el( 'b', null, sprintf( __( 'Shared: %s', 'snn' ), x.title ) ),
+				el( 'span', null, usedOn( x.used ) ),
+				away
+					? el( 'button', { type: 'button', className: 'button-link', 'aria-expanded': sharedNow[ x.doc ].all, onClick: () => showAll( x.doc, ! sharedNow[ x.doc ].all ) },
+							sharedNow[ x.doc ].all
+								? __( 'Only the texts of this page', 'snn' )
+								: /* translators: %d: number of texts */ sprintf( _n( '%d more text, not on this page', '%d more texts, not on this page', away, 'snn' ), away )
+					  )
+					: null,
+				el( 'a', { href: x.url }, __( 'Open alone', 'snn' ) )
+			);
+		};
 		/* translators: 1: translated, 2: all */
 		const progressText = sprintf( __( '%1$s of %2$s texts', 'snn' ), done.toLocaleString(), total.toLocaleString() );
 		const progress = () =>
@@ -1067,8 +1188,8 @@
 				el( 'span', null, progressText ),
 				left
 					? /* translators: %s: number of texts */
-					  el( 'button', { type: 'button', className: 'button button-small', onClick: nextOpen }, sprintf( _n( '%s left: go to it', '%s left: next one', left, 'snn' ), left.toLocaleString() ) )
-					: el( 'span', { className: 'snn-tr-ready' }, '✓ ' + ( pending && data.canPublish ? __( 'Ready to publish', 'snn' ) : __( 'Complete', 'snn' ) ) )
+					  el( 'button', { type: 'button', className: 'button button-small', onClick: () => nextOpen() }, sprintf( _n( '%s left: go to it', '%s left: next one', left, 'snn' ), left.toLocaleString() ) )
+					: el( 'span', { className: 'snn-tr-ready' }, '✓ ' + ( ( pending || goTicked.length ) && data.canPublish ? __( 'Ready to publish', 'snn' ) : __( 'Complete', 'snn' ) ) )
 			);
 
 		const tab = ( id, label, count ) =>
@@ -1122,7 +1243,7 @@
 				el(
 					'div',
 					{ className: 'snn-tr-head' },
-					el( 'a', { href: data.back, className: 'snn-tr-back', 'aria-label': __( 'Back to all content', 'snn' ) }, '←' ),
+					el( 'a', { href: data.back, className: 'snn-tr-back', 'aria-label': data.backTo ? /* translators: %s: page */ sprintf( __( 'Back to %s', 'snn' ), data.backTo ) : __( 'Back to all content', 'snn' ), title: data.backTo || undefined }, '←' ),
 					el(
 						'div',
 						{ className: 'snn-tr-title' },
@@ -1132,6 +1253,7 @@
 							null,
 							el( 'span', { className: 'snn-tr-live' + ( online ? ' is-on' : '' ) }, online ? ( pending ? __( 'Online, with unpublished changes', 'snn' ) : __( 'Online', 'snn' ) ) : __( 'Not published', 'snn' ) ),
 							el( 'em', { className: 'snn-tr-saved', role: 'status' }, saving ? __( 'Saving…', 'snn' ) : unsaved ? __( 'Not saved yet', 'snn' ) : __( 'Saved', 'snn' ) ),
+							null !== data.used ? el( 'span', null, data.used ? usedOn( data.used ) : __( 'Not used on any page.', 'snn' ) ) : null,
 							online && data.view ? el( 'a', { href: data.view, target: '_blank', rel: 'noopener' }, __( 'View page', 'snn' ) ) : null,
 							online && data.canPublish ? el( 'button', { type: 'button', className: 'button-link', onClick: takeOffline }, __( 'Take offline', 'snn' ) ) : null,
 							data.bundle
@@ -1171,7 +1293,7 @@
 								{
 									type: 'button',
 									className: 'button button-primary' + ( stop100 ? ' is-waiting' : '' ),
-									disabled: publishing || !! aiRun || ( ! stop100 && ! pending && ! unsaved ),
+									disabled: publishing || !! aiRun || ( ! stop100 && ! pending && ! unsaved && ! goTicked.length ),
 									// Not switched off: a click says why it waits, and leads to the next open text.
 									'aria-disabled': stop100,
 									title: stop100 ? __( 'You can publish when everything is translated.', 'snn' ) : undefined,
@@ -1182,13 +1304,14 @@
 						: null
 				),
 				total ? progress() : null,
+				sharedLine(),
 				el(
 					'div',
 					{ className: 'snn-tr-filters' },
-					tab( 'all', __( 'All', 'snn' ), segs.length ),
+					tab( 'all', __( 'All', 'snn' ), segs.filter( ( s ) => ! s.away || sharedNow[ s.part ].all ).length ),
 					tab( 'open', __( 'Needs work', 'snn' ), openCount ),
 					changed || filter === 'changed' ? tab( 'changed', __( 'Source changed', 'snn' ), changed ) : null,
-					drafts || filter === 'ai' ? tab( 'ai', __( 'AI drafts', 'snn' ), drafts ) : null,
+					allDrafts || filter === 'ai' ? tab( 'ai', __( 'AI drafts', 'snn' ), allDrafts ) : null,
 					data.bundle && ( mine || filter === 'mine' ) ? tab( 'mine', __( 'Your texts', 'snn' ), mine ) : null,
 					data.bundle
 						? el(
@@ -1238,7 +1361,7 @@
 						el(
 							'section',
 							{ key: g.name + i },
-							el( 'h2', null, g.name ),
+							groupHead( g ),
 							g.items.map( ( seg ) => el( Row, { key: seg.key, seg, state: rows[ seg.key ], on: seg.key === active, layout, act } ) )
 						)
 					),

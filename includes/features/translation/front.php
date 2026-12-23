@@ -788,6 +788,12 @@ class SNN_TR_Front {
 			n.removeAttribute( 'data-snn-on' );
 		} );
 		var el = document.getElementById( e.data.snnTrShow );
+		if ( el && e.data.text ) {
+			// The second copy of a component has -2 behind its IDs: the copy that shows the text.
+			el = Array.from( document.querySelectorAll( '[id^="' + CSS.escape( e.data.snnTrShow ) + '-"]' ) ).concat( el ).filter( function ( n ) {
+				return /^(-\d+)?$/.test( n.id.slice( e.data.snnTrShow.length ) ) && n.textContent.replace( /\s+/g, ' ' ).trim() === e.data.text;
+			} ).pop() || el;
+		}
 		if ( ! el || e.data.text ) {
 			// A text of a component, or of a block without an ID: the innermost element that shows it.
 			var inside = '[data-snn-in~="' + CSS.escape( e.data.snnTrShow ) + '"]';
