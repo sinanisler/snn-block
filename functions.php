@@ -38,8 +38,7 @@ if ( snn_feature_enabled('snn-login-settings') )         require_once SNN_PATH .
 require_once SNN_PATH . 'includes/features/enqueue-scripts.php';
 if ( snn_feature_enabled('snn-media-settings') )         require_once SNN_PATH . 'includes/features/file-size-column-media.php';
 if ( snn_feature_enabled('snn-search-logs') )            require_once SNN_PATH . 'includes/features/search-loggins.php';
-if ( snn_feature_enabled('snn-smtp-settings') )          require_once SNN_PATH . 'includes/features/smtp-settings.php';
-if ( snn_feature_enabled('snn-mail-logs') )              require_once SNN_PATH . 'includes/features/mail-logging.php';
+if ( snn_feature_enabled('snn-smtp-settings') || snn_feature_enabled('snn-mail-logs') ) require_once SNN_PATH . 'includes/features/mail/mail.php';
 if ( snn_feature_enabled('snn-media-settings') )         require_once SNN_PATH . 'includes/features/media-settings.php';
 if ( snn_feature_enabled('snn-security') )               require_once SNN_PATH . 'includes/features/disable-emojis.php';
 if ( snn_feature_enabled('snn-security') )               require_once SNN_PATH . 'includes/features/disable-gravatar.php';

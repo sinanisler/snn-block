@@ -97,6 +97,14 @@ New core, settings screen, editor panel, structured data, sitemap: [seo.md](seo.
 - [ ] Try with a real AI key, a real Yoast site and Google's Rich Results Test.
 - [ ] The `breadcrumbs` block of Phase 2 uses `SNN_SEO_Breadcrumbs::trail()`.
 
+## Phase 1.7 — SNN Mail (built 23 Dec 2026)
+
+Providers, log, retry, backup, domain check, template: [mail.md](mail.md). Report: `mail-build-report-2026-12-23/`.
+
+- [x] 12 bugs of smtp-research-report-2026-12-23; 5 APIs, 17 ready SMTP providers; Mail Logs as a page of its own with shared tabs (owner), on by default, last 100 mails.
+- [ ] One real send per API with real keys (owner), Microsoft 365 first; Brevo with a picture inside the mail.
+- [ ] The Form block of Phase 2 sends through `wp_mail()`; nothing else is needed.
+
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
 
 Unlocks real headers, footers, blog posts, landing pages, and drawers:
