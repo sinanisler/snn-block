@@ -19,6 +19,8 @@ class SNN_TR_Store {
 
 	/** Cookie banner settings with a text: key => type. */
 	const COOKIE = array(
+		'save_button'            => 'text',
+		'link_text'              => 'text',
 		'banner_description'     => 'rich',
 		'accept_button'          => 'text',
 		'deny_button'            => 'text',
@@ -130,6 +132,8 @@ class SNN_TR_Store {
 		$labels = array(
 			'banner_description'     => __( 'Text', 'snn' ),
 			'accept_button'          => __( 'Accept button', 'snn' ),
+			'save_button'            => __( 'Save button', 'snn' ),
+			'link_text'              => __( 'Cookie settings button', 'snn' ),
 			'deny_button'            => __( 'Deny button', 'snn' ),
 			'preferences_button'     => __( 'Preferences button', 'snn' ),
 			'preferences_title'      => __( 'Preferences title', 'snn' ),

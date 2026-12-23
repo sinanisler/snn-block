@@ -12311,3 +12311,204 @@ msgstr "Rollen zuweisen"
 #: includes/features/utils.php:188
 msgid "⚠ WARNING – You can assign multiple roles, but overlapping capabilities can clash. Grant the minimum required and test thoroughly."
 msgstr "⚠ WARNUNG – Du kannst mehrere Rollen zuweisen, aber sich überlappende Berechtigungen können zu Konflikten führen. Erteile das Minimum Erforderliche und teste gründlich."
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Search the website"
+msgstr "Website durchsuchen"
+
+msgid "What are you looking for?"
+msgstr "Suchbegriff eingeben"
+
+msgid "%d older entries cleaned."
+msgstr "%d ältere Einträge bereinigt."
+
+msgid "%d entries from before this update still hold IP addresses or changed settings in full. New entries never do."
+msgstr "%d Einträge aus der Zeit vor diesem Update enthalten noch IP-Adressen oder geänderte Einstellungen im Klartext. Neue Einträge nicht mehr."
+
+msgid "Remove the IP addresses, browsers and setting values from these entries? This cannot be undone."
+msgstr "IP-Adressen, Browser und Einstellungswerte aus diesen Einträgen entfernen? Das lässt sich nicht rückgängig machen."
+
+msgid "Remove them"
+msgstr "Entfernen"
+
+msgid "Comments are switched off on this website."
+msgstr "Kommentare sind auf dieser Website ausgeschaltet."
+
+msgid "Floating Box"
+msgstr "Schwebende Box"
+
+msgid "Full Width Bar"
+msgstr "Leiste über die ganze Breite"
+
+msgid "Floating Bar"
+msgstr "Schwebende Leiste"
+
+msgid "Centered Modal"
+msgstr "Fenster in der Mitte"
+
+msgid "Side Panel"
+msgstr "Seitenleiste"
+
+msgid "Glass"
+msgstr "Glas"
+
+msgid "Brand"
+msgstr "Marke"
+
+msgid "Soft"
+msgstr "Weich"
+
+msgid "Accept all"
+msgstr "Alle akzeptieren"
+
+msgid "Check to enable Google Analytics Consent Mode v2. Google is told \"denied\" until the visitor chooses, then the answer for Statistics and for Marketing."
+msgstr "Aktiviert den Google Consent Mode v2. Google erhält „abgelehnt“, bis der Besucher wählt, danach die Antwort für Statistik und für Marketing."
+
+msgid "Check to enable Microsoft Clarity Consent Mode v2. Clarity gets the answer for Statistics and for Marketing."
+msgstr "Aktiviert den Microsoft Clarity Consent Mode v2. Clarity erhält die Antwort für Statistik und für Marketing."
+
+msgid "Save Button Text"
+msgstr "Text des Speichern-Buttons"
+
+msgid "Save my choice"
+msgstr "Auswahl speichern"
+
+msgid "Shown when the visitor opens the preferences."
+msgstr "Erscheint, wenn der Besucher die Einstellungen öffnet."
+
+msgid "\"Cookie settings\" Button"
+msgstr "Button „Cookie-Einstellungen“"
+
+msgid "Show a small button at the bottom left once the visitor has chosen"
+msgstr "Kleinen Button unten links zeigen, sobald der Besucher gewählt hat"
+
+msgid "Cookie settings"
+msgstr "Cookie-Einstellungen"
+
+msgid "Text of the button"
+msgstr "Text des Buttons"
+
+msgid "Not shown on pages that have your own link with the class .snn-cookie-change."
+msgstr "Erscheint nicht auf Seiten mit einem eigenen Link mit der Klasse .snn-cookie-change."
+
+msgid "Kind"
+msgstr "Art"
+
+msgid "Necessary services always run. All others start switched off, and run only after the visitor allows them. Statistics and Marketing are also the answers sent to Google and Clarity."
+msgstr "Notwendige Dienste laufen immer. Alle anderen sind zuerst aus und laufen erst, wenn der Besucher zustimmt. Statistik und Marketing sind auch die Antworten an Google und Clarity."
+
+msgid "You changed the services. Save to use the changes."
+msgstr "Du hast die Dienste geändert. Speichere, damit die Änderungen gelten."
+
+msgid "Necessary"
+msgstr "Notwendig"
+
+msgid "Functional"
+msgstr "Funktional"
+
+msgid "Statistics"
+msgstr "Statistik"
+
+msgid "Marketing"
+msgstr "Marketing"
+
+msgid "Allow and show"
+msgstr "Erlauben und anzeigen"
+
+msgid "Choose addresses (%d blocked)"
+msgstr "Adressen wählen (%d gesperrt)"
+
+msgid "Search addresses"
+msgstr "Adressen suchen"
+
+msgid "Hide user names from visitors"
+msgstr "Benutzernamen vor Besuchern verbergen"
+
+msgid "Visitors cannot look up user names"
+msgstr "Besucher können keine Benutzernamen abfragen"
+
+msgid "Closes the user list in the REST API, ?author=1, the author in link previews and in feeds. An author page that your website links to still shows its author."
+msgstr "Schließt die Benutzerliste der REST-API, ?author=1 und den Autor in Linkvorschauen und Feeds. Eine Autorenseite, auf die deine Website verlinkt, zeigt weiterhin ihren Autor."
+
+msgid "The same setting as in Settings > Discussion."
+msgstr "Dieselbe Einstellung wie unter Einstellungen > Diskussion."
+
+msgid "Nobody can comment, logged-in users included, and existing comments are hidden. They are not deleted."
+msgstr "Niemand kann kommentieren, auch angemeldete Benutzer nicht, und vorhandene Kommentare werden ausgeblendet. Sie werden nicht gelöscht."
+
+msgid "Disable product reviews too"
+msgstr "Auch Produktbewertungen ausschalten"
+
+msgid "The stored IP addresses and browsers have been removed."
+msgstr "Die gespeicherten IP-Adressen und Browser wurden entfernt."
+
+msgid "Older entries still hold IP addresses and browsers. New entries never do."
+msgstr "Ältere Einträge enthalten noch IP-Adressen und Browser. Neue Einträge nicht mehr."
+
+msgid "Save button"
+msgstr "Speichern-Button"
+
+msgid "Cookie settings button"
+msgstr "Button „Cookie-Einstellungen“"
+
+msgid "404"
+msgstr "404"
+
+msgid "This page does not exist"
+msgstr "Diese Seite gibt es nicht"
+
+msgid "The link may be old, or the address has a typing mistake."
+msgstr "Der Link ist vielleicht veraltet, oder die Adresse enthält einen Tippfehler."
+
+msgid "Did you mean: {suggested_page:link}"
+msgstr "Vielleicht gesucht: {suggested_page:link}"
+
+msgid "Go to the home page"
+msgstr "Zur Startseite"
+
+msgid "Search results"
+msgstr "Suchergebnisse"
+
+msgid "Results for \"{search_term}\""
+msgstr "Ergebnisse für „{search_term}“"
+
+msgid "Nothing found for \"{search_term}\""
+msgstr "Nichts gefunden für „{search_term}“"
+
+msgid "Try other or fewer words."
+msgstr "Oft helfen andere oder weniger Wörter."
+
+msgid "Accessible label"
+msgstr "Name für Screenreader"
+
+msgid "Button"
+msgstr "Button"
+
+msgid "Hide the button"
+msgstr "Button ausblenden"
+
+msgid "Background"
+msgstr "Hintergrund"
+
+msgid "Text color"
+msgstr "Textfarbe"
+
+msgid "Page probably meant (404)"
+msgstr "Vermutlich gemeinte Seite (404)"
+
+msgid "add :link to make it a link, :url for its address"
+msgstr "mit :link als Link, mit :url nur die Adresse"
+
+msgid "Layout"
+msgstr "Layout"
+
+msgid "Style Preset"
+msgstr "Stilvorlage"
+
+msgid "Custom"
+msgstr "Eigene"
+
+msgid "Fine-tune"
+msgstr "Feinabstimmung"

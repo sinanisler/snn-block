@@ -451,6 +451,17 @@ class SNN_Redirects {
 		return $best >= 70 ? user_trailingslashit( self::path( get_permalink( $id ) ) ) : '';
 	}
 
+	/** The same for the page being asked for, as a full address: the 404 template's "Did you mean". */
+	public static function suggested_page() {
+		static $url = null;
+		if ( null === $url ) {
+			$path = self::path( strtok( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), '?' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			$to   = strlen( $path ) > 300 || self::is_probe( $path ) || 410 === http_response_code() ? '' : self::suggest( $path );
+			$url  = '' === $to ? '' : self::target( $to );
+		}
+		return $url;
+	}
+
 	/* The older logs */
 
 	private static function old_logs() {

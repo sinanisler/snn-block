@@ -14668,3 +14668,1687 @@ msgstr ""
 #: includes/block/editor/panel/style-pages.js
 msgid "Flex and grid"
 msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Values for screens up to {tablet} px."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Values for screens up to {mobile} px."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "Hover state"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Style values set now apply when the mouse is over the block. A dot shows the block has one."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/panel.js
+msgid "States"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Style the block in a state: hover, focus, active, or first, last, odd and even. The chip in the ID bar shows the state you edit; the x goes back to Normal. A dot shows the block has state values."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Colors, sizes, text, borders and effects."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/panel.js
+msgid "Do not quote"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Google, Bing and their AI answers do not quote this part. Visitors see it, and the page can still be found (data-nosnippet)."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Text color, font, size, alignment and spacing."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Background color and image."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A two-color blend for the background."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Blur and color effects on the block, or on what shows through it."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Motion"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The transition between states, and ready-made animations."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Color, font, weight and style."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Decoration and wrapping."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A shadow behind the letters: x, y, blur and color. Custom shadow takes a full CSS value (several shadows) and wins over the parts."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Overlay"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A color layer over the background and under the content, e.g. to darken a photo so text stays readable."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Layers"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Images, gradients and colors stacked over the background. The first one is on top."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Video"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A video without sound behind the content. Visitors who ask for less motion see the poster image."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Shape dividers"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A drawn edge at the top or bottom. Give it the color of the section next to it."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Outline"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A line outside the border. It takes no room, so nothing moves."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Clip path"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Cuts the block to a shape. Pick one, or write your own."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Text columns"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Flows the text in columns, as in a newspaper."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/layout-fields.js
+msgid "Masonry"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Items keep their own height and fill the shortest column. The order for reading and the Tab key stays."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Writing mode"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Which way the lines run: across, or up and down."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/animation-pane.js includes/block/editor/panel/style-pages.js
+msgid "Letters"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "How letters stand in vertical text: turned, or upright."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "How many columns, 1 to 12. With a minimum width there are fewer on small screens."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Column width"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A column is never narrower than this, so phones get one column by themselves."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The space between two columns."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Line width"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A line between the columns."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Line style"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Solid, dashed, dotted or double."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Line color"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The color of the line between the columns."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Span in columns"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "On a block inside text columns: All runs across every column, such as a heading."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Break inside"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "On a block inside text columns: Avoid keeps it in one column."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Outline width"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The thickness of the outline. It is solid unless you choose another style."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Outline style"
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Outline color"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The color of the outline."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The space between the block and its outline. A minus value puts it inside."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Shape"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A CSS shape: circle(), ellipse(), inset() or polygon()."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Top shape"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The shape at the top edge. Click it again to remove it."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Bottom shape"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The shape at the bottom edge. Click it again to remove it."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Shapes in front"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Draws the shapes over the content, such as over an image at the edge."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Usually the background of the section above."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Usually the background of the section below."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The height of the shape."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Over 100% the shape is stretched past the sides."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Mirror"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Swaps left and right."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Video file"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "An MP4 or WebM file. Keep it short and small: a few MB."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Poster"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The image shown until the video plays, and instead of it where it does not."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Play on phones"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Off: phones show only the poster and do not load the file."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The background color."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Image, size, focal point, repeat, attachment and blend mode."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Type, angle, colors and stops."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Width, style, color and corner radius."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Offsets, blur, spread and color."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Blur and color effects."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Plays a ready-made animation: fade, zoom, float, spin, marquee and more. Works in states too, such as play on .is-active or pause on hover."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Backdrop filter"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Blur and tint what shows through the block (frosted glass)."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Link the four corners"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "One value rounds all four corners."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Top left radius"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Rounds this corner only. Wins over the common radius."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Top right radius"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Bottom right radius"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Bottom left radius"
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Link the opposite sides"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Top and bottom move together, and left and right."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Centre the block"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Centres the block when it has a max. width. Off leaves it on the left."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The picture's width to height, such as 16 / 9 or 1.5."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Snap align"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "What happens to contents that do not fit: visible, hidden, clipped, or a scroll bar (auto when needed, scroll always)."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The animation to play. Marquee moves a row by half its width, for a looping strip with the items written twice."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "How many times it plays. Infinite loops."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Both keeps the first frame before it starts and the last after it ends."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Play state"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Paused stops it where it is. Set it in the Hover state to pause on hover."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Backdrop blur"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Blurs what shows through the block, such as a frosted header. Needs a see-through background."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Backdrop saturate"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Color strength of what shows through, in percent (100 is unchanged)."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Backdrop brightness"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Brightness of what shows through, in percent (100 is unchanged)."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Shape and position"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Radial only: the shape and where it sits, such as circle at 20% 20% or ellipse at top."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Snap type"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "On a box that scrolls: its items stop at their Snap align point. x for sideways, y for down."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Scroll bar"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The scroll bar of a box that scrolls: auto, thin, or none to hide it (it still scrolls)."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Overflow X"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Overflow on the horizontal axis only, such as a row of cards that scrolls sideways."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Overflow Y"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Overflow on the vertical axis only, such as a panel that scrolls down."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The text color."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Custom shadow"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A full CSS text-shadow (e.g. 0 2px 4px #0006, 0 0 1px #000). Wins over the x / y / blur / color parts."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/blocks/text/editor.js
+msgid "Dynamic source"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A dynamic tag that replaces the text on the page, e.g. {the_title} or {the_excerpt}. Use ⚡ to pick one."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "How far the shadow moves right (negative: left)."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "How far the shadow moves down (negative: up)."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "How soft the shadow is. 0 is a hard edge."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Shadow color"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The color of the shadow; default is a light black."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Font axes"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Axes of a variable font, e.g. \"wght\" 650, \"wdth\" 90. Font weight lists only the weights the chosen font has."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Background draws the gradient behind the content. Overlay draws it above the background and under the content. Text clips it to the text. Mask fades the block itself: where the gradient is transparent the block is hidden."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Fixed keeps the image still while the page scrolls (parallax look). Local scrolls with the block's own content."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "How the image mixes with the background color."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Overlay color"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A color over the background and under the content. Use a color with transparency, e.g. rgba(0,0,0,0.4)."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Thickness of the border on every side."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Top width"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Thickness of the top border only. Wins over Border width."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Right width"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Thickness of the right border only. Wins over Border width."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Bottom width"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Thickness of the bottom border only. Wins over Border width."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Left width"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Thickness of the left border only. Wins over Border width."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/style-pages.js
+msgid "Border color"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Color of the border."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Color of the shadow."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Turns the colors grey, in percent."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Shifts all colors round the color wheel, in degrees."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Turns the colors into their opposites, in percent."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Makes the colors stronger or weaker, in percent."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Insert a color or size variable from the theme."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Color variables, closed for size fields."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The site's colors, a color code and the opacity."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The name to read: a custom field key, a URL parameter, a cookie, a taxonomy or an option."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "Says"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "What a screen reader says about the state. Automatic reads it from the class name: is-open is open or closed, others are on or off."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "At"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Where on the page it runs: 300 or 300px from the top, 50% of the way down, or 100vh (one window height)."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "Going"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Down past it (most uses), or back up past it, for example to undo what going down did."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "Runs"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Once: only the first time. Every time: each time it happens again."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "Attribute"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The HTML attribute to change, for example aria-expanded, data-state, hidden or open. Event handlers (on…) and style are not allowed."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The value the attribute gets. Links (href, src) take only safe web addresses."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "Storage"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Kept: stays in this browser until removed. This visit: gone when the tab is closed."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "Key"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The name the value is saved under in the visitor's browser: letters, digits, - _ and dots. Nothing is sent to the server."
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The value saved, or compared. Count up adds 1 to a number each time."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "Only if"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Runs only when this browser storage check holds. With Browser storage: save, it makes things happen once: show a notice only while popup-seen does not exist."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "Every"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Milliseconds between two runs (5000 is 5 seconds). It waits while the pointer or focus is on the block, and in a background tab."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "Target class"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Every element with this class, such as all the tab buttons."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "Group"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The classes of the group, separated by spaces. The target keeps one of them."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/controls/block-tools.js
+msgid "Set"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The class of the group to set. The others are removed."
+msgstr ""
+
+#: includes/block/controls/controls.js
+msgid "Choose another image"
+msgstr ""
+
+#: includes/block/controls/controls.js
+msgid "Image not found"
+msgstr ""
+
+#: includes/block/controls/controls.js
+msgid "Inherited"
+msgstr ""
+
+#: includes/block/controls/controls.js
+msgid "Drag left or right. Shift: faster, Alt: finer."
+msgstr ""
+
+#: includes/block/controls/controls.js
+msgid "Inherited from %s"
+msgstr ""
+
+#: includes/block/controls/controls.js includes/block/editor/panel/style-pages.js
+msgid "From Global styles"
+msgstr ""
+
+#: includes/block/controls/controls.js
+msgid "Set on %s"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Kept (local storage)"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "This visit (session storage)"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "%1$s, %2$d set"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Scroll point"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Down past it"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Back up past it"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Once"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Every time"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Elements with class"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "tab-btn"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "at-1 at-2 at-3"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Automatic"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Open or closed"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "On or off"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Nothing"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Event handlers (on…) and style cannot be set here. Use an attribute name such as aria-expanded, data-state or hidden."
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Storage key"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Storage value"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Always"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Storage key to check"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Value to compare"
+msgstr ""
+
+#: includes/block/controls/block-tools.js
+msgid "Write the group first"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "No animation"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Off on %s"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Plays when in view · loops"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Plays when in view"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "parent of"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "scrub"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "plays once"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "plays, reverses"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "pin"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Selector…"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Preset"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "A preset writes its values into Properties; edit them there."
+msgstr ""
+
+#: includes/block/controls/animation-pane.js includes/block/editor/panel/panel.js
+msgid "This block"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Its children"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Split text"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "No split"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Words"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Lines"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Stagger from"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Decimals"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Screen"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Values here apply on this screen and every narrower one. Empty fields keep the value of the wider screen, shown in grey. This switch is the editor’s view switch."
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Add property: scaleX, color, clipPath, counter…"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Add property"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Add"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Any GSAP property. Values: numbers, or text such as 50%, #ff5d8f, circle(0% at 50% 50%), random(-6,6). -overflow is how far the block runs past its parent. counter counts the number in the text."
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Its parent"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Smoothing (s)"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "none"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Start, end, scrub, play once and pin set here apply on %s and narrower screens. Empty fields keep the wider screen’s value."
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Play on %s"
+msgstr ""
+
+#: includes/block/controls/animation-pane.js
+msgid "Plays as the trigger scrolls between start and end; with scrub it follows the scroll. End +=overflow lasts as long as the block runs past its parent."
+msgstr ""
+
+#: includes/block/controls/link-fields.js
+msgid "Screen readers cannot name this: it has no text. Fill in ARIA label below, for example \"Open menu\"."
+msgstr ""
+
+#: includes/block/editor/panel/view.js
+msgid "%1$s: up to %2$d px"
+msgstr ""
+
+#: includes/block/editor/panel/view.js
+msgid "Values for screens up to %d px."
+msgstr ""
+
+#: includes/block/editor/panel/view.js
+msgid "Has values on this view"
+msgstr ""
+
+#: includes/block/editor/panel/view.js
+msgid "Back to Desktop"
+msgstr ""
+
+#: includes/block/editor/panel/css-editor.js
+msgid "Move the declarations of %root% { } that a Style control can hold into those controls"
+msgstr ""
+
+#: includes/block/editor/panel/css-editor.js
+msgid "→ Controls"
+msgstr ""
+
+#: includes/block/editor/panel/css-editor.js includes/block/blocks/code/editor.js
+msgid "Open in the code drawer (Ctrl+Shift+E)"
+msgstr ""
+
+#: includes/block/editor/panel/css-editor.js
+msgid "Use %root% for this block. Type r and press Tab to insert it."
+msgstr ""
+
+#: includes/block/editor/panel/css-editor.js
+msgid "Plain CSS, printed as written."
+msgstr ""
+
+#: includes/block/editor/panel/css-editor.js
+msgid "Characters used of the limit. Text past the limit is not saved."
+msgstr ""
+
+#: includes/block/editor/panel/css-editor.js
+msgid "Characters"
+msgstr ""
+
+#: includes/block/editor/panel/css-editor.js
+msgid "Nothing to move: no declaration of a plain %root% { } rule matches a Style control."
+msgstr ""
+
+#: includes/block/editor/panel/css-editor.js
+msgid "Moved to the Style controls: %s"
+msgstr ""
+
+#: includes/block/editor/panel/css-editor.js
+msgid "This text is for every view. For %s only, write a @media (max-width: …) rule."
+msgstr ""
+
+#: includes/block/editor/panel/css-editor.js
+msgid "%1$s CSS: printed inside @media (max-width: %2$dpx)."
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Auto (scroll when needed)"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Color stops"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Move color stop"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Remove color stop"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Add color stop"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Top left"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Top right"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Bottom right"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Bottom left"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Background layers"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Background video"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "+ Overflow X / Y"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Focal point"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Linear"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Radial"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Move up"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Move down"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Show layer"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Hide layer"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Remove layer"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Eight layers is the most a block takes."
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Ellipse"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Triangle"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Diamond"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Hexagon"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Slanted"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Parallelogram"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Arrow"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Star"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Waves"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Curve"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Curve inwards"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Tilt"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Triangle inwards"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Zigzag"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Mountains"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Steps"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "A background video is for a Section, Container or Div."
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "The video belongs to the block itself, not to a class or a state."
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Choose a video"
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "Use the address of a video file (MP4 or WebM). YouTube and Vimeo pages do not work here."
+msgstr ""
+
+#: includes/block/editor/panel/style-pages.js
+msgid "This box is flex or grid, and those ignore text columns. Set them on a Text block, or set Display to Block."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Selection"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Marker"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Use a selector with & for this block, such as & > svg, & a or &:nth-child(3n). Each comma part is scoped to the block; braces, ; @ < / and \\ are not allowed, and a pseudo-element must come last."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "This browser does not know that selector. Check the spelling (for example :nth-child(2n), ::after)."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "This block already has a state for that selector."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Selector (& = this block)"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Examples"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "unknown to the browser"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Not a selector this field takes"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Label (optional)"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Add state"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Empty: a box to style (line, overlay, badge)"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "This block has an overlay, and the overlay is its ::before, so this state is not drawn. Use ::after instead."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Move to ::after"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "This block has a shape divider, and that is its ::after, so this state is not drawn. Use ::before instead."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "No transition: this state snaps on and off."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Add 0.3s"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Ancestor"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Use a class name: letters, numbers, - and _, not starting with a number."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "This block already has a state for that class."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Used on this page"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Class is on"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Open"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Common"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Structure"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Focus"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Active"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Focus inside"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "First"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Last"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Odd"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Even"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Has values"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Change selector state"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Change"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Delete selector state"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Change class state"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Delete class state"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Other"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Back to Normal"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Deselect the class"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Deselect: style the block again"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Normal"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Class states"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Add class state"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Pseudo-elements"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Selector states"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Add selector"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Select the parent: %s"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "No parent block"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Select the parent: %s (Alt+↑). Hold or right-click for all parents."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Parent blocks"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Parents"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Class name"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "CSS ID"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Locked"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Styling .%s: every block with this class changes; the block’s own values still win. Click to pick another selector, double-click to rename."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Styling this block. Click to add or pick a class, double-click to rename the ID."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Selectors"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Class name, or #id …"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Class name or ID"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Rename ID to"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Create"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Type the new ID after #, then press Enter."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Element ID"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Block classes (%d)"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Global classes (%1$d/%2$d)"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "No class matches."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "No global classes yet. Type a name to create one."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Editing this class. Click to edit the block again."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Edit this class"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "This class is in the trash. Restore it in the Class Manager."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "This class was deleted."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid ".%s (in trash)"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "(deleted)"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Remove %s from this block"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Selector actions"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Copy, paste, reset, rename"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "All layout settings"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "The %s state is on: the layout settings change it. The settings below are not part of it, so they are off until you go back to Normal."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Use letters, numbers, - and _, starting with a letter."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Another block has this ID."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "ID renamed from #%1$s to #%2$s; %3$d reference(s) in custom CSS, interactions or animations were updated too."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Copy class name"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Reset styles"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Rename class"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Copy CSS ID"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Rename ID"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "The %s state is on: the style settings here change it. The other settings are not part of it, so they are off until you go back to Normal."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Settings matching “%s”"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "%s state"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "This class is locked. Unlock it in Global Styles → Classes to change it."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "No setting matches. Try another word, such as radius, shadow or gap."
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Back to %s"
+msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Search settings"
+msgstr ""
+
+#: includes/block/editor/block-clipboard.js
+msgid "Styles copied."
+msgstr ""
+
+#: includes/block/editor/block-clipboard.js
+msgid "No styles to paste: copy a block's styles first (Ctrl+Shift+C)."
+msgstr ""
+
+#: includes/block/editor/block-clipboard.js
+msgid "Styles pasted on the selected blocks."
+msgstr ""
+
+#: includes/block/editor/block-clipboard.js
+msgid "Styles pasted."
+msgstr ""
+
+#: includes/block/editor/list-view-badges.js
+msgid "Hidden on load: an interaction shows it"
+msgstr ""
+
+#: includes/block/blocks/code/editor.js
+msgid "open in the code drawer"
+msgstr ""
+
+#: includes/block/blocks/code/editor.js
+msgid "No wrapper: the ID, classes, Style values, attributes, interactions and animations of this block are not printed. Conditions still apply."
+msgstr ""
+
+#: includes/block/blocks/image/editor.js
+msgid "Scale down"
+msgstr ""
+
+#: includes/block/blocks/image/editor.js
+msgid "Lazy"
+msgstr ""
+
+#: includes/block/blocks/image/editor.js
+msgid "Eager"
+msgstr ""
+
+#: includes/block/blocks/image/editor.js
+msgid "Alt text"
+msgstr ""
+
+#: includes/block/blocks/image/editor.js
+msgid "Describe the picture"
+msgstr ""
+
+#: includes/block/blocks/image/editor.js
+msgid "Decorative"
+msgstr ""
+
+#: includes/block/blocks/image/editor.js
+msgid "Decorative: an empty alt, screen readers skip the picture"
+msgstr ""
+
+#: includes/block/blocks/image/editor.js
+msgid "No alt text: screen readers will skip this picture. Describe it, or mark it decorative."
+msgstr ""
+
+#: includes/block/blocks/image/editor.js
+msgid "Picture"
+msgstr ""
+
+#: includes/block/blocks/search/editor.js
+msgid "Accessible label"
+msgstr ""
+
+#: includes/block/blocks/search/editor.js
+msgid "Search the website"
+msgstr ""
+
+#: includes/block/blocks/search/editor.js
+msgid "Hide the button"
+msgstr ""
+
+#: includes/block/blocks/search/editor.js
+msgid "Text color"
+msgstr ""
+
+#: includes/block/blocks/text/editor.js
+msgid "Insert variable as text"
+msgstr ""
+
+#: includes/block/blocks/text/editor.js
+msgid "The dynamic source replaces the text on the page. Clear it to type text again."
+msgstr ""

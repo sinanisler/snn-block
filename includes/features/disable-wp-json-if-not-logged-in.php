@@ -79,6 +79,9 @@ function snn_json_disable_callback() {
             <?php esc_html_e('Select which REST API endpoints should be disabled for non-logged-in users. Logged-in users will still have access.', 'snn'); ?>
         </p>
         
+        <details class="snn-rest-details">
+        <summary><?php printf(esc_html__('Choose addresses (%d blocked)', 'snn'), count($disabled_endpoints)); ?></summary>
+        <input type="search" id="snn-endpoint-search" class="regular-text" placeholder="<?php esc_attr_e('Search addresses', 'snn'); ?>" aria-label="<?php esc_attr_e('Search addresses', 'snn'); ?>">
         <div class="snn-select-all-wrapper">
             <label>
                 <input type="checkbox" id="snn-select-all-endpoints">
@@ -131,6 +134,7 @@ function snn_json_disable_callback() {
             ); 
             ?>
         </p>
+        </details>
     </div>
     
     <style>
@@ -142,6 +146,8 @@ function snn_json_disable_callback() {
         .form-table th{
             padding: 10px;
         }
+        .snn-rest-details summary { cursor: pointer; margin: 6px 0; }
+        .snn-security .snn-endpoint-label[hidden], .snn-security .snn-endpoint-namespace[hidden] { display: none !important; }
         .snn-select-all-wrapper {
             margin: 5px 0;
         }
@@ -205,9 +211,21 @@ function snn_json_disable_callback() {
     
     <script>
     jQuery(document).ready(function($) {
+        $('#snn-endpoint-search').on('input', function() {
+            var q = this.value.toLowerCase();
+            $('.snn-endpoint-namespace').each(function() {
+                var any = false;
+                $(this).find('.snn-endpoint-label').each(function() {
+                    this.hidden = $(this).find('.snn-endpoint-route').text().toLowerCase().indexOf(q) === -1;
+                    any = any || !this.hidden;
+                });
+                this.hidden = !any;
+            });
+        }).on('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); } });
+
         // Select/Deselect all functionality
         $('#snn-select-all-endpoints').on('change', function() {
-            $('.snn-endpoint-checkbox').prop('checked', $(this).prop('checked'));
+            $('.snn-endpoint-label:not([hidden]) .snn-endpoint-checkbox').prop('checked', $(this).prop('checked'));
         });
         
         // Update select all checkbox based on individual checkboxes
@@ -227,45 +245,57 @@ function snn_json_disable_callback() {
 }
 
 /**
- * Block selected REST API endpoints for non-logged-in users
+ * Blocked addresses, checked where WordPress answers them and with its own rule (the whole address, capitals do not matter,
+ * no slash at the end). Requests from inside count too, such as the author in posts?_embed.
  */
-add_filter('rest_authentication_errors', function($result) {
-    // Skip if already an error
-    if (is_wp_error($result)) {
+add_filter('rest_pre_dispatch', function($result, $server, $request) {
+    if (null !== $result || is_user_logged_in()) {
         return $result;
     }
-    
-    // Skip if user is logged in
-    if (is_user_logged_in()) {
-        return $result;
+    $options = (array) get_option('snn_security_options', []);
+    $routes  = array_filter((array) ($options['disabled_rest_endpoints'] ?? []), 'is_string');
+    if (!empty($options['hide_user_names'])) {
+        $routes[] = '/wp/v2/users(/.*)?';
     }
-    
-    $options = get_option('snn_security_options', []);
-    $disabled_endpoints = isset($options['disabled_rest_endpoints']) ? $options['disabled_rest_endpoints'] : [];
-    
-    // If no endpoints are disabled, allow all
-    if (empty($disabled_endpoints)) {
-        return $result;
-    }
-    
-    // Get current route
-    $current_route = $GLOBALS['wp']->query_vars['rest_route'] ?? '';
-    
-    // Normalize route (remove leading slash if present)
-    $current_route = '/' . ltrim($current_route, '/');
-    
-    // Check if current route is in disabled list
-    foreach ($disabled_endpoints as $disabled_route) {
-        // Exact match or pattern match (for routes with regex)
-        if ($current_route === $disabled_route || preg_match('#^' . $disabled_route . '$#', $current_route)) {
-            return new WP_Error(
-                'rest_forbidden_endpoint',
-                __('This endpoint is not available for non-logged-in users.', 'snn'),
-                ['status' => 401]
-            );
+    $path = '/' . trim($request->get_route(), '/');
+    foreach ($routes as $route) {
+        if (0 === strcasecmp($path, $route) || @preg_match('@^' . $route . '$@i', $path)) {
+            return new WP_Error('rest_forbidden_endpoint', __('This endpoint is not available for non-logged-in users.', 'snn'), ['status' => 401]);
         }
     }
-    
     return $result;
-}, 10);
-?>
+}, 5, 3);
+
+/* "Hide user names from visitors": the other ways to a user name */
+function snn_hide_user_names() {
+    return !is_user_logged_in() && !empty(((array) get_option('snn_security_options', []))['hide_user_names']);
+}
+add_filter('oembed_response_data', function($data) {
+    if (snn_hide_user_names()) {
+        unset($data['author_name'], $data['author_url']);
+    }
+    return $data;
+}, 20);
+// ?author=1 forwards to /author/<user name>/: answer with "not found" before WordPress does.
+add_action('template_redirect', function() {
+    if (isset($_GET['author']) && snn_hide_user_names()) {
+        global $wp_query;
+        $wp_query->set_404();
+        status_header(404);
+        nocache_headers();
+        remove_action('template_redirect', 'redirect_canonical');
+    }
+}, 1);
+add_filter('the_author', fn($name) => is_feed() && snn_hide_user_names() ? get_bloginfo('name') : $name);
+add_filter('wp_sitemaps_add_provider', fn($provider, $name) => 'users' === $name && !empty(((array) get_option('snn_security_options', []))['hide_user_names']) ? false : $provider, 10, 2);
+
+add_action('admin_init', function() {
+    add_settings_field('hide_user_names', __('Hide user names from visitors', 'snn'), function() {
+        $options = (array) get_option('snn_security_options', []);
+        ?>
+        <label><input type="checkbox" name="snn_security_options[hide_user_names]" value="1" <?php checked(!empty($options['hide_user_names'])); ?>>
+        <?php esc_html_e('Visitors cannot look up user names', 'snn'); ?></label>
+        <p class="description"><?php esc_html_e('Closes the user list in the REST API, ?author=1, the author in link previews and in feeds. An author page that your website links to still shows its author.', 'snn'); ?></p>
+        <?php
+    }, 'snn-security', 'snn_security_main_section');
+}, 9);

@@ -238,6 +238,7 @@ class SNN_Dynamic_Data {
 			'post_meta'           => array( 'custom', __( 'Post meta', 'snn' ), __( 'add the meta key after a colon', 'snn' ) ),
 			// Misc
 			'search_term'         => array( 'misc', __( 'Search term', 'snn' ) ),
+			'suggested_page'      => array( 'misc', __( 'Page probably meant (404)', 'snn' ), __( 'add :link to make it a link, :url for its address', 'snn' ) ),
 		);
 	}
 
@@ -777,6 +778,15 @@ class SNN_Dynamic_Data {
 			// Misc
 			case 'search_term':
 				return self::t( get_search_query() );
+			case 'suggested_page':
+				// On a page that does not exist: the published page with the most similar address (Redirects works it out).
+				$url = is_404() && class_exists( 'SNN_Redirects' ) ? SNN_Redirects::suggested_page() : '';
+				if ( '' === $url || 'url' === $arg ) {
+					return self::t( $url );
+				}
+				$title = get_the_title( url_to_postid( $url ) );
+				$title = '' !== $title ? $title : $url;
+				return 'link' === $arg ? self::h( '<a href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a>' ) : self::t( $title );
 		}
 		return null;
 	}

@@ -8,6 +8,7 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 ## Decisions (owner)
 
+- 24 Dec 2026: no IP addresses in any log. Product reviews stay when comments are off (own switch). The 404 and search templates come before the other templates, as the one exception.
 - 23 Dec 2026: a translation can be published only when it is 100% done. Plugins and themes are the exception (single texts).
 - 23 Dec 2026: components, patterns, headers, footers and templates never block publishing the page they are on. Their texts are in the page editor as marked groups and can be published with the page (built 23 Dec 2026, `translation-shared-report-2026-12-23/`).
 - 23 Dec 2026: page addresses are not translated separately. The first Publish of a translation makes them from its title, as WordPress does.
@@ -112,13 +113,15 @@ All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-
 
 - [x] Login: Turnstile and the question are really checked, limit per visitor, hidden address, redirect, preview of the login page ([login.md](login.md), `login-report-2026-12-23/`).
 - [ ] Turnstile with real keys on a live domain (owner).
-- [ ] Next: cookie consent, "Disable comments", the 404 page, blocked REST addresses, then the rest in the order of the report. Audited again 24 Dec 2026 with tested repair sketches and the order of all open work: `open-topics-report-2026-12-24/`. New: blocked scripts are still requested after "Deny", and consent is stored by position.
+- [x] Cookie consent rebuilt ([cookies.md](cookies.md)), "Disable comments" everywhere with product reviews kept (`comments-off.php`), blocked REST addresses and "Hide user names from visitors", 404 and search templates, the Search block, no IP addresses, browsers or keys in the logs: 24 Dec 2026, `repairs-report-2026-12-24/`. Order of all open work: `open-topics-report-2026-12-24/`.
+- [ ] Next: Redirects as in the mockup, then the rest in the order of the report.
+- [ ] Bricks child theme: the cookie and comments repair waits on the branch `fix/cookie-consent-and-comments` for the owner.
 
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
 
 Unlocks real headers, footers, blog posts, landing pages, and drawers:
 - [ ] **Base Content Blocks**: `list`, `quote`, `table` (confirm scope with owner per Dec 17 note), `link` (or confirm `snn/text` + `snn/button` link coverage), `divider`, `breadcrumbs`.
-- [ ] **Navigation & Overlay Blocks**: `menu` (nested + mobile menu), `popup` and `off-canvas` (also powers mobile menus and WooCommerce mini-cart), `search`.
+- [ ] **Navigation & Overlay Blocks**: `menu` (nested + mobile menu), `popup` and `off-canvas` (also powers mobile menus and WooCommerce mini-cart). `search` is done (24 Dec 2026).
 - [ ] **Interactive & Media Blocks**: `accordion` (nestable), `tabs` (nestable), `slider` / `carousel` (nestable), `video`.
 - [ ] **Form Block & Handling**: `form` block + saved entries, spam protection (integrate `turnstile-captcha.php`), mail/SMTP integration, consent and deletion (GDPR).
 
@@ -145,7 +148,7 @@ Test shop: WooCommerce 11.4.1 and 11 sample products on `snn-block` and `bricks-
 ## Phase 5 — Site Editor Templates, Conditions & Starter Sites (after Phases 1–4)
 
 Now that all blocks exist, build templates and starter sites cleanly once using `snn/*` blocks only:
-- [ ] **Site Editor templates**: `header`, `footer`, `page`, `single`, `archive`, `search`, `404`, `shop`, `product` (today only `index` and `snn-canvas`; `404` is empty, `single` has no title, `search` prints whole pages).
+- [ ] **Site Editor templates**: `header`, `footer`, `page`, `single`, `archive`, `search`, `404`, `shop`, `product` (today `index`, `snn-canvas`, `404` and `search`; `single` has no title).
 - [ ] **Template conditions**: server-side `{$type}_template_hierarchy` + `render_block_data` template-part swapping (approach proven 7 Dec) + template condition UI.
 - [ ] **Landmarks**: `header`, `nav`, `footer` landmarks in the new templates (complementing `main` + skip link in `landmarks.php`).
 - [ ] **Starter sites & pattern library**: `blog`, `editorial`, `shop` starter sites + reusable SNN patterns.

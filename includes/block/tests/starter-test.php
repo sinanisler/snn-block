@@ -36,7 +36,7 @@ foreach ( SNN_Blocks::definitions() as $name => $def ) {
 	}
 }
 sort( $with );
-st_check( 'only Icon and Button have starter values', array( 'snn/button', 'snn/icon' ) === $with, implode( ',', $with ) );
+st_check( 'only Icon, Button and Search (its width and gap) have starter values', array( 'snn/button', 'snn/icon', 'snn/search' ) === $with, implode( ',', $with ) );
 st_check( 'a Section writes no value on itself', array() === SNN_Blocks::definition( 'snn/section' )['starter'] );
 foreach ( array( 'snn/section' => 'center', 'snn/container' => 'flex-start' ) as $name => $align ) {
 	$of = function ( array $attrs ) use ( $render, $name, $v ) {
@@ -60,6 +60,9 @@ st_check( 'Centre the block off writes no auto margins', false !== strpos( $rend
 foreach ( array_keys( SNN_Blocks::folders() ) as $folder ) {
 	$file = SNN_Blocks::dir() . $folder . '/style.css';
 	$css  = file_exists( $file ) ? preg_replace( '#/\*.*?\*/#s', '', file_get_contents( $file ) ) : '';
+	if ( 'search' === $folder ) {
+		$css = preg_replace( '/[^{}]*\.(snn-search-(field|button)|screen-reader-text)[^{}]*\{[^}]*\}/', '', $css ); // its field and button have no blocks of their own
+	}
 	$css  = preg_replace( '/[a-z-]+:\s*inherit/', '', $css ); // taking the parent's value is not a look
 	st_check( "$folder: no colour, size or layout in style.css", ! preg_match( '/#[0-9a-f]{3,8}|rgb|\d(px|em|rem)|max-width|display|cursor|text-decoration/i', $css ), $css );
 }

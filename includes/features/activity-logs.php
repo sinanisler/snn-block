@@ -337,21 +337,7 @@ function snn_log_user_activity( $action, $object = '', $object_id = 0, $log_type
 
     // Using a robust separator to avoid parsing issues in the title.
     $log_title = "{$user_info} || {$action}";
-    $log_content = "Object: {$object}\nObject ID: {$object_id}\nIP Address: " . ( $_SERVER['REMOTE_ADDR'] ?? 'N/A' );
-
-    // Add user agent for security-related logs
-    $security_log_types = array(
-        'failed_login', 'user_login', 'user_logout', 'user_register', 
-        'user_deleted', 'user_role_change', 'password_reset', 'password_changed',
-        'file_edited', 'user_capability_change', 'application_password',
-        'plugin_activated', 'plugin_deactivated', 'plugin_deleted', 'plugin_installed',
-        'theme_switched', 'option_updated', 'email_changed', 'session_destroyed',
-        'xmlrpc_access', 'rest_api_auth', 'site_url_changed', 'admin_email_changed',
-        'theme_installed', 'theme_deleted'
-    );
-    if ( in_array( $log_type, $security_log_types ) ) {
-        $log_content .= "\nUser Agent: " . ( $_SERVER['HTTP_USER_AGENT'] ?? 'N/A' );
-    }
+    $log_content = "Object: {$object}\nObject ID: {$object_id}";
 
     // Re-entrancy guard: wp_insert_post() / wp_delete_post() fire save_post, meta and
     // term hooks, and other plugins often update options inside them. That fires
@@ -367,8 +353,9 @@ function snn_log_user_activity( $action, $object = '', $object_id = 0, $log_type
     try {
         $post_id = wp_insert_post( array(
             'post_type'    => 'snn_activity_log',
-            'post_title'   => wp_strip_all_tags( $log_title ),
-            'post_content' => $log_content,
+            // Slashed: wp_insert_post() takes one level of backslashes away.
+            'post_title'   => wp_slash( wp_strip_all_tags( $log_title ) ),
+            'post_content' => wp_slash( $log_content ),
             'post_status'  => 'private',
             'meta_input'   => array(
                 'log_type' => $log_type,
@@ -738,7 +725,8 @@ function snn_should_skip_meta_key( $meta_key ) {
  * @param mixed $value The meta value.
  * @return string Formatted value.
  */
-function snn_format_meta_value( $value ) {
+function snn_format_meta_value( $value, $name = '' ) {
+    $value = snn_hide_secrets( $value, $name );
     if ( is_null( $value ) ) {
         return 'NULL';
     }
@@ -819,7 +807,7 @@ function snn_flush_meta_change_buffer() {
         if ( ! empty( $changes['added'] ) ) {
             $details .= "\n--- Fields Added (" . count( $changes['added'] ) . ") ---\n";
             foreach ( $changes['added'] as $key => $value ) {
-                $details .= "  + {$key}: " . snn_format_meta_value( $value ) . "\n";
+                $details .= "  + {$key}: " . snn_format_meta_value( $value, $key ) . "\n";
             }
         }
 
@@ -827,7 +815,7 @@ function snn_flush_meta_change_buffer() {
         if ( ! empty( $changes['updated'] ) ) {
             $details .= "\n--- Fields Updated (" . count( $changes['updated'] ) . ") ---\n";
             foreach ( $changes['updated'] as $key => $vals ) {
-                $details .= "  ~ {$key}: [" . snn_format_meta_value( $vals['old'] ) . "] → [" . snn_format_meta_value( $vals['new'] ) . "]\n";
+                $details .= "  ~ {$key}: [" . snn_format_meta_value( $vals['old'], $key ) . "] → [" . snn_format_meta_value( $vals['new'], $key ) . "]\n";
             }
         }
 
@@ -835,7 +823,7 @@ function snn_flush_meta_change_buffer() {
         if ( ! empty( $changes['deleted'] ) ) {
             $details .= "\n--- Fields Deleted (" . count( $changes['deleted'] ) . ") ---\n";
             foreach ( $changes['deleted'] as $key => $old_val ) {
-                $details .= "  - {$key}: was [" . snn_format_meta_value( $old_val ) . "]\n";
+                $details .= "  - {$key}: was [" . snn_format_meta_value( $old_val, $key ) . "]\n";
             }
         }
 
@@ -1167,8 +1155,8 @@ add_action( 'updated_option', function( $option_name, $old_value, $value ) {
     // Handle _transient_doing_cron separately
     if ( $option_name === '_transient_doing_cron' ) {
         if ( snn_is_log_type_enabled( 'transient_doing_cron_updated' ) ) {
-            $old_value_display = snn_format_option_value( $old_value );
-            $new_value_display = snn_format_option_value( $value );
+            $old_value_display = snn_format_option_value( $old_value, $option_name );
+            $new_value_display = snn_format_option_value( $value, $option_name );
             
             $log_message = "Transient Doing Cron Updated";
             $log_details = "Option: {$option_name}\nOld Value: {$old_value_display}\nNew Value: {$new_value_display}";
@@ -1189,8 +1177,8 @@ add_action( 'updated_option', function( $option_name, $old_value, $value ) {
     }
 
     // Create a detailed log message with old and new values - LOG EVERYTHING ELSE!
-    $old_value_display = snn_format_option_value( $old_value );
-    $new_value_display = snn_format_option_value( $value );
+    $old_value_display = snn_format_option_value( $old_value, $option_name );
+    $new_value_display = snn_format_option_value( $value, $option_name );
     
     $log_message = "Option Updated: {$option_name}";
     $log_details = "Option: {$option_name}\nOld Value: {$old_value_display}\nNew Value: {$new_value_display}";
@@ -1508,13 +1496,45 @@ add_action( 'admin_init', function() {
 });
 
 /**
- * Formats option values for display in logs.
- * Outputs exact raw values without summarization.
+ * Replaces keys, passwords and tokens by "[hidden]", at every depth of a value. Known by the name they are stored under, and
+ * by how they look (sk-…, AIza…, a private key).
+ */
+function snn_hide_secrets( $value, $name = '' ) {
+    $secret = preg_match( '/pass(word|wd|phrase)?$|pass_|_pass|pwd|secret|token|credential|private|licen[sc]e|salt|nonce_key|auth_?key|(api|access|consumer|site|service|account|client)[_-]?(key|id|json)|(^|_)keys?$/i', (string) $name );
+    if ( is_object( $value ) ) {
+        $value = get_object_vars( $value );
+    }
+    if ( is_array( $value ) ) {
+        foreach ( $value as $key => $part ) {
+            // A list under a secret name ("api_keys" => array( … )) is secret as a whole.
+            $value[ $key ] = snn_hide_secrets( $part, $secret && is_scalar( $part ) ? $name : $key );
+        }
+        return $value;
+    }
+    if ( ! is_string( $value ) || '' === $value ) {
+        return $value;
+    }
+    if ( $secret ) {
+        return '[hidden]';
+    }
+    if ( is_serialized( $value ) ) {
+        return snn_hide_secrets( unserialize( $value, array( 'allowed_classes' => false ) ), $name ); // phpcs:ignore
+    }
+    if ( in_array( $value[0], array( '{', '[' ), true ) && is_array( json_decode( $value, true ) ) ) {
+        return wp_json_encode( snn_hide_secrets( json_decode( $value, true ), $name ) );
+    }
+    return preg_replace( array( '/-----BEGIN [^-]*PRIVATE KEY-----.*?(-----END [^-]*-----|$)/s', '/\b(sk|pk|rk|xox[abp]|ghp|gho|SG|key)[-_][A-Za-z0-9_\-.]{16,}/', '/\bAIza[A-Za-z0-9_\-]{20,}/', '/\bBearer\s+[A-Za-z0-9_\-.]{16,}/i' ), '[hidden]', $value );
+}
+
+/**
+ * Formats option values for display in logs. Keys and passwords are hidden.
  *
  * @param mixed $value The option value to format.
  * @return string Formatted value for display.
  */
-function snn_format_option_value( $value ) {
+function snn_format_option_value( $value, $name = '' ) {
+    $value = snn_hide_secrets( $value, $name );
+
     if ( is_null( $value ) ) {
         return 'NULL';
     }
@@ -1561,7 +1581,7 @@ function snn_truncate_option_value( $value ) {
 
 /**
  * Custom search filter to search in both title and content for activity logs.
- * This allows searching across user names, actions, IP addresses, and details.
+ * This allows searching across user names, actions and details.
  *
  * @param string $search The search SQL.
  * @param WP_Query $query The WP_Query instance.
@@ -1636,7 +1656,7 @@ function snn_export_activity_log_csv() {
     fprintf( $output, chr(0xEF).chr(0xBB).chr(0xBF) );
 
     // Write CSV headers
-    fputcsv( $output, array( 'Date', 'User', 'Action', 'Object', 'Object ID', 'IP Address', 'User Agent' ) );
+    fputcsv( $output, array( 'Date', 'User', 'Action', 'Object', 'Object ID' ) );
 
     // Write data rows
     if ( $logs->have_posts() ) {
@@ -1650,20 +1670,8 @@ function snn_export_activity_log_csv() {
             
             // Parse content to extract details
             $content = get_the_content();
-            $ip_address = 'N/A';
-            $user_agent = 'N/A';
             $object = '';
             $object_id = '';
-            
-            // Extract IP address
-            if ( preg_match( '/IP Address: ([^\n]+)/', $content, $matches ) ) {
-                $ip_address = trim( $matches[1] );
-            }
-            
-            // Extract User Agent
-            if ( preg_match( '/User Agent: ([^\n]+)/', $content, $matches ) ) {
-                $user_agent = trim( $matches[1] );
-            }
             
             // Extract Object
             if ( preg_match( '/Object: ([^\n]+)/', $content, $matches ) ) {
@@ -1680,9 +1688,7 @@ function snn_export_activity_log_csv() {
                 $user_info,
                 $action,
                 $object,
-                $object_id,
-                $ip_address,
-                $user_agent
+                $object_id
             ) );
         }
         wp_reset_postdata();
@@ -1690,6 +1696,25 @@ function snn_export_activity_log_csv() {
 
     fclose( $output );
     exit; // Stop execution to prevent HTML from being included in the CSV
+}
+
+/** The entries from before 24 Dec 2026, which hold an IP address (and a browser, and setting values in full). */
+function snn_activity_log_old_entries() {
+    global $wpdb;
+    return $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'snn_activity_log' AND post_content LIKE '%\nIP Address: %'" ); // phpcs:ignore WordPress.DB
+}
+
+function snn_clean_activity_log() {
+    global $wpdb;
+    $ids = snn_activity_log_old_entries();
+    foreach ( $ids as $id ) {
+        $text = (string) $wpdb->get_var( $wpdb->prepare( "SELECT post_content FROM {$wpdb->posts} WHERE ID = %d", $id ) ); // phpcs:ignore WordPress.DB
+        $text = preg_replace( '/\n(IP Address|User Agent): [^\n]*/', '', $text );
+        $text = preg_replace( '/\nOld Value: .*?(?=\nObject ID: |$)/s', "\n[values removed]", $text );
+        $wpdb->update( $wpdb->posts, array( 'post_content' => $text ), array( 'ID' => $id ) ); // phpcs:ignore WordPress.DB
+        clean_post_cache( $id );
+    }
+    return count( $ids );
 }
 
 /**
@@ -1710,6 +1735,23 @@ function snn_activity_log_page_html() {
         $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->posts} WHERE post_type = %s", $post_type ) );
         echo '<div class="updated notice is-dismissible"><p>' . __( 'Activity log cleared.', 'snn' ) . '</p></div>';
     }
+    if ( isset( $_POST['snn_clean_log_nonce'] ) && wp_verify_nonce( $_POST['snn_clean_log_nonce'], 'snn_clean_log_action' ) ) {
+        /* translators: %d: number of entries */
+        echo '<div class="updated notice is-dismissible"><p>' . esc_html( sprintf( __( '%d older entries cleaned.', 'snn' ), snn_clean_activity_log() ) ) . '</p></div>';
+    }
+    $snn_old = snn_activity_log_old_entries();
+    if ( $snn_old ) :
+        ?>
+        <form method="post" class="notice notice-warning"><p>
+            <?php
+            /* translators: %d: number of entries */
+            echo esc_html( sprintf( __( '%d entries from before this update still hold IP addresses or changed settings in full. New entries never do.', 'snn' ), count( $snn_old ) ) );
+            wp_nonce_field( 'snn_clean_log_action', 'snn_clean_log_nonce' );
+            ?>
+            <button class="button" onclick="return confirm('<?php echo esc_js( __( 'Remove the IP addresses, browsers and setting values from these entries? This cannot be undone.', 'snn' ) ); ?>')"><?php esc_html_e( 'Remove them', 'snn' ); ?></button>
+        </p></form>
+        <?php
+    endif;
     ?>
     <div class="wrap">
         <h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
@@ -1852,8 +1894,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .replace(/^([^:\n]+):/gm, '<span class="json-key">$1</span>:')
             // Highlight URLs and values
             .replace(/(https?:\/\/[^\s]+)/g, '<span class="json-string">$1</span>')
-            // Highlight IP addresses
-            .replace(/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/g, '<span class="json-value">$1</span>');
+            ;
         
         preElement.innerHTML = highlighted;
     });
@@ -1867,7 +1908,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     <th scope="col" style="width:180px;"><?php _e( 'Date', 'snn' ); ?></th>
                     <th scope="col" style="width:140px;"><?php _e( 'User', 'snn' ); ?></th>
                     <th scope="col" style="width:250px;"><?php _e( 'Action', 'snn' ); ?></th>
-                    <th scope="col" style="width:140px;"><?php _e( 'IP Address', 'snn' ); ?></th>
                     <th scope="col"><?php _e( 'Details', 'snn' ); ?></th>
                 </tr>
             </thead>
@@ -1920,13 +1960,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         $user_info = isset($title_parts[0]) ? $title_parts[0] : 'N/A';
                         $action = isset($title_parts[1]) ? $title_parts[1] : 'Unknown Action';
                         
-                        // Extract IP address from content
                         $content = get_the_content();
-                        $ip_address = 'N/A';
-                        if ( preg_match( '/IP Address: ([0-9.]+|[0-9a-fA-F:]+)/', $content, $matches ) ) {
-                            $ip_address = $matches[1];
-                        }
-                        
+
                         // Get human-readable time difference
                         $post_time = get_post_time( 'U' );
                         $human_time = human_time_diff( $post_time, current_time( 'timestamp' ) ) . ' ' . __( 'ago', 'snn' );
@@ -1938,22 +1973,13 @@ document.addEventListener('DOMContentLoaded', function() {
                             </td>
                             <td><?php echo esc_html( $user_info ); ?></td>
                             <td><?php echo esc_html( $action ); ?></td>
-                            <td>
-                                <?php if ( $ip_address !== 'N/A' ) : ?>
-                                    <a href="https://radar.cloudflare.com/ip/<?php echo esc_attr( $ip_address ); ?>" target="_blank" rel="noopener noreferrer" title="<?php _e( 'View IP details on Cloudflare Radar', 'snn' ); ?>">
-                                        <?php echo esc_html( $ip_address ); ?>
-                                    </a>
-                                <?php else : ?>
-                                    <?php echo esc_html( $ip_address ); ?>
-                                <?php endif; ?>
-                            </td>
                             <td><pre style=" white-space: pre-wrap; height: 125px; overflow: auto;"><?php echo esc_html( $content ); ?></pre></td>
                         </tr>
                     <?php endwhile;
                     wp_reset_postdata(); // Restore original post data.
                 else : ?>
                     <tr id="snn-no-logs-found">
-                        <td colspan="5"><?php _e( 'No activity logged yet.', 'snn' ); ?></td>
+                        <td colspan="4"><?php _e( 'No activity logged yet.', 'snn' ); ?></td>
                     </tr>
                 <?php endif; ?>
             </tbody>

@@ -1,0 +1,47 @@
+/*
+ * The Search form: only what it needs to work. The field and the button take the text colour of the form, so they can be
+ * read on any background.
+ */
+:where(.wp-block-snn-search) .screen-reader-text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+:where(.wp-block-snn-search .snn-search-field) {
+	box-sizing: border-box;
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	padding: 0.75em;
+	border: 1px solid currentColor;
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	appearance: none;
+}
+
+:where(.wp-block-snn-search .snn-search-field)::placeholder {
+	color: inherit;
+	opacity: 0.65;
+}
+
+:where(.wp-block-snn-search .snn-search-button) {
+	margin: 0;
+	padding: 0.75em 1.5em;
+	border: 1px solid currentColor;
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+:where(.wp-block-snn-search .snn-search-field, .wp-block-snn-search .snn-search-button):focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
