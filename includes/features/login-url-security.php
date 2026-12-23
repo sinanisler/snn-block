@@ -37,6 +37,39 @@ function snn_custom_login_url($scheme = null) {
     return trailingslashit(home_url('/' . snn_custom_login_get_slug(), $scheme));
 }
 
+/** Why this address cannot be the login, or ''. */
+function snn_custom_login_problem($slug) {
+    $taken = array('wp-admin', 'wp-content', 'wp-includes', 'wp-json', 'wp-login', 'admin', 'login', 'dashboard', 'feed', 'rss', 'page', 'comments', 'search', 'author', 'category', 'tag', 'embed', 'sitemap', 'favicon', 'robots');
+    if ('' === $slug) {
+        return __('Enter an address for the login.', 'snn');
+    }
+    if (in_array($slug, array('admin', 'login', 'dashboard'), true)) {
+        return __('WordPress sends visitors from this address to the login, so it hides nothing. Choose another one.', 'snn');
+    }
+    $objects = array_merge(get_post_types(array(), 'objects'), get_taxonomies(array(), 'objects'));
+    foreach ($objects as $object) {
+        if (!empty($object->rewrite['slug'])) {
+            $taken[] = strtok(trim($object->rewrite['slug'], '/'), '/');
+        }
+    }
+    if (preg_match('/^[a-z]{2}(-[a-z]{2})?$/', $slug)) {
+        return __('This could be the address of a language. Choose a longer one.', 'snn');
+    }
+    if (in_array($slug, $taken, true) || get_posts(array('name' => $slug, 'post_type' => array_values(get_post_types(array('public' => true))), 'post_status' => array('publish', 'private', 'draft', 'future', 'pending'), 'numberposts' => 1, 'fields' => 'ids', 'suppress_filters' => true))) {
+        /* translators: %s: an address */
+        return sprintf(__('/%s/ is already used on this website. The login address was not changed.', 'snn'), $slug);
+    }
+    return '';
+}
+
+// A page made later cannot take the address of the login.
+foreach (array('wp_unique_post_slug_is_bad_hierarchical_slug', 'wp_unique_post_slug_is_bad_flat_slug') as $snn_filter) {
+    add_filter($snn_filter, function ($bad, $slug) {
+        return $bad || (snn_custom_login_is_enabled() && $slug === snn_custom_login_get_slug());
+    }, 10, 2);
+}
+unset($snn_filter);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. BLOCK direct /wp-login.php access
 //    The init hook fires during wp-login.php execution (it boots via wp-load.php
@@ -63,7 +96,8 @@ function snn_block_direct_wplogin() {
     // Block unauthenticated /wp-admin access BEFORE auth_redirect() runs.
     // auth_redirect() calls wp_login_url() which would expose the secret slug
     // in the browser address bar. Redirect to homepage silently instead.
-    if (is_admin() && !is_user_logged_in()) {
+    // admin-post.php takes forms of visitors (admin_post_nopriv_*): it shows no login.
+    if (is_admin() && !is_user_logged_in() && 'admin-post.php' !== ($GLOBALS['pagenow'] ?? '')) {
         wp_safe_redirect(home_url('/'));
         exit;
     }
@@ -85,6 +119,13 @@ function snn_block_direct_wplogin() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 add_action('template_redirect', 'snn_serve_custom_login_slug', 1);
+
+// WordPress sends /login to the login page, which would give the hidden address away.
+add_action('template_redirect', function () {
+    if (snn_custom_login_is_enabled()) {
+        remove_action('template_redirect', 'wp_redirect_admin_locations', 1000);
+    }
+}, 0);
 
 function snn_serve_custom_login_slug() {
     if (!snn_custom_login_is_enabled()) {
@@ -115,6 +156,9 @@ function snn_serve_custom_login_slug() {
     if (!$is_custom_login) {
         return;
     }
+
+    // No page has this address, so WordPress had already answered "not found".
+    status_header(200);
 
     // Crucial: prevent browsers/proxies from caching the login page
     nocache_headers();
@@ -240,10 +284,10 @@ add_filter('retrieve_password_message', function ($message, $key, $user_login, $
 add_action('admin_init', function () {
     add_settings_field(
         'custom_login_url',
-        __('Custom Login URL', 'snn'),
+        __('Hidden login address', 'snn'),
         'snn_custom_login_url_field_cb',
         'snn-security',
-        'snn_security_main_section'
+        'snn_security_login_section'
     );
 });
 
@@ -261,7 +305,7 @@ function snn_custom_login_url_field_cb() {
            name="snn_security_options[enable_custom_login_url]"
            value="1"
            <?php checked($enabled); ?>>
-    <p><?php esc_html_e('Enable to serve the WordPress login page at a custom URL and block direct /wp-login.php access.', 'snn'); ?></p>
+    <label for="snn_enable_custom_login_url"><?php esc_html_e('Move the login to an address of your own. /wp-login.php and /wp-admin then lead visitors to the home page.', 'snn'); ?></label>
 
     <div id="snn_custom_login_slug_wrap" style="padding-left: 40px; margin-top: 8px;">
         <label>

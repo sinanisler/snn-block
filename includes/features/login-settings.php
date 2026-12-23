@@ -75,6 +75,11 @@ function ls_login_redirect_section_callback() {
     // No text needed here
 }
 
+/** The chosen picture under its field. */
+function ls_image_preview($id, $url) {
+    echo '<div id="' . esc_attr($id) . '" class="ls-image-preview"' . ($url ? '' : ' style="display:none"') . '>' . ($url ? '<img src="' . esc_url($url) . '" alt="">' : '') . '</div>';
+}
+
 // Media uploader for background image
 function ls_login_background_image_url_callback() {
     $image_url = get_option('ls_login_background_image_url', '');
@@ -84,6 +89,7 @@ function ls_login_background_image_url_callback() {
             <input type="text" id="ls_login_background_image_url" name="ls_login_background_image_url" value="<?php echo esc_attr($image_url); ?>" style="width: 80%;" placeholder="<?php esc_attr_e('Select an image or paste a URL', 'snn'); ?>" />
             <button type="button" class="button" id="ls_upload_bg_img_btn"><?php _e('Select Image', 'snn'); ?></button>
         </div>
+        <?php ls_image_preview('ls_login_bg_img_preview', $image_url); ?>
         <p class="description"><?php _e('Select a background image for the login page. Leave blank to disable the background image.', 'snn'); ?></p>
     </div>
     <script>
@@ -106,14 +112,14 @@ function ls_login_background_image_url_callback() {
                 custom_uploader.on('select', function() {
                     var attachment = custom_uploader.state().get('selection').first().toJSON();
                     $('#ls_login_background_image_url').val(attachment.url);
-                    $('#ls_login_bg_img_preview').html('<img src="' + attachment.url + '" style="max-width:100%;height:auto;" />').show();
+                    $('#ls_login_bg_img_preview').empty().append($('<img alt="">').attr('src', attachment.url)).show();
                 });
                 custom_uploader.open();
             });
             $('#ls_login_background_image_url').on('input', function() {
                 var val = $(this).val();
                 if (val) {
-                    $('#ls_login_bg_img_preview').html('<img src="' + val + '" style="max-width:100%;height:auto;" />').show();
+                    $('#ls_login_bg_img_preview').empty().append($('<img alt="">').attr('src', val)).show();
                 } else {
                     $('#ls_login_bg_img_preview').hide();
                 }
@@ -136,7 +142,7 @@ function ls_login_redirect_url_callback() {
     $redirect_url = get_option('ls_login_redirect_url', '');
     ?>
     <input type="text" id="ls_login_redirect_url" name="ls_login_redirect_url" value="<?php echo esc_attr($redirect_url); ?>" style="width: 100%;" placeholder="<?php esc_attr_e('https://example.com/redirect-path', 'snn'); ?>" />
-    <p class="description"><?php _e('Enter the full URL where users should be redirected after logging in. Leave blank to disable custom redirect.', 'snn'); ?></p>
+    <p class="description"><?php _e('An address on this website. People who opened a link to a certain page still get there. Leave empty for the dashboard.', 'snn'); ?></p>
     <?php
 }
 
@@ -153,13 +159,36 @@ function ls_render_login_settings() {
     ?>
     <div class="wrap">
         <h1><?php _e('Login Settings', 'snn'); ?></h1>
-        <form method="post" action="options.php" style="max-width:800px">
+        <style>
+            .ls-login-page { display: grid; grid-template-columns: minmax(0, 800px) minmax(280px, 480px); gap: 32px; align-items: start; }
+            .ls-image-preview img { display: block; max-width: 260px; max-height: 150px; margin-top: 8px; border: 1px solid #e0e0e0; background: #fff; }
+            .ls-login-view { position: relative; margin-top: 18px; border: 1px solid #e0e0e0; background: #fff; overflow: hidden; aspect-ratio: 4 / 3; }
+            .ls-login-view iframe { width: 1200px; height: 900px; border: 0; transform-origin: 0 0; pointer-events: none; }
+            @media (max-width: 1100px) { .ls-login-page { grid-template-columns: minmax(0, 1fr); } }
+        </style>
+        <div class="ls-login-page">
+        <form method="post" action="options.php">
             <?php
                 settings_fields('ls_login_settings_group');
                 do_settings_sections('snn-login-settings');
                 submit_button();
             ?>
         </form>
+        <div>
+            <h2><?php esc_html_e('Your login page', 'snn'); ?></h2>
+            <p><?php esc_html_e('As it is saved now.', 'snn'); ?> <?php printf(esc_html__('Address: %s', 'snn'), '<code>' . esc_html(wp_login_url()) . '</code>'); ?></p>
+            <div class="ls-login-view"><iframe src="<?php echo esc_url(add_query_arg('snn_login_preview', '1', wp_login_url())); ?>" title="<?php esc_attr_e('Your login page', 'snn'); ?>" tabindex="-1" inert></iframe></div>
+            <p><a href="<?php echo esc_url(admin_url('admin.php?page=snn-security')); ?>"><?php esc_html_e('Turnstile, login limit and hidden login address: Security Settings', 'snn'); ?></a></p>
+        </div>
+        </div>
+        <script>
+        (function () {
+            var box = document.querySelector('.ls-login-view'), frame = box.querySelector('iframe');
+            var fit = function () { frame.style.transform = 'scale(' + box.clientWidth / 1200 + ')'; };
+            fit();
+            window.addEventListener('resize', fit);
+        })();
+        </script>
     </div>
     <?php
 }
@@ -282,11 +311,31 @@ function ls_add_custom_login_footer() {
     ';
 }
 
+/** The picture of the login page on its settings screen: shown to an admin who is logged in, without logging out. */
+add_filter('authenticate', function ($user) {
+    if (is_wp_error($user) || !isset($_GET['snn_login_preview']) || 'GET' !== ($_SERVER['REQUEST_METHOD'] ?? '')) {
+        return $user;
+    }
+    if (!$user || !user_can($user, 'manage_options')) {
+        return $user;
+    }
+    // WordPress shows these two without a message on a page that was only opened.
+    $empty = new WP_Error('empty_username', '');
+    $empty->add('empty_password', '');
+    return $empty;
+}, 100);
+
 // Add redirect functionality
 add_filter('login_redirect', 'ls_login_redirect', 10, 3);
 function ls_login_redirect($redirect_to, $request_redirect_to, $user) {
     $redirect_url = get_option('ls_login_redirect_url');
- 
+
+    // Someone who opened a link and had to log in goes on to that page. Without one, WordPress asks for the dashboard.
+    $wanted = untrailingslashit((string) $request_redirect_to);
+    if (is_wp_error($user) || ('' !== $wanted && untrailingslashit(admin_url()) !== $wanted && 'wp-admin' !== trim($wanted, '/'))) {
+        return $redirect_to;
+    }
+
     if (!empty($redirect_url)) {
         return esc_url_raw($redirect_url);
     }

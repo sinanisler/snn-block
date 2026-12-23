@@ -37,12 +37,14 @@ function snn_settings_sanitize($input) {
 
 function snn_login_logo_url_callback() {
     $options = get_option('snn_settings');
+    $options = is_array($options) ? $options : array();
     $image = esc_attr($options['login_logo_url'] ?? '');
     ?>
     <div>
         <input type="text" id="snn_login_logo_url" name="snn_settings[login_logo_url]" value="<?php echo $image; ?>" style="width:80%">
         <input type="button" class="button snn-media-upload" data-target="snn_login_logo_url" value="<?php esc_attr_e('Select Image', 'snn'); ?>">
     </div>
+    <?php ls_image_preview('snn_login_logo_preview', $options['login_logo_url'] ?? ''); ?>
     <p><?php _e('Select the logo image for the login page. (.png, .jpg)', 'snn'); ?></p>
     <script>
     jQuery(document).ready(function($){
@@ -58,9 +60,12 @@ function snn_login_logo_url_callback() {
             })
             .on('select', function() {
                 var attachment = custom_uploader.state().get('selection').first().toJSON();
-                $('#' + button.data('target')).val(attachment.url);
+                $('#' + button.data('target')).val(attachment.url).trigger('input');
             })
             .open();
+        });
+        $('#snn_login_logo_url').on('input', function () {
+            $('#snn_login_logo_preview').toggle(!!this.value).empty().append(this.value ? $('<img alt="">').attr('src', this.value) : '');
         });
     });
     </script>
@@ -81,7 +86,7 @@ function snn_login_enqueue_scripts() {
     ?>
     <style type="text/css">
         #login h1 a, .login h1 a {
-            background-image: url('<?php echo $logo_url; ?>');
+            background-image: url('<?php echo esc_url($logo_url); ?>');
             height: 85px;
             width: 320px;
             background-size: contain;
@@ -97,7 +102,7 @@ add_action('login_enqueue_scripts', 'snn_login_enqueue_scripts');
 
 function snn_custom_login_logo_url() {
     $options = get_option('snn_settings');
-    return $options['custom_logo_url'] ?? home_url();
+    return !empty($options['custom_logo_url']) ? $options['custom_logo_url'] : home_url('/');
 }
 add_filter('login_headerurl', 'snn_custom_login_logo_url');
 
