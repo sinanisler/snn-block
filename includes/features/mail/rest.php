@@ -34,11 +34,12 @@ class SNN_Mail_Rest {
 				}
 				$fields[] = array( 'id' => $k ) + $f;
 			}
-			$list[] = array( 'id' => $id, 'name' => $p['name'], 'kind' => $p['kind'], 'link' => $p['link'], 'guide' => $p['guide'], 'note' => $p['note'] ?? '', 'mailbox' => ! empty( $p['mailbox'] ), 'server' => isset( $p['host'] ) ? $p['host'] . ':' . $p['port'] : '', 'fields' => $fields );
+			$list[] = array( 'id' => $id, 'name' => $p['name'], 'kind' => $p['kind'], 'needs' => $p['needs'], 'best' => ! empty( $p['best'] ), 'link' => $p['link'], 'guide' => $p['guide'], 'note' => $p['note'] ?? '', 'mailbox' => ! empty( $p['mailbox'] ), 'server' => isset( $p['host'] ) ? $p['host'] . ':' . $p['port'] : '', 'fields' => $fields );
 		}
 		return array(
 			'settings'  => SNN_Mail_Settings::safe(),
 			'providers' => $list,
+			'health'    => SNN_Mail_Log::health(),
 			'other'     => SNN_Mail::other_plugin(),
 			'me'        => wp_get_current_user()->user_email,
 			'site'      => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
@@ -63,7 +64,11 @@ class SNN_Mail_Rest {
 					return SNN_Mail_Domain::check();
 				case 'template':
 					$done = SNN_Mail_Template::save( (array) $r['template'] );
+					$more = array( 'template' => SNN_Mail_Template::get() );
 					break;
+				case 'template-test':
+					$done = SNN_Mail_Template::send( (array) $r['template'], trim( (string) $r['to'] ) );
+					return is_wp_error( $done ) ? $done : array( 'ok' => true );
 				case 'preview':
 					return array( 'html' => SNN_Mail_Template::preview( (array) $r['template'] ) );
 			}
@@ -118,6 +123,7 @@ class SNN_Mail_Rest {
 			'provider' => $p['name'],
 			'from'     => $c['from_email'],
 			'to'       => $to,
+			'health'   => SNN_Mail_Log::health(),
 			'seconds'  => round( microtime( true ) - $start, 1 ),
 			/* translators: %s: name of a plugin */
 			'other'    => '' !== $foreign || ( $sent && ! $steps ) ? sprintf( __( 'This test went through %s, not through this connection.', 'snn' ), SNN_Mail::other_plugin() ?: ( $foreign ?: __( 'another plugin', 'snn' ) ) ) : '',

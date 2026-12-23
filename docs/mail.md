@@ -35,6 +35,12 @@ of its own with the same tab bar (owner). Test: `tests/mail-test.php`, on a test
 - A mail with its own HTML frame (WooCommerce) never gets the template.
 - Microsoft 365 signs in as an app (client credentials), company accounts only. Mails up to 3 MB with files.
 
+- The status line on SMTP Mail comes from `SNN_Mail_Log::health()`: the newest mail that has a result.
+- Every provider has `needs` (what the user must have at hand); `best` marks the tip for beginners.
+- A mail another plugin or code took is "Result unknown" (status `unknown`).
+- Domain check: the fifth entry of a row is the record to add, name and value, with copy buttons.
+- Logo of the template: PNG, JPG or GIF only. "Send me this design" sends settings that are not saved yet.
+
 ## wp-config.php
 
 `SNN_MAIL_SECRET`, `SNN_MAIL_SECRET_BACKUP`: the password or key of a connection. `SNN_MAIL_CRYPT_KEY`: an own key for

@@ -1,7 +1,8 @@
 <?php
 /**
  * The domain of the sender: SPF, DKIM and DMARC, read from its public DNS and explained in plain words.
- * What cannot be known from outside is said so. state: good, look (worth a look), bad, info.
+ * What cannot be known from outside is said so. A row: state (good, look, bad, info), name, text, the record found,
+ * and the record to add as array( name, value ).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -70,7 +71,7 @@ class SNN_Mail_Domain {
 		if ( ! $spf ) {
 			if ( '' !== $need ) {
 				/* translators: %s: mail provider */
-				return array( 'bad', 'SPF', sprintf( __( 'Missing. Add this TXT record for your domain, so that %s may send for it.', 'snn' ), $p['name'] ), "$domain  TXT  v=spf1 include:$need ~all" );
+				return array( 'bad', 'SPF', sprintf( __( 'Missing. It says that %s may send for your domain.', 'snn' ), $p['name'] ), '', array( $domain, "v=spf1 include:$need ~all" ) );
 			}
 			return 'api' === $p['kind']
 				/* translators: %s: mail provider */
@@ -78,7 +79,7 @@ class SNN_Mail_Domain {
 				: array( 'look', 'SPF', __( 'Missing. Ask your mail provider for its SPF record and add it.', 'snn' ) );
 		}
 		if ( preg_match( '/^v=spf1\s+[-~]all$/i', trim( $spf[0] ) ) ) {
-			return array( 'bad', 'SPF', __( 'The record says that nobody may send for this domain. Add your mail provider to it.', 'snn' ), $spf[0] );
+			return array( 'bad', 'SPF', __( 'The record says that nobody may send for this domain. Your mail provider has to be in it.', 'snn' ), $spf[0], '' === $need ? null : array( $domain, "v=spf1 include:$need ~all" ) );
 		}
 		$count = 0;
 		$found = '' !== $need && self::includes( $spf[0], $need, $count );
@@ -90,8 +91,14 @@ class SNN_Mail_Domain {
 		return $found
 			/* translators: %s: mail provider */
 			? array( 'good', 'SPF', sprintf( __( '%s may send for your domain.', 'snn' ), $p['name'] ), $spf[0] )
-			/* translators: 1: mail provider, 2: what to add */
-			: array( 'bad', 'SPF', sprintf( __( 'The record does not name %1$s. Add %2$s to it, before the last word.', 'snn' ), $p['name'], "include:$need" ), $spf[0] );
+			/* translators: %s: mail provider */
+			: array( 'bad', 'SPF', sprintf( __( 'The record does not name %s.', 'snn' ), $p['name'] ), $spf[0], array( $domain, self::with( $spf[0], "include:$need" ) ) );
+	}
+
+	/** The same record with one more sender: it goes before the closing "all" or "redirect=". */
+	private static function with( $record, $add ) {
+		$new = preg_replace( '/\s+([-~?+]?all|redirect=\S+)(?=\s|$)/i', " $add $1", trim( $record ), 1, $n );
+		return $n ? $new : trim( $record ) . " $add";
 	}
 
 	/** Is $need among the includes, also the ones inside other includes? SPF allows ten look-ups. */
@@ -146,6 +153,6 @@ class SNN_Mail_Domain {
 			}
 			$name = substr( strstr( $name, '.' ), 1 );
 		}
-		return $seen ? array( 'bad', 'DMARC', __( 'Missing. Gmail and Yahoo ask for it. Add this TXT record at your domain provider.', 'snn' ), "_dmarc.$domain  TXT  v=DMARC1; p=none" ) : self::quiet_dns( 'DMARC' );
+		return $seen ? array( 'bad', 'DMARC', __( 'Missing. Gmail and Yahoo ask for it.', 'snn' ), '', array( "_dmarc.$domain", 'v=DMARC1; p=none' ) ) : self::quiet_dns( 'DMARC' );
 	}
 }

@@ -539,7 +539,7 @@ $look = function ( $provider, $from, $f = array( 'key' => 'k' ) ) use ( $set ) {
 };
 $ms = array( 'tenant' => 't', 'client' => 'c', 'secret' => 's' );
 $r  = $look( 'microsoft', 'info@firma.de', $ms );
-$ok( 'nothing there: SPF and DMARC to do, with the record to add', 'bad' === $r['SPF'][0] && str_contains( $r['SPF'][3], 'include:spf.protection.outlook.com' ) && 'bad' === $r['DMARC'][0] && 'look' === $r['DKIM'][0], $r );
+$ok( 'nothing there: SPF and DMARC to do, with the record to add', 'bad' === $r['SPF'][0] && array( 'firma.de', 'v=spf1 include:spf.protection.outlook.com ~all' ) === $r['SPF'][4] && array( '_dmarc.firma.de', 'v=DMARC1; p=none' ) === $r['DMARC'][4] && 'bad' === $r['DMARC'][0] && 'look' === $r['DKIM'][0], $r );
 $dns = array( 'firma.de' => array( 'google-site-verification=1', 'v=spf1 include:_spf.kasserver.com ~all' ), '_spf.kasserver.com' => array( 'v=spf1 include:spf.protection.outlook.com -all' ), 'selector1._domainkey.firma.de' => array( 'v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQ' ), '_dmarc.firma.de' => array( 'v=DMARC1; p=quarantine' ) );
 $r   = $look( 'microsoft', 'info@firma.de', $ms );
 $ok( 'all good, SPF through another include', 'good' === $r['SPF'][0] && 'good' === $r['DKIM'][0] && 'good' === $r['DMARC'][0], $r );
@@ -554,6 +554,10 @@ $ok( 'a record we cannot judge: please check', 'look' === $look( 'strato', 'info
 $dns['firma.de'] = array( 'v=spf1 include:a.test -all' );
 $dns['a.test']   = array( 'v=spf1 include:firma.de -all' );
 $ok( 'includes in a circle end', 'bad' === $look( 'microsoft', 'info@firma.de', $ms )['SPF'][0] );
+$dns['firma.de'] = array( 'v=spf1 a mx include:_spf.x.test ~all' );
+$ok( 'a record to replace: the new sender goes before the end', 'v=spf1 a mx include:_spf.x.test include:spf.protection.outlook.com ~all' === $look( 'microsoft', 'info@firma.de', $ms )['SPF'][4][1], $look( 'microsoft', 'info@firma.de', $ms )['SPF'] );
+$dns['firma.de'] = array( 'v=spf1 redirect=_spf.x.test' );
+$ok( 'also before a redirect', 'v=spf1 include:spf.protection.outlook.com redirect=_spf.x.test' === $look( 'microsoft', 'info@firma.de', $ms )['SPF'][4][1] );
 $dns = array();
 $ok( 'Brevo needs no SPF', 'info' === $look( 'brevo', 'info@firma.de' )['SPF'][0] );
 $ok( 'gmail.com through Brevo is a fault', 'bad' === array_values( $look( 'brevo', 'x@gmail.com' ) )[0][0] );
@@ -576,9 +580,62 @@ wp_mail( 'a@example.test', 'T', '<!DOCTYPE html><html><body>Woo</body></html>', 
 $ok( 'a mail with its own design is left alone', ! str_contains( quoted_printable_decode( $last()['data'] ), '#112233' ) );
 $ok( 'a template without {content} is refused', is_wp_error( SNN_Mail_Template::save( array( 'enabled' => true, 'body_content' => 'x' ) ) ) );
 $ok( 'preview', str_contains( SNN_Mail_Template::preview( array( 'text_color' => '#445566' ) ), '#445566' ) );
+require_once ABSPATH . 'wp-admin/includes/image.php';
+$pic = wp_upload_bits( 'snn-logo-test.png', null, base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' ) );
+$pid = wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_title' => 'x', 'post_status' => 'inherit' ), $pic['file'] );
+wp_update_attachment_metadata( $pid, wp_generate_attachment_metadata( $pid, $pic['file'] ) );
+SNN_Mail_Template::save( array( 'logo' => $pid, 'logo_width' => 9999, 'logo_align' => 'center' ) );
+wp_mail( 'a@example.test', 'T', 'x' );
+$d = quoted_printable_decode( $last()['data'] );
+$ok( 'logo: in the mail, not wider than the mail, centred', str_contains( $d, 'snn-logo-test.png' ) && str_contains( $d, 'width="528"' ) && str_contains( $d, 'text-align:center' ), substr( $d, 0, 2500 ) );
+$saved = SNN_Mail_Template::get();
+$ok( 'send me this design: with settings that are not saved', true === SNN_Mail_Template::send( array( 'enabled' => false, 'text_color' => '#778899' ) + $saved, 'me@example.test' ) && array( 'me@example.test' ) === $last()['to'] && str_contains( quoted_printable_decode( $last()['data'] ), '#778899' ) && SNN_Mail_Template::get() === $saved );
+$ok( 'send me this design: a wrong address and a missing tag are told', is_wp_error( SNN_Mail_Template::send( $saved, 'nope' ) ) && is_wp_error( SNN_Mail_Template::send( array( 'body_content' => 'x' ) + $saved, 'me@example.test' ) ) );
+$set( array( 'main' => $smtp( 'badlogin' ) ) );
+$ok( 'send me this design: a fault is told', is_wp_error( SNN_Mail_Template::send( $saved, 'me@example.test' ) ) );
+$set( array( 'main' => $smtp( 'ok' ) ) );
+wp_delete_attachment( $pid, true );
+wp_mail( 'a@example.test', 'T', 'x' );
+$ok( 'a logo that was deleted leaves no hole', ! str_contains( quoted_printable_decode( $last()['data'] ), '<img' ) );
+SNN_Mail_Template::save( array( 'logo' => 999999 ) );
+$ok( 'only a picture can be the logo', 0 === SNN_Mail_Template::get()['logo'] );
 delete_option( 'snn_mail_customizer_settings' );
 wp_mail( 'a@example.test', 'T', 'x' );
 $ok( 'off: mails stay as they are', ! str_contains( $last()['data'], 'multipart' ) );
+
+/* Does it work? */
+
+$state = fn() => SNN_Mail_Log::health()[0];
+SNN_Mail_Log::clear();
+$set( array( 'main' => $smtp( 'ok' ) ) );
+$ok( 'status: set up, nothing sent yet', 'info' === $state() );
+wp_mail( 'a@example.test', 'S', 'x' );
+$ok( 'status: working, with time and provider', 'good' === $state() && str_contains( SNN_Mail_Log::health()[1], 'Other SMTP' ) && str_contains( SNN_Mail_Log::health()[1], 'just now' ), SNN_Mail_Log::health() );
+$GLOBALS['wpdb']->query( $GLOBALS['wpdb']->prepare( 'UPDATE %i SET created = %s', SNN_Mail_Log::table(), gmdate( 'Y-m-d H:i:s', time() - 300 ) ) );
+$x = SNN_Mail_Log::page( array() )['rows'][0];
+$ok( 'time in the log: 5 minutes ago, the full time beside it', '5 minutes ago' === $x['ago'] && str_contains( $x['time'], wp_date( 'Y' ) ), $x );
+$set( array( 'main' => $smtp( 'badlogin' ) ) );
+wp_mail( 'a@example.test', 'S', 'x' );
+$ok( 'status: failed', 'bad' === $state() );
+$set( array( 'main' => $smtp( 'off' ) ) );
+wp_mail( 'a@example.test', 'S', 'x' );
+$ok( 'status: waiting', 'look' === $state() );
+SNN_Mail_Settings::save( array( 'enabled' => false ) );
+$ok( 'status: switched off', 'info' === $state() );
+SNN_Mail_Settings::save( array( 'main' => array( 'provider' => '' ) ) );
+$ok( 'status: not set up', 'info' === $state() && str_contains( SNN_Mail_Log::health()[1], 'Not set up' ) );
+add_filter( 'pre_wp_mail', $grab = fn() => true, 99 );
+wp_mail( 'a@example.test', 'Taken', 'x' );
+remove_filter( 'pre_wp_mail', $grab, 99 );
+SNN_Mail_Log::close();
+$x = SNN_Mail_Log::page( array( 'show' => 'unknown' ) );
+$ok( 'filter: result unknown', 1 === $x['counts']['unknown'] && 1 === count( $x['rows'] ) && 'Taken' === $x['rows'][0]['subject'] );
+$set( array( 'main' => $smtp( 'ok' ) ) );
+foreach ( SNN_Mail_Providers::all() as $id => $p ) {
+	if ( empty( $p['needs'] ) ) {
+		$ok( "provider $id says what it needs", false );
+	}
+}
 
 /* 15. Routes */
 

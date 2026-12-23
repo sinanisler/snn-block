@@ -83,9 +83,10 @@ class SNN_Mail_Admin {
 			SNN_Mail_Queue::mend();
 			$data = SNN_Mail_Rest::log_state( array( 'show' => sanitize_key( $_GET['show'] ?? '' ) ) ) + array( 'connect' => SNN_Mail::can_connect() ); // phpcs:ignore WordPress.Security.NonceVerification
 		} else {
-			$data = SNN_Mail_Rest::state() + array( 'template' => SNN_Mail_Template::get(), 'colors' => SNN_Mail_Template::COLORS );
+			$data = SNN_Mail_Rest::state() + array( 'template' => SNN_Mail_Template::get(), 'colors' => SNN_Mail_Template::COLORS, 'logo' => SNN_Mail_Template::logo( SNN_Mail_Template::get()['logo'] ), 'types' => SNN_Mail_Template::TYPES );
 			if ( 'template' === $now ) {
 				wp_enqueue_editor();
+				wp_enqueue_media();
 			}
 		}
 		wp_add_inline_script( 'snn-mail', 'window.snnMail = ' . wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );

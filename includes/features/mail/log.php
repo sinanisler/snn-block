@@ -377,7 +377,7 @@ class SNN_Mail_Log {
 			$where .= ' AND ( subject LIKE %s OR recipients LIKE %s OR sender LIKE %s )';
 			array_push( $args, $like, $like, $like );
 		}
-		$counts = array( 'all' => 0, 'sent' => 0, 'failed' => 0, 'waiting' => 0 );
+		$counts = array( 'all' => 0, 'sent' => 0, 'failed' => 0, 'waiting' => 0, 'unknown' => 0 );
 		foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT status, COUNT(*) n FROM %i WHERE $where GROUP BY status", $args ) ) as $c ) { // phpcs:ignore WordPress.DB.PreparedSQL
 			$counts['all'] += (int) $c->n;
 			$group          = 'sending' === $c->status ? 'waiting' : $c->status;
@@ -406,6 +406,7 @@ class SNN_Mail_Log {
 		$at          = strtotime( $row['created'] . ' UTC' );
 		$row['id']   = (int) $row['id'];
 		$row['time'] = wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $at );
+		$row['ago']  = self::ago( $at );
 		$row['private'] = (bool) $row['private'];
 		$row['tries']   = (int) $row['tries'];
 		$row['hint']    = '';
@@ -426,6 +427,51 @@ class SNN_Mail_Log {
 		}
 		unset( $row['created'], $row['next_try'], $row['data'] );
 		return $row;
+	}
+
+	/** "5 minutes ago" for the last week, then the date. */
+	private static function ago( $at ) {
+		$gone = time() - $at;
+		if ( $gone < MINUTE_IN_SECONDS ) {
+			return __( 'Just now', 'snn' );
+		}
+		/* translators: %s: a time, for example "5 minutes" */
+		return $gone < WEEK_IN_SECONDS ? sprintf( __( '%s ago', 'snn' ), human_time_diff( $at ) ) : wp_date( get_option( 'date_format' ), $at );
+	}
+
+	/** Does mail work? One line for the top of the screen: state (good, bad, look, info), text, link to the log or not. */
+	public static function health() {
+		$c = SNN_Mail_Settings::get( 'main' );
+		$p = SNN_Mail_Providers::get( $c['provider'] );
+		if ( ! $p ) {
+			return array( 'info', __( 'Not set up yet. Choose a provider below.', 'snn' ), false );
+		}
+		if ( ! SNN_Mail_Settings::get( 'enabled' ) ) {
+			/* translators: %s: name of a mail provider */
+			return array( 'info', sprintf( __( 'Sending with %s is switched off. This server sends the mails itself.', 'snn' ), $p['name'] ), false );
+		}
+		if ( in_array( 'main', SNN_Mail_Settings::unreadable(), true ) ) {
+			return array( 'bad', __( 'Not working. The saved key can no longer be read, enter it again.', 'snn' ), false );
+		}
+		global $wpdb;
+		self::install();
+		// A mail without a provider went out before this was set up.
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT created, status, provider FROM %i WHERE status IN ('failed','waiting','sending') OR ( status = 'sent' AND provider <> '' ) ORDER BY id DESC LIMIT 1", self::table() ) );
+		if ( ! $row ) {
+			/* translators: %s: name of a mail provider */
+			return array( 'info', sprintf( __( 'Set up with %s. No mail sent yet: send a test email to see if it works.', 'snn' ), $p['name'] ), false );
+		}
+		$ago = self::ago( strtotime( $row->created . ' UTC' ) );
+		$ago = mb_strtolower( mb_substr( $ago, 0, 1 ) ) . mb_substr( $ago, 1 );
+		$log = snn_feature_enabled( 'snn-mail-logs' );
+		if ( 'sent' === $row->status ) {
+			/* translators: 1: a time, for example "5 minutes ago", 2: name of a mail provider */
+			return array( 'good', sprintf( __( 'Working. Last mail sent %1$s with %2$s.', 'snn' ), $ago, $row->provider ), $log );
+		}
+		return 'failed' === $row->status
+			/* translators: %s: a time, for example "5 minutes ago" */
+			? array( 'bad', sprintf( __( 'The last mail could not be sent (%s).', 'snn' ), $ago ), $log )
+			: array( 'look', __( 'The provider did not answer. The last mail waits for another try.', 'snn' ), $log );
 	}
 
 	/** One mail opened on the screen. */
