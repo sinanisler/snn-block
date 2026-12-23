@@ -5,7 +5,7 @@ SNN Block is a standalone WordPress block theme with the SNN feature set. It is 
 ## What is included
 
 - **Settings dashboard** (SNN Settings) with one switch per feature, under *Customizations*.
-- **Security:** login protection, math captcha, Turnstile, XML-RPC and file-editing off, WP JSON limits, and more.
+- **Security:** login limit, Turnstile or a simple question, hidden login address, XML-RPC and file-editing off, WP JSON limits, and more.
 - **Content:** post types, custom fields, taxonomies, dashboard widgets, draft revisions.
 - **Mail:** 21 ready providers (Microsoft 365, Amazon SES, Brevo, SendGrid and Mailgun by API) or any SMTP server, retry and backup, mail logs, domain check, mail template.
 - **Logs:** 404 logs, search logs, activity log, 301 redirects.

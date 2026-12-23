@@ -2,7 +2,7 @@
 
 **What is open and what comes next: [roadmap.md](roadmap.md).**
 
-Feature docs: [components.md](components.md) (reusable components with client inputs), [static-deploy.md](static-deploy.md), [translation.md](translation.md), [seo.md](seo.md), [redirects.md](redirects.md), [mail.md](mail.md).
+Feature docs: [components.md](components.md) (reusable components with client inputs), [static-deploy.md](static-deploy.md), [translation.md](translation.md), [seo.md](seo.md), [redirects.md](redirects.md), [mail.md](mail.md), [login.md](login.md).
 
 Research notes and test results for the SNN Block theme.
 

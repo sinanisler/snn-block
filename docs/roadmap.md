@@ -106,6 +106,14 @@ Providers, log, retry, backup, domain check, template: [mail.md](mail.md). Repor
 - [ ] One real send per API with real keys (owner), Microsoft 365 first; Brevo with a picture inside the mail.
 - [ ] The Form block of Phase 2 sends through `wp_mail()`; nothing else is needed.
 
+## Phase 1.8 — Settings audit (23 Dec 2026)
+
+All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-23/`.
+
+- [x] Login: Turnstile and the question are really checked, limit per visitor, hidden address, redirect, preview of the login page ([login.md](login.md), `login-report-2026-12-23/`).
+- [ ] Turnstile with real keys on a live domain (owner).
+- [ ] Next: cookie consent, "Disable comments", the 404 page, blocked REST addresses, then the rest in the order of the report.
+
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
 
 Unlocks real headers, footers, blog posts, landing pages, and drawers:
