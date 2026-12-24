@@ -8,6 +8,7 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 ## Decisions (owner)
 
+- 25 Dec 2026: cookie banner: the legal check of the service texts and the test with real trackers are the job of the client or agency using the theme. Not our open topics; do not list them again.
 - 24 Dec 2026: **the MCP builds natively** with our blocks, classes and settings, close to the block code, with the freedom of any HTML page. There is no HTML conversion any more.
 - 24 Dec 2026: **the old HTML-to-blocks system is removed** (owner, html-removal-report-2026-12-24/). Do not build one again. Still old: the AI chat in the editor and wp-admin writes block HTML with its own instructions. **Late phase (owner, 24 Dec 2026): it gets a full rework, UI included, after the new blocks. Not before; remind him then.**
 
@@ -122,7 +123,6 @@ All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-
 - [x] Cookie banner, step 1 (leaks): fonts, style sheets and pictures wait for a yes, the WP Consent API follows the choice (WooCommerce left alone), high contrast mode; the scanner finds fonts and pictures, an address can be added by hand: 24 Dec 2026, `cookie-redirects-report-2026-12-24/`.
 - [x] Redirects as in the mockup and its 5 faults; post types and taxonomies renew the permalinks; the switch "Hide WP Version" without effect is gone: 24 Dec 2026, same report.
 - [x] Cookie banner, steps 2 to 4: scanner over all pages, 34 ready services, ten styles and five layouts, video covers, settings page with live preview: 24 Dec 2026, `cookie-banner-report-2026-12-24/`.
-- [ ] Cookie banner: a lawyer reads the texts of the ready services once; real trackers with real IDs (owner).
 - [x] Security page, Search Logs, Activity Logs ([login.md](login.md), [logs.md](logs.md)): 24 Dec 2026, `security-logs-report-2026-12-24/`.
 - [ ] Blog home and category addresses are empty: `index.html` has no list of posts (found 24 Dec 2026).
 - [ ] Bricks child theme: the cookie and comments repair is part of the branch `fix/repairs-2026-12` and waits for the owner. The leaks repaired in step 1 (24 Dec 2026) are not in it yet.
