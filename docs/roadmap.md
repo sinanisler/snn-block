@@ -143,6 +143,13 @@ All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-
 - [ ] The chat inside the editor uses the native tools too (it still has its own commands).
 - [ ] Every new block comes with its MCP note and test.
 
+## Phase 1.95 — Custom fields (researched 25 Dec 2026, waits for the owner)
+
+Report with faults, wishes from snn-brx, mockup and proposal: `custom-fields-research-2026-12-25/`. No code changed yet.
+
+- [ ] Owner decides: rows with several fields (one level), steps 1 to 3 before the new blocks, which repairs go to snn-brx.
+- [ ] Proposed: (1) eight faults, (2) settings page by group, (3) tags and loops for the fields, (4) gallery, related posts, link, required, help text, show only if, (5) MCP tools.
+
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
 
 Unlocks real headers, footers, blog posts, landing pages, and drawers:
