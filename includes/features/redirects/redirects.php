@@ -3,6 +3,7 @@
  * Redirects, and the addresses visitors did not find. A feature of its own: it needs nothing of SEO. Screen: SNN
  * Settings → Redirects (admin.php). A rule: from (a path; /old/* takes everything below; ~pattern is a regular
  * expression), to, and a code: 301 moved, 302 or 307 for now, 410 gone. Only counts are kept: no IP address, no browser.
+ * Docs: docs/redirects.md.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -17,12 +18,21 @@ class SNN_Redirects {
 	const CODES   = array( 301, 302, 307, 410 );
 	/** The most not-found addresses kept. */
 	const KEEP = 300;
+	/** Addresses that are never listed again (option, list of paths). */
+	const IGNORED = 'snn_redirects_ignored';
+	const WEEKLY  = 'snn_redirects_weekly';
+	/** The weekly mail names an address that people missed more often than this. */
+	const OFTEN = 10;
+
+	/** All rules of this request: read once, forgotten after every change. */
+	private static $all   = null;
+	private static $table = null;
 
 	private static $before = array();
 
 	const OPTION = 'snn_redirects';
 
-	/** auto: a page that moves redirects its old address. count: addresses not found are counted. */
+	/** auto: a page that moves redirects its old address. count: addresses not found are counted. mail: the weekly mail. */
 	public static function settings() {
 		$saved = get_option( self::OPTION );
 		if ( ! is_array( $saved ) ) {
@@ -35,12 +45,13 @@ class SNN_Redirects {
 				$saved['count'] = $saved['count'] && ( $seo['log_404'] ?? true );
 			}
 		}
-		return array( 'auto' => (bool) ( $saved['auto'] ?? true ), 'count' => (bool) ( $saved['count'] ?? true ) );
+		return array( 'auto' => (bool) ( $saved['auto'] ?? true ), 'count' => (bool) ( $saved['count'] ?? true ), 'mail' => (bool) ( $saved['mail'] ?? false ) );
 	}
 
 	public static function save_settings( array $patch ) {
-		$next = array_map( 'rest_sanitize_boolean', array_intersect_key( $patch, array( 'auto' => 1, 'count' => 1 ) ) ) + self::settings();
+		$next = array_map( 'rest_sanitize_boolean', array_intersect_key( $patch, array( 'auto' => 1, 'count' => 1, 'mail' => 1 ) ) ) + self::settings();
 		update_option( self::OPTION, $next );
+		self::plan_mail();
 	}
 
 	/** Post types with pages of their own. */
@@ -58,11 +69,11 @@ class SNN_Redirects {
 		add_action( 'template_redirect', array( __CLASS__, 'run' ), 0 );
 		add_action( 'pre_post_update', array( __CLASS__, 'remember' ) );
 		add_action( 'post_updated', array( __CLASS__, 'moved' ), 20, 3 );
+		add_action( 'wp_after_insert_post', array( __CLASS__, 'solved' ), 10, 2 );
+		add_action( self::WEEKLY, array( __CLASS__, 'mail' ) );
 		// Also when a rule is changed or deleted by something else than our own page.
 		foreach ( array( 'save_post_' . self::RULE, 'deleted_post_' . self::RULE ) as $hook ) {
-			add_action( $hook, function () {
-				delete_transient( self::CACHE );
-			} );
+			add_action( $hook, array( __CLASS__, 'flush' ) );
 		}
 		add_action( 'template_redirect', array( __CLASS__, 'note_missing' ), 99 );
 		// Rows of the older per-visit logs hold IP addresses: they run out after their 30 days.
@@ -90,8 +101,17 @@ class SNN_Redirects {
 		return mb_strtolower( '/' === $url ? $url : rtrim( $url, '/' ), 'UTF-8' );
 	}
 
+	/** An address with its query, as rules are compared: the query in any case too, and with or without a slash before it. */
+	public static function key( $url ) {
+		$parts = explode( '?', trim( (string) $url ), 2 );
+		return self::path( $parts[0] ) . ( isset( $parts[1] ) && '' !== $parts[1] ? '?' . mb_strtolower( rawurldecode( $parts[1] ), 'UTF-8' ) : '' );
+	}
+
 	/** All rules, newest first: list of array( id, from, to, code, hits, last ). */
 	public static function all() {
+		if ( null !== self::$all ) {
+			return self::$all;
+		}
 		$out = array();
 		foreach ( get_posts( array( 'post_type' => self::RULE, 'posts_per_page' => -1, 'post_status' => 'publish', 'orderby' => 'ID' ) ) as $post ) {
 			$code  = (int) get_post_meta( $post->ID, 'redirect_code', true );
@@ -104,15 +124,21 @@ class SNN_Redirects {
 				'last' => (string) get_post_meta( $post->ID, 'last_used', true ),
 			);
 		}
+		self::$all = $out;
 		return $out;
 	}
 
-	private static function flush() {
+	public static function flush() {
+		self::$all   = null;
+		self::$table = null;
 		delete_transient( self::CACHE );
 	}
 
 	/** What a request needs: exact paths, folders (longest first) and patterns. */
 	private static function table() {
+		if ( null !== self::$table ) {
+			return self::$table;
+		}
 		$table = get_transient( self::CACHE );
 		if ( ! is_array( $table ) || ! isset( $table['exact'] ) ) {
 			$table = array( 'exact' => array(), 'folder' => array(), 'pattern' => array() );
@@ -123,7 +149,7 @@ class SNN_Redirects {
 				} elseif ( '/*' === substr( $r['from'], -2 ) ) {
 					$table['folder'][ self::path( substr( $r['from'], 0, -2 ) ) ] = $row;
 				} else {
-					$table['exact'][ self::path( $r['from'] ) ] = $row;
+					$table['exact'][ self::key( $r['from'] ) ] = $row;
 				}
 			}
 			uksort( $table['folder'], function ( $a, $b ) {
@@ -131,6 +157,7 @@ class SNN_Redirects {
 			} );
 			set_transient( self::CACHE, $table, 12 * HOUR_IN_SECONDS );
 		}
+		self::$table = $table;
 		return $table;
 	}
 
@@ -140,8 +167,9 @@ class SNN_Redirects {
 		$parts = explode( '?', (string) $uri, 2 );
 		$path  = self::path( $parts[0] );
 		$query = $parts[1] ?? '';
-		if ( '' !== $query && isset( $table['exact'][ $path . '?' . $query ] ) ) {
-			return $table['exact'][ $path . '?' . $query ];
+		$whole = self::key( $uri );
+		if ( $whole !== $path && isset( $table['exact'][ $whole ] ) ) {
+			return $table['exact'][ $whole ];
 		}
 		$row = $table['exact'][ $path ] ?? null;
 		if ( ! $row ) {
@@ -182,6 +210,11 @@ class SNN_Redirects {
 		return preg_match( '#^https?://#i', $to ) ? $to : self::localize( home_url( '/' . ltrim( $to, '/' ) ) );
 	}
 
+	/** The Redirects screen asks whether an address works: no visit. Cloudflare turns its HEAD into GET for files, so the source counts too. */
+	private static function is_check() {
+		return 'HEAD' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) || 0 === strpos( (string) wp_unslash( $_SERVER['HTTP_REFERER'] ?? '' ), admin_url() ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	}
+
 	public static function run() {
 		if ( is_admin() || empty( $_SERVER['REQUEST_URI'] ) ) {
 			return;
@@ -194,14 +227,16 @@ class SNN_Redirects {
 		list( $id, $to, $code ) = $row;
 		if ( 410 !== $code ) {
 			$url = self::target( $to );
-			if ( self::path( strtok( $url, '?' ) ) === self::path( strtok( $uri, '?' ) ) && wp_parse_url( $url, PHP_URL_HOST ) === wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+			if ( self::key( $url ) === self::key( $uri ) && wp_parse_url( $url, PHP_URL_HOST ) === wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 				return; // Onto itself: never.
 			}
 		}
-		global $wpdb;
-		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_value = meta_value + 1 WHERE post_id = %d AND meta_key = 'redirect_clicks'", $id ) );
-		if ( current_time( 'Y-m-d' ) !== get_post_meta( $id, 'last_used', true ) ) {
-			update_post_meta( $id, 'last_used', current_time( 'Y-m-d' ) );
+		if ( ! self::is_check() ) {
+			global $wpdb;
+			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_value = meta_value + 1 WHERE post_id = %d AND meta_key = 'redirect_clicks'", $id ) );
+			if ( current_time( 'Y-m-d' ) !== get_post_meta( $id, 'last_used', true ) ) {
+				update_post_meta( $id, 'last_used', current_time( 'Y-m-d' ) );
+			}
 		}
 		if ( 410 === $code ) {
 			global $wp_query;
@@ -232,7 +267,8 @@ class SNN_Redirects {
 				return $fail( __( 'This pattern cannot be read. Check the brackets.', 'snn' ) );
 			}
 		} else {
-			$from = '/*' === substr( $from, -2 ) ? rtrim( self::path( substr( $from, 0, -2 ) ), '/' ) . '/*' : self::path( $from );
+			$parts = explode( '?', $from, 2 );
+			$from  = '/*' === substr( $from, -2 ) ? rtrim( self::path( substr( $from, 0, -2 ) ), '/' ) . '/*' : self::path( $parts[0] ) . ( '' !== ( $parts[1] ?? '' ) ? '?' . $parts[1] : '' );
 			if ( '/' === $from || '/*' === $from ) {
 				return $fail( __( 'The home page cannot be redirected here.', 'snn' ) );
 			}
@@ -244,8 +280,9 @@ class SNN_Redirects {
 			$home = home_url( '/' );
 			$to   = 0 === strpos( $to, $home ) ? '/' . substr( $to, strlen( $home ) ) : $to;
 		}
+		$same = $pattern ? $from : self::key( $from );
 		foreach ( self::all() as $r ) {
-			if ( $r['from'] === $from && $r['id'] !== (int) $id ) {
+			if ( $r['id'] !== (int) $id && ( $r['from'] === $from || ( '~' !== ( $r['from'][0] ?? '' ) && self::key( $r['from'] ) === $same ) ) ) {
 				return $fail( __( 'There is already a redirect for this address.', 'snn' ) );
 			}
 		}
@@ -257,17 +294,78 @@ class SNN_Redirects {
 				return $fail( __( 'This redirect no longer exists.', 'snn' ) );
 			}
 			wp_update_post( array( 'ID' => $id, 'post_title' => $from ) );
+			update_post_meta( $id, 'redirect_from', wp_slash( $from ) );
+			update_post_meta( $id, 'redirect_to', wp_slash( $to ) );
+			update_post_meta( $id, 'redirect_code', $code );
+			self::flush();
 		} else {
-			$id = wp_insert_post( array( 'post_type' => self::RULE, 'post_status' => 'publish', 'post_title' => $from ) );
-			update_post_meta( $id, 'redirect_clicks', 0 );
-			update_post_meta( $id, 'created_date', current_time( 'mysql' ) );
+			$known = self::all();
+			$id    = wp_insert_post( array(
+				'post_type'   => self::RULE,
+				'post_status' => 'publish',
+				'post_title'  => wp_slash( $from ),
+				'meta_input'  => array( 'redirect_clicks' => 0, 'created_date' => current_time( 'mysql' ), 'redirect_from' => wp_slash( $from ), 'redirect_to' => wp_slash( $to ), 'redirect_code' => $code ),
+			) );
+			self::flush();
+			// The list is still right with the new one on top: an import does not read it again for every line.
+			array_unshift( $known, array( 'id' => (int) $id, 'from' => $from, 'to' => $to, 'code' => $code, 'hits' => 0, 'last' => '' ) );
+			self::$all = $known;
 		}
-		update_post_meta( $id, 'redirect_from', wp_slash( $from ) );
-		update_post_meta( $id, 'redirect_to', wp_slash( $to ) );
-		update_post_meta( $id, 'redirect_code', $code );
-		self::flush();
 		self::forget( $from );
 		return (int) $id;
+	}
+
+	/**
+	 * Where a rule's target leads when other rules take over from there: array( the last address, how many more steps ),
+	 * or null when the target is no redirect itself. The last address is '' when it ends at "gone" (410).
+	 */
+	public static function chain( $to ) {
+		if ( '' === $to || preg_match( '#/\*$|\$\d#', $to ) ) {
+			return null; // Folders and patterns lead to many addresses.
+		}
+		$home  = wp_parse_url( home_url(), PHP_URL_HOST );
+		$steps = 0;
+		while ( $steps < 10 ) {
+			$host = wp_parse_url( $to, PHP_URL_HOST );
+			$row  = $host && $host !== $home ? null : self::match( $to );
+			// A redirect "for now" may end tomorrow: nobody should pass it by.
+			if ( ! $row || in_array( $row[2], array( 302, 307 ), true ) || self::key( $row[1] ) === self::key( $to ) && 410 !== $row[2] ) {
+				break;
+			}
+			++$steps;
+			$to = 410 === $row[2] ? '' : $row[1];
+			if ( '' === $to ) {
+				break;
+			}
+		}
+		return $steps ? array( $to, $steps ) : null;
+	}
+
+	/** Lets rules lead straight to the last address of their chain. Returns how many were changed. */
+	public static function shorten( array $ids ) {
+		$done = 0;
+		foreach ( self::all() as $r ) {
+			$end = in_array( $r['id'], array_map( 'intval', $ids ), true ) && 410 !== $r['code'] ? self::chain( $r['to'] ) : null;
+			if ( $end && '' !== $end[0] ) {
+				update_post_meta( $r['id'], 'redirect_to', wp_slash( $end[0] ) );
+				++$done;
+			}
+		}
+		self::flush();
+		return $done;
+	}
+
+	/** What an address does: array( rule or null, the last address, steps ). */
+	public static function trace( $address ) {
+		$home = wp_parse_url( home_url() );
+		$host = wp_parse_url( $address, PHP_URL_HOST );
+		if ( $host && $host !== $home['host'] ) {
+			return array( 'rule' => null, 'to' => '', 'steps' => 0, 'elsewhere' => true );
+		}
+		$row  = self::match( $address );
+		$rule = $row ? current( array_filter( self::all(), fn( $r ) => $r['id'] === $row[0] ) ) : null;
+		$end  = $row && 410 !== $row[2] ? self::chain( $row[1] ) : null;
+		return array( 'rule' => $rule ? $rule : null, 'to' => $row ? ( $end ? $end[0] : ( 410 === $row[2] ? '' : $row[1] ) ) : '', 'steps' => $row ? 1 + ( $end ? $end[1] : 0 ) : 0 );
 	}
 
 	/** Would the rule come back to its own address, through the other rules? */
@@ -347,7 +445,7 @@ class SNN_Redirects {
 	}
 
 	public static function note_missing() {
-		if ( ! is_404() || ! self::settings()['count'] || 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || is_user_logged_in() && isset( $_GET['preview'] ) || 410 === http_response_code() ) {
+		if ( ! is_404() || ! self::settings()['count'] || 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || self::is_check() || is_user_logged_in() && isset( $_GET['preview'] ) || 410 === http_response_code() ) {
 			return;
 		}
 		$path = self::path( strtok( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), '?' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
@@ -355,7 +453,10 @@ class SNN_Redirects {
 			return;
 		}
 		$path = sanitize_text_field( $path );
-		$row  = self::find_missing( $path );
+		if ( in_array( $path, self::ignored(), true ) ) {
+			return;
+		}
+		$row = self::find_missing( $path );
 		if ( ! $row ) {
 			self::trim_missing( self::KEEP - 1 );
 			$row = wp_insert_post( array( 'post_type' => self::MISSING, 'post_status' => 'private', 'post_title' => wp_slash( $path ), 'post_name' => 'm' . md5( $path ) ) );
@@ -363,15 +464,97 @@ class SNN_Redirects {
 				return;
 			}
 			update_post_meta( $row, 'hits', 0 );
+			update_post_meta( $row, 'bots', 0 );
+		}
+		// Search engines and other robots are counted apart. Which one it was is not kept.
+		$robot = self::is_robot( (string) wp_unslash( $_SERVER['HTTP_USER_AGENT'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		if ( $robot ) {
+			add_post_meta( $row, 'bots', 0, true ); // Entries from before had no such count.
 		}
 		global $wpdb;
-		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_value = meta_value + 1 WHERE post_id = %d AND meta_key = 'hits'", $row ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_value = meta_value + 1 WHERE post_id = %d AND meta_key = %s", $row, $robot ? 'bots' : 'hits' ) );
 		wp_cache_delete( $row, 'post_meta' );
 		update_post_meta( $row, 'last', current_time( 'Y-m-d' ) );
 		$from = strtok( esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ?? '' ) ), '?' );
-		if ( $from ) {
+		// A link on the own website is the fault to repair: a source elsewhere does not push it aside.
+		if ( $from && ( self::is_own( $from ) || ! self::is_own( (string) get_post_meta( $row, 'referrer', true ) ) ) ) {
 			update_post_meta( $row, 'referrer', wp_slash( $from ) );
 		}
+	}
+
+	private static function is_own( $url ) {
+		return '' !== $url && 0 === stripos( $url, home_url( '/' ) );
+	}
+
+	/** A robot by what it calls itself. No name at all is a robot too. */
+	public static function is_robot( $agent ) {
+		return '' === trim( $agent ) || (bool) preg_match( '~(?<!cu)bot\b|bot[/;_-]|crawl|spider|slurp|facebookexternalhit|bingpreview|curl|wget|python|java/|okhttp|go-http|headlesschrome|lighthouse|monitor|uptime|feedfetcher|scrapy|httpclient|libwww|axios|node-fetch~i', $agent );
+	}
+
+	/** Files browsers and robots ask for by themselves, and files in general: hardly ever a lost visitor. */
+	private static function is_file( $path ) {
+		return (bool) preg_match( '#/(apple-touch-icon|favicon|browserconfig|robots\.txt|site\.webmanifest|manifest\.json)|\.(jpe?g|png|gif|webp|avif|svg|ico|css|js|json|xml|txt|woff2?|ttf|mp4|webm|mp3)$#i', $path );
+	}
+
+	/* Addresses to leave out */
+
+	public static function ignored() {
+		return array_values( array_filter( (array) get_option( self::IGNORED, array() ), 'is_string' ) );
+	}
+
+	/** Never list these again. The newest 1,000 are kept. */
+	public static function ignore( array $paths ) {
+		$paths = array_map( fn( $p ) => sanitize_text_field( self::path( $p ) ), $paths );
+		update_option( self::IGNORED, array_slice( array_values( array_unique( array_merge( $paths, self::ignored() ) ) ), 0, 1000 ), false );
+		array_map( array( __CLASS__, 'forget' ), $paths );
+	}
+
+	public static function unignore( $path ) {
+		update_option( self::IGNORED, array_values( array_diff( self::ignored(), array( $path ) ) ), false );
+	}
+
+	/** A published page answers under its address: it is not missing any more. */
+	public static function solved( $id, $post ) {
+		if ( 'publish' === $post->post_status && ! wp_is_post_revision( $id ) && in_array( $post->post_type, self::post_types(), true ) ) {
+			self::forget( (string) get_permalink( $id ) );
+		}
+	}
+
+	/* The weekly mail */
+
+	private static function plan_mail() {
+		$next = wp_next_scheduled( self::WEEKLY );
+		if ( self::settings()['mail'] && ! $next ) {
+			wp_schedule_event( time() + WEEK_IN_SECONDS, 'weekly', self::WEEKLY );
+		} elseif ( ! self::settings()['mail'] && $next ) {
+			wp_clear_scheduled_hook( self::WEEKLY );
+		}
+	}
+
+	/** Names the addresses people missed more than OFTEN times since the last mail. Nothing to tell: no mail. */
+	public static function mail() {
+		if ( ! self::settings()['mail'] || ! self::settings()['count'] ) {
+			return false;
+		}
+		$lines = array();
+		foreach ( self::missing() as $m ) {
+			$new = $m['hits'] - (int) get_post_meta( $m['id'], 'told', true );
+			update_post_meta( $m['id'], 'told', $m['hits'] );
+			if ( 'bots' !== $m['group'] && $new > self::OFTEN ) {
+				/* translators: 1: address, 2: number of visits */
+				$lines[] = sprintf( _n( '%1$s: %2$d visit', '%1$s: %2$d visits', $new, 'snn' ), $m['path'], $new ) . ( $m['suggest'] ? ' (' . sprintf( /* translators: %s: address */ __( 'probably meant: %s', 'snn' ), $m['suggest'] ) . ')' : '' );
+			}
+		}
+		if ( ! $lines ) {
+			return false;
+		}
+		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		return wp_mail(
+			get_option( 'admin_email' ),
+			/* translators: %s: name of the website */
+			sprintf( __( '%s: pages that visitors did not find', 'snn' ), $site ),
+			__( 'These addresses were asked for often since the last mail, but do not exist:', 'snn' ) . "\n\n" . implode( "\n", $lines ) . "\n\n" . __( 'Make a redirect for them:', 'snn' ) . ' ' . admin_url( 'admin.php?page=snn-301-redirects' )
+		);
 	}
 
 	private static function find_missing( $path ) {
@@ -405,21 +588,35 @@ class SNN_Redirects {
 		self::trim_missing( 0 );
 	}
 
-	/** The list, most asked for first, each with the page it probably meant. */
-	public static function missing( $limit = 100 ) {
+	/** The page a link stands on: array( title, edit link, view link ). */
+	private static function source( $url ) {
+		$id = self::path( $url ) === self::path( home_url( '/' ) ) ? (int) get_option( 'page_on_front' ) : url_to_postid( $url );
+		return array( 'title' => $id ? get_the_title( $id ) : self::path( $url ), 'edit' => $id ? (string) get_edit_post_link( $id, 'raw' ) : '', 'url' => $url );
+	}
+
+	/**
+	 * The list, most asked for first. group: "own" (a link on this website), "people", or "bots" (robots only, and files).
+	 * Each with the page it probably meant.
+	 */
+	public static function missing( $limit = self::KEEP ) {
 		$out = array();
 		foreach ( get_posts( array( 'post_type' => self::MISSING, 'post_status' => 'private', 'posts_per_page' => self::KEEP, 'name__like' => '' ) ) as $post ) {
 			$hits = (int) get_post_meta( $post->ID, 'hits', true );
-			if ( $hits ) {
-				$out[] = array( 'path' => $post->post_title, 'hits' => $hits, 'last' => (string) get_post_meta( $post->ID, 'last', true ), 'referrer' => (string) get_post_meta( $post->ID, 'referrer', true ) );
+			$bots = (int) get_post_meta( $post->ID, 'bots', true );
+			if ( $hits + $bots ) {
+				$from  = (string) get_post_meta( $post->ID, 'referrer', true );
+				$own   = self::is_own( $from );
+				$path  = $post->post_title;
+				$group = $own && ! preg_match( '#/(apple-touch-icon|favicon)#', $path ) ? 'own' : ( ! $hits || self::is_file( $path ) ? 'bots' : 'people' );
+				$out[] = array( 'id' => $post->ID, 'path' => $path, 'hits' => $hits, 'bots' => $bots, 'last' => (string) get_post_meta( $post->ID, 'last', true ), 'referrer' => $from, 'group' => $group, 'source' => 'own' === $group ? self::source( $from ) : null );
 			}
 		}
 		usort( $out, function ( $a, $b ) {
-			return $b['hits'] <=> $a['hits'];
+			return array( $b['hits'], $b['bots'], $b['last'] ) <=> array( $a['hits'], $a['bots'], $a['last'] );
 		} );
 		$out = array_slice( $out, 0, $limit );
 		foreach ( $out as &$row ) {
-			$row['suggest'] = self::suggest( $row['path'] );
+			$row['suggest'] = 'bots' === $row['group'] ? '' : self::suggest( $row['path'] );
 		}
 		return $out;
 	}
@@ -437,6 +634,10 @@ class SNN_Redirects {
 		$id   = 0;
 		if ( strlen( $slug ) > 2 ) {
 			foreach ( $pages as $page ) {
+				// Too different in length to reach 70: not worth comparing.
+				if ( min( strlen( $slug ), strlen( $page->post_name ) ) < 0.35 * ( strlen( $slug ) + strlen( $page->post_name ) ) && 0 !== strpos( $slug . '-', $page->post_name . '-' ) && 0 !== strpos( $page->post_name . '-', $slug . '-' ) ) {
+					continue;
+				}
 				similar_text( $slug, $page->post_name, $score );
 				// "orbit-landing" for "orbit": one address begins with the other, at a word.
 				if ( strlen( $page->post_name ) > 3 && strlen( $slug ) > 3 && ( 0 === strpos( $slug . '-', $page->post_name . '-' ) || 0 === strpos( $page->post_name . '-', $slug . '-' ) ) ) {

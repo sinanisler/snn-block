@@ -12512,3 +12512,410 @@ msgstr "Eigene"
 
 msgid "Fine-tune"
 msgstr "Feinabstimmung"
+
+msgid "Moved for good (301)"
+msgstr "Dauerhaft umgezogen (301)"
+
+msgid "For now (302)"
+msgstr "Vorübergehend (302)"
+
+msgid "For now, strict (307)"
+msgstr "Vorübergehend, streng (307)"
+
+msgid "Gone (410)"
+msgstr "Gelöscht (410)"
+
+msgid "today"
+msgstr "heute"
+
+msgid "Redirect saved. The new address was a redirect itself, so visitors go straight to %s."
+msgstr "Weiterleitung gespeichert. Die neue Adresse war selbst eine Weiterleitung, deshalb kommen Besucher direkt zu %s."
+
+msgid "Redirect saved."
+msgstr "Weiterleitung gespeichert."
+
+msgid "Old address"
+msgstr "Alte Adresse"
+
+msgid "New address"
+msgstr "Neue Adresse"
+
+msgid "none, the page is gone"
+msgstr "keine, die Seite ist gelöscht"
+
+msgid "There is no page at %s. Choose another address, or save it anyway."
+msgstr "Unter %s gibt es keine Seite. Wählen Sie eine andere Adresse oder speichern Sie trotzdem."
+
+msgid "Add redirect"
+msgstr "Weiterleitung anlegen"
+
+msgid "Save anyway"
+msgstr "Trotzdem speichern"
+
+msgid "Show more (%d left)"
+msgstr "Mehr anzeigen (noch %d)"
+
+msgid "Nobody asked for an address that does not exist."
+msgstr "Niemand hat eine Adresse aufgerufen, die es nicht gibt."
+
+msgid "Counting is off. You can switch it on under Settings."
+msgstr "Das Zählen ist aus. Sie können es unter „Einstellungen“ einschalten."
+
+msgid "Select %s"
+msgstr "%s auswählen"
+
+msgid "Link on “%s”"
+msgstr "Link auf „%s“"
+
+msgid "From %s"
+msgstr "Von %s"
+
+msgid "probably %s"
+msgstr "vermutlich %s"
+
+msgid "Edit page"
+msgstr "Seite bearbeiten"
+
+msgid "View page"
+msgstr "Seite ansehen"
+
+msgid "%1$s now leads to %2$s."
+msgstr "%1$s führt jetzt zu %2$s."
+
+msgid "Redirect to %s"
+msgstr "Weiterleiten zu %s"
+
+msgid "Redirect %s"
+msgstr "%s weiterleiten"
+
+msgid "Other…"
+msgstr "Andere …"
+
+msgid "Redirect…"
+msgstr "Weiterleiten …"
+
+msgid "Ignore %s"
+msgstr "%s ignorieren"
+
+msgid "Ignore"
+msgstr "Ignorieren"
+
+msgid "Selected addresses"
+msgstr "Ausgewählte Adressen"
+
+msgid "New address for all selected"
+msgstr "Neue Adresse für alle ausgewählten"
+
+msgid "Redirect all"
+msgstr "Alle weiterleiten"
+
+msgid "Links on your own website"
+msgstr "Links auf Ihrer eigenen Website"
+
+msgid "Repair the link on the page itself, then no redirect is needed."
+msgstr "Korrigieren Sie den Link auf der Seite selbst, dann ist keine Weiterleitung nötig."
+
+msgid "Visitors from outside"
+msgstr "Besucher von außen"
+
+msgid "None."
+msgstr "Keine."
+
+msgid "Robots and files (%d)"
+msgstr "Robots und Dateien (%d)"
+
+msgid "Asked for by search engines and browsers. In most cases there is nothing to do."
+msgstr "Von Suchmaschinen und Browsern aufgerufen. Meistens ist nichts zu tun."
+
+msgid "last %s"
+msgstr "zuletzt %s"
+
+msgid "not used yet"
+msgstr "noch nicht benutzt"
+
+msgid "%s is gone"
+msgstr "%s ist gelöscht"
+
+msgid "Another website, not checked"
+msgstr "Andere Website, nicht geprüft"
+
+msgid "Many addresses, not checked"
+msgstr "Viele Adressen, nicht geprüft"
+
+msgid "Checking…"
+msgstr "Wird geprüft …"
+
+msgid "The new address does not exist"
+msgstr "Die neue Adresse gibt es nicht"
+
+msgid "Works"
+msgstr "Funktioniert"
+
+msgid "The new address answers with error %d"
+msgstr "Die neue Adresse antwortet mit Fehler %d"
+
+msgid "Could not be checked"
+msgstr "Konnte nicht geprüft werden"
+
+msgid "for now"
+msgstr "vorübergehend"
+
+msgid "This file cannot be read."
+msgstr "Diese Datei kann nicht gelesen werden."
+
+msgid "No redirects were found in this file. Columns: from, to, code."
+msgstr "In dieser Datei wurden keine Weiterleitungen gefunden. Spalten: from, to, code."
+
+msgid "Importing %1$d of %2$d…"
+msgstr "Import: %1$d von %2$d …"
+
+msgid "This address belongs to another website."
+msgstr "Diese Adresse gehört zu einer anderen Website."
+
+msgid "No redirect answers, and there is no page: visitors see the “not found” page."
+msgstr "Keine Weiterleitung passt, und es gibt keine Seite: Besucher sehen die 404-Seite."
+
+msgid "No redirect is needed: the page exists."
+msgstr "Keine Weiterleitung nötig: Die Seite gibt es."
+
+msgid "The rule %s says: gone (410)."
+msgstr "Die Regel %s sagt: gelöscht (410)."
+
+msgid "The rule %s answers, but its new address is gone."
+msgstr "Die Regel %s passt, aber ihre neue Adresse ist gelöscht."
+
+msgid "The rule %1$s sends visitors to %2$s."
+msgstr "Die Regel %1$s schickt Besucher zu %2$s."
+
+msgid "New redirect"
+msgstr "Neue Weiterleitung"
+
+msgid "/old/* moves everything below /old/. An address that starts with ~ is a pattern, for example ~^/news/(\\d+) to /blog/$1."
+msgstr "/alt/* nimmt alles unter /alt/ mit. Eine Adresse, die mit ~ beginnt, ist ein Muster, zum Beispiel ~^/news/(\\d+) zu /blog/$1."
+
+msgid "Selected redirects"
+msgstr "Ausgewählte Weiterleitungen"
+
+msgid "Redirects (%d)"
+msgstr "Weiterleitungen (%d)"
+
+msgid "Remove all detours (%d)"
+msgstr "Alle Umwege entfernen (%d)"
+
+msgid "Columns: from, to, code"
+msgstr "Spalten: from, to, code"
+
+msgid "Import CSV"
+msgstr "CSV importieren"
+
+msgid "Export CSV"
+msgstr "CSV exportieren"
+
+msgid "Nothing found."
+msgstr "Nichts gefunden."
+
+msgid "No redirects yet."
+msgstr "Noch keine Weiterleitungen."
+
+msgid "%1$s now leads straight to %2$s."
+msgstr "%1$s führt jetzt direkt zu %2$s."
+
+msgid "Remove detour"
+msgstr "Umweg entfernen"
+
+msgid "Edit %s"
+msgstr "%s bearbeiten"
+
+msgid "Delete %s"
+msgstr "%s löschen"
+
+msgid "Delete the redirect for %s?"
+msgstr "Die Weiterleitung für %s löschen?"
+
+msgid "Try an address"
+msgstr "Adresse ausprobieren"
+
+msgid "Shows which rule answers and where visitors arrive."
+msgstr "Zeigt, welche Regel passt und wo Besucher ankommen."
+
+msgid "Address to try"
+msgstr "Adresse zum Ausprobieren"
+
+msgid "Try"
+msgstr "Ausprobieren"
+
+msgid "Redirect the old address when a page gets a new one"
+msgstr "Die alte Adresse weiterleiten, wenn eine Seite eine neue bekommt"
+
+msgid "Count addresses that are not found"
+msgstr "Adressen zählen, die nicht gefunden werden"
+
+msgid "Only counts. No IP address and no browser is stored. The 300 addresses asked for last are kept."
+msgstr "Es wird nur gezählt. Keine IP-Adresse und kein Browser wird gespeichert. Die 300 zuletzt aufgerufenen Adressen bleiben."
+
+msgid "Weekly mail"
+msgstr "Wöchentliche E-Mail"
+
+msgid "To %s, only when people missed an address more than 10 times."
+msgstr "An %s, nur wenn Menschen eine Adresse mehr als 10-mal vergeblich aufgerufen haben."
+
+msgid "404 page"
+msgstr "404-Seite"
+
+msgid "What visitors see when an address does not exist. Every text can be changed in the Site Editor."
+msgstr "Was Besucher sehen, wenn es eine Adresse nicht gibt. Jeder Text lässt sich im Website-Editor ändern."
+
+msgid "View"
+msgstr "Ansehen"
+
+msgid "Ignored addresses (%d)"
+msgstr "Ignorierte Adressen (%d)"
+
+msgid "These are not counted and not listed."
+msgstr "Sie werden nicht gezählt und nicht aufgelistet."
+
+msgid "Count %s again"
+msgstr "%s wieder zählen"
+
+msgid "Count again"
+msgstr "Wieder zählen"
+
+msgid "Empty the list of addresses that were not found?"
+msgstr "Die Liste der nicht gefundenen Adressen leeren?"
+
+msgid "Empty the “Not found” list"
+msgstr "Liste „Nicht gefunden“ leeren"
+
+msgid "Loading…"
+msgstr "Wird geladen …"
+
+msgid "Not found (%d)"
+msgstr "Nicht gefunden (%d)"
+
+msgid "Redirects"
+msgstr "Weiterleitungen"
+
+msgid "Enter the old address."
+msgstr "Geben Sie die alte Adresse ein."
+
+msgid "This pattern cannot be read. Check the brackets."
+msgstr "Dieses Muster ist nicht lesbar. Prüfen Sie die Klammern."
+
+msgid "The home page cannot be redirected here."
+msgstr "Die Startseite kann hier nicht weitergeleitet werden."
+
+msgid "Enter the new address: a path such as /new/, or a full address."
+msgstr "Geben Sie die neue Adresse ein: einen Pfad wie /neu/ oder eine vollständige Adresse."
+
+msgid "There is already a redirect for this address."
+msgstr "Für diese Adresse gibt es schon eine Weiterleitung."
+
+msgid "This would send visitors in a circle."
+msgstr "Das würde Besucher im Kreis schicken."
+
+msgid "This redirect no longer exists."
+msgstr "Diese Weiterleitung gibt es nicht mehr."
+
+msgid "probably meant: %s"
+msgstr "vermutlich gemeint: %s"
+
+msgid "%s: pages that visitors did not find"
+msgstr "%s: Seiten, die Besucher nicht gefunden haben"
+
+msgid "These addresses were asked for often since the last mail, but do not exist:"
+msgstr "Diese Adressen wurden seit der letzten E-Mail oft aufgerufen, aber es gibt sie nicht:"
+
+msgid "Make a redirect for them:"
+msgstr "Weiterleitungen dafür anlegen:"
+
+msgid "Finds the scripts, frames, style sheets (fonts) and pictures a page loads from other servers. What you select waits until the visitor says yes."
+msgstr "Findet Skripte, Frames, Stylesheets (Schriften) und Bilder, die eine Seite von anderen Servern lädt. Was Sie auswählen, wartet, bis der Besucher zustimmt."
+
+msgid "Add an address by hand"
+msgstr "Adresse von Hand eintragen"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "For services that load only on some pages or after a click. The beginning of the address is enough."
+msgstr "Für Dienste, die nur auf manchen Seiten oder erst nach einem Klick laden. Der Anfang der Adresse genügt."
+
+msgid "Scripts of other servers"
+msgstr "Skripte anderer Server"
+
+msgid "Frames, such as videos and maps"
+msgstr "Frames, zum Beispiel Videos und Karten"
+
+msgid "Fonts and pictures of other servers"
+msgstr "Schriften und Bilder anderer Server"
+
+msgid "Scripts of this website"
+msgstr "Skripte dieser Website"
+
+msgid "Enter a full address that starts with https://"
+msgstr "Geben Sie eine vollständige Adresse ein, die mit https:// beginnt"
+
+msgid "%d address works again and was taken off the list."
+msgid_plural "%d addresses work again and were taken off the list."
+msgstr[0] "%d Adresse funktioniert wieder und wurde aus der Liste entfernt."
+msgstr[1] "%d Adressen funktionieren wieder und wurden aus der Liste entfernt."
+
+msgid "%d redirect added."
+msgid_plural "%d redirects added."
+msgstr[0] "%d Weiterleitung angelegt."
+msgstr[1] "%d Weiterleitungen angelegt."
+
+msgid "%d address will not be listed again. You find it under Settings."
+msgid_plural "%d addresses will not be listed again. You find them under Settings."
+msgstr[0] "%d Adresse wird nicht mehr aufgelistet. Sie finden sie unter „Einstellungen“."
+msgstr[1] "%d Adressen werden nicht mehr aufgelistet. Sie finden sie unter „Einstellungen“."
+
+msgid "%d visit"
+msgid_plural "%d visits"
+msgstr[0] "%d Aufruf"
+msgstr[1] "%d Aufrufe"
+
+msgid "%d by robots"
+msgid_plural "%d by robots"
+msgstr[0] "%d von Robots"
+msgstr[1] "%d von Robots"
+
+msgid "%d selected"
+msgid_plural "%d selected"
+msgstr[0] "%d ausgewählt"
+msgstr[1] "%d ausgewählt"
+
+msgid "Use the suggestion (%d)"
+msgid_plural "Use the suggestions (%d)"
+msgstr[0] "Vorschlag übernehmen (%d)"
+msgstr[1] "Vorschläge übernehmen (%d)"
+
+msgid "used %d time"
+msgid_plural "used %d times"
+msgstr[0] "%d-mal benutzt"
+msgstr[1] "%d-mal benutzt"
+
+msgid "One detour: %1$s leads on to %2$s"
+msgid_plural "Detours: %1$s leads on to %2$s"
+msgstr[0] "Ein Umweg: %1$s führt weiter zu %2$s"
+msgstr[1] "Umwege: %1$s führt weiter zu %2$s"
+
+msgid "%d line was left out:"
+msgid_plural "%d lines were left out:"
+msgstr[0] "%d Zeile wurde ausgelassen:"
+msgstr[1] "%d Zeilen wurden ausgelassen:"
+
+msgid "Delete %d redirect?"
+msgid_plural "Delete %d redirects?"
+msgstr[0] "%d Weiterleitung löschen?"
+msgstr[1] "%d Weiterleitungen löschen?"
+
+msgid "%d redirect now leads straight to its page."
+msgid_plural "%d redirects now lead straight to their pages."
+msgstr[0] "%d Weiterleitung führt jetzt direkt zu ihrer Seite."
+msgstr[1] "%d Weiterleitungen führen jetzt direkt zu ihren Seiten."
+
+msgid "%1$s: %2$d visit"
+msgid_plural "%1$s: %2$d visits"
+msgstr[0] "%1$s: %2$d Aufruf"
+msgstr[1] "%1$s: %2$d Aufrufe"

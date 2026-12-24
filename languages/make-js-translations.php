@@ -40,6 +40,7 @@ $scripts = array(
 	'snn-featured-image-search' => 'includes/block/editor/featured-image-search.js',
 	'snn-list-view-badges'     => 'includes/block/editor/list-view-badges.js',
 	'snn-page-title-switch'    => 'includes/block/editor/page-title-switch.js',
+	'snn-redirects'            => 'includes/features/redirects/assets/admin.js',
 );
 // The block folders' editor scripts: one handle per folder (snn-block-<folder>-editor), as SNN_Blocks::handle() names them.
 foreach ( glob( $root . 'includes/block/blocks/*/editor.js' ) as $file ) {
@@ -60,6 +61,15 @@ function snn_po_escape( $s ) {
 	return str_replace( array( '\\', '"', "\n", "\t" ), array( '\\\\', '\\"', '\\n', '\\t' ), $s );
 }
 
+/** Remembers the plural of a text, or tells it. */
+function snn_js_plural( $one, $many = null ) {
+	static $known = array();
+	if ( null !== $many ) {
+		$known[ $one ] = $many;
+	}
+	return $known[ $one ] ?? null;
+}
+
 /** The strings of one script, in the order they appear. */
 function snn_js_strings( $src ) {
 	$found = array();
@@ -67,6 +77,11 @@ function snn_js_strings( $src ) {
 	preg_match_all( '/\b__\(\s*' . $q . '\s*,\s*\'snn\'\s*\)/', $src, $m );
 	foreach ( $m[1] as $s ) {
 		$found[] = snn_js_unescape( $s );
+	}
+	preg_match_all( '/\b_n\(\s*' . $q . '\s*,\s*' . $q . '/', $src, $n ); // The singular is the key, also of the plural.
+	foreach ( $n[1] as $i => $s ) {
+		$found[] = snn_js_unescape( $s );
+		snn_js_plural( snn_js_unescape( $s ), snn_js_unescape( $n[2][ $i ] ) );
 	}
 	// The tooltip table: 'key': [ 'Title', 'Text' ].
 	preg_match_all( '/^\s*\'[^\']+\'\s*:\s*\[\s*' . $q . '\s*,\s*' . $q . '\s*\]/m', $src, $t );
@@ -102,6 +117,13 @@ function snn_po_read( $file ) {
 		}
 		$id             = isset( $fields['msgctxt'] ) ? $fields['msgctxt'] . "\x04" . $fields['msgid'] : $fields['msgid'];
 		$entries[ $id ] = $fields['msgstr'] ?? ( $fields['msgstr[0]'] ?? '' );
+		if ( '' !== ( $fields['msgstr[1]'] ?? '' ) ) {
+			$forms = array();
+			for ( $i = 0; isset( $fields[ "msgstr[$i]" ] ); $i++ ) {
+				$forms[] = $fields[ "msgstr[$i]" ];
+			}
+			$entries[ "\0" . $id ] = $forms;
+		}
 	}
 	return array( $entries, $header );
 }
@@ -126,7 +148,7 @@ foreach ( $refs as $s => $files ) {
 	if ( isset( $known[ $s ] ) ) {
 		continue;
 	}
-	$add .= "\n#: " . implode( ' ', array_keys( $files ) ) . "\nmsgid \"" . snn_po_escape( $s ) . "\"\nmsgstr \"\"\n";
+	$add .= "\n#: " . implode( ' ', array_keys( $files ) ) . "\nmsgid \"" . snn_po_escape( $s ) . "\"\n" . ( null === snn_js_plural( $s ) ? "msgstr \"\"\n" : 'msgid_plural "' . snn_po_escape( snn_js_plural( $s ) ) . "\"\nmsgstr[0] \"\"\nmsgstr[1] \"\"\n" );
 	$added++;
 }
 if ( $added ) {
@@ -151,7 +173,7 @@ foreach ( glob( $lang . '*.po' ) as $po ) {
 		);
 		foreach ( $strings as $s ) {
 			if ( isset( $entries[ $s ] ) && '' !== $entries[ $s ] ) {
-				$messages[ $s ] = array( $entries[ $s ] );
+				$messages[ $s ] = null !== snn_js_plural( $s ) && isset( $entries[ "\0" . $s ] ) ? $entries[ "\0" . $s ] : array( $entries[ $s ] );
 			}
 		}
 		$out = $lang . 'snn-' . $locale . '-' . $handle . '.json';

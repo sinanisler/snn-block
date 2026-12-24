@@ -1,8 +1,8 @@
 /**
  * Cookie consent in the browser. front.php prints this in the head, with its settings in window.snnConsentData.
  *
- * The page is the same for everybody (page caches): listed scripts and frames arrive switched off, the banner arrives
- * hidden. This file reads the visitor's choice, switches on what was allowed and shows the banner when something is open.
+ * The page is the same for everybody (page caches): listed scripts, frames, style sheets and pictures arrive switched
+ * off, the banner arrives hidden. This file reads the visitor's choice, switches on what was allowed and shows the banner when something is open.
  * A choice is stored per service under a key made from its code and kind, never by position: moving a service changes
  * nothing, a new or changed service is asked about again.
  */
@@ -56,6 +56,23 @@
 		}
 	}
 
+	/* The WP Consent API: other plugins ask it. "Functional" is what it calls necessary, "preferences" our Functional. */
+
+	var told = false;
+	function api() {
+		if (typeof W.wp_set_consent !== 'function') { return; }
+		if (!told) {
+			told = true;
+			W.wp_consent_type = 'optin';
+			D.dispatchEvent(new CustomEvent('wp_consent_type_defined'));
+		}
+		var answered = asked.some(function (k) { return k in choice; });
+		[['functional', true], ['preferences', kind('functional')], ['statistics', kind('statistics')], ['statistics-anonymous', kind('statistics')], ['marketing', kind('marketing')]].forEach(function (c) {
+			// Before the first answer nothing is stored; a yes left by another banner does not count.
+			if (answered || !c[1] && cookie('wp_consent_' + c[0]) === 'allow') { W.wp_set_consent(c[0], c[1] ? 'allow' : 'deny'); }
+		});
+	}
+
 	/* Which listed service an address belongs to: the same rule as SNN_Cookie_Consent::match() */
 
 	function plain(url) { return url.replace(/^(https?:)?\/\/(www\.)?/i, ''); }
@@ -64,32 +81,42 @@
 		var full = url, path, exact = [], loose = [];
 		try { full = new URL(url, D.baseURI).href; } catch (e) {}
 		full = plain(full); path = full.split(/[?#]/)[0];
+		var fonts = /^fonts\.gstatic\.com(\/|$)/i.test(full);
 		open.forEach(function (i) {
 			if (!i.url) { return; }
 			var want = plain(i.url);
-			if (full.indexOf(want) === 0) { exact.push(i.k); } else if (path.indexOf(want.split(/[?#]/)[0]) === 0) { loose.push(i.k); }
+			if (full.indexOf(want) === 0) { exact.push(i.k); } else if (fonts && /^fonts\.googleapis\.com/i.test(want)) { loose.push(i.k); } else if (path.indexOf(want.split(/[?#]/)[0]) === 0) { loose.push(i.k); }
 		});
 		return exact.length ? exact : loose;
 	}
 
-	/* Scripts and frames that other scripts add later */
+	/* Scripts, frames, style sheets and pictures that other scripts add later */
+
+	/** Puts the addresses of an element aside. */
+	function off(el, keys, names) {
+		el.setAttribute('data-snn-consent', keys.join(' '));
+		names.forEach(function (n) { var v = el.getAttribute(n); if (v) { el.setAttribute('data-snn-' + n, v); el.removeAttribute(n); } });
+	}
+	function on(el) {
+		el.removeAttribute('data-snn-consent');
+		[].slice.call(el.attributes).forEach(function (a) { if (a.name.indexOf('data-snn-') === 0) { el.removeAttribute(a.name); el.setAttribute(a.name.slice(9), a.value); } });
+	}
 
 	function guard(node) {
 		if (!node || node.nodeType !== 1 && node.nodeType !== 11) { return; }
-		var list = node.querySelectorAll ? [].slice.call(node.querySelectorAll('script[src],iframe[src]')) : [];
-		if (/^(SCRIPT|IFRAME)$/.test(node.nodeName)) { list.push(node); }
+		var list = node.querySelectorAll ? [].slice.call(node.querySelectorAll('script[src],iframe[src],img[src],link[rel~="stylesheet"][href]')) : [];
+		if (/^(SCRIPT|IFRAME|IMG)$/.test(node.nodeName) || node.nodeName === 'LINK' && /stylesheet/i.test(node.rel)) { list.push(node); }
 		list.forEach(function (el) {
 			if (el.hasAttribute('data-snn-consent')) { return; }
-			var src = el.getAttribute('src'), keys = match(src);
+			var keys = match(el.getAttribute(el.nodeName === 'LINK' ? 'href' : 'src'));
 			if (!keys.length || keys.every(allowed)) { return; }
-			el.setAttribute('data-snn-consent', keys.join(' '));
 			if (el.nodeName === 'SCRIPT') {
+				el.setAttribute('data-snn-consent', keys.join(' '));
 				el.setAttribute('data-snn-type', el.getAttribute('type') || '');
 				el.type = 'text/plain';
 			} else {
-				el.setAttribute('data-snn-src', src);
-				el.removeAttribute('src');
-				if (ready && el.isConnected) { cover(el); }
+				off(el, keys, el.nodeName === 'LINK' ? ['href'] : ['src', 'srcset']);
+				if (el.nodeName === 'IFRAME' && ready && el.isConnected) { cover(el); }
 			}
 		});
 	}
@@ -101,6 +128,18 @@
 				part[0][name] = function () { for (var i = 0; i < arguments.length; i++) { guard(arguments[i]); } return was.apply(this, arguments); };
 			});
 		});
+		// new Image().src = '…' asks at once, without being in the page: the usual way of a tracking pixel.
+		var img = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'), set = Element.prototype.setAttribute;
+		var held = function (el, v) {
+			var keys = match(String(v));
+			if (!keys.length || keys.every(allowed)) { return false; }
+			set.call(el, 'data-snn-consent', keys.join(' ')); set.call(el, 'data-snn-src', v);
+			return true;
+		};
+		if (img && img.set && img.configurable) {
+			Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, enumerable: img.enumerable, get: img.get, set: function (v) { if (!held(this, v)) { img.set.call(this, v); } } });
+			HTMLImageElement.prototype.setAttribute = function (name, v) { if (String(name).toLowerCase() !== 'src' || !held(this, v)) { set.apply(this, arguments); } };
+		}
 		new MutationObserver(function (list) {
 			list.forEach(function (m) {
 				if (m.type === 'attributes') { if (m.target.nodeName === 'IFRAME') { guard(m.target); } return; }
@@ -146,9 +185,7 @@
 			if (!el.getAttribute('data-snn-consent').split(' ').every(allowed)) { if (el.nodeName === 'IFRAME') { cover(el); } return; }
 			if (el.nodeName === 'SCRIPT') { el.parentNode.replaceChild(copy(el), el); return; }
 			if (el.snnCover) { el.snnCover.remove(); el.snnCover = null; el.style.display = el.snnDisplay; }
-			el.removeAttribute('data-snn-consent');
-			el.src = el.getAttribute('data-snn-src');
-			el.removeAttribute('data-snn-src');
+			on(el);
 		});
 		D.dispatchEvent(new CustomEvent('snn:consent', { detail: { functional: kind('functional'), statistics: kind('statistics'), marketing: kind('marketing') } }));
 	}
@@ -164,7 +201,7 @@
 		if (el.title) { button.setAttribute('aria-label', C.text.allow + ': ' + el.title); }
 		button.addEventListener('click', function () {
 			el.getAttribute('data-snn-consent').split(' ').forEach(function (k) { choice[k] = 1; });
-			save(choice); tell(); apply(); if (complete()) { hide(); }
+			save(choice); tell(); api(); apply(); if (complete()) { hide(); }
 		});
 		box.appendChild(text); box.appendChild(button);
 		el.snnDisplay = el.style.display; el.snnCover = box;
@@ -177,7 +214,7 @@
 	function choose(pick) {
 		var before = asked.filter(allowed), next = {};
 		asked.forEach(function (k) { next[k] = pick(k) ? 1 : 0; });
-		choice = next; save(next); tell(); sweep();
+		choice = next; save(next); tell(); api(); sweep();
 		// What already runs cannot be stopped: the page starts again without it.
 		if (before.some(function (k) { return !allowed(k); })) { location.reload(); return; }
 		apply(); hide();
@@ -220,7 +257,8 @@
 	function start() {
 		ready = true;
 		banner = D.getElementById('snn-cookie-banner'); overlay = D.getElementById('snn-cookie-overlay');
-		apply();
+		api(); apply(); // first the answer, then the code that may ask for it
+		W.addEventListener('load', api); // a cache plugin may load the Consent API late
 		if (!banner) { return; }
 		banner.querySelector('.snn-accept').addEventListener('click', function () { choose(function () { return true; }); });
 		banner.querySelector('.snn-deny').addEventListener('click', function () { choose(function () { return false; }); });

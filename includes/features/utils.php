@@ -270,3 +270,23 @@ add_action('init', function () {
 
     update_option('snn_logs_private_migrated', '1', true);
 }, 1);
+
+/**
+ * Renews the permalinks on the next request, when the changed post types and taxonomies are registered. Without it a new
+ * address answers "not found" until somebody saves the permalinks by hand.
+ */
+function snn_flush_permalinks_later() {
+    update_option('snn_flush_permalinks', '1', true);
+}
+add_action('init', function () {
+    if (get_option('snn_flush_permalinks') === '1') {
+        update_option('snn_flush_permalinks', '0', true);
+        flush_rewrite_rules(false);
+    }
+}, 999);
+foreach (array('snn_custom_post_types', 'snn_taxonomies') as $snn_option) {
+    add_action('update_option_' . $snn_option, 'snn_flush_permalinks_later');
+    add_action('add_option_' . $snn_option, 'snn_flush_permalinks_later');
+    add_action('delete_option_' . $snn_option, 'snn_flush_permalinks_later');
+}
+unset($snn_option);

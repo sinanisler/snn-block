@@ -141,13 +141,36 @@ function snn_scan_page_scripts_ajax() {
         }
     }
     
+    // Style sheets (fonts) and pictures (tracking pixels) of other servers
+    $files = array();
+    foreach (array('link' => array('href', 'data-snn-href'), 'img' => array('src', 'data-snn-src', 'data-src', 'data-lazy-src')) as $tag => $names) {
+        foreach ($dom->getElementsByTagName($tag) as $el) {
+            if ('link' === $tag && false === stripos($el->getAttribute('rel'), 'stylesheet')) {
+                continue;
+            }
+            $src = '';
+            foreach ($names as $name) {
+                $src = $src ?: $el->getAttribute($name);
+            }
+            $src = strpos($src, '//') === 0 ? 'https:' . $src : $src;
+            if (preg_match('#^https?://#i', $src) && strcasecmp((string) parse_url($src, PHP_URL_HOST), (string) parse_url(home_url(), PHP_URL_HOST)) !== 0 && !in_array($src, $files, true)) {
+                $files[] = $src;
+            }
+        }
+    }
+
+    // Files of this website last: they are rarely what has to wait for a yes.
+    $own = fn($src) => strcasecmp((string) parse_url($src, PHP_URL_HOST), (string) parse_url(home_url(), PHP_URL_HOST)) === 0;
+
     // Get currently blocked scripts
     $options = get_option(SNN_OPTIONS);
     $blocked_scripts = isset($options['snn_cookie_settings_blocked_scripts']) ? $options['snn_cookie_settings_blocked_scripts'] : array();
     
     wp_send_json_success(array(
-        'scripts' => $scripts,
+        'scripts' => array_values(array_filter($scripts, fn($src) => !$own($src))),
         'iframes' => $iframes,
+        'files' => $files,
+        'own' => array_values(array_filter($scripts, $own)),
         'blocked_scripts' => $blocked_scripts
     ));
 }
@@ -718,7 +741,7 @@ function snn_options_page() {
             <div id="scanner" class="snn-tab-content">
                 <h2><?php _e('Page Script Scanner', 'snn'); ?></h2>
                 <p class="description">
-                    <?php _e('This tool helps you scan any page on your website to detect scripts and iframes. You can then select which scripts to block until users accept cookies.', 'snn'); ?>
+                    <?php _e('Finds the scripts, frames, style sheets (fonts) and pictures a page loads from other servers. What you select waits until the visitor says yes.', 'snn'); ?>
                     <br><br>
                     <strong><?php _e('How it works:', 'snn'); ?></strong><br>
                     1. <?php _e('Select a page from the list below (start typing to search)', 'snn'); ?><br>
@@ -756,6 +779,14 @@ function snn_options_page() {
                                 <span class="spinner is-active" style="float: none; margin: 0;"></span>
                                 <span><?php _e('Scanning page...', 'snn'); ?></span>
                             </div>
+                        </td>
+                    </tr>
+                    <tr valign="top">
+                        <th scope="row"><label for="snn-block-address"><?php _e('Add an address by hand', 'snn'); ?></label></th>
+                        <td>
+                            <input type="url" id="snn-block-address" class="snn-input" placeholder="https://www.facebook.com/tr" style="width: 400px;">
+                            <button type="button" id="snn-block-address-add" class="button"><?php _e('Add', 'snn'); ?></button>
+                            <p class="description"><?php _e('For services that load only on some pages or after a click. The beginning of the address is enough.', 'snn'); ?></p>
                         </td>
                     </tr>
                     <tr valign="top" id="snn-scan-results-row" style="display: none;">
@@ -863,61 +894,35 @@ function snn_options_page() {
                         function displayScanResults(data) {
                             var html = '<div style="max-height: 400px; overflow-y: auto; border: 1px solid #ddd; padding: 15px; background: #f9f9f9;">';
                             
-                            if (data.scripts.length === 0 && data.iframes.length === 0) {
+                            var groups = [
+                                [data.scripts, '<?php echo esc_js(__('Scripts of other servers', 'snn')); ?>'],
+                                [data.iframes, '<?php echo esc_js(__('Frames, such as videos and maps', 'snn')); ?>'],
+                                [data.files, '<?php echo esc_js(__('Fonts and pictures of other servers', 'snn')); ?>'],
+                                [data.own, '<?php echo esc_js(__('Scripts of this website', 'snn')); ?>']
+                            ];
+                            if (!groups.some(function(g){ return g[0].length; })) {
                                 html += '<p><?php echo esc_js(__('No external scripts or iframes detected on this page.', 'snn')); ?></p>';
                             } else {
-                                // Display scripts
-                                if (data.scripts.length > 0) {
-                                    html += '<h3><?php echo esc_js(__('Scripts Found:', 'snn')); ?> (' + data.scripts.length + ')</h3>';
+                                groups.forEach(function(group, n){
+                                    if (!group[0].length) { return; }
+                                    var title = group[1] + ' (' + group[0].length + ')';
+                                    // Own files stay closed: nothing to do there in most cases.
+                                    html += n === 3 ? '<details style="margin-top: 20px;"><summary><strong>' + title + '</strong></summary>' : '<h3>' + title + '</h3>';
                                     html += '<ul style="list-style: none; padding: 0;">';
-                                    data.scripts.forEach(function(script){
-                                        // Check if script is already blocked (compare URL)
-                                        var isBlocked = false;
-                                        if (data.blocked_scripts && Array.isArray(data.blocked_scripts)) {
-                                            isBlocked = data.blocked_scripts.some(function(blocked) {
-                                                var blockedUrl = typeof blocked === 'string' ? blocked : blocked.url;
-                                                return blockedUrl === script;
-                                            });
-                                        }
-                                        html += '<li style="margin-bottom: 10px; padding: 10px; background: white; border: 1px solid #ddd;">';
-                                        html += '<label style="display: flex; align-items: center; gap: 10px;">';
-                                        html += '<input type="checkbox" class="snn-script-to-block" value="' + script + '" ' + (isBlocked ? 'checked disabled' : '') + '>';
-                                        html += '<code style="flex: 1; word-break: break-all; font-size: 11px;">' + script + '</code>';
-                                        if (isBlocked) {
-                                            html += '<span style="color: #d63638; font-weight: bold;">(<?php echo esc_js(__('Already Blocked', 'snn')); ?>)</span>';
-                                        }
-                                        html += '</label>';
-                                        html += '</li>';
+                                    group[0].forEach(function(address){
+                                        var isBlocked = (data.blocked_scripts || []).some(function(blocked) {
+                                            return (typeof blocked === 'string' ? blocked : blocked.url) === address;
+                                        });
+                                        var safe = escapeHtml(address);
+                                        html += '<li style="margin-bottom: 10px; padding: 10px; background: white; border: 1px solid #ddd;"><label style="display: flex; align-items: center; gap: 10px;">'
+                                            + '<input type="checkbox" class="snn-script-to-block" value="' + safe + '" ' + (isBlocked ? 'checked disabled' : '') + '>'
+                                            + '<code style="flex: 1; word-break: break-all; font-size: 11px;">' + safe + '</code>'
+                                            + (isBlocked ? '<span style="color: #d63638; font-weight: bold;">(<?php echo esc_js(__('Already Blocked', 'snn')); ?>)</span>' : '')
+                                            + '</label></li>';
                                     });
-                                    html += '</ul>';
-                                }
-                                
-                                // Display iframes
-                                if (data.iframes.length > 0) {
-                                    html += '<h3 style="margin-top: 20px;"><?php echo esc_js(__('Iframes Found:', 'snn')); ?> (' + data.iframes.length + ')</h3>';
-                                    html += '<ul style="list-style: none; padding: 0;">';
-                                    data.iframes.forEach(function(iframe){
-                                        // Check if iframe is already blocked (compare URL)
-                                        var isBlocked = false;
-                                        if (data.blocked_scripts && Array.isArray(data.blocked_scripts)) {
-                                            isBlocked = data.blocked_scripts.some(function(blocked) {
-                                                var blockedUrl = typeof blocked === 'string' ? blocked : blocked.url;
-                                                return blockedUrl === iframe;
-                                            });
-                                        }
-                                        html += '<li style="margin-bottom: 10px; padding: 10px; background: white; border: 1px solid #ddd;">';
-                                        html += '<label style="display: flex; align-items: center; gap: 10px;">';
-                                        html += '<input type="checkbox" class="snn-script-to-block" value="' + iframe + '" ' + (isBlocked ? 'checked disabled' : '') + '>';
-                                        html += '<code style="flex: 1; word-break: break-all; font-size: 11px;">' + iframe + '</code>';
-                                        if (isBlocked) {
-                                            html += '<span style="color: #d63638; font-weight: bold;">(<?php echo esc_js(__('Already Blocked', 'snn')); ?>)</span>';
-                                        }
-                                        html += '</label>';
-                                        html += '</li>';
-                                    });
-                                    html += '</ul>';
-                                }
-                                
+                                    html += '</ul>' + (n === 3 ? '</details>' : '');
+                                });
+
                                 html += '<button type="button" id="snn-add-selected-scripts" class="button button-primary" style="margin-top: 15px;"><?php echo esc_js(__('Block Selected Resources', 'snn')); ?></button>';
                             }
                             
@@ -929,7 +934,7 @@ function snn_options_page() {
                         function escapeHtml(text) {
                             var div = document.createElement('div');
                             div.textContent = text;
-                            return div.innerHTML;
+                            return div.innerHTML.replace(/"/g, '&quot;');
                         }
                         
                         // Add selected scripts to blocked list using DOM manipulation
@@ -939,6 +944,19 @@ function snn_options_page() {
                                 selectedScripts.push($(this).val());
                             });
                             
+                            addBlocked(selectedScripts);
+                        });
+                        $('#snn-block-address-add').on('click', function(){
+                            var address = $.trim($('#snn-block-address').val());
+                            if (!/^(https?:)?\/\/[^\/]+/i.test(address)) {
+                                alert('<?php echo esc_js(__('Enter a full address that starts with https://', 'snn')); ?>');
+                                return;
+                            }
+                            addBlocked([address]);
+                            $('#snn-block-address').val('');
+                        });
+
+                        function addBlocked(selectedScripts) {
                             if (selectedScripts.length === 0) {
                                 alert('<?php echo esc_js(__('Please select at least one script to block', 'snn')); ?>');
                                 return;
@@ -1039,7 +1057,7 @@ function snn_options_page() {
                                     return $(this).val() === script;
                                 }).prop('disabled', true).prop('checked', true);
                             });
-                        });
+                        }
                         
                         // Remove blocked script
                         $(document).on('click', '.snn-remove-blocked-script', function(){

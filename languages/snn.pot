@@ -16352,3 +16352,469 @@ msgstr ""
 #: includes/block/blocks/text/editor.js
 msgid "The dynamic source replaces the text on the page. Clear it to type text again."
 msgstr ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Editing the class .%1$s. Every block with this class changes: %2$d block on this page."
+msgid_plural "Editing the class .%1$s. Every block with this class changes: %2$d blocks on this page."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/block/editor/panel/panel.js
+msgid "Move %1$d block style into .%2$s"
+msgid_plural "Move %1$d block styles into .%2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/block/editor/panel/panel.js
+msgid "changes %d block"
+msgid_plural "changes %d blocks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Moved for good (301)"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "For now (302)"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "For now, strict (307)"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Gone (410)"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "today"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Redirect saved. The new address was a redirect itself, so visitors go straight to %s."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Redirect saved."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Old address"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "New address"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "none, the page is gone"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Kind"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "There is no page at %s. Choose another address, or save it anyway."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Add redirect"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Save anyway"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Show more (%d left)"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Nobody asked for an address that does not exist."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Counting is off. You can switch it on under Settings."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Select %s"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Link on “%s”"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "From %s"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "probably %s"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Edit page"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "View page"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "%1$s now leads to %2$s."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Redirect to %s"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Redirect %s"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Other…"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Redirect…"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Ignore %s"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Ignore"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Selected addresses"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "New address for all selected"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Redirect all"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Links on your own website"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Repair the link on the page itself, then no redirect is needed."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Visitors from outside"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "None."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Robots and files (%d)"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Asked for by search engines and browsers. In most cases there is nothing to do."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "last %s"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "not used yet"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "%s is gone"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Another website, not checked"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Many addresses, not checked"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Checking…"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "The new address does not exist"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Works"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "The new address answers with error %d"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Could not be checked"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "for now"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "This file cannot be read."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "No redirects were found in this file. Columns: from, to, code."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Importing %1$d of %2$d…"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "This address belongs to another website."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "No redirect answers, and there is no page: visitors see the “not found” page."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "No redirect is needed: the page exists."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "The rule %s says: gone (410)."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "The rule %s answers, but its new address is gone."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "The rule %1$s sends visitors to %2$s."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "New redirect"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "/old/* moves everything below /old/. An address that starts with ~ is a pattern, for example ~^/news/(\\d+) to /blog/$1."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Selected redirects"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Redirects (%d)"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Remove all detours (%d)"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Columns: from, to, code"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Import CSV"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Export CSV"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Nothing found."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "No redirects yet."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "%1$s now leads straight to %2$s."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Remove detour"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Edit %s"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Delete %s"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Delete the redirect for %s?"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Try an address"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Shows which rule answers and where visitors arrive."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Address to try"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Try"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Redirect the old address when a page gets a new one"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Count addresses that are not found"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Only counts. No IP address and no browser is stored. The 300 addresses asked for last are kept."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Weekly mail"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "To %s, only when people missed an address more than 10 times."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "404 page"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "What visitors see when an address does not exist. Every text can be changed in the Site Editor."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Ignored addresses (%d)"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "These are not counted and not listed."
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Count %s again"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Count again"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Empty the list of addresses that were not found?"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Empty the “Not found” list"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Loading…"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Not found (%d)"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Redirects"
+msgstr ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "%d address works again and was taken off the list."
+msgid_plural "%d addresses work again and were taken off the list."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "%d redirect added."
+msgid_plural "%d redirects added."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "%d address will not be listed again. You find it under Settings."
+msgid_plural "%d addresses will not be listed again. You find them under Settings."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "%d visit"
+msgid_plural "%d visits"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "%d by robots"
+msgid_plural "%d by robots"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "%d selected"
+msgid_plural "%d selected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Use the suggestion (%d)"
+msgid_plural "Use the suggestions (%d)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "used %d time"
+msgid_plural "used %d times"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "One detour: %1$s leads on to %2$s"
+msgid_plural "Detours: %1$s leads on to %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "%d line was left out:"
+msgid_plural "%d lines were left out:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "Delete %d redirect?"
+msgid_plural "Delete %d redirects?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/redirects/assets/admin.js
+msgid "%d redirect now leads straight to its page."
+msgid_plural "%d redirects now lead straight to their pages."
+msgstr[0] ""
+msgstr[1] ""

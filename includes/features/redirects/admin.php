@@ -37,10 +37,13 @@ class SNN_Redirects_Admin {
 			return;
 		}
 		// The look is shared with the SEO screen: only its stylesheet, no SEO code.
-		$css = 'includes/features/seo/assets/admin.css';
-		$js  = 'includes/features/redirects/assets/admin.js';
-		wp_enqueue_style( 'snn-redirects', SNN_URL . $css, array(), (string) filemtime( SNN_PATH . $css ) );
-		wp_enqueue_script( 'snn-redirects', SNN_URL . $js, array( 'wp-element', 'wp-api-fetch', 'wp-i18n' ), (string) filemtime( SNN_PATH . $js ), true );
+		$url = fn( $file ) => array( SNN_URL . $file, (string) filemtime( SNN_PATH . $file ) );
+		$css = $url( 'includes/features/seo/assets/admin.css' );
+		$own = $url( 'includes/features/redirects/assets/admin.css' );
+		$js  = $url( 'includes/features/redirects/assets/admin.js' );
+		wp_enqueue_style( 'snn-redirects-shared', $css[0], array(), $css[1] );
+		wp_enqueue_style( 'snn-redirects', $own[0], array( 'snn-redirects-shared' ), $own[1] );
+		wp_enqueue_script( 'snn-redirects', $js[0], array( 'wp-element', 'wp-api-fetch', 'wp-i18n' ), $js[1], true );
 		wp_set_script_translations( 'snn-redirects', 'snn', SNN_PATH . 'languages' );
 	}
 
@@ -59,12 +62,26 @@ class SNN_Redirects_Admin {
 					if ( is_wp_error( $id ) ) {
 						return $id;
 					}
+					// The target is a redirect itself: visitors go straight to its end.
+					$end = 410 === (int) $r['code'] ? null : SNN_Redirects::chain( (string) get_post_meta( $id, 'redirect_to', true ) );
+					if ( $end && '' !== $end[0] && SNN_Redirects::shorten( array( $id ) ) ) {
+						$result['straight'] = $end[0];
+					}
 					break;
 				case 'delete':
-					SNN_Redirects::delete( (int) $r['id'] );
+					array_map( fn( $id ) => SNN_Redirects::delete( (int) $id ), (array) ( $r['ids'] ?? $r['id'] ) );
+					break;
+				case 'shorten':
+					$result['shortened'] = SNN_Redirects::shorten( (array) $r['ids'] );
 					break;
 				case 'forget':
-					SNN_Redirects::forget( (string) $r['path'] );
+					array_map( fn( $path ) => SNN_Redirects::forget( (string) $path ), (array) ( $r['paths'] ?? $r['path'] ) );
+					break;
+				case 'ignore':
+					SNN_Redirects::ignore( array_map( 'strval', (array) $r['paths'] ) );
+					break;
+				case 'unignore':
+					SNN_Redirects::unignore( (string) $r['path'] );
 					break;
 				case 'clear':
 					SNN_Redirects::clear_missing();
@@ -72,6 +89,8 @@ class SNN_Redirects_Admin {
 				case 'settings':
 					SNN_Redirects::save_settings( (array) $r['settings'] );
 					break;
+				case 'trace':
+					return SNN_Redirects::trace( (string) $r['address'] );
 				case 'import':
 					$result = array( 'added' => 0, 'errors' => array() );
 					foreach ( array_slice( (array) $r['rows'], 0, 2000 ) as $row ) {
@@ -82,9 +101,23 @@ class SNN_Redirects_Admin {
 							++$result['added'];
 						}
 					}
-					$result['errors'] = array_slice( $result['errors'], 0, 20 );
+					if ( $r['more'] ) {
+						return $result; // A long file comes in parts: the lists follow with the last one.
+					}
 			}
 		}
-		return $result + array( 'rules' => SNN_Redirects::all(), 'missing' => SNN_Redirects::missing(), 'settings' => SNN_Redirects::settings() );
+		$rules = array_map( function ( $rule ) {
+			$rule['chain'] = 410 === $rule['code'] ? null : SNN_Redirects::chain( $rule['to'] );
+			return $rule;
+		}, SNN_Redirects::all() );
+		return $result + array(
+			'rules'    => $rules,
+			'missing'  => SNN_Redirects::missing(),
+			'ignored'  => SNN_Redirects::ignored(),
+			'settings' => SNN_Redirects::settings(),
+			'home'     => untrailingslashit( home_url() ),
+			'mail'     => (string) get_option( 'admin_email' ),
+			'edit404'  => current_user_can( 'edit_theme_options' ) ? admin_url( 'site-editor.php?postType=wp_template&postId=' . rawurlencode( get_stylesheet() . '//404' ) . '&canvas=edit' ) : '',
+		);
 	}
 }

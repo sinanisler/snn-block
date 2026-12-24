@@ -1,7 +1,7 @@
 <?php
 /**
- * Cookie consent on the website: listed scripts and frames leave the server switched off, the banner, and consent.js,
- * which switches on what the visitor allows. The settings page is ../cookie-banner.php. Docs: docs/cookies.md.
+ * Cookie consent on the website: listed scripts, frames, style sheets and pictures leave the server switched off, the
+ * banner, and consent.js, which switches on what the visitor allows. The settings page is ../cookie-banner.php. Docs: docs/cookies.md.
  *
  * Rule: nothing in the HTML depends on the visitor's choice, so a page cache can keep the page for everybody.
  */
@@ -17,6 +17,19 @@ class SNN_Cookie_Consent {
 		add_action( 'wp_head', array( __CLASS__, 'head' ), -100 );
 		add_action( 'wp_footer', array( __CLASS__, 'banner' ) );
 		add_action( 'wp_footer', array( __CLASS__, 'custom_css' ), 999 );
+		// Other plugins ask the WP Consent API. "optin": without an answer, or after "Deny", they hear no.
+		add_filter( 'wp_get_consent_type', fn( $type ) => snn_is_cookie_banner_enabled() ? 'optin' : $type, 20 );
+		// Owner's rule (24 Dec 2026): the banner never touches WooCommerce, its cookies count as necessary. So its order
+		// source works as on a site without the Consent API.
+		add_action( 'init', array( __CLASS__, 'leave_woocommerce' ), 30 );
+	}
+
+	public static function leave_woocommerce() {
+		if ( ! snn_is_cookie_banner_enabled() || ! class_exists( 'WP_CONSENT_API' ) ) {
+			return;
+		}
+		add_filter( 'wc_order_attribution_allow_tracking', '__return_true', 20 );
+		add_action( 'wp_enqueue_scripts', fn() => wp_dequeue_script( 'wp-consent-api-integration' ), 100 );
 	}
 
 	/** The kinds of services, in the order of the banner. */
@@ -68,8 +81,8 @@ class SNN_Cookie_Consent {
 			$kind    = self::kind( $row );
 			$items[] = array( 'k' => self::key( $kind, $row['url'] ), 'kind' => $kind, 'name' => ! empty( $row['name'] ) ? $row['name'] : (string) wp_parse_url( $row['url'], PHP_URL_HOST ), 'text' => $row['description'] ?? '', 'url' => $row['url'] );
 		}
-		// Google or Clarity put in elsewhere, with nothing listed here: the visitor decides about the two kinds.
-		if ( ! $silent && ! array_filter( $items, fn( $i ) => 'necessary' !== $i['kind'] ) && ( self::on( 'enable_ga_consent' ) || self::on( 'enable_clarity_consent' ) ) ) {
+		// Google, Clarity or plugins that ask the WP Consent API, with nothing listed here: the visitor decides about the two kinds.
+		if ( ! $silent && ! array_filter( $items, fn( $i ) => 'necessary' !== $i['kind'] ) && ( self::on( 'enable_ga_consent' ) || self::on( 'enable_clarity_consent' ) || class_exists( 'WP_CONSENT_API' ) ) ) {
 			foreach ( array( 'statistics', 'marketing' ) as $kind ) {
 				$items[] = array( 'k' => $kind, 'kind' => $kind, 'name' => self::kinds()[ $kind ], 'text' => '' );
 			}
@@ -103,18 +116,31 @@ class SNN_Cookie_Consent {
 		}
 	}
 
-	/** Listed scripts become text/plain and listed frames lose their address: the browser asks nobody for them. */
+	/** Listed scripts become text/plain; frames, style sheets and pictures lose their address: the browser asks nobody for them. */
 	public static function switch_off( $html, array $listed ) {
-		if ( ! is_string( $html ) || ( false === stripos( $html, '<script' ) && false === stripos( $html, '<iframe' ) ) || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+		if ( ! is_string( $html ) || ! preg_match( '/<(script|iframe|link|img)\b/i', $html ) || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
 			return $html;
 		}
 		$tags = new WP_HTML_Tag_Processor( $html );
 		while ( $tags->next_tag() ) {
 			$tag = $tags->get_tag();
 			if ( 'LINK' === $tag ) {
-				if ( preg_match( '/preload|prefetch|preconnect/i', (string) $tags->get_attribute( 'rel' ) ) && self::match( $tags->get_attribute( 'href' ), $listed, true ) ) {
+				$rel = (string) $tags->get_attribute( 'rel' );
+				if ( preg_match( '/stylesheet/i', $rel ) ) {
+					$href = $tags->get_attribute( 'href' );
+					$keys = self::match( $href, $listed );
+					if ( $keys ) {
+						$tags->set_attribute( 'data-snn-consent', implode( ' ', $keys ) );
+						$tags->set_attribute( 'data-snn-href', $href );
+						$tags->remove_attribute( 'href' );
+					}
+				} elseif ( preg_match( '/preload|prefetch|preconnect/i', $rel ) && self::match( $tags->get_attribute( 'href' ), $listed, true ) ) {
 					$tags->remove_attribute( 'href' );
 				}
+				continue;
+			}
+			if ( 'IMG' === $tag ) {
+				self::switch_off_picture( $tags, $listed );
 				continue;
 			}
 			if ( 'SCRIPT' !== $tag && 'IFRAME' !== $tag ) {
@@ -144,6 +170,35 @@ class SNN_Cookie_Consent {
 		return $tags->get_updated_html();
 	}
 
+	/** A listed picture (often an invisible tracking pixel) keeps its place and loses its addresses, also those of lazy loading. */
+	private static function switch_off_picture( WP_HTML_Tag_Processor $tags, array $listed ) {
+		$names = array( 'src', 'srcset', 'data-src', 'data-srcset', 'data-lazy-src', 'data-lazy-srcset' );
+		$keys  = array();
+		foreach ( $names as $name ) {
+			$value = $tags->get_attribute( $name );
+			if ( is_string( $value ) && '' !== $value ) {
+				// In a srcset the first address speaks for all: they are sizes of one picture.
+				$keys = $keys ? $keys : self::match( false !== strpos( $name, 'srcset' ) ? preg_split( '/\s+/', trim( $value ) )[0] : $value, $listed );
+			}
+		}
+		if ( ! $keys ) {
+			return;
+		}
+		$tags->set_attribute( 'data-snn-consent', implode( ' ', $keys ) );
+		foreach ( $names as $name ) {
+			$value = $tags->get_attribute( $name );
+			if ( is_string( $value ) && '' !== $value ) {
+				$tags->set_attribute( 'data-snn-' . $name, $value );
+				$tags->remove_attribute( $name );
+			}
+		}
+	}
+
+	/** Servers that belong to a listed one: Google's font files come from another address than their style sheet. */
+	private static function owner_of( $host ) {
+		return 'fonts.gstatic.com' === strtolower( (string) $host ) ? 'fonts.googleapis.com' : '';
+	}
+
 	/**
 	 * The keys of the listed services an address belongs to. The whole address first (gtag/js?id=A and ?id=B are two
 	 * services), then without what follows the "?". $host: the same server is enough (preconnect).
@@ -159,12 +214,15 @@ class SNN_Cookie_Consent {
 		$plain = fn( $u ) => preg_replace( '~^(https?:)?//(www\.)?~i', '', html_entity_decode( $u ) );
 		$path  = fn( $u ) => preg_split( '/[?#]/', $u )[0];
 		$full  = $plain( $url );
+		$owner = self::owner_of( preg_split( '~[/?#]~', $full )[0] );
 		$exact = array();
 		$loose = array();
 		foreach ( $listed as $item ) {
 			$want = $plain( $item['url'] );
 			if ( 0 === strpos( $full, $want ) ) {
 				$exact[] = $item['k'];
+			} elseif ( '' !== $owner && 0 === stripos( $want, $owner ) ) {
+				$loose[] = $item['k'];
 			} elseif ( 0 === strpos( $path( $full ), $path( $want ) ) || ( $host && rtrim( $full, '/' ) === strtok( $want, '/' ) ) ) {
 				$loose[] = $item['k'];
 			}
@@ -314,7 +372,13 @@ class SNN_Cookie_Consent {
 			. '.snn-frame-cover{box-sizing:border-box;max-width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:#f5f5f5;border:1px solid #ddd;color:#444}.snn-frame-cover p{margin:0}.snn-frame-cover button{padding:10px 18px}'
 			. '@media(max-width:768px){.snn-banner-buttons{flex-direction:column}'
 			. ( 'modal' === $layout ? '.snn-cookie-banner{width:calc(100% - 20px);padding:20px}' : ( 'panel' === $layout ? '.snn-cookie-banner{width:100%}' : ( 'box' === $layout ? '.snn-cookie-banner{box-sizing:border-box;width:calc(100% - 20px);left:0!important;right:0!important;transform:none!important;padding:14px}' : '.snn-cookie-banner{grid-template-columns:1fr;row-gap:12px}.snn-cookie-banner .snn-banner-buttons .snn-button{white-space:normal;width:100%}' ) ) ) . '}'
-			. '@media(prefers-reduced-motion:reduce){.snn-slider,.snn-slider:before{transition:none}}';
+			. '@media(prefers-reduced-motion:reduce){.snn-slider,.snn-slider:before{transition:none}}'
+			// High contrast (Windows): the browser drops background colours, so borders and the system's own colours draw the switches.
+			. '@media(forced-colors:active){.snn-cookie-banner,.snn-frame-cover{border:1px solid CanvasText}.snn-banner-buttons .snn-button,.snn-cookie-link,.snn-frame-cover button{border:1px solid ButtonText}'
+			. '.snn-slider{forced-color-adjust:none;box-sizing:border-box;background:Canvas;border:1px solid CanvasText}.snn-slider:before{left:1px;top:1px;background:CanvasText}'
+			. '.snn-switch input:checked+.snn-slider{background:Highlight;border-color:Highlight}.snn-switch input:checked+.snn-slider:before{background:HighlightText}'
+			. '.snn-switch input:disabled+.snn-slider{opacity:1;background:Canvas;border-color:GrayText}.snn-switch input:disabled+.snn-slider:before{background:GrayText}'
+			. '.snn-cookie-banner button:focus-visible,.snn-cookie-link:focus-visible,.snn-frame-cover button:focus-visible,.snn-switch input:focus-visible+.snn-slider{outline:3px solid Highlight}}';
 		echo '<style id="snn-dynamic-styles">' . wp_strip_all_tags( $css ) . '</style>'; // phpcs:ignore
 	}
 
