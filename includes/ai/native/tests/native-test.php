@@ -201,6 +201,51 @@ try {
 	nt_ok( is_wp_error( nt_run( 'snn/get-page', array( 'post_id' => $id ) ) ), 'nobody without rights reads a draft' );
 	wp_set_current_user( 1 );
 
+	/* Found by building a real site (24 Dec 2026). */
+	$fluid = function ( $f ) {
+		return nt_run( 'snn/update-global-styles', array( 'fluid' => array( 'typography.headings.h1' => $f ) ) );
+	};
+	$styles = get_option( SNN_Global_Styles::OPTION );
+	$r      = $fluid( array( 'min' => '2.5rem', 'max' => '4rem', 'minVp' => 390, 'maxVp' => 1280 ) );
+	nt_ok( is_wp_error( $r ) && false !== strpos( nt_text( $r ), 'numbers in px' ), 'a fluid size in rem is an error, not dropped', nt_text( $r ) );
+	$r = $fluid( array( 'min' => '40px', 'max' => 68, 'minVp' => '390', 'maxVp' => 1280 ) );
+	nt_ok( ! is_wp_error( $r ) && 0 === strpos( $r['values']['typography']['headings']['h1'], 'clamp(40px' ), 'px text is taken as a number', nt_text( $r ) );
+	nt_ok( is_wp_error( nt_run( 'snn/update-global-styles', array( 'set_variables' => array( array( 'name' => 'nt-f', 'fluid' => array( 'min' => '1rem', 'max' => '2rem', 'minVp' => 390, 'maxVp' => 1280 ) ) ) ) ) ), 'the same for a variable' );
+	false === $styles ? delete_option( SNN_Global_Styles::OPTION ) : update_option( SNN_Global_Styles::OPTION, $styles );
+
+	$errors = array();
+	$icon   = array( 'library' => 'ionicons', 'name' => 'ion-md-menu' );
+	$made   = SNN_Native_Tree::to_blocks( array( array( 'block' => 'button', 'text' => 'A', 'set' => array( 'icon' => $icon ) ), array( 'block' => 'button', 'text' => 'B', 'set' => array( 'icon' => $icon, 'alignItems' => 'flex-end' ) ), array( 'block' => 'button', 'text' => 'C' ) ), $errors );
+	nt_ok( 'center' === $made[0]['attrs']['alignItems'] && ! empty( $made[0]['attrs']['iconGap'] ), 'an icon is centred beside the text of a new button' );
+	nt_ok( 'flex-end' === $made[1]['attrs']['alignItems'] && ! isset( $made[2]['attrs']['alignItems'] ), 'unless it says otherwise, or has no icon' );
+	$errors = array();
+	SNN_Native_Tree::to_blocks( array( 'block' => 'button', 'tag' => 'button', 'text' => 'A', 'set' => array( 'interactions' => array( array( 'trigger' => 'click', 'action' => 'toggle', 'target' => 'x', 'state' => 'expanded' ) ) ) ), $errors );
+	nt_ok( 1 === count( $errors ) && false !== strpos( $errors[0], 'toggleClass' ), 'a state on the wrong action says where it belongs', $errors );
+	nt_ok( home_url( '/about/' ) === SNN_Dynamic_Data::render( '{site_url}/about/', array(), 'url' ) && home_url( '/' ) === SNN_Dynamic_Data::render( '{site_url}/', array(), 'plain' ) && home_url( '/x' ) === SNN_Dynamic_Data::render( '{site_url}x', array(), 'url' ), 'a link after {site_url} has one slash' );
+
+	$site  = array();
+	foreach ( array( 'blogname', 'blogdescription', 'show_on_front', 'page_on_front', 'page_for_posts', 'site_icon' ) as $o ) {
+		$site[ $o ] = get_option( $o );
+	}
+	$a = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'NT start' ) );
+	$b = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'NT blog' ) );
+	$c = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'NT draft' ) );
+	array_push( $posts, $a, $b, $c );
+	$r = nt_run( 'snn/update-site-settings', array( 'title' => 'NT "Site"', 'tagline' => 'Two & three', 'front_page' => $a, 'posts_page' => $b ) );
+	nt_ok( ! is_wp_error( $r ) && $r['saved'] && 'page' === get_option( 'show_on_front' ) && $a === $r['settings']['front_page'] && $b === $r['settings']['posts_page'] && isset( $r['before']['title'] ), 'start page, blog page and name are set, with the values before', nt_text( $r ) );
+	nt_ok( nt_run( 'snn/start-here' )['site']['front_page'] === $a, 'start-here shows the start page' );
+	foreach ( array( array( 'front_page' => $c ), array( 'front_page' => $b ), array( 'front_page' => 99999999 ), array( 'site_icon' => $a ), array( 'title' => ' ' ), array() ) as $bad ) {
+		nt_ok( is_wp_error( nt_run( 'snn/update-site-settings', $bad ) ), 'refused: ' . wp_json_encode( $bad ) );
+	}
+	$r = nt_run( 'snn/update-site-settings', array( 'front_page' => 0 ) );
+	nt_ok( ! is_wp_error( $r ) && 'posts' === get_option( 'show_on_front' ) && 0 === $r['settings']['posts_page'], 'and back to the posts', nt_text( $r ) );
+	foreach ( $site as $o => $v ) {
+		false === $v ? delete_option( $o ) : update_option( $o, $v );
+	}
+	wp_set_current_user( 0 );
+	nt_ok( is_wp_error( nt_run( 'snn/update-site-settings', array( 'title' => 'x' ) ) ), 'only for admins' );
+	wp_set_current_user( 1 );
+
 	/* What MCP is offered. */
 	foreach ( array( 'snn/edit-block-content', 'snn/generate-block-pattern' ) as $name ) {
 		nt_ok( empty( wp_get_ability( $name )->get_meta()['mcp']['public'] ), $name . ' is not offered over MCP: it saves nothing there' );

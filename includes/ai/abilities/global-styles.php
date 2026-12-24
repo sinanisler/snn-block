@@ -80,7 +80,7 @@ function snn_register_global_styles_abilities() {
                     'variables'    => array( 'type' => 'array', 'description' => 'The whole variables list: [{name, value, category, fluid?}].' ),
                     'categories'   => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Variable categories, in order.' ),
                     'typography'   => array( 'type' => 'object', 'description' => '{headings: {h1..h6: length}}' ),
-                    'fluid'        => array( 'type' => 'object', 'description' => 'Fluid heading sizes: {"typography.headings.h1": {min, max, minVp, maxVp}}.' ),
+                    'fluid'        => array( 'type' => 'object', 'description' => 'Fluid heading sizes, from phone to desktop: {"typography.headings.h1": {"min": 40, "max": 68, "minVp": 390, "maxVp": 1280}}. All four are numbers in px.' ),
                     'breakpoints'  => array( 'type' => 'object', 'description' => '{tablet, mobile, extra} in px. extra is the whole list of added breakpoints: [{id (bp- and 2 to 16 letters or digits), name, width}].' ),
                     'blocks'       => array( 'type' => 'object', 'description' => 'Block defaults: {key: {field: value, responsive?: {tablet?: {field: value}, mobile?: {...}, bp-*?: {...}}}}. Empty string = inherit.' ),
                     'sets'         => array( 'type' => 'array', 'description' => 'The whole list of conditional styles: [{id?, name, on, conditions: [{type, values, children, exclude}], blocks, typography, fluid}]. Types: any, front, blog, search, 404, ids (post IDs), singular (post types), terms and term_archive (taxonomy:term_id), archive (author, date, type:{post_type}, tax:{taxonomy}). Keep the id of a style you change.' ),
@@ -110,6 +110,7 @@ function snn_register_global_styles_abilities() {
                 $keys    = array( 'colors', 'dark_mode', 'variables', 'categories', 'typography', 'fluid', 'breakpoints', 'blocks', 'sets', 'editor' );
                 $partial = array_intersect_key( $input, array_flip( $keys ) );
                 $errors  = snn_global_styles_lists( $input, $partial );
+                $errors  = array_merge( $errors, snn_global_styles_fluid( $partial ) );
                 $errors  = array_merge( $errors, snn_global_styles_errors( $input, $partial ) );
                 if ( $errors ) {
                     return SNN_Native_Check::fail( $errors );
@@ -189,6 +190,36 @@ function snn_global_styles_lists( array $input, array &$partial ) {
             unset( $rows[ $key ] );
         }
         $partial[ $list ] = array_values( $rows );
+    }
+    return $errors;
+}
+
+/** Fluid sizes are plain numbers in px. "40px" is taken as 40; anything else is an error instead of being dropped. */
+function snn_global_styles_fluid( array &$partial ) {
+    $errors = array();
+    $read   = function ( $f, $path ) use ( &$errors ) {
+        $f = is_array( $f ) ? $f : array();
+        foreach ( array( 'min', 'max', 'minVp', 'maxVp' ) as $key ) {
+            if ( is_string( $f[ $key ] ?? null ) && preg_match( '/^\s*(\d+(?:\.\d+)?)\s*(?:px)?\s*$/i', $f[ $key ], $m ) ) {
+                $f[ $key ] = (float) $m[1];
+            }
+        }
+        if ( null === SNN_Global_Styles::fluid_settings( $f ) ) {
+            $errors[] = $path . ': needs min, max, minVp and maxVp as numbers in px, without rem or other units, for example {"min": 40, "max": 68, "minVp": 390, "maxVp": 1280}';
+        }
+        return $f;
+    };
+    foreach ( is_array( $partial['fluid'] ?? null ) ? $partial['fluid'] : array() as $path => $f ) {
+        if ( ! preg_match( SNN_Global_Styles::FLUID_PATH_RE, (string) $path ) ) {
+            $errors[] = 'fluid.' . $path . ': not a heading size. Use typography.headings.h1 to h6; a variable has its own fluid in set_variables';
+            continue;
+        }
+        $partial['fluid'][ $path ] = $read( $f, 'fluid.' . $path );
+    }
+    foreach ( is_array( $partial['variables'] ?? null ) ? $partial['variables'] : array() as $i => $row ) {
+        if ( is_array( $row ) && ! empty( $row['fluid'] ) ) {
+            $partial['variables'][ $i ]['fluid'] = $read( $row['fluid'], 'variables "' . ( $row['name'] ?? $i ) . '".fluid' );
+        }
     }
     return $errors;
 }

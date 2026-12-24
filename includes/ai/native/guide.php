@@ -75,7 +75,7 @@ function snn_native_block_detail( $name ) {
 	$notes = array(
 		'snn/image'   => 'width, height and objectFit set the box. To fill the box with the picture set stretch: true (with objectFit: cover), or use pictureAspectRatio. imageId for the library, imageDynamic for {featured_image:large}, imageCustomUrl for an address. A picture needs altText or altDecorative: true.',
 		'snn/text'    => 'content takes strong, em, a, br, span and more. Headings and paragraphs keep the margins of the browser; in a box with gap set margin: "0". A list: div with tag ul, and text with tag li.',
-		'snn/button'  => 'With linkUrl it is a link. Without, use tag button and interactions.',
+		'snn/button'  => 'With linkUrl it is a link. Without, use tag button and interactions. An icon is centred beside the text with a small space (alignItems, iconGap); iconPosition left or right.',
 		'snn/section' => 'Full width. Put the padding here and a container inside.',
 		'snn/code'    => 'The last choice: forms, embeds, video. code, cssCode, jsCode.',
 	);
@@ -174,6 +174,7 @@ function snn_native_topic( $topic, $search = '' ) {
 				'how'        => 'interactions: a list of {trigger, action, target, value}. target: self, the id of a block, or .class for all with that class. value: the class names, the animation, or the value of an attribute.',
 				'fields'     => array(
 					'setClass'       => 'value: all classes of the group, pick: the one to set',
+					'show, hide, toggle' => 'show and hide the target. A target that starts hidden (an answer, a menu) has css_classes: "snn-is-hidden", not display: none. Screen readers hear open or closed by themselves',
 					'toggleClass'    => 'state (with trigger click): ' . implode( ' or ', SNN_Block_Tools::TOGGLE_STATES ) . ', so screen readers hear it',
 					'startAnimation' => 'duration and delay in ms',
 					'setAttribute'   => 'attr, value',
@@ -256,17 +257,22 @@ function snn_native_start_here() {
 			'6. Give every section a name, use one h1, real headings in order, and alt texts. Set tablet and mobile where a grid or a large size needs it.',
 			'7. Parts used on many pages: a component (snn/create-component). Header, footer and templates: topic templates.',
 			'8. If no setting fits: css on the block or class. If no block fits (a form, a video, an embed): the code block, as the last choice.',
+			'Links inside the site: {site_url}/about/ (right in a subfolder too). Start page, blog page, site name, tagline and icon: snn/update-site-settings. To trash a page: snn/update-post-metadata with status trash.',
 			'A write that has a mistake saves nothing and lists every problem. dry_run: true checks without saving. Each page write returns undo_revision for snn/undo-page. Each design write (classes, global styles, fonts) returns undo_version for snn/restore-design.',
 			'Classes and global styles change the whole site. Before a big change, name the design with snn/name-design. snn/design-history lists earlier versions.',
 		),
 		'node'  => array(
 			'block' => 'section', 'name' => 'Hero', 'classes' => array( 'hero' ), 'set' => array( 'padding' => '96px 24px' ), 'mobile' => array( 'padding' => '48px 20px' ),
-			'children' => array( array( 'block' => 'container', 'set' => array( 'gap' => '20px' ), 'children' => array( array( 'block' => 'text', 'tag' => 'h1', 'text' => 'Hello <em>world</em>' ), array( 'block' => 'button', 'text' => 'Start', 'set' => array( 'linkUrl' => '/start/' ), 'hover' => array( 'opacity' => '80' ) ) ) ) ),
+			'children' => array( array( 'block' => 'container', 'set' => array( 'gap' => '20px' ), 'children' => array( array( 'block' => 'text', 'tag' => 'h1', 'text' => 'Hello <em>world</em>' ), array( 'block' => 'button', 'text' => 'Start', 'set' => array( 'linkUrl' => '{site_url}/start/' ), 'hover' => array( 'opacity' => '80' ) ) ) ) ),
 		),
 		'blocks' => snn_native_blocks_overview(),
 		'topics' => snn_native_topics(),
 		'site'   => array(
 			'title'      => get_bloginfo( 'name' ),
+			'tagline'    => get_bloginfo( 'description' ),
+			'url'        => home_url( '/' ),
+			'front_page' => snn_native_site_settings()['front_page'],
+			'posts_page' => snn_native_site_settings()['posts_page'],
 			'language'   => get_bloginfo( 'language' ),
 			'colors'     => array_column( $styles['colors'], 'color', 'slug' ),
 			'dark_mode'  => $styles['dark_mode'],

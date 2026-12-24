@@ -202,7 +202,9 @@ class SNN_Native_Check {
 			foreach ( $given as $key => $value ) {
 				if ( ! array_key_exists( $key, $clean ) ) {
 					if ( null !== $value && '' !== $value && array() !== $value && false !== $value ) {
-						$out[] = $path . '.' . $key . ': not kept (unknown here, or the value is not allowed)';
+						$out[] = $path . '.' . $key . ': ' . ( preg_match( '/interactions\.\d+$/', $path ) && 'state' === $key
+							? 'only for trigger click with action toggleClass (' . implode( ', ', SNN_Block_Tools::TOGGLE_STATES ) . '). show, hide and toggle tell screen readers by themselves: leave it out'
+							: 'not kept (unknown here, or the value is not allowed)' );
 					}
 					continue;
 				}

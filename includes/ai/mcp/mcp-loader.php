@@ -65,9 +65,9 @@ function snn_mcp_ability_groups() {
             ),
         ),
         'site'     => array(
-            'label'     => __( 'Site information (site, theme, plugins, users)', 'snn' ),
+            'label'     => __( 'Site (name, icon, start page; information on theme, plugins, users)', 'snn' ),
             'abilities' => array(
-                'snn/get-site-info', 'snn/active-theme-info', 'snn/installed-plugin-list-and-infos', 'snn/get-users',
+                'snn/update-site-settings', 'snn/get-site-info', 'snn/active-theme-info', 'snn/installed-plugin-list-and-infos', 'snn/get-users',
                 // WordPress's own: without this they would ignore the switches.
                 'core/get-site-info', 'core/get-user-info', 'core/get-environment-info', 'core/settings-get', 'core/users-query',
             ),

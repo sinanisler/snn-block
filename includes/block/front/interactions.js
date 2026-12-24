@@ -285,17 +285,29 @@
 		return value;
 	}
 
+	/** Hidden by our class, or by its own display: none (a block set to None in the panel). */
+	function isShown( t ) {
+		return ! t.classList.contains( HIDDEN ) && window.getComputedStyle( t ).display !== 'none';
+	}
+
+	function setShown( t, on ) {
+		t.classList.toggle( HIDDEN, ! on );
+		if ( on && window.getComputedStyle( t ).display === 'none' ) {
+			t.style.display = 'revert'; // Its own style hides it: the display its element has by nature.
+		}
+	}
+
 	function runOn( t, spec ) {
 		var list = names( spec.value );
 		switch ( spec.action ) {
 			case 'show':
-				t.classList.remove( HIDDEN );
+				setShown( t, true );
 				break;
 			case 'hide':
-				t.classList.add( HIDDEN );
+				setShown( t, false );
 				break;
 			case 'toggle':
-				t.classList.toggle( HIDDEN );
+				setShown( t, ! isShown( t ) );
 				break;
 			case 'setAttribute':
 				var setName = safeAttr( spec.attr );
@@ -400,6 +412,10 @@
 	 */
 	function announce( el, spec ) {
 		var target = targetsOf( el, spec )[ 0 ];
+		if ( spec.action === 'toggle' ) {
+			announceShown( el, target );
+			return;
+		}
 		var name = names( spec.value )[ 0 ];
 		if ( spec.action !== 'toggleClass' || spec.state === 'none' || ! target || ! name || el.hasAttribute( 'data-snn-state' ) ) {
 			return;
@@ -421,6 +437,22 @@
 			el.setAttribute( 'aria-controls', target.id );
 		}
 		new MutationObserver( read ).observe( target, { attributes: true, attributeFilter: [ 'class' ] } );
+	}
+
+	/** Show or hide (toggle): the button says whether its target is open, also when something else opens or closes it. */
+	function announceShown( el, target ) {
+		if ( ! target || target === el || el.hasAttribute( 'data-snn-state' ) ) {
+			return;
+		}
+		el.setAttribute( 'data-snn-state', '' );
+		var read = function () {
+			el.setAttribute( 'aria-expanded', String( isShown( target ) ) );
+		};
+		read();
+		if ( target.id && ! target.contains( el ) && ! el.hasAttribute( 'aria-controls' ) ) {
+			el.setAttribute( 'aria-controls', target.id );
+		}
+		new MutationObserver( read ).observe( target, { attributes: true, attributeFilter: [ 'class', 'style' ] } );
 	}
 
 	/** Enters or leaves the viewport: once, or every time with repeat. Leaving counts only after the block was seen. */

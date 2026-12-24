@@ -259,6 +259,14 @@ class SNN_Native_Tree {
 				unset( $attrs[ $key ] );
 			}
 		}
+		if ( ! $before && 'snn/button' === $name && ! empty( $attrs['icon'] ) ) {
+			// As a button from the inserter: its icon stands in the middle beside the text, with a small space.
+			foreach ( array( 'alignItems', 'iconGap' ) as $key ) {
+				if ( ! isset( $attrs[ $key ] ) && ! self::class_sets( (array) ( $attrs['globalClasses'] ?? array() ), $key ) ) {
+					$attrs[ $key ] = SNN_Button_Block::STARTER[ $key ];
+				}
+			}
+		}
 		if ( $attrs !== $before || ! $before ) {
 			$attrs[ SNN_Block_Migrations::KEY ] = SNN_Block_Migrations::VERSION;
 		}
@@ -318,6 +326,16 @@ class SNN_Native_Tree {
 			}
 		}
 		return $layer;
+	}
+
+	/** Whether one of these global classes (ids) sets a style value on every screen. */
+	private static function class_sets( array $ids, $key ) {
+		foreach ( SNN_Global_Classes::get()['classes'] as $class ) {
+			if ( in_array( $class['id'], $ids, true ) && isset( $class['style']['base'][ $key ] ) && '' !== $class['style']['base'][ $key ] ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static function class_ids( array $names, array &$errors, $path ) {

@@ -281,6 +281,7 @@ class SNN_Dynamic_Data {
 			return 'url' === $mode ? esc_url_raw( $input ) : $input;
 		}
 		$ctx = self::context( $ctx );
+		$input = preg_replace( '/\{(site_url|home_url)\}\/+/', '{$1}', $input ); // The address ends with a slash already: {site_url}/about/.
 		return preg_replace_callback(
 			self::PATTERN,
 			function ( $m ) use ( $ctx, $mode ) {

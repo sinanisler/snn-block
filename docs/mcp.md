@@ -26,6 +26,7 @@ Tests: `includes/ai/native/tests/native-test.php` (`SNN_WP_LOAD=... php ...`), a
 | `snn-get-global-styles`, `snn-update-global-styles`, `snn-install-font` | Colors, variables, fonts, block styles |
 | `snn-list-components`, `snn-create-component`, `snn-update-component` | Components |
 | `snn-list-templates`, `snn-open-template` | Templates, header, footer |
+| `snn-update-site-settings` | Site name, tagline, icon, start page and blog page (group Site) |
 | `snn-upload-media` | A file from an address or base64 |
 
 All other abilities (posts, terms, SEO, media list) are found with `mcp-adapter-discover-abilities`.

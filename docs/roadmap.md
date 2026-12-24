@@ -136,6 +136,9 @@ All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-
 - [x] Div and Container can be ul, ol, li, figure, blockquote, address; Text can be li, blockquote, figcaption. Font family takes a variable on a block (it wrote nothing before). The `snn-canvas` template keeps the Global styles for pages made of blocks.
 - [ ] A real AI client (claude.ai) builds a site; what it misunderstands goes into the guide.
 - [x] Design history: the last 100 versions of Global styles, classes and global CSS, for people (Global styles, History) and assistants (three tools). Done 24 Dec 2026 (design-history-report-2026-12-24/, [design-history.md](design-history.md)).
+- [x] First whole site built by an AI (Claude) through the MCP alone, 24 Dec 2026 (mcp-client-report-2026-12-24/). Repaired: fluid sizes in rem were dropped without a word, icons in new buttons were not centred, show or hide did not open a block set to display none and said nothing to screen readers, `{site_url}/` gave two slashes. New: `snn/update-site-settings`.
+- [ ] The same with claude.ai connected by the owner, without knowledge of the code.
+- [ ] Missing for a whole site: a Menu block with the current page marked, a Form block (the test used the Code block). They are the first new blocks.
 - [ ] Page styles, menus and WooCommerce product data as tools.
 - [ ] The chat inside the editor uses the native tools too (it still has its own commands).
 - [ ] Every new block comes with its MCP note and test.

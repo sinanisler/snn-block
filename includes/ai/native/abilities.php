@@ -15,6 +15,7 @@
  *   snn/design-history   read    earlier versions of the design, and what is different in one
  *   snn/restore-design   write   an earlier version back, or a part of it
  *   snn/name-design      write   name the design as it is now, so it stays
+ *   snn/update-site-settings  write  site name, tagline, icon, start page and blog page
  *
  */
 
@@ -32,6 +33,7 @@ function snn_native_ability_names() {
 	return array(
 		'content' => array( 'snn/start-here', 'snn/get-page', 'snn/build-page', 'snn/edit-page', 'snn/undo-page', 'snn/upload-media' ),
 		'design'  => array( 'snn/get-classes', 'snn/save-classes', 'snn/list-templates', 'snn/open-template', 'snn/design-history', 'snn/restore-design', 'snn/name-design' ),
+		'site'    => array( 'snn/update-site-settings' ),
 	);
 }
 
@@ -244,6 +246,26 @@ replace_text: {op, find, replace, target?}', 'snn' ),
 	);
 
 	$add(
+		'snn/update-site-settings',
+		__( 'Update Site Settings', 'snn' ),
+		__( 'Site name, tagline, site icon, and which pages are the start page and the blog page. Send only what changes. The answer has the values before, so a change can be put back. Admins only.', 'snn' ),
+		array(
+			'title'      => array( 'type' => 'string', 'minLength' => 1, 'maxLength' => 200 ),
+			'tagline'    => array( 'type' => 'string', 'maxLength' => 300 ),
+			'front_page' => array( 'type' => 'integer', 'minimum' => 0, 'description' => 'The id of a published page. 0: the latest posts are the start page.' ),
+			'posts_page' => array( 'type' => 'integer', 'minimum' => 0, 'description' => 'The id of a published page that shows the list of posts (template home). Its own blocks are not shown. 0: none.' ),
+			'site_icon'  => array( 'type' => 'integer', 'minimum' => 0, 'description' => 'Media id of a square image, 512 px or more. 0: none.' ),
+		),
+		array(),
+		'snn_native_update_site_settings',
+		function () {
+			return current_user_can( 'manage_options' );
+		},
+		false,
+		true
+	);
+
+	$add(
 		'snn/upload-media',
 		__( 'Upload Media', 'snn' ),
 		__( 'Put a file into the media library, from a public https address or as base64 with a filename. Returns the id for imageId and the address.', 'snn' ),
@@ -267,6 +289,14 @@ replace_text: {op, find, replace, target?}', 'snn' ),
  * Pages
  * ------------------------------------------------------------------- */
 
+/** Where a page is seen. A template, a header or a component has no address of its own. */
+function snn_native_url( WP_Post $post ) {
+	if ( in_array( $post->post_type, array( 'wp_template', 'wp_template_part', SNN_Components::POST_TYPE ), true ) ) {
+		return '';
+	}
+	return (string) ( 'publish' === $post->post_status ? get_permalink( $post ) : get_preview_post_link( $post ) );
+}
+
 function snn_native_get_page( array $input ) {
 	$post = SNN_Native_Page::post( $input['post_id'] ?? 0 );
 	if ( is_wp_error( $post ) ) {
@@ -279,7 +309,7 @@ function snn_native_get_page( array $input ) {
 		'type'    => $post->post_type,
 		'status'  => $post->post_status,
 		'digest'  => SNN_Native_Page::digest( $post->post_content ),
-		'url'     => get_permalink( $post ),
+		'url'     => snn_native_url( $post ),
 	);
 	$open = SNN_Native_Page::open_by( $post->ID );
 	if ( '' !== $open ) {
@@ -424,7 +454,7 @@ function snn_native_answer( $id, array $saved, array $check, array $done = array
 		$out['done'] = $done;
 	}
 	$out['status']   = $post->post_status;
-	$out['url']      = 'publish' === $post->post_status ? get_permalink( $post ) : get_preview_post_link( $post );
+	$out['url']      = snn_native_url( $post );
 	$out['edit_url'] = get_edit_post_link( $id, 'raw' );
 	$out['render']   = $check;
 	$out['outline']  = SNN_Native_Tree::outline( SNN_Native_Page::blocks( $post->post_content ) );
@@ -701,6 +731,71 @@ function snn_native_restore_design( array $input ) {
 function snn_native_name_design( array $input ) {
 	$id = SNN_Design_History::name_now( (string) $input['name'] );
 	return is_wp_error( $id ) ? $id : array( 'saved' => true, 'version' => $id, 'name' => trim( sanitize_text_field( $input['name'] ) ) );
+}
+
+/* ----------------------------------------------------------------------
+ * Site settings
+ * ------------------------------------------------------------------- */
+
+function snn_native_site_settings() {
+	$static = 'page' === get_option( 'show_on_front' );
+	return array(
+		'title'      => (string) get_option( 'blogname' ),
+		'tagline'    => (string) get_option( 'blogdescription' ),
+		'front_page' => $static ? (int) get_option( 'page_on_front' ) : 0,
+		'posts_page' => $static ? (int) get_option( 'page_for_posts' ) : 0,
+		'site_icon'  => (int) get_option( 'site_icon' ),
+	);
+}
+
+function snn_native_update_site_settings( array $input ) {
+	$before = snn_native_site_settings();
+	$given  = array_intersect_key( $input, $before );
+	$errors = array();
+	foreach ( array_diff( array_keys( $input ), array_keys( $before ) ) as $key ) {
+		$errors[] = $key . ': unknown. Use ' . implode( ', ', array_keys( $before ) );
+	}
+	if ( ! $input ) {
+		$errors[] = 'send at least one of ' . implode( ', ', array_keys( $before ) );
+	}
+	if ( isset( $given['title'] ) && '' === trim( sanitize_text_field( $given['title'] ) ) ) {
+		$errors[] = 'title: may not be empty';
+	}
+	foreach ( array( 'front_page', 'posts_page' ) as $key ) {
+		$id = (int) ( $given[ $key ] ?? 0 );
+		if ( $id && ( 'page' !== get_post_type( $id ) || 'publish' !== get_post_status( $id ) ) ) {
+			$errors[] = $key . ': ' . $id . ' is not a published page';
+		}
+	}
+	$after = $given + $before;
+	if ( $after['front_page'] && (int) $after['front_page'] === (int) $after['posts_page'] ) {
+		$errors[] = 'front_page and posts_page: must be two different pages';
+	}
+	if ( ! empty( $given['posts_page'] ) && ! $after['front_page'] ) {
+		$errors[] = 'posts_page: needs a front_page too. Without one the start page shows the posts';
+	}
+	if ( ! empty( $given['site_icon'] ) && ! wp_attachment_is_image( (int) $given['site_icon'] ) ) {
+		$errors[] = 'site_icon: ' . (int) $given['site_icon'] . ' is not an image in the media library';
+	}
+	if ( $errors ) {
+		return SNN_Native_Check::fail( $errors );
+	}
+	if ( isset( $given['title'] ) ) {
+		update_option( 'blogname', sanitize_text_field( $given['title'] ) );
+	}
+	if ( isset( $given['tagline'] ) ) {
+		update_option( 'blogdescription', sanitize_text_field( $given['tagline'] ) );
+	}
+	if ( isset( $given['front_page'] ) || isset( $given['posts_page'] ) ) {
+		update_option( 'page_on_front', (int) $after['front_page'] );
+		update_option( 'page_for_posts', $after['front_page'] ? (int) $after['posts_page'] : 0 );
+		update_option( 'show_on_front', $after['front_page'] ? 'page' : 'posts' );
+	}
+	if ( isset( $given['site_icon'] ) ) {
+		$given['site_icon'] ? update_option( 'site_icon', (int) $given['site_icon'] ) : delete_option( 'site_icon' );
+	}
+	$now = snn_native_site_settings();
+	return array( 'saved' => $now !== $before, 'settings' => $now, 'before' => array_diff_assoc( $before, $now ) );
 }
 
 /* ----------------------------------------------------------------------
