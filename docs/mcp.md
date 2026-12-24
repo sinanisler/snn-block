@@ -11,6 +11,8 @@ Code: `includes/ai/native/` (checks, tree, page, guide, abilities), `includes/ai
 Tests: `includes/ai/native/tests/native-test.php` (`SNN_WP_LOAD=... php ...`), and over real HTTP
 `.build/mcp-audit/setup.sh <x-temp>` then `native.py` (a whole small site, the ten tasks) and `editor.js`.
 
+How a request travels, step by step (interactive): https://prototype.sinan.im/snn-block/mcp-flow-report-2026-12-24/
+
 ## Tools
 
 | Tool | Does |
