@@ -12,6 +12,9 @@
  *   snn/list-templates   read    templates and template parts
  *   snn/open-template    write   make a template editable, or create it
  *   snn/upload-media     write   a file into the media library
+ *   snn/design-history   read    earlier versions of the design, and what is different in one
+ *   snn/restore-design   write   an earlier version back, or a part of it
+ *   snn/name-design      write   name the design as it is now, so it stays
  *
  * They do not use the HTML converter (includes/ai/blocks), which is a separate, older import.
  */
@@ -29,7 +32,7 @@ require_once __DIR__ . '/guide.php';
 function snn_native_ability_names() {
 	return array(
 		'content' => array( 'snn/start-here', 'snn/get-page', 'snn/build-page', 'snn/edit-page', 'snn/undo-page', 'snn/upload-media' ),
-		'design'  => array( 'snn/get-classes', 'snn/save-classes', 'snn/list-templates', 'snn/open-template' ),
+		'design'  => array( 'snn/get-classes', 'snn/save-classes', 'snn/list-templates', 'snn/open-template', 'snn/design-history', 'snn/restore-design', 'snn/name-design' ),
 	);
 }
 
@@ -195,6 +198,50 @@ replace_text: {op, find, replace, target?}', 'snn' ),
 		$design,
 		false,
 		true
+	);
+
+	$parts = array( 'type' => 'array', 'items' => array( 'type' => 'string', 'enum' => array_keys( SNN_Design_History::PARTS ) ), 'description' => 'Only these parts. Without it: the whole design.' );
+	$add(
+		'snn/design-history',
+		__( 'Design History', 'snn' ),
+		__( 'Earlier versions of the design: Global styles, global classes and global CSS together. Without version: the list, newest first (steps: true also shows the single steps of the last hour). With version: what would change by going back to it, and what in use would stop working.', 'snn' ),
+		array(
+			'version' => array( 'type' => 'integer' ),
+			'parts'   => $parts,
+			'steps'   => array( 'type' => 'boolean', 'default' => false ),
+			'limit'   => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 200, 'default' => 20 ),
+		),
+		array(),
+		'snn_native_design_history',
+		$design,
+		true
+	);
+
+	$add(
+		'snn/restore-design',
+		__( 'Restore Design', 'snn' ),
+		__( 'Go back to an earlier version of the design. It changes the whole site. version is an id from snn/design-history, or the undo_version of a design change. The design of now stays in the history, so this can be undone too. When something in use would stop working, nothing is done and the warnings are returned: tell the user, then send accept_warnings: true if they agree.', 'snn' ),
+		array(
+			'version'         => array( 'type' => 'integer' ),
+			'parts'           => $parts,
+			'accept_warnings' => array( 'type' => 'boolean', 'default' => false ),
+			'dry_run'         => $guards['dry_run'],
+		),
+		array( 'version' ),
+		'snn_native_restore_design',
+		$design,
+		false
+	);
+
+	$add(
+		'snn/name-design',
+		__( 'Name Design', 'snn' ),
+		__( 'Give the design as it is now a name, for example "Before redesign". A named version is never removed by itself. Do it before a big change.', 'snn' ),
+		array( 'name' => array( 'type' => 'string', 'minLength' => 1, 'maxLength' => 100 ) ),
+		array( 'name' ),
+		'snn_native_name_design',
+		$design,
+		false
 	);
 
 	$add(
@@ -611,7 +658,50 @@ function snn_native_save_classes( array $input ) {
 	}
 	$saved = SNN_Global_Classes::save( $store );
 	$ok    = count( $saved['classes'] ) === count( $store['classes'] );
-	return $ok ? array( 'saved' => true, 'done' => $done, 'classes' => count( $saved['classes'] ) ) : new WP_Error( 'snn_native_classes', 'The classes could not be saved.' );
+	return $ok ? array( 'saved' => true, 'done' => $done, 'classes' => count( $saved['classes'] ) ) + snn_native_undo_version() : new WP_Error( 'snn_native_classes', 'The classes could not be saved.' );
+}
+
+/* ----------------------------------------------------------------------
+ * Design history
+ * ------------------------------------------------------------------- */
+
+/** For the answer of a design change: the version to restore to undo it. */
+function snn_native_undo_version() {
+	$undo = SNN_Design_History::record();
+	return $undo ? array( 'undo_version' => $undo ) : array();
+}
+
+function snn_native_design_history( array $input ) {
+	if ( empty( $input['version'] ) ) {
+		return array( 'versions' => SNN_Design_History::items( (int) ( $input['limit'] ?? 20 ), ! empty( $input['steps'] ) ) );
+	}
+	$plan = SNN_Design_History::preview( (int) $input['version'], $input['parts'] ?? array() );
+	return is_wp_error( $plan ) ? $plan : array( 'version' => (int) $input['version'] ) + $plan;
+}
+
+function snn_native_restore_design( array $input ) {
+	$id   = (int) $input['version'];
+	$plan = SNN_Design_History::preview( $id, $input['parts'] ?? array() );
+	if ( is_wp_error( $plan ) ) {
+		return $plan;
+	}
+	if ( ! empty( $input['dry_run'] ) ) {
+		return array( 'saved' => false, 'dry_run' => true ) + $plan;
+	}
+	if ( $plan['warnings'] && empty( $input['accept_warnings'] ) ) {
+		return new WP_Error( 'snn_history_in_use', "Nothing was changed. Going back would break things in use:\n- " . implode( "\n- ", $plan['warnings'] ) . "\nTell the user. Send accept_warnings: true if they agree, or choose parts.", array( 'status' => 409 ) );
+	}
+	$done = SNN_Design_History::restore( $id, $input['parts'] ?? array() );
+	if ( is_wp_error( $done ) ) {
+		return $done;
+	}
+	$out = array( 'saved' => $done['restored'], 'changes' => $done['changes'], 'warnings' => $done['warnings'] );
+	return $done['restored'] ? $out + array( 'undo_version' => $done['undo'] ) : $out + array( 'note' => 'Nothing changed: the design already is like this version.' );
+}
+
+function snn_native_name_design( array $input ) {
+	$id = SNN_Design_History::name_now( (string) $input['name'] );
+	return is_wp_error( $id ) ? $id : array( 'saved' => true, 'version' => $id, 'name' => trim( sanitize_text_field( $input['name'] ) ) );
 }
 
 /* ----------------------------------------------------------------------

@@ -135,7 +135,8 @@ All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-
 - [x] Native tools: guide, short schema by topic, outline, build, edit by block ID, undo, global classes, single colors and variables, components from blocks, templates and parts, media upload.
 - [x] Div and Container can be ul, ol, li, figure, blockquote, address; Text can be li, blockquote, figcaption. Font family takes a variable on a block (it wrote nothing before). The `snn-canvas` template keeps the Global styles for pages made of blocks.
 - [ ] A real AI client (claude.ai) builds a site; what it misunderstands goes into the guide.
-- [ ] Page styles, menus and WooCommerce product data as tools; undo for classes and Global styles.
+- [x] Design history: the last 100 versions of Global styles, classes and global CSS, for people (Global styles, History) and assistants (three tools). Done 24 Dec 2026 (design-history-report-2026-12-24/, [design-history.md](design-history.md)).
+- [ ] Page styles, menus and WooCommerce product data as tools.
 - [ ] The chat inside the editor uses the native tools too (it still has its own commands).
 - [ ] Every new block comes with its MCP note and test.
 

@@ -107,7 +107,8 @@ function snn_register_install_font_ability() {
                     return new WP_Error( 'no_faces', 'No font files to install.' );
                 }
 
-                return snn_font_install( $family, $faces );
+                $font = snn_font_install( $family, $faces );
+                return is_wp_error( $font ) ? $font : $font + snn_native_undo_version();
             },
             'permission_callback' => function() {
                 return current_user_can( 'edit_theme_options' );

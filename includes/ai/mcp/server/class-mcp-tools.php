@@ -32,7 +32,7 @@ class SNN_MCP_Tools {
         'snn/start-here', 'snn/get-block-schema', 'snn/get-page', 'snn/build-page', 'snn/edit-page', 'snn/undo-page',
         'snn/get-classes', 'snn/save-classes', 'snn/get-global-styles', 'snn/update-global-styles', 'snn/install-font',
         'snn/list-components', 'snn/create-component', 'snn/update-component', 'snn/list-templates', 'snn/open-template',
-        'snn/upload-media',
+        'snn/upload-media', 'snn/design-history', 'snn/restore-design', 'snn/name-design',
     );
 
     const MAX_TOOL_NAME_LENGTH = 128;

@@ -38,6 +38,7 @@ function nt_raw( $id ) {
 }
 
 wp_set_current_user( 1 );
+$history        = SNN_Design_History::newest();
 $classes_before = get_option( SNN_Global_Classes::OPTION );
 $posts          = array();
 
@@ -219,6 +220,7 @@ try {
 		wp_delete_post( $id, true );
 	}
 	false === $classes_before ? delete_option( SNN_Global_Classes::OPTION ) : update_option( SNN_Global_Classes::OPTION, $classes_before );
+	SNN_Design_History::forget_after( $history );
 }
 
 echo "\n$pass passed, $fail failed\n";

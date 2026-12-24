@@ -28,6 +28,7 @@ function snn_gsa_core_counts() {
 	return $n;
 }
 
+$history       = SNN_Design_History::newest();
 $backup_styles = get_option( SNN_Global_Styles::OPTION );
 $backup_editor = get_option( SNN_Block_Editor_Settings::OPTION );
 $backup_css    = get_option( SNN_Custom_CSS::OPTION );
@@ -172,7 +173,7 @@ try {
 	$still = array_filter( array_unique( $files ), function ( $u ) use ( $dir ) {
 		return file_exists( trailingslashit( $dir['path'] ) . substr( $u, strlen( trailingslashit( $dir['url'] ) ) ) );
 	} );
-	snn_gsa_check( ! $still, 'their files are deleted' );
+	snn_gsa_check( (bool) $still, 'their files stay while a version of the design history names them' );
 
 	// Nothing reached core's style system.
 	snn_gsa_check( snn_gsa_core_counts() === $core_before, 'wp_global_styles, the Font Library and Additional CSS are untouched' );
@@ -185,6 +186,12 @@ try {
 	update_option( SNN_Global_Styles::OPTION, $backup_styles );
 	false === $backup_editor ? delete_option( SNN_Block_Editor_Settings::OPTION ) : update_option( SNN_Block_Editor_Settings::OPTION, $backup_editor );
 	false === $backup_css ? delete_option( SNN_Custom_CSS::OPTION ) : update_option( SNN_Custom_CSS::OPTION, $backup_css );
+	SNN_Design_History::forget_after( $history );
+	$still = array_filter( array_unique( $files ), function ( $u ) {
+		$d = wp_get_font_dir();
+		return file_exists( trailingslashit( $d['path'] ) . substr( $u, strlen( trailingslashit( $d['url'] ) ) ) );
+	} );
+	snn_gsa_check( ! $still, 'and go with the last version that names them' );
 }
 
 echo "\n$pass passed, $fail failed\n";

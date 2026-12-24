@@ -256,7 +256,8 @@ function snn_native_start_here() {
 			'6. Give every section a name, use one h1, real headings in order, and alt texts. Set tablet and mobile where a grid or a large size needs it.',
 			'7. Parts used on many pages: a component (snn/create-component). Header, footer and templates: topic templates.',
 			'8. If no setting fits: css on the block or class. If no block fits (a form, a video, an embed): the code block, as the last choice.',
-			'A write that has a mistake saves nothing and lists every problem. dry_run: true checks without saving. Each write returns undo_revision for snn/undo-page.',
+			'A write that has a mistake saves nothing and lists every problem. dry_run: true checks without saving. Each page write returns undo_revision for snn/undo-page. Each design write (classes, global styles, fonts) returns undo_version for snn/restore-design.',
+			'Classes and global styles change the whole site. Before a big change, name the design with snn/name-design. snn/design-history lists earlier versions.',
 		),
 		'node'  => array(
 			'block' => 'section', 'name' => 'Hero', 'classes' => array( 'hero' ), 'set' => array( 'padding' => '96px 24px' ), 'mobile' => array( 'padding' => '48px 20px' ),

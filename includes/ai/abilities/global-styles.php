@@ -138,7 +138,7 @@ function snn_register_global_styles_abilities() {
                     'global_css'    => $css_saved,
                     'removed_fonts' => $removed,
                     'values'        => $values,
-                );
+                ) + snn_native_undo_version();
             },
             'permission_callback' => function() {
                 return current_user_can( 'edit_theme_options' );

@@ -649,6 +649,39 @@ class SNN_Global_Styles {
 
 
 
+	/** Delete font files that neither the design of now nor a version of the design history names. */
+	public static function delete_unused_font_files( array $urls ) {
+		$used = SNN_Design_History::kept_fonts();
+		foreach ( self::stored_fonts() as $font ) {
+			$used = array_merge( $used, array_column( (array) ( $font['faces'] ?? array() ), 'src' ) );
+		}
+		self::delete_font_files( array_diff( $urls, $used ) );
+	}
+
+	/** Fonts of an earlier version, without the faces whose file is gone. Returns array( fonts, names of fonts that lost a face ). */
+	public static function fonts_with_files( array $fonts ) {
+		$dirs = self::font_dirs();
+		$lost = array();
+		foreach ( $fonts as $i => $font ) {
+			$faces = array_values( array_filter( (array) ( $font['faces'] ?? array() ), function ( $face ) use ( $dirs ) {
+				$src = (string) ( $face['src'] ?? '' );
+				return 0 === strpos( $src, $dirs['url'] ) && file_exists( $dirs['path'] . substr( $src, strlen( $dirs['url'] ) ) );
+			} ) );
+			if ( count( $faces ) < count( (array) ( $font['faces'] ?? array() ) ) ) {
+				$lost[] = (string) ( $font['name'] ?? '' );
+			}
+			$fonts[ $i ]['faces'] = $faces;
+		}
+		return array( array_values( array_filter( $fonts, function ( $font ) {
+			return ! empty( $font['faces'] );
+		} ) ), $lost );
+	}
+
+	/** Writes a cleaned set of values with its fonts: only for the design history. */
+	public static function restore( array $values ) {
+		self::write( $values );
+	}
+
 	/** Delete font files that are under the font directory. */
 	private static function delete_font_files( array $urls ) {
 		$dirs = self::font_dirs();
@@ -792,7 +825,7 @@ class SNN_Global_Styles {
 
 	/**
 	 * Add faces whose files are already in the font directory to the list. An installed family keeps its other faces; a
-	 * face with the same weight, style and range is replaced (its old file is deleted).
+	 * face with the same weight, style and range is replaced (its old file goes when no version of the history names it).
 	 *
 	 * @param array $faces List of { weight, style, subset, src, format, unicode_range }.
 	 * @return array|WP_Error The saved values.
@@ -839,7 +872,8 @@ class SNN_Global_Styles {
 			return new WP_Error( 'snn_font_invalid', __( 'The font files could not be saved.', 'snn' ), array( 'status' => 500 ) );
 		}
 		self::write( $clean );
-		self::delete_font_files( $replaced );
+		SNN_Design_History::record(); // The version before this keeps the old files.
+		self::delete_unused_font_files( $replaced );
 		return $clean;
 	}
 
@@ -888,7 +922,7 @@ class SNN_Global_Styles {
 		return $current;
 	}
 
-	/** Remove a font from the list and delete its files. Block defaults that used it fall back. */
+	/** Remove a font from the list. Its files go when no version of the design history names them. Block defaults that used it fall back. */
 	public static function remove_font( $slug ) {
 		$values = self::get_values();
 		$found  = null;
@@ -906,7 +940,8 @@ class SNN_Global_Styles {
 		$values['fonts'] = $keep;
 		$clean           = self::sanitize( $values, true );
 		self::write( $clean );
-		self::delete_font_files( array_column( $found['faces'], 'src' ) );
+		SNN_Design_History::record(); // The version before this keeps the files, so it can be put back.
+		self::delete_unused_font_files( array_column( $found['faces'], 'src' ) );
 		return $clean;
 	}
 
@@ -1878,6 +1913,56 @@ class SNN_Global_Styles {
 		wp_enqueue_style( 'snn-color-picker-gs', SNN_URL . $cp . '.css', array(), SNN_Block_Tools::version( $cp . '.css' ) );
 		wp_enqueue_script( 'snn-color-picker-gs', SNN_URL . $cp . '.js', array( 'wp-i18n' ), SNN_Block_Tools::version( $cp . '.js' ), true );
 		$deps[] = 'snn-color-picker-gs';
+		$history = 'includes/block/editor/design-history.js';
+		wp_enqueue_script( 'snn-design-history', SNN_URL . $history, array( 'wp-api-fetch' ), SNN_Block_Tools::version( $history ), true );
+		wp_localize_script(
+			'snn-design-history',
+			'snnDesignHistoryData',
+			array(
+				'restUrl' => rest_url( self::REST_NS . SNN_Design_History::REST_ROUTE ),
+				'max'     => SNN_Design_History::MAX,
+				'lang'    => str_replace( '_', '-', get_user_locale() ),
+				'i18n'    => array(
+					'title'           => __( 'Design history', 'snn' ),
+					/* translators: %d: number of versions */
+					'intro'           => __( 'Every saved change of Global styles, classes and global CSS is kept here, the last %d versions. A version with a name stays until you remove the name.', 'snn' ),
+					'name'            => __( 'Name', 'snn' ),
+					'rename'          => __( 'Rename', 'snn' ),
+					'namePlaceholder' => __( 'Name the design as it is now, for example Before redesign', 'snn' ),
+					'nameNeeded'      => __( 'Type a name first.', 'snn' ),
+					'named'           => __( 'Named. This version stays.', 'snn' ),
+					'unnamed'         => __( 'Name removed.', 'snn' ),
+					'save'            => __( 'Save', 'snn' ),
+					'cancel'          => __( 'Cancel', 'snn' ),
+					'close'           => __( 'Close', 'snn' ),
+					'back'            => __( 'Back to the list', 'snn' ),
+					'now'             => __( 'Now', 'snn' ),
+					'today'           => __( 'Today', 'snn' ),
+					'yesterday'       => __( 'Yesterday', 'snn' ),
+					/* translators: %s: name of the AI assistant */
+					'byAi'            => __( '%s (AI)', 'snn' ),
+					'restoredRow'     => __( 'Earlier version put back.', 'snn' ),
+					'look'            => __( 'Compare', 'snn' ),
+					/* translators: %s: name or time of a version */
+					'versionOf'       => __( 'Version: %s', 'snn' ),
+					'lookIntro'       => __( 'This is what changes when you go back to this version. Untick a part to keep it as it is now.', 'snn' ),
+					'same'            => __( 'Nothing to change: the design is like this version.', 'snn' ),
+					'comes'           => __( 'comes back', 'snn' ),
+					'goes'            => __( 'goes', 'snn' ),
+					'toTrash'         => __( 'goes to the trash', 'snn' ),
+					'nothing'         => __( 'nothing', 'snn' ),
+					'warning'         => __( 'Still in use:', 'snn' ),
+					'unsaved'         => __( 'You have design changes that are not saved. Save the page or undo them first, then you can go back to this version.', 'snn' ),
+					'restore'         => __( 'Go back to this version', 'snn' ),
+					'restoring'       => __( 'Going back…', 'snn' ),
+					'done'            => __( 'The earlier version is back and saved. The design before it is in the history.', 'snn' ),
+					'loading'         => __( 'Loading…', 'snn' ),
+					'empty'           => __( 'No versions yet. The first one is made when the design changes.', 'snn' ),
+					'failed'          => __( 'That did not work. Try again.', 'snn' ),
+				),
+			)
+		);
+		$deps[] = 'snn-design-history';
 		wp_enqueue_script( 'snn-global-styles', SNN_URL . $js, $deps, $ver_js, true );
 		wp_localize_script(
 			'snn-global-styles',
@@ -2068,6 +2153,7 @@ class SNN_Global_Styles {
 					'colourValue'      => __( 'Color value', 'snn' ),
 					'paletteHint'      => __( 'Each color is a variable named by its name, for example --black. It is used in every color field, on the front end and in the editor.', 'snn' ),
 					'nameNeeded'       => __( 'Every color needs a name.', 'snn' ),
+					'history'          => __( 'History', 'snn' ),
 					'exportJson'       => __( 'Export', 'snn' ),
 					'importJson'       => __( 'Import', 'snn' ),
 					'exportDone'       => __( 'Exported. Unsaved changes in the window are in the file too.', 'snn' ),

@@ -21,6 +21,7 @@ Tests: `includes/ai/native/tests/native-test.php` (`SNN_WP_LOAD=... php ...`), a
 | `snn-edit-page` | set, insert, move, duplicate, delete, replace, wrap, unwrap, replace_text |
 | `snn-undo-page` | Back to an earlier state |
 | `snn-get-classes`, `snn-save-classes` | Global classes by name |
+| `snn-design-history`, `snn-restore-design`, `snn-name-design` | Earlier versions of the design: list and compare, go back, give a name ([design-history.md](design-history.md)) |
 | `snn-get-global-styles`, `snn-update-global-styles`, `snn-install-font` | Colors, variables, fonts, block styles |
 | `snn-list-components`, `snn-create-component`, `snn-update-component` | Components |
 | `snn-list-templates`, `snn-open-template` | Templates, header, footer |
@@ -43,6 +44,7 @@ Everything in `set` is an attribute of the block, by its own name. `null` remove
 - A page that is open in the editor is not written (`force` only when the user says so).
 - `expected_digest` refuses a write when the page changed since it was read.
 - The state before is kept as a revision: `undo_revision`.
+- A change of the design (Global styles, classes, fonts) answers with `undo_version`, for `snn-restore-design`.
 
 ## A new block
 

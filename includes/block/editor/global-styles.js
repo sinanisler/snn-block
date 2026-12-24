@@ -4740,6 +4740,7 @@
 				el( 'div', { class: 'snn-gs-foot-left' }, [
 					el( 'p', { class: 'snn-gs-editing' } ), // Shown while the window is folded away (Peek).
 					el( 'button', { type: 'button', class: 'snn-gs-link snn-gs-reset', text: t.reset, on: { click: resetDraft } } ),
+					el( 'button', { type: 'button', class: 'snn-gs-link snn-gs-history', text: t.history || 'History', on: { click: openHistory } } ),
 					state && state.entity ? null : el( 'button', { type: 'button', class: 'snn-gs-link snn-gs-export', text: t.exportJson || 'Export', on: { click: exportJson } } ),
 					state && state.entity ? null : el( 'button', { type: 'button', class: 'snn-gs-link snn-gs-import-btn', text: t.importJson || 'Import', on: { click: importJson } } ),
 					el( 'p', { class: 'snn-gs-status', role: 'status', 'aria-live': 'polite' } ),
@@ -4799,7 +4800,59 @@
 		} );
 	}
 
-	function openModal() {
+	/* ------------------------------------------------------------------
+	 * History: earlier versions of the saved design (editor/design-history.js)
+	 * ---------------------------------------------------------------- */
+
+	/** Design changes that are not saved: in the window, or in the editor's site record (styles, classes, global CSS). */
+	function designUnsaved() {
+		if ( ! state.entity ) {
+			return isDirty();
+		}
+		syncTick();
+		try {
+			var edits = window.wp.data.select( 'core' ).getEntityRecordEdits( 'root', 'site' ) || {};
+			return [ 'snn_global_styles', 'snn_global_classes', 'snn_global_css' ].some( function ( key ) {
+				return edits[ key ] !== undefined;
+			} );
+		} catch ( error ) {
+			return true;
+		}
+	}
+
+	function openHistory() {
+		if ( ! state || ! window.snnDesignHistory ) {
+			return;
+		}
+		if ( ! state.draft ) {
+			state.wantHistory = true; // Clicked while the window still loads: it opens as soon as the design is there.
+			return;
+		}
+		window.snnDesignHistory.open( overlay, {
+			unsaved: designUnsaved(),
+			restored: function ( text ) {
+				// The window and the editor read the design again; nothing of the old one may be written back.
+				var tab = state.tab;
+				var entity = state.entity;
+				stopSync();
+				if ( ! entity ) {
+					stopPreview( true );
+				}
+				closeNow();
+				var fresh = Promise.resolve();
+				if ( entity ) {
+					var core = window.wp.data.dispatch( 'core' );
+					core.invalidateResolution( 'getEntityRecord', [ 'root', 'site' ] );
+					fresh = window.wp.data.resolveSelect( 'core' ).getEntityRecord( 'root', 'site' );
+				}
+				fresh.then( function () {
+					openModal( { tab: tab, note: text } );
+				} );
+			},
+		} );
+	}
+
+	function openModal( options ) {
 		if ( overlay || ! window.wp || ! window.wp.apiFetch ) {
 			return;
 		}
@@ -4847,6 +4900,11 @@
 		} ).then( function ( page ) {
 			state.draft.page = clone( page );
 			state.saved.page = clone( page );
+			if ( options && options.tab && tabs().some( function ( tab ) {
+				return tab.id === options.tab;
+			} ) ) {
+				state.tab = options.tab;
+			}
 			renderTabs();
 			showTab( state.tab );
 			if ( state.entity ) {
@@ -4866,6 +4924,13 @@
 			} else {
 				setStatus( '', '' );
 				startPreview();
+			}
+			if ( options && options.note ) {
+				setStatus( options.note, 'ok' );
+			}
+			if ( state.wantHistory ) {
+				state.wantHistory = false;
+				openHistory();
 			}
 			watchHistory();
 			if ( inEditor() && state.pageId ) {
