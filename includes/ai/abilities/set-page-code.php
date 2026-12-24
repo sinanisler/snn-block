@@ -50,7 +50,7 @@ function snn_register_set_page_code_ability() {
                     return new WP_Error( 'invalid_template', sprintf( 'Template "%s" does not exist in the active theme.', sanitize_file_name( $input['template'] ) ), array( 'status' => 400 ) );
                 }
 
-                snn_page_code_save( $post_id, snn_ability_code_fields( $input, null ) );
+                snn_page_code_save( $post_id, snn_ability_code_fields( $input ) );
 
                 if ( array_key_exists( 'template', $input ) && 'page' === $post->post_type ) {
                     if ( '' === $input['template'] ) {

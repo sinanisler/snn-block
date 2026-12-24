@@ -16,7 +16,6 @@
  *   snn/restore-design   write   an earlier version back, or a part of it
  *   snn/name-design      write   name the design as it is now, so it stays
  *
- * They do not use the HTML converter (includes/ai/blocks), which is a separate, older import.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

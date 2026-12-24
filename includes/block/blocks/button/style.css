@@ -4,7 +4,7 @@
  *
  * Only two things are here, in :where(), which counts for nothing:
  * the icon's gap, read from the block's Icon gap value, and the reset of the button tag, so that a button, a span and a
- * link look the same with nothing set. The snn-plain class (from the HTML converter) leaves both to the design's CSS.
+ * link look the same with nothing set. The snn-plain class (old HTML import) leaves both to the design's CSS.
  */
 :where(.wp-block-snn-button:not(.snn-plain)) {
 	gap: var(--snn-icon-gap);

@@ -13,7 +13,7 @@
  *   4. Render: render_block() with defaults + snnVersion, no --snn- vars, wp-block-snn-<slug> class
  *   5. Editor JS: node --check, snn.registerBlock('<name>'), included in SNN_Block_Editor_Assets::script_files()
  *   6. Style CSS: selectors wrapped in :where(...) so panel Style settings always win
- *   7. AI Schema: snn_block_schema() auto-discovers the block
+ *   7. AI Schema: the MCP's block help (snn_native_block_detail) knows the block by itself
  */
 
 $wp_load = getenv( 'SNN_WP_LOAD' ) ?: 'D:\\WWW\\LOCAL_SITES\\blocks.local\\wp-load.php';
@@ -45,7 +45,6 @@ function bc_check( $label, $ok, $detail = '' ) {
 $defs         = SNN_Blocks::definitions();
 $registry     = WP_Block_Type_Registry::get_instance();
 $script_files = SNN_Block_Editor_Assets::script_files();
-$schema       = function_exists( 'snn_block_schema' ) ? snn_block_schema() : array();
 
 if ( '' !== $only ) {
 	if ( ! isset( $defs[ $only ] ) ) {
@@ -115,8 +114,8 @@ foreach ( $defs as $name => $def ) {
 	bc_check( "$name: style.css wraps root selectors in :where()", $css_ok );
 
 	// 7. AI Schema auto-discovery.
-	$s_entry = $schema['blocks'][ $name ] ?? null;
-	bc_check( "$name: auto-discovered by snn_block_schema()", is_array( $s_entry ) && ! empty( $s_entry['title'] ) && isset( $s_entry['attributes'], $s_entry['markup'], $s_entry['category'], $s_entry['supports'] ) );
+	$help = function_exists( 'snn_native_block_detail' ) ? snn_native_block_detail( $name ) : array();
+	bc_check( "$name: known to the MCP's block help", ! empty( $help['own'] ) && isset( snn_native_blocks_overview()[ SNN_Native_Tree::short_name( $name ) ] ) );
 }
 
 echo "\n" . $pass . ' passed, ' . $fail . " failed\n";

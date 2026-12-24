@@ -3,11 +3,11 @@
  * Page-level custom code: CSS, JavaScript and script files for one post or page.
  *
  * What is stored per post (post meta, never in the content):
- *  - _snn_html_css   CSS that came with an HTML design (its <style> blocks and the
- *                    generated classes for inline styles). Replaced on each conversion.
  *  - _snn_page_css   CSS written on purpose (custom_css).
- *  - _snn_page_js    JavaScript (custom_js, plus inline scripts of a design).
+ *  - _snn_page_js    JavaScript (custom_js).
  *  - _snn_page_scripts  https URLs of script files, loaded before _snn_page_js.
+ *  - _snn_html_css   Only read: CSS of a page made with the HTML import, which was removed on 24 Dec 2026. Nothing
+ *                    writes it any more; such a page keeps its look.
  *
  * Output: on the front end of that post only. CSS goes in the head after the theme
  * styles; scripts and JavaScript go in the footer, in that order. The same CSS also
@@ -23,87 +23,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Prepare content for storage from HTML or block markup.
- *
- * @param string $content    HTML design or block markup.
- * @param bool   $convert    Convert HTML to block markup (default true in the abilities).
- * @param bool   $allow_code Whether the user may store scripts (unfiltered_html).
- * @param string $mode       snn (our blocks, the default), core (one Custom HTML block per section with core text
- *                           blocks inside) or blocks (the older per-element core conversion).
- * @return array { markup, css, scripts: { src, inline }, fonts, report }
- */
-function snn_blocks_prepare_content( $content, $convert, $allow_code, $mode = 'snn' ) {
-    $content = (string) $content;
-    $modes   = array(
-        'snn'    => 'snn',
-        'core'   => 'sections',
-        'blocks' => 'blocks',
-    );
-
-    if ( $convert ) {
-        $result = SNN_HTML_To_Blocks::convert( $content, array( 'allow_code' => $allow_code, 'mode' => $modes[ $mode ] ?? 'snn' ) );
-    } else {
-        $result = array(
-            'markup'  => $content,
-            'css'     => '',
-            'scripts' => array( 'src' => array(), 'inline' => '' ),
-            'fonts'   => array(),
-            'report'  => array( 'blocks' => array(), 'html_fallbacks' => 0, 'dropped_attributes' => 0, 'warnings' => array() ),
-        );
-    }
-
-    if ( ! $allow_code ) {
-        $result['markup'] = wp_kses_post( $result['markup'] );
-    }
-
-    return $result;
-}
-
-/**
- * The report an ability returns after it stores content: the converter's report (when it converted) with the check
- * of the stored markup (snn_blocks_report): unknown and switched-off blocks, dropped values, Code blocks.
- */
-function snn_blocks_content_report( array $prepared, $stored_markup ) {
-    $check  = snn_blocks_report( $stored_markup );
-    $report = (array) ( $prepared['report'] ?? array() );
-    $out    = array(
-        'mode'            => $report['mode'] ?? 'markup',
-        'blocks'          => $check['blocks'],
-        'code_fallbacks'  => $check['code_fallbacks'],
-        'unknown_blocks'  => $check['unknown_blocks'],
-        'disabled_blocks' => $check['disabled_blocks'],
-        'dropped'         => array_merge(
-            array_map( function ( $what ) {
-                return array( 'value' => $what, 'reason' => 'not kept by the converter' );
-            }, (array) ( $report['dropped'] ?? array() ) ),
-            $check['dropped']
-        ),
-        'warnings'        => (array) ( $report['warnings'] ?? array() ),
-    );
-    foreach ( array( 'code_tags', 'unknown_tags', 'editable_text', 'html_fallbacks' ) as $key ) {
-        if ( isset( $report[ $key ] ) ) {
-            $out[ $key ] = $report[ $key ];
-        }
-    }
-    if ( $stored_markup !== ( $prepared['markup'] ?? $stored_markup ) ) {
-        $out['warnings'][] = 'The content was filtered when it was saved (your role cannot post unfiltered HTML): scripts, SVG and some attributes were removed.';
-    }
-    return $out;
-}
-
-/**
  * Store page code for a post. Keys that are not in $fields stay as they are;
  * an empty value removes the stored code.
  *
  * @param int   $post_id
- * @param array $fields  html_css (string), css (string), js (string), scripts (list of https URLs).
+ * @param array $fields  css (string), js (string), scripts (list of https URLs).
  */
 function snn_page_code_save( $post_id, array $fields ) {
     $map = array(
-        'html_css' => '_snn_html_css',
-        'css'      => '_snn_page_css',
-        'js'       => '_snn_page_js',
-        'scripts'  => '_snn_page_scripts',
+        'css'     => '_snn_page_css',
+        'js'      => '_snn_page_js',
+        'scripts' => '_snn_page_scripts',
     );
     foreach ( $map as $key => $meta_key ) {
         if ( ! array_key_exists( $key, $fields ) ) {
@@ -120,41 +50,19 @@ function snn_page_code_save( $post_id, array $fields ) {
 }
 
 /**
- * Page code fields for snn_page_code_save(), from an ability's input.
- *
- * When content is given, the design's CSS and scripts replace the stored ones.
- * custom_css, custom_js and script_urls replace their stored values when given.
- *
- * @param array      $input    The ability input.
- * @param array|null $prepared Result of snn_blocks_prepare_content(), or null when no content was sent.
+ * Page code fields for snn_page_code_save(), from an ability's input: custom_css, custom_js and script_urls replace
+ * their stored values when given.
  */
-function snn_ability_code_fields( array $input, $prepared = null ) {
+function snn_ability_code_fields( array $input ) {
     $fields = array();
-    $js     = array();
-    $src    = array();
-
-    if ( null !== $prepared ) {
-        $fields['html_css'] = (string) ( $prepared['css'] ?? '' );
-        if ( ! empty( $prepared['scripts']['inline'] ) ) {
-            $js[] = (string) $prepared['scripts']['inline'];
-        }
-        $src = array_merge( $src, (array) ( $prepared['scripts']['src'] ?? array() ) );
-    }
     if ( array_key_exists( 'custom_css', $input ) ) {
         $fields['css'] = (string) $input['custom_css'];
     }
     if ( array_key_exists( 'custom_js', $input ) ) {
-        $js[] = (string) $input['custom_js'];
+        $fields['js'] = trim( (string) $input['custom_js'] );
     }
     if ( array_key_exists( 'script_urls', $input ) ) {
-        $src = array_merge( $src, (array) $input['script_urls'] );
-    }
-
-    if ( null !== $prepared || array_key_exists( 'custom_js', $input ) ) {
-        $fields['js'] = implode( "\n;\n", array_filter( array_map( 'trim', $js ) ) );
-    }
-    if ( null !== $prepared || array_key_exists( 'script_urls', $input ) ) {
-        $fields['scripts'] = snn_page_code_clean_scripts( $src );
+        $fields['scripts'] = snn_page_code_clean_scripts( $input['script_urls'] );
     }
     return $fields;
 }
@@ -196,7 +104,7 @@ function snn_page_code_for_post( $post_id ) {
  * text wrapping from the content, so a design's own CSS decides the layout.
  * It is printed before the page's CSS, so the design's rules win on equal specificity.
  *
- * $imported: the page is an imported HTML design, which brings its own colours and sizes, so the Global styles step
+ * $imported: the page came from the old HTML import (see _snn_html_css above), which brings its own colours and sizes, so the Global styles step
  * back. A page built from blocks keeps the Global styles: they are its design.
  */
 function snn_page_code_canvas_reset( $imported = true ) {
@@ -320,7 +228,7 @@ function snn_page_code_editor_styles( $settings, $context ) {
     }
     // The design's body overflow would make the canvas wrapper a scroll container, which breaks sticky elements.
     $css .= "\n.editor-styles-wrapper{overflow:visible!important}";
-    // Decorative overlays that scripts remove on the front end (converter class snn-decor) would cover the canvas.
+    // Decorative overlays that scripts remove on the front end (class snn-decor, old HTML import) would cover the canvas.
     $css .= "\n.editor-styles-wrapper .snn-decor{display:none!important}";
     $settings['styles'][] = array(
         'css'            => $css,

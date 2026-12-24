@@ -4,7 +4,8 @@ An AI connects to the site (SNN Settings > MCP, one token each) and builds with 
 variables, components and templates. Built 24 Dec 2026.
 
 **Owner rule: the MCP is native.** It writes our blocks and settings directly, close to the block code, and aims at the
-freedom of any HTML page. Converting HTML into blocks is an older, separate import. Nothing here uses it.
+freedom of any HTML page. The theme has no HTML converter: to bring in an existing
+HTML page, the AI reads it and builds it again with our blocks.
 
 Code: `includes/ai/native/` (checks, tree, page, guide, abilities), `includes/ai/mcp/` (server, tokens, switches).
 Tests: `includes/ai/native/tests/native-test.php` (`SNN_WP_LOAD=... php ...`), and over real HTTP
@@ -51,9 +52,9 @@ Everything in `set` is an attribute of the block, by its own name. `null` remove
 Its description, settings and tags are in the MCP by themselves. Add a line to the notes in `guide.php` when something
 is not obvious, and its text attribute to `SNN_Native_Tree::TEXT_KEY`.
 
-## The old HTML system (owner decides later whether it goes)
+## The old HTML system: removed 24 Dec 2026
 
-Only `snn/html-to-blocks` still uses it. Files: `includes/ai/blocks/html-to-blocks.php`, `html-to-snn-blocks.php`,
-`block-edit.php` (unused), most of `block-report.php`, and in `page-code.php` the conversion and the import part of the
-`snn-canvas` reset. To keep: page CSS and JavaScript in `page-code.php`, and `snn_block_schema()` (read by
-`block-contract-test.php`).
+The converter (HTML design to blocks), its tool `snn/html-to-blocks` and its helpers are gone (owner's decision). Do not
+build one again. What stays, in `includes/ai/blocks/page-code.php`: CSS, JavaScript and script files for one page, and the
+few lines that show the CSS an old imported page has saved (`_snn_html_css`, class `snn-plain`), so such a page keeps its
+look.

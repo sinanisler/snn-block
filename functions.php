@@ -58,10 +58,6 @@ if ( snn_feature_enabled('snn-ai-settings') )      require_once SNN_PATH . 'incl
 if ( snn_feature_enabled('snn-ai-agent-settings') ) require_once SNN_PATH . 'includes/ai/ai-agent-and-chat.php';
 
 if ( snn_feature_enabled('snn-ai-agent-settings') ) {
-require_once SNN_PATH . 'includes/ai/blocks/html-to-blocks.php';
-require_once SNN_PATH . 'includes/ai/blocks/html-to-snn-blocks.php';
-require_once SNN_PATH . 'includes/ai/blocks/block-report.php';
-require_once SNN_PATH . 'includes/ai/blocks/block-edit.php';
 require_once SNN_PATH . 'includes/ai/pixabay/class-pixabay.php';
 require_once SNN_PATH . 'includes/ai/unsplash/class-unsplash.php';
 require_once SNN_PATH . 'includes/ai/abilities/ability-categories.php';
@@ -88,7 +84,6 @@ require_once SNN_PATH . 'includes/ai/abilities/get-post-content.php';
 require_once SNN_PATH . 'includes/ai/abilities/generate-block-pattern.php';
 require_once SNN_PATH . 'includes/ai/abilities/edit-block-content.php';
 require_once SNN_PATH . 'includes/ai/abilities/update-post-metadata.php';
-require_once SNN_PATH . 'includes/ai/abilities/html-to-blocks.php';
 require_once SNN_PATH . 'includes/ai/abilities/set-page-code.php';
 require_once SNN_PATH . 'includes/ai/abilities/get-block-schema.php';
 require_once SNN_PATH . 'includes/ai/fonts/font-library.php';
