@@ -114,7 +114,7 @@ All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-
 - [x] Login: Turnstile and the question are really checked, limit per visitor, hidden address, redirect, preview of the login page ([login.md](login.md), `login-report-2026-12-23/`).
 - [ ] Turnstile with real keys on a live domain (owner).
 - [x] Cookie consent rebuilt ([cookies.md](cookies.md)), "Disable comments" everywhere with product reviews kept (`comments-off.php`), blocked REST addresses and "Hide user names from visitors", 404 and search templates, the Search block, no IP addresses, browsers or keys in the logs: 24 Dec 2026, `repairs-report-2026-12-24/`. Order of all open work: `open-topics-report-2026-12-24/`.
-- [ ] Cookie banner, step 1 (leaks): WooCommerce order attribution and the WP Consent API follow the choice, fonts and pictures can be blocked, high contrast mode. Then scanner, ready services with details, new layout, settings with preview: `cookie-banner-research-2026-12-24/` (waits for the owner).
+- [ ] Cookie banner, step 1 (leaks): the WP Consent API follows the choice (except WooCommerce: owner, 24 Dec 2026, its cookies count as necessary, never touch them), fonts and pictures can be blocked, high contrast mode. Then scanner, ready services with details, new layout, settings with preview: `cookie-banner-research-2026-12-24/` (waits for the owner).
 - [ ] Next: Redirects as in the mockup, then the rest in the order of the report.
 - [ ] Bricks child theme: the cookie and comments repair waits on the branch `fix/cookie-consent-and-comments` for the owner.
 
