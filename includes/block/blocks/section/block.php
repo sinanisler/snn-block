@@ -16,6 +16,7 @@ class SNN_Section_Block extends SNN_Block {
 			'name'     => 'snn/section',
 			'title'    => __( 'Section', 'snn' ),
 			'tag'      => 'section',
+			'tags'     => array( 'section', 'div', 'header', 'footer', 'main', 'article', 'aside', 'nav' ),
 			'icon'     => 'editor-table',
 			'order'    => 10,
 			// Its defaults: a column that centres what is inside it, so a Container sits in the middle. No spacing: that is the author's choice.

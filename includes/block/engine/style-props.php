@@ -393,7 +393,8 @@ class SNN_Style_Props {
 			case 'fvs':
 				return 'normal' === $v || self::is_var( $v ) || preg_match( '/^["\'][A-Za-z]{4}["\']\s+-?\d+(\.\d+)?(\s*,\s*["\'][A-Za-z]{4}["\']\s+-?\d+(\.\d+)?){0,7}$/', $v ) ? $v : '';
 			case 'family':
-				return preg_match( '/^[A-Za-z0-9 ,\'"\-]{1,120}$/', $v ) ? $v : '';
+				// A font stack; each part a name or a variable: var(--font-inter), Georgia, serif.
+				return strlen( $v ) <= 160 && preg_match( '/^(var\(--[a-z][a-z0-9-]*\)|[A-Za-z0-9 \'"\-]+)(\s*,\s*(var\(--[a-z][a-z0-9-]*\)|[A-Za-z0-9 \'"\-]+))*$/', $v ) ? $v : '';
 			case 'url':
 				return preg_match( '/^url\(("|\')?(https?:\/\/|\/)[^"\'()\s<>]{1,500}("|\')?\)$/', $v ) ? $v : '';
 			case 'template':

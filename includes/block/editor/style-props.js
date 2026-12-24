@@ -168,7 +168,8 @@
 			case 'fvs':
 				return v === 'normal' || isVar( v ) || /^["'][A-Za-z]{4}["']\s+-?\d+(\.\d+)?(\s*,\s*["'][A-Za-z]{4}["']\s+-?\d+(\.\d+)?){0,7}$/.test( v ) ? v : '';
 			case 'family':
-				return /^[A-Za-z0-9 ,'"\-]{1,120}$/.test( v ) ? v : '';
+				// A font stack; each part a name or a variable: var(--font-inter), Georgia, serif.
+				return v.length <= 160 && /^(var\(--[a-z][a-z0-9-]*\)|[A-Za-z0-9 '"\-]+)(\s*,\s*(var\(--[a-z][a-z0-9-]*\)|[A-Za-z0-9 '"\-]+))*$/.test( v ) ? v : '';
 			case 'url':
 				return /^url\(("|')?(https?:\/\/|\/)[^"'()\s<>]{1,500}("|')?\)$/.test( v ) ? v : '';
 			case 'template':

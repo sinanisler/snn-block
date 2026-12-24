@@ -1,0 +1,749 @@
+<?php
+/**
+ * The native MCP tools: pages, classes, templates and media made of our own blocks and settings.
+ *
+ *   snn/start-here       read    the guide, the blocks and the state of the site
+ *   snn/get-page         read    a page as an outline, or one block in full
+ *   snn/build-page       write   a new page, or the whole content of one
+ *   snn/edit-page        write   operations on single blocks, all or nothing
+ *   snn/undo-page        write   back to the state before a write
+ *   snn/get-classes      read    the global classes
+ *   snn/save-classes     write   make, change, rename and remove global classes
+ *   snn/list-templates   read    templates and template parts
+ *   snn/open-template    write   make a template editable, or create it
+ *   snn/upload-media     write   a file into the media library
+ *
+ * They do not use the HTML converter (includes/ai/blocks), which is a separate, older import.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+require_once __DIR__ . '/class-snn-native-check.php';
+require_once __DIR__ . '/class-snn-native-tree.php';
+require_once __DIR__ . '/class-snn-native-page.php';
+require_once __DIR__ . '/guide.php';
+
+/** The abilities of this file, by group of the MCP settings. */
+function snn_native_ability_names() {
+	return array(
+		'content' => array( 'snn/start-here', 'snn/get-page', 'snn/build-page', 'snn/edit-page', 'snn/undo-page', 'snn/upload-media' ),
+		'design'  => array( 'snn/get-classes', 'snn/save-classes', 'snn/list-templates', 'snn/open-template' ),
+	);
+}
+
+add_action( 'wp_abilities_api_init', 'snn_register_native_abilities' );
+function snn_register_native_abilities() {
+	$edit    = function () {
+		return current_user_can( 'edit_posts' );
+	};
+	$design  = function () {
+		return current_user_can( 'edit_theme_options' );
+	};
+	$object  = array( 'type' => 'object' );
+	$guards  = array(
+		'dry_run'         => array( 'type' => 'boolean', 'default' => false, 'description' => 'Check everything and report, save nothing.' ),
+		'expected_digest' => array( 'type' => 'string', 'description' => 'The digest you got when you read the page. The write is refused when the page changed since.' ),
+		'force'           => array( 'type' => 'boolean', 'default' => false, 'description' => 'Write although the page is open in the editor. Only when the user says so.' ),
+	);
+	$blocks  = array( 'type' => array( 'array', 'object', 'string' ), 'description' => 'Block objects: {block, name, id, tag, text, classes, css_classes, set, tablet, mobile, views, hover, states, css, children}, or {component, props, slots}. See snn/start-here. Block markup as text works too.' );
+	$add     = function ( $name, $label, $description, array $properties, array $required, $callback, $permission, $readonly, $idempotent = false ) use ( $object ) {
+		$schema = array( 'type' => 'object', 'properties' => $properties ? $properties : new stdClass() );
+		if ( $required ) {
+			$schema['required'] = $required;
+		}
+		wp_register_ability(
+			$name,
+			array(
+				'label'               => $label,
+				'description'         => $description,
+				'category'            => 'content',
+				'input_schema'        => $schema,
+				'output_schema'       => $object,
+				'execute_callback'    => function ( $input ) use ( $callback ) {
+					return call_user_func( $callback, is_array( $input ) ? $input : array() );
+				},
+				'permission_callback' => $permission,
+				'meta'                => array( 'show_in_rest' => true, 'readonly' => $readonly, 'destructive' => false, 'idempotent' => $readonly || $idempotent ),
+			)
+		);
+	};
+
+	$add( 'snn/start-here', __( 'Start here', 'snn' ), __( 'Call this first. How to build with the blocks of this site, the list of blocks, and what the site has: colors, variables, fonts, classes, components and screen sizes.', 'snn' ), array(), array(), 'snn_native_start_here', $edit, true );
+
+	$add(
+		'snn/get-page',
+		__( 'Get Page', 'snn' ),
+		__( 'Read a page, post, template or component: an outline with the id, tag, classes and text of every block, and the digest for a later write. With block: that block in full, in the shape snn/edit-page and snn/build-page take. With find: only the blocks whose text, name, class or id contains it.', 'snn' ),
+		array(
+			'post_id' => array( 'type' => 'integer' ),
+			'block'   => array( 'type' => 'string', 'description' => 'A block id from the outline: returns it in full.' ),
+			'full'    => array( 'type' => 'boolean', 'default' => false, 'description' => 'The whole page as block objects instead of the outline.' ),
+			'find'    => array( 'type' => 'string' ),
+			'depth'   => array( 'type' => 'integer', 'minimum' => 0, 'default' => 0, 'description' => 'Levels of the outline; 0 is all.' ),
+		),
+		array( 'post_id' ),
+		'snn_native_get_page',
+		$edit,
+		true
+	);
+
+	$add(
+		'snn/build-page',
+		__( 'Build Page', 'snn' ),
+		__( 'Make a page from blocks. Without post_id a new one (draft unless status says otherwise); with post_id the whole content of that page is replaced (to change a part, use snn/edit-page). Any mistake is listed and nothing is saved.', 'snn' ),
+		array(
+			'title'          => array( 'type' => 'string' ),
+			'blocks'         => $blocks,
+			'post_id'        => array( 'type' => 'integer', 'description' => 'Replace the content of this page.' ),
+			'post_type'      => array( 'type' => 'string', 'default' => 'page', 'description' => 'page, post or another content type of the site.' ),
+			'status'         => array( 'type' => 'string', 'enum' => array( 'draft', 'publish', 'pending', 'private' ) ),
+			'slug'           => array( 'type' => 'string' ),
+			'parent'         => array( 'type' => 'integer' ),
+			'excerpt'        => array( 'type' => 'string' ),
+			'featured_image' => array( 'type' => 'integer', 'description' => 'Media id.' ),
+			'template'       => array( 'type' => 'string', 'description' => 'A page template, for example snn-canvas: only your blocks, no header or footer.' ),
+		) + $guards,
+		array( 'blocks' ),
+		'snn_native_build_page',
+		$edit,
+		false
+	);
+
+	$add(
+		'snn/edit-page',
+		__( 'Edit Page', 'snn' ),
+		__( 'Change single blocks of a page. operations run in order; if one fails, nothing is saved. target is a block id from snn/get-page.
+set: {op, target, set, tablet, mobile, hover, states, tag, text, name, id, css, classes, add_classes, remove_classes}: only what you send changes; null removes a value. For a component: props.
+insert: {op, blocks, before | after | into: id, position: start | end | number}
+move: {op, target, before | after | into: id, position}
+duplicate, delete, unwrap: {op, target}
+replace: {op, target, blocks}
+wrap: {op, targets: [ids next to each other], with: {block: "div"}}
+replace_text: {op, find, replace, target?}', 'snn' ),
+		array(
+			'post_id'    => array( 'type' => 'integer' ),
+			'operations' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ), 'minItems' => 1, 'maxItems' => 200 ),
+		) + $guards,
+		array( 'post_id', 'operations' ),
+		'snn_native_edit_page',
+		$edit,
+		false
+	);
+
+	$add(
+		'snn/undo-page',
+		__( 'Undo Page', 'snn' ),
+		__( 'Put a page back to an earlier state: revision is the undo_revision of a write. Without revision it lists the states there are. The undo can be undone too.', 'snn' ),
+		array(
+			'post_id'  => array( 'type' => 'integer' ),
+			'revision' => array( 'type' => 'integer' ),
+			'force'    => $guards['force'],
+		),
+		array( 'post_id' ),
+		'snn_native_undo_page',
+		$edit,
+		false
+	);
+
+	$add(
+		'snn/get-classes',
+		__( 'Get Classes', 'snn' ),
+		__( 'The global classes: name, category, lock and on how many pages each is used. With names: their styles in full, in the shape snn/save-classes takes, and the pages.', 'snn' ),
+		array(
+			'names'  => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
+			'search' => array( 'type' => 'string' ),
+		),
+		array(),
+		'snn_native_get_classes',
+		$edit,
+		true
+	);
+
+	$add(
+		'snn/save-classes',
+		__( 'Save Classes', 'snn' ),
+		__( 'Make or change global classes, by name. Only what you send changes; null removes a value. Changing a class changes every page that uses it. classes: [{name, rename, category, set, tablet, mobile, views, hover, states, css}]. css may use %root% for the class. trash: names to move to the trash (blocks keep their other styles).', 'snn' ),
+		array(
+			'classes' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
+			'trash'   => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ),
+			'dry_run' => $guards['dry_run'],
+		),
+		array(),
+		'snn_native_save_classes',
+		$design,
+		false,
+		true
+	);
+
+	$add( 'snn/list-templates', __( 'List Templates', 'snn' ), __( 'The templates and template parts (header, footer) of the site, and where each comes from.', 'snn' ), array(), array(), 'snn_native_list_templates', $design, true );
+
+	$add(
+		'snn/open-template',
+		__( 'Open Template', 'snn' ),
+		__( 'Make a template or template part editable and get its id for snn/get-page and snn/edit-page. One that does not exist is created (empty, or with blocks).', 'snn' ),
+		array(
+			'slug'   => array( 'type' => 'string', 'description' => 'For example single, archive, page, front-page, header, footer.' ),
+			'kind'   => array( 'type' => 'string', 'enum' => array( 'template', 'part' ), 'default' => 'template' ),
+			'area'   => array( 'type' => 'string', 'enum' => array( 'header', 'footer', 'uncategorized' ), 'description' => 'For a new part.' ),
+			'title'  => array( 'type' => 'string' ),
+			'blocks' => $blocks,
+		),
+		array( 'slug' ),
+		'snn_native_open_template',
+		$design,
+		false,
+		true
+	);
+
+	$add(
+		'snn/upload-media',
+		__( 'Upload Media', 'snn' ),
+		__( 'Put a file into the media library, from a public https address or as base64 with a filename. Returns the id for imageId and the address.', 'snn' ),
+		array(
+			'url'      => array( 'type' => 'string' ),
+			'base64'   => array( 'type' => 'string' ),
+			'filename' => array( 'type' => 'string', 'description' => 'With its ending, for example team.jpg.' ),
+			'alt'      => array( 'type' => 'string' ),
+			'title'    => array( 'type' => 'string' ),
+		),
+		array(),
+		'snn_native_upload_media',
+		function () {
+			return current_user_can( 'upload_files' );
+		},
+		false
+	);
+}
+
+/* ----------------------------------------------------------------------
+ * Pages
+ * ------------------------------------------------------------------- */
+
+function snn_native_get_page( array $input ) {
+	$post = SNN_Native_Page::post( $input['post_id'] ?? 0 );
+	if ( is_wp_error( $post ) ) {
+		return $post;
+	}
+	$blocks = SNN_Native_Page::blocks( $post->post_content );
+	$out    = array(
+		'post_id' => $post->ID,
+		'title'   => $post->post_title,
+		'type'    => $post->post_type,
+		'status'  => $post->post_status,
+		'digest'  => SNN_Native_Page::digest( $post->post_content ),
+		'url'     => get_permalink( $post ),
+	);
+	$open = SNN_Native_Page::open_by( $post->ID );
+	if ( '' !== $open ) {
+		$out['open_in_editor_by'] = $open;
+	}
+	if ( ! empty( $input['block'] ) ) {
+		$path = SNN_Native_Page::find( $blocks, $input['block'] );
+		if ( null === $path ) {
+			return new WP_Error( 'snn_native_no_block', sprintf( 'No block "%s" on this page.', $input['block'] ), array( 'status' => 404 ) );
+		}
+		$out['block'] = SNN_Native_Tree::to_node( SNN_Native_Page::at( $blocks, $path ) );
+		return $out;
+	}
+	if ( ! empty( $input['full'] ) ) {
+		$out['blocks'] = SNN_Native_Tree::to_nodes( $blocks );
+		return $out;
+	}
+	$outline = SNN_Native_Tree::outline( $blocks, (int) ( $input['depth'] ?? 0 ) );
+	if ( isset( $input['find'] ) && '' !== trim( (string) $input['find'] ) ) {
+		$needle = mb_strtolower( trim( (string) $input['find'] ) );
+		$found  = array();
+		$walk   = function ( array $list, $place ) use ( &$walk, &$found, $needle ) {
+			foreach ( array_values( $list ) as $i => $b ) {
+				$here  = '' === $place ? '@' . $i : $place . '.' . $i;
+				$line  = SNN_Native_Tree::outline( array( array( 'innerBlocks' => array() ) + $b ) );
+				$line  = str_replace( '[@0]', '[' . $here . ']', $line );
+				$words = SNN_Native_Tree::text_of( $b ) . ' ' . ( $b['attrs']['metadata']['name'] ?? '' ) . ' ' . $line;
+				if ( false !== mb_strpos( mb_strtolower( $words ), $needle ) ) {
+					$found[] = $line;
+				}
+				$walk( $b['innerBlocks'], $here );
+			}
+		};
+		$walk( $blocks, '' );
+		$out['found'] = $found;
+		return $out;
+	}
+	$out['outline'] = '' === $outline ? '(empty page)' : $outline;
+	$code           = snn_page_code_for_post( $post->ID );
+	if ( '' !== $code['css'] || '' !== $code['js'] ) {
+		$out['page_code'] = array( 'css_bytes' => strlen( $code['css'] ), 'js_bytes' => strlen( $code['js'] ) );
+	}
+	return $out;
+}
+
+function snn_native_build_page( array $input ) {
+	$post = null;
+	if ( ! empty( $input['post_id'] ) ) {
+		$post = SNN_Native_Page::post( $input['post_id'] );
+		if ( is_wp_error( $post ) ) {
+			return $post;
+		}
+		$ok = empty( $input['dry_run'] ) ? SNN_Native_Page::guard( $post, $input ) : true;
+		if ( is_wp_error( $ok ) ) {
+			return $ok;
+		}
+	}
+	$type_name = $post ? $post->post_type : sanitize_key( $input['post_type'] ?? 'page' );
+	$type      = snn_ability_post_type( $type_name );
+	if ( ! $post && ( ! $type || in_array( $type_name, array( 'attachment', 'wp_template', 'wp_template_part' ), true ) || ! current_user_can( $type->cap->create_posts ) ) ) {
+		return new WP_Error( 'permission_denied', sprintf( 'You cannot make "%s" here. Templates: snn/open-template.', $type_name ), array( 'status' => 403 ) );
+	}
+	$status = $input['status'] ?? ( $post ? null : 'draft' );
+	if ( null !== $status && ( ! $type || ! snn_ability_can_use_status( $type, $status ) ) ) {
+		return new WP_Error( 'permission_denied', sprintf( 'You cannot give this the status "%s".', sanitize_key( $status ) ), array( 'status' => 403 ) );
+	}
+
+	$errors = array();
+	$blocks = SNN_Native_Tree::to_blocks( $input['blocks'] ?? null, $errors );
+	$errors = array_merge( $errors, SNN_Native_Tree::structure_errors( $blocks ) );
+	if ( ! $post && '' === trim( (string) ( $input['title'] ?? '' ) ) ) {
+		$errors[] = 'title: a new page needs one';
+	}
+	if ( ! empty( $input['template'] ) && ! get_block_template( get_stylesheet() . '//' . sanitize_title( $input['template'] ) ) ) {
+		$errors[] = 'template: no template "' . sanitize_title( $input['template'] ) . '" (see snn/list-templates)';
+	}
+	if ( ! empty( $input['featured_image'] ) && ! wp_attachment_is_image( (int) $input['featured_image'] ) ) {
+		$errors[] = 'featured_image: ' . (int) $input['featured_image'] . ' is not an image in the media library';
+	}
+	if ( ! empty( $input['parent'] ) && ! get_post( (int) $input['parent'] ) ) {
+		$errors[] = 'parent: no page ' . (int) $input['parent'];
+	}
+	if ( $errors ) {
+		return SNN_Native_Check::fail( $errors );
+	}
+	$check = SNN_Native_Page::render_check( $blocks, $post ? $post->ID : 0 );
+	if ( empty( $check['ok'] ) ) {
+		return SNN_Native_Check::fail( array( 'the page does not render: ' . $check['error'] ) );
+	}
+	if ( ! empty( $input['dry_run'] ) ) {
+		return array( 'saved' => false, 'dry_run' => true, 'render' => $check, 'outline' => SNN_Native_Tree::outline( $blocks ) );
+	}
+
+	$fields = array();
+	if ( isset( $input['title'] ) ) {
+		$fields['post_title'] = sanitize_text_field( $input['title'] );
+	}
+	if ( null !== $status ) {
+		$fields['post_status'] = $status;
+	}
+	if ( isset( $input['slug'] ) ) {
+		$fields['post_name'] = sanitize_title( $input['slug'] );
+	}
+	if ( isset( $input['parent'] ) ) {
+		$fields['post_parent'] = (int) $input['parent'];
+	}
+	if ( isset( $input['excerpt'] ) ) {
+		$fields['post_excerpt'] = sanitize_textarea_field( $input['excerpt'] );
+	}
+
+	if ( $post ) {
+		$saved = SNN_Native_Page::save( $post, $blocks, $fields );
+		$id    = $post->ID;
+	} else {
+		$markup = SNN_Block_Ids::fill( serialize_blocks( $blocks ) );
+		$id     = wp_insert_post( wp_slash( array( 'post_type' => $type_name, 'post_content' => $markup, 'post_author' => get_current_user_id() ) + $fields ), true );
+		$stored = is_wp_error( $id ) ? '' : (string) get_post( $id )->post_content;
+		$saved  = is_wp_error( $id ) ? $id : array( 'saved' => true, 'digest' => SNN_Native_Page::digest( $stored ), 'undo_revision' => 0, 'filtered' => trim( $stored ) !== trim( $markup ) );
+	}
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+	if ( isset( $input['template'] ) ) {
+		'' === $input['template'] ? delete_post_meta( $id, '_wp_page_template' ) : update_post_meta( $id, '_wp_page_template', sanitize_title( $input['template'] ) );
+	}
+	if ( isset( $input['featured_image'] ) ) {
+		$input['featured_image'] ? set_post_thumbnail( $id, (int) $input['featured_image'] ) : delete_post_thumbnail( $id );
+	}
+	return snn_native_answer( $id, $saved, $check );
+}
+
+/** The answer of a write: what was saved, where it is, and the page as it is now. */
+function snn_native_answer( $id, array $saved, array $check, array $done = array() ) {
+	$post = get_post( $id );
+	$out  = array( 'post_id' => (int) $id ) + $saved;
+	if ( empty( $out['filtered'] ) ) {
+		unset( $out['filtered'] );
+	} else {
+		$out['warning'] = 'WordPress removed parts of the content, because this user may not post free HTML.';
+	}
+	if ( $done ) {
+		$out['done'] = $done;
+	}
+	$out['status']   = $post->post_status;
+	$out['url']      = 'publish' === $post->post_status ? get_permalink( $post ) : get_preview_post_link( $post );
+	$out['edit_url'] = get_edit_post_link( $id, 'raw' );
+	$out['render']   = $check;
+	$out['outline']  = SNN_Native_Tree::outline( SNN_Native_Page::blocks( $post->post_content ) );
+	return $out;
+}
+
+function snn_native_edit_page( array $input ) {
+	$post = SNN_Native_Page::post( $input['post_id'] ?? 0 );
+	if ( is_wp_error( $post ) ) {
+		return $post;
+	}
+	$dry = ! empty( $input['dry_run'] );
+	$ok  = $dry ? true : SNN_Native_Page::guard( $post, $input );
+	if ( is_wp_error( $ok ) ) {
+		return $ok;
+	}
+	$before = SNN_Native_Page::blocks( $post->post_content );
+	$errors = array();
+	$done   = array();
+	$after  = SNN_Native_Page::apply( $before, (array) ( $input['operations'] ?? array() ), $errors, $done );
+	if ( ! $errors ) {
+		// Faults the page already had are not this change's.
+		$errors = array_diff( SNN_Native_Tree::structure_errors( $after ), SNN_Native_Tree::structure_errors( $before ) );
+	}
+	if ( $errors ) {
+		return SNN_Native_Check::fail( $errors );
+	}
+	$check = SNN_Native_Page::render_check( $after, $post->ID );
+	if ( empty( $check['ok'] ) ) {
+		return SNN_Native_Check::fail( array( 'the page does not render: ' . $check['error'] ) );
+	}
+	if ( serialize_blocks( $after ) === serialize_blocks( $before ) ) {
+		return array( 'post_id' => $post->ID, 'saved' => false, 'note' => 'Nothing changed: the page already is like this.', 'done' => $done, 'digest' => SNN_Native_Page::digest( $post->post_content ) );
+	}
+	if ( $dry ) {
+		return array( 'post_id' => $post->ID, 'saved' => false, 'dry_run' => true, 'done' => $done, 'render' => $check, 'outline' => SNN_Native_Tree::outline( $after ) );
+	}
+	$saved = SNN_Native_Page::save( $post, $after );
+	return is_wp_error( $saved ) ? $saved : snn_native_answer( $post->ID, $saved, $check, $done );
+}
+
+function snn_native_undo_page( array $input ) {
+	$post = SNN_Native_Page::post( $input['post_id'] ?? 0 );
+	if ( is_wp_error( $post ) ) {
+		return $post;
+	}
+	if ( empty( $input['revision'] ) ) {
+		$list = array();
+		foreach ( wp_get_post_revisions( $post->ID, array( 'posts_per_page' => 20 ) ) as $rev ) {
+			$list[] = array(
+				'revision' => $rev->ID,
+				'time'     => $rev->post_modified,
+				'by'       => get_the_author_meta( 'display_name', $rev->post_author ),
+				'now'      => $rev->post_content === $post->post_content,
+			);
+		}
+		return array( 'post_id' => $post->ID, 'revisions' => $list );
+	}
+	$rev_id = (int) $input['revision'];
+	$rev    = wp_get_post_revision( $rev_id ); // Takes its argument by reference.
+	if ( ! $rev || (int) $rev->post_parent !== $post->ID ) {
+		return new WP_Error( 'snn_native_no_revision', 'That is not an earlier state of this page. Call without revision to see them.', array( 'status' => 404 ) );
+	}
+	$ok = SNN_Native_Page::guard( $post, array( 'force' => ! empty( $input['force'] ) ) );
+	if ( is_wp_error( $ok ) ) {
+		return $ok;
+	}
+	$blocks = SNN_Native_Page::blocks( $rev->post_content );
+	$saved  = SNN_Native_Page::save( $post, $blocks, array( 'post_title' => $rev->post_title, 'post_excerpt' => $rev->post_excerpt ) );
+	return is_wp_error( $saved ) ? $saved : snn_native_answer( $post->ID, $saved, SNN_Native_Page::render_check( $blocks, $post->ID ), array( 'restored revision ' . $rev->ID ) );
+}
+
+/* ----------------------------------------------------------------------
+ * Global classes
+ * ------------------------------------------------------------------- */
+
+function snn_native_get_classes( array $input ) {
+	$store = SNN_Global_Classes::get();
+	$cats  = array_column( $store['categories'], 'name', 'id' );
+	$usage = SNN_Global_Classes::usage();
+	$names = array_map( function ( $n ) {
+		return ltrim( trim( (string) $n ), '.' );
+	}, (array) ( $input['names'] ?? array() ) );
+	$find  = (string) ( $input['search'] ?? '' );
+	$out   = array();
+	foreach ( $store['classes'] as $class ) {
+		if ( ( $names && ! in_array( $class['name'], $names, true ) ) || ( '' !== $find && false === stripos( $class['name'], $find ) ) ) {
+			continue;
+		}
+		$pages = $usage[ $class['id'] ] ?? array();
+		$row   = array( 'name' => $class['name'], 'category' => $cats[ $class['category'] ] ?? '', 'used_on' => count( $pages ) );
+		if ( ! empty( $class['locked'] ) ) {
+			$row['locked'] = true;
+		}
+		if ( $names ) {
+			$style = $class['style'];
+			$row   = $row + array_filter(
+				array(
+					'set'    => $style['base'] ?? array(),
+					'views'  => array_intersect_key( $style, SNN_Style::view_widths() ),
+					'states' => $style['states'] ?? array(),
+					'css'    => $style['css'] ?? '',
+				)
+			);
+			$row['pages'] = (object) array_slice( $pages, 0, 30, true );
+		}
+		$out[] = $row;
+	}
+	$missing = $names ? array_values( array_diff( $names, array_column( $out, 'name' ) ) ) : array();
+	return array( 'classes' => $out ) + ( $missing ? array( 'not_found' => $missing ) : array() );
+}
+
+function snn_native_save_classes( array $input ) {
+	$store  = SNN_Global_Classes::get();
+	$errors = array();
+	$done   = array();
+	$index  = array();
+	foreach ( $store['classes'] as $i => $class ) {
+		$index[ $class['name'] ] = $i;
+	}
+	$cats  = array_column( $store['categories'], 'id', 'name' );
+	$views = array_keys( SNN_Style::view_widths() );
+	$keys  = array_merge( array( 'name', 'rename', 'category', 'set', 'views', 'hover', 'states', 'css' ), $views );
+
+	foreach ( array_values( (array) ( $input['classes'] ?? array() ) ) as $n => $row ) {
+		$at   = 'classes[' . $n . ']';
+		$row  = is_array( $row ) ? $row : array();
+		$name = SNN_Global_Classes::clean_name( $row['name'] ?? '' );
+		if ( '' === $name ) {
+			$errors[] = $at . '.name: letters, digits, - and _, not starting with ' . implode( ' ', SNN_Global_Classes::RESERVED );
+			continue;
+		}
+		$at .= ' .' . $name;
+		foreach ( array_diff( array_keys( $row ), $keys ) as $key ) {
+			$errors[] = $at . '.' . $key . ': unknown here. Style settings go in "set"';
+		}
+		$new   = ! isset( $index[ $name ] );
+		$class = $new ? array( 'id' => SNN_Global_Classes::new_id( array_flip( array_column( $store['classes'], 'id' ) ) ), 'name' => $name, 'category' => '', 'locked' => false, 'style' => array() ) : $store['classes'][ $index[ $name ] ];
+		if ( ! empty( $class['locked'] ) ) {
+			$errors[] = $at . ': is locked by the user';
+			continue;
+		}
+		if ( ! empty( $row['rename'] ) ) {
+			$to = SNN_Global_Classes::clean_name( $row['rename'] );
+			if ( '' === $to || ( $to !== $name && isset( $index[ $to ] ) ) ) {
+				$errors[] = $at . '.rename: "' . ( is_scalar( $row['rename'] ) ? $row['rename'] : '' ) . '" is not allowed or taken';
+			} else {
+				$class['name'] = $to;
+			}
+		}
+		if ( isset( $row['category'] ) ) {
+			$cat = mb_substr( sanitize_text_field( (string) $row['category'] ), 0, 60 );
+			if ( '' !== $cat && ! isset( $cats[ $cat ] ) ) {
+				$cats[ $cat ]          = SNN_Global_Classes::new_id( array_flip( array_values( $cats ) ) );
+				$store['categories'][] = array( 'id' => $cats[ $cat ], 'name' => $cat );
+			}
+			$class['category'] = '' === $cat ? '' : $cats[ $cat ];
+		}
+		$change = array();
+		if ( isset( $row['set'] ) ) {
+			$change['base'] = (array) $row['set'];
+		}
+		foreach ( (array) ( $row['views'] ?? array() ) as $view => $values ) {
+			$change[ $view ] = $values;
+		}
+		foreach ( $views as $view ) {
+			if ( isset( $row[ $view ] ) ) {
+				$change[ $view ] = $row[ $view ];
+			}
+		}
+		if ( array_key_exists( 'css', $row ) ) {
+			$change['css'] = $row['css'];
+		}
+		$states = (array) ( $row['states'] ?? array() );
+		if ( isset( $row['hover'] ) ) {
+			$states['hover'] = SNN_Native_Tree::state_layer( (array) $row['hover'] ) + (array) ( $states['hover'] ?? array() );
+		}
+		$had    = (array) ( $class['style']['states'] ?? array() );
+		$style  = $class['style'];
+		unset( $style['states'] );
+		$style  = SNN_Native_Tree::lay_layer( $style, $change );
+		$had    = SNN_Native_Tree::lay_states( $had, $states );
+		if ( $had ) {
+			$style['states'] = $had;
+		}
+		$errors = array_merge( $errors, SNN_Native_Check::layer_errors( $style, $at, true ) );
+		$diff   = SNN_Global_Classes::style_diff( SNN_Global_Classes::clean_style( $class['style'] ), SNN_Global_Classes::clean_style( $style ) );
+		$class['style'] = $style;
+		if ( $new ) {
+			$index[ $name ]     = count( $store['classes'] );
+			$store['classes'][] = $class;
+			$done[]             = 'made .' . $class['name'];
+		} else {
+			$store['classes'][ $index[ $name ] ] = $class;
+			$done[] = 'changed .' . $class['name'] . ( $diff ? ': ' . implode( ', ', $diff ) : '' );
+		}
+		if ( $class['name'] !== $name ) {
+			$index[ $class['name'] ] = $index[ $name ];
+			unset( $index[ $name ] );
+		}
+	}
+
+	foreach ( (array) ( $input['trash'] ?? array() ) as $name ) {
+		$name = ltrim( trim( (string) $name ), '.' );
+		if ( ! isset( $index[ $name ] ) ) {
+			$errors[] = 'trash: no class "' . $name . '"';
+			continue;
+		}
+		$class = $store['classes'][ $index[ $name ] ];
+		if ( ! empty( $class['locked'] ) ) {
+			$errors[] = 'trash: .' . $name . ' is locked by the user';
+			continue;
+		}
+		$store['trash'][] = array( 'class' => $class, 'deleted' => time(), 'user' => get_current_user_id() );
+		unset( $store['classes'][ $index[ $name ] ], $index[ $name ] );
+		$done[] = 'moved .' . $name . ' to the trash';
+	}
+	$store['classes'] = array_values( $store['classes'] );
+	if ( count( $store['classes'] ) > SNN_Global_Classes::MAX_CLASSES ) {
+		$errors[] = 'more than ' . SNN_Global_Classes::MAX_CLASSES . ' classes';
+	}
+	if ( ! $errors && ! $done ) {
+		$errors[] = 'classes or trash is needed';
+	}
+	if ( $errors ) {
+		return SNN_Native_Check::fail( $errors );
+	}
+	if ( ! empty( $input['dry_run'] ) ) {
+		return array( 'saved' => false, 'dry_run' => true, 'done' => $done );
+	}
+	$saved = SNN_Global_Classes::save( $store );
+	$ok    = count( $saved['classes'] ) === count( $store['classes'] );
+	return $ok ? array( 'saved' => true, 'done' => $done, 'classes' => count( $saved['classes'] ) ) : new WP_Error( 'snn_native_classes', 'The classes could not be saved.' );
+}
+
+/* ----------------------------------------------------------------------
+ * Templates
+ * ------------------------------------------------------------------- */
+
+function snn_native_list_templates( array $input = array() ) {
+	$out = array();
+	foreach ( array( 'template' => 'wp_template', 'part' => 'wp_template_part' ) as $kind => $type ) {
+		foreach ( get_block_templates( array(), $type ) as $t ) {
+			$row = array( 'kind' => $kind, 'slug' => $t->slug, 'title' => $t->title, 'from' => $t->wp_id ? 'edited on this site' : ( 'plugin' === $t->source ? 'plugin' : 'theme file' ) );
+			if ( $t->wp_id ) {
+				$row['post_id'] = (int) $t->wp_id;
+			}
+			if ( 'part' === $kind ) {
+				$row['area'] = $t->area;
+			}
+			$out[] = $row;
+		}
+	}
+	return array( 'templates' => $out, 'note' => 'A theme file becomes editable with snn/open-template.' );
+}
+
+function snn_native_open_template( array $input ) {
+	$slug = sanitize_title( $input['slug'] ?? '' );
+	$part = 'part' === ( $input['kind'] ?? 'template' );
+	$type = $part ? 'wp_template_part' : 'wp_template';
+	if ( '' === $slug ) {
+		return new WP_Error( 'snn_native_slug', 'slug is needed.', array( 'status' => 400 ) );
+	}
+	$errors = array();
+	$blocks = isset( $input['blocks'] ) ? SNN_Native_Tree::to_blocks( $input['blocks'], $errors ) : null;
+	$errors = array_merge( $errors, SNN_Native_Tree::structure_errors( (array) $blocks ) );
+	if ( $errors ) {
+		return SNN_Native_Check::fail( $errors );
+	}
+	$found = get_block_template( get_stylesheet() . '//' . $slug, $type );
+	$made  = false;
+	if ( $found && $found->wp_id ) {
+		$id = (int) $found->wp_id;
+		if ( null !== $blocks ) {
+			return new WP_Error( 'snn_native_exists', sprintf( 'This template is on the site already (post_id %d). Change it with snn/edit-page, or replace it with snn/build-page.', $id ), array( 'status' => 409 ) );
+		}
+	} else {
+		$content = null !== $blocks ? serialize_blocks( $blocks ) : ( $found ? $found->content : '' );
+		$terms   = array( 'wp_theme' => get_stylesheet() );
+		if ( $part ) {
+			$terms['wp_template_part_area'] = $found ? $found->area : ( $input['area'] ?? ( in_array( $slug, array( 'header', 'footer' ), true ) ? $slug : 'uncategorized' ) );
+		}
+		$id = wp_insert_post(
+			wp_slash(
+				array(
+					'post_type'    => $type,
+					'post_status'  => 'publish',
+					'post_name'    => $slug,
+					'post_title'   => sanitize_text_field( $input['title'] ?? ( $found ? $found->title : ucfirst( str_replace( '-', ' ', $slug ) ) ) ),
+					'post_content' => $content,
+					'tax_input'    => $terms,
+				)
+			),
+			true
+		);
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+		foreach ( $terms as $tax => $term ) {
+			wp_set_object_terms( $id, $term, $tax );
+		}
+		$made = true;
+	}
+	$post = get_post( $id );
+	return array(
+		'post_id' => (int) $id,
+		'kind'    => $part ? 'part' : 'template',
+		'slug'    => $slug,
+		'created' => $made,
+		'digest'  => SNN_Native_Page::digest( $post->post_content ),
+		'outline' => SNN_Native_Tree::outline( SNN_Native_Page::blocks( $post->post_content ) ),
+	);
+}
+
+/* ----------------------------------------------------------------------
+ * Media
+ * ------------------------------------------------------------------- */
+
+function snn_native_upload_media( array $input ) {
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	$url  = trim( (string) ( $input['url'] ?? '' ) );
+	$name = sanitize_file_name( (string) ( $input['filename'] ?? '' ) );
+	if ( '' !== $url ) {
+		// download_url() refuses addresses inside the server's own network.
+		if ( ! preg_match( '#^https?://#i', $url ) || ! wp_http_validate_url( $url ) ) {
+			return new WP_Error( 'snn_native_url', 'url must be a public http or https address.', array( 'status' => 400 ) );
+		}
+		$tmp = download_url( $url, 30 );
+		if ( '' === $name ) {
+			$name = sanitize_file_name( basename( (string) wp_parse_url( $url, PHP_URL_PATH ) ) );
+		}
+	} elseif ( ! empty( $input['base64'] ) && '' !== $name ) {
+		$bytes = base64_decode( preg_replace( '#^data:[^,]*,#', '', (string) $input['base64'] ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+		if ( false === $bytes || '' === $bytes ) {
+			return new WP_Error( 'snn_native_base64', 'base64 is not valid.', array( 'status' => 400 ) );
+		}
+		$tmp = wp_tempnam( $name );
+		file_put_contents( $tmp, $bytes ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+	} else {
+		return new WP_Error( 'snn_native_source', 'Send url, or base64 with filename.', array( 'status' => 400 ) );
+	}
+	if ( is_wp_error( $tmp ) ) {
+		return $tmp;
+	}
+	if ( filesize( $tmp ) > wp_max_upload_size() ) {
+		wp_delete_file( $tmp );
+		return new WP_Error( 'snn_native_size', 'The file is larger than this site allows (' . size_format( wp_max_upload_size() ) . ').', array( 'status' => 413 ) );
+	}
+	if ( '' === pathinfo( $name, PATHINFO_EXTENSION ) ) {
+		$mime = wp_get_image_mime( $tmp );
+		$ext  = $mime ? ( array_search( $mime, array( 'jpg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp', 'avif' => 'image/avif' ), true ) ) : '';
+		$name = ( '' === $name ? 'image' : $name ) . ( $ext ? '.' . $ext : '' );
+	}
+	$id = media_handle_sideload( array( 'name' => $name, 'tmp_name' => $tmp ), 0, isset( $input['title'] ) ? sanitize_text_field( $input['title'] ) : null );
+	if ( is_wp_error( $id ) ) {
+		if ( file_exists( $tmp ) ) {
+			wp_delete_file( $tmp );
+		}
+		return $id;
+	}
+	if ( isset( $input['alt'] ) ) {
+		update_post_meta( $id, '_wp_attachment_image_alt', wp_slash( sanitize_text_field( $input['alt'] ) ) );
+	}
+	$meta = wp_get_attachment_metadata( $id );
+	return array( 'id' => $id, 'url' => wp_get_attachment_url( $id ), 'type' => get_post_mime_type( $id ), 'width' => $meta['width'] ?? null, 'height' => $meta['height'] ?? null );
+}

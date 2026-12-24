@@ -88,11 +88,15 @@ function snn_register_get_post_content_ability() {
                     );
                 }
 
+                // The words of our blocks are in their settings, so the text comes from the page as it is shown.
+                $rendered = apply_filters( 'the_content', $post->post_content );
+                $plain    = trim( preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( preg_replace( '/<(?:br|\/button|\/p|\/h[1-6]|\/li|\/div)[^>]*>/i', ' $0', $rendered ) ), ENT_QUOTES, 'UTF-8' ) ) );
+
                 // Build content array
                 $content_data = array(
                     'raw'       => $post->post_content,
-                    'rendered'  => apply_filters( 'the_content', $post->post_content ),
-                    'plain_text' => wp_strip_all_tags( $post->post_content ),
+                    'rendered'  => $rendered,
+                    'plain_text' => $plain,
                     'excerpt'   => $post->post_excerpt,
                     'has_blocks' => has_blocks( $post->post_content ),
                 );
@@ -120,7 +124,7 @@ function snn_register_get_post_content_ability() {
                     'categories'   => $category_names,
                     'tags'         => $tag_names,
                     'featured_image' => $featured_image,
-                    'word_count'   => str_word_count( wp_strip_all_tags( $post->post_content ) ),
+                    'word_count'   => count( preg_split( '/\s+/u', $plain, -1, PREG_SPLIT_NO_EMPTY ) ),
                     'comment_count' => $post->comment_count,
                     'permalink'    => get_permalink( $post_id ),
                     'edit_url'     => get_edit_post_link( $post_id, 'raw' ),

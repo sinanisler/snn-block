@@ -195,12 +195,19 @@ function snn_page_code_for_post( $post_id ) {
  * Layout reset for the snn-canvas template: removes the theme's spacing, width and
  * text wrapping from the content, so a design's own CSS decides the layout.
  * It is printed before the page's CSS, so the design's rules win on equal specificity.
+ *
+ * $imported: the page is an imported HTML design, which brings its own colours and sizes, so the Global styles step
+ * back. A page built from blocks keeps the Global styles: they are its design.
  */
-function snn_page_code_canvas_reset() {
-    return '.wp-site-blocks,.wp-block-post-content{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}'
+function snn_page_code_canvas_reset( $imported = true ) {
+    $layout = '.wp-site-blocks,.wp-block-post-content{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}'
         . '.wp-block-post-content>*{max-width:none;margin-inline:0;margin-block-start:0;margin-block-end:0}'
         . '.wp-block-group.is-layout-flow>*+*,.wp-block-group.is-layout-constrained>*+*,.wp-block-post-content>*+*{margin-block-start:0}'
-        . '.wp-block-group,.wp-block-buttons,.wp-block-list,.wp-block-quote,.wp-block-details,.wp-block-table,.wp-block-image,.wp-block-code,.wp-block-paragraph,.wp-block-heading,.wp-block-separator{max-width:none;margin-block:0}'
+        . '.wp-block-group,.wp-block-buttons,.wp-block-list,.wp-block-quote,.wp-block-details,.wp-block-table,.wp-block-image,.wp-block-code,.wp-block-paragraph,.wp-block-heading,.wp-block-separator{max-width:none;margin-block:0}';
+    if ( ! $imported ) {
+        return $layout;
+    }
+    return $layout
         // The theme's heading and link colours give way to the design: these rules weigh one tag (:where), so any class of
         // the design wins over them, and they come after the theme's own a:where(...) rule.
         . ':where(.wp-block-post-content) :is(h1,h2,h3,h4,h5,h6){color:inherit}'
@@ -212,6 +219,11 @@ function snn_page_code_canvas_reset() {
         . 'body{color:inherit;background:inherit}';
 }
 
+/** Whether the page holds an imported HTML design: it has CSS that came with one. */
+function snn_page_code_is_import( $post_id ) {
+    return '' !== trim( (string) get_post_meta( $post_id, '_snn_html_css', true ) );
+}
+
 add_action( 'wp_head', 'snn_page_code_print_head', 99 );
 function snn_page_code_print_head() {
     if ( ! is_singular() ) {
@@ -221,7 +233,7 @@ function snn_page_code_print_head() {
     $code = snn_page_code_for_post( $id );
     $css  = $code['css'];
     if ( 'snn-canvas' === get_page_template_slug( $id ) ) {
-        $css = snn_page_code_canvas_reset() . "\n" . $css;
+        $css = snn_page_code_canvas_reset( snn_page_code_is_import( $id ) ) . "\n" . $css;
     }
     if ( '' === trim( $css ) ) {
         return;

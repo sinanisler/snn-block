@@ -13,13 +13,7 @@ function snn_register_create_post_ability() {
             'label'       => __( 'Create Post', 'snn' ),
             'description' => __( 'Creates a new WordPress post or page with specified title, content (HTML supported), excerpt, status (draft/publish/pending/private), categories, and tags. Automatically sanitizes input and sets the current user as author. Returns the new post ID, permalink, and edit URL. Use this when you need to programmatically create content, import posts, generate articles, or add new pages to the site. Always create as draft first unless explicitly instructed to publish immediately.
 
-CRITICAL: Content must be valid HTML with ALL tags properly closed to prevent broken blocks:
-- Good: <h2>Title</h2><p>Introduction text.</p><ul><li>Point 1</li><li>Point 2</li></ul><p>Conclusion.</p>
-- Bad: <p>Text without closing <h2>Title</h2> More loose text (will break)
-- Lists must use: <ul><li>Item</li></ul> or <ol><li>Item</li></ol>
-- No empty blocks: <p></p> (remove these)
-
-See includes/ai/docs/block-generation-rules.md for complete guidelines.', 'snn' ),
+Pages made of blocks: use snn/build-page and snn/edit-page. content here is stored as it is: block markup, or simple HTML for the classic editor.', 'snn' ),
             'category'    => 'content',
             'input_schema' => array(
                 'type'       => 'object',
@@ -105,9 +99,14 @@ See includes/ai/docs/block-generation-rules.md for complete guidelines.', 'snn' 
                     );
                 }
 
+                $html = snn_ability_refuse_html( $input['content'] );
+                if ( is_wp_error( $html ) ) {
+                    return $html;
+                }
+
                 $post_data = array(
                     'post_title'   => sanitize_text_field( $input['title'] ),
-                    'post_content' => wp_kses_post( $input['content'] ),
+                    'post_content' => snn_ability_clean_content( $input['content'] ),
                     'post_status'  => $status,
                     'post_type'    => $post_type,
                     'post_author'  => get_current_user_id(),
@@ -118,8 +117,8 @@ See includes/ai/docs/block-generation-rules.md for complete guidelines.', 'snn' 
                     $post_data['post_excerpt'] = sanitize_textarea_field( $input['excerpt'] );
                 }
 
-                // Insert the post
-                $post_id = wp_insert_post( $post_data, true );
+                // Insert the post. WordPress takes slashed data: the settings of a block are JSON with backslashes.
+                $post_id = wp_insert_post( wp_slash( $post_data ), true );
 
                 if ( is_wp_error( $post_id ) ) {
                     return $post_id;

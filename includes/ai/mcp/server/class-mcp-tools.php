@@ -5,7 +5,7 @@
  * Two kinds of tools:
  *  - Named tools: the abilities listed in NAMED_ABILITIES are also exposed as named
  *    tools (snn/edit-block-content becomes snn-edit-block-content) with the ability's
- *    own input schema, annotations and output. The list is empty by default.
+ *    own input schema, annotations and output: the tools for building with blocks.
  *    Plugins can add abilities as named tools through mcp_adapter_default_server_config.
  *  - Meta tools: discover, inspect and run any public ability by its full name.
  *    Their names are the ones the MCP Adapter used, so connectors and saved
@@ -24,8 +24,16 @@ class SNN_MCP_Tools {
     const GET_INFO = 'mcp-adapter-get-ability-info';
     const EXECUTE  = 'mcp-adapter-execute-ability';
 
-    /** Abilities that are also listed as named tools. Empty: the meta tools reach every public ability. */
-    const NAMED_ABILITIES = array();
+    /**
+     * Abilities that are also listed as tools of their own: the ones for building with blocks, so a client sees them and
+     * their fields at once. Everything else is reached through the meta tools.
+     */
+    const NAMED_ABILITIES = array(
+        'snn/start-here', 'snn/get-block-schema', 'snn/get-page', 'snn/build-page', 'snn/edit-page', 'snn/undo-page',
+        'snn/get-classes', 'snn/save-classes', 'snn/get-global-styles', 'snn/update-global-styles', 'snn/install-font',
+        'snn/list-components', 'snn/create-component', 'snn/update-component', 'snn/list-templates', 'snn/open-template',
+        'snn/upload-media',
+    );
 
     const MAX_TOOL_NAME_LENGTH = 128;
 
@@ -401,11 +409,22 @@ class SNN_MCP_Tools {
             $abilities[] = array(
                 'name'        => $ability->get_name(),
                 'label'       => $ability->get_label(),
-                'description' => $ability->get_description(),
+                'description' => self::short( $ability->get_description() ),
             );
         }
 
         return array( 'abilities' => $abilities );
+    }
+
+    /** The first sentences of a description: enough to choose. get-ability-info has all of it. */
+    private static function short( $text ) {
+        $text = trim( preg_replace( '/\s+/', ' ', (string) $text ) );
+        if ( mb_strlen( $text ) <= 220 ) {
+            return $text;
+        }
+        $cut = mb_substr( $text, 0, 220 );
+        $end = mb_strrpos( $cut, '. ' );
+        return false !== $end && $end > 60 ? mb_substr( $cut, 0, $end + 1 ) : rtrim( $cut ) . '…';
     }
 
     private static function get_info( array $arguments ) {

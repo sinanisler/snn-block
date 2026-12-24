@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class SNN_Blocks {
 
 	/** The tags the HTML tag field offers when a block names none. */
-	const TAGS = array( 'section', 'div', 'header', 'footer', 'main', 'article', 'aside', 'nav' );
+	const TAGS = array( 'section', 'div', 'header', 'footer', 'main', 'article', 'aside', 'nav', 'ul', 'ol', 'li', 'figure', 'blockquote', 'address' );
 
 	/** The context keys a query loop passes down: the post, its index and the total found. */
 	const CONTEXT_POST  = 'snn/postId';

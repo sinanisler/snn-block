@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class SNN_Text_Block extends SNN_Block {
 
 	/** The tags a Text block offers: paragraphs and headings, a div and a span. */
-	const TAGS = array( 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'span' );
+	const TAGS = array( 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'span', 'li', 'blockquote', 'figcaption' );
 
 	public static function definition() {
 		return array(

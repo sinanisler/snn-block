@@ -85,7 +85,7 @@ $names = array_column( $tools, 'name' );
 t_ok( in_array( 'mcp-adapter-discover-abilities', $names, true ), 'discover meta tool is listed' );
 t_ok( in_array( 'mcp-adapter-get-ability-info', $names, true ), 'get-ability-info meta tool is listed' );
 t_ok( in_array( 'mcp-adapter-execute-ability', $names, true ), 'execute-ability meta tool is listed' );
-t_ok( in_array( 'snn-bricks-start-here', $names, true ), 'named Bricks tool snn-bricks-start-here is listed' );
+t_ok( in_array( 'snn-start-here', $names, true ) && in_array( 'snn-get-page', $names, true ), 'the tools for building with blocks are listed by name' );
 if ( wp_has_ability( 'bricks/get-design-context' ) ) {
     t_ok( in_array( 'bricks-get-design-context', $names, true ), 'a named tool added by Bricks through mcp_adapter_default_server_config is listed' );
 } else {
@@ -129,11 +129,11 @@ t_ok( false !== strpos( $r['body']['result']['content'][0]['text'] ?? '', 'not f
 $r = t_call( 'mcp-adapter-execute-ability', array() );
 t_ok( true === ( $r['body']['result']['isError'] ?? null ), 'execute-ability without ability_name is an isError result' );
 
-$r = t_call( 'snn-bricks-start-here', array() );
+$r = t_call( 'snn-start-here', array() );
 t_ok( false === ( $r['body']['result']['isError'] ?? true ) && isset( $r['body']['result']['structuredContent'] ), 'named tool returns structuredContent' );
 t_ok( is_string( $r['body']['result']['content'][0]['text'] ?? null ), 'named tool returns a text block too' );
 
-$r = t_call( 'snn-bricks-get-page-tree', array() );
+$r = t_call( 'snn-get-page', array() );
 t_ok( true === ( $r['body']['result']['isError'] ?? null ), 'missing required input is an isError result' );
 
 $r = t_call( 'snn-no-such-tool', array() );
@@ -164,7 +164,7 @@ t_ok( 200 === $r['status'], 'a supported MCP-Protocol-Version header is accepted
 $r = t_send( array( 'jsonrpc' => '2.0', 'id' => 9, 'method' => 'ping' ), array( 'Origin' => 'https://evil.example' ) );
 t_ok( 403 === $r['status'], 'a foreign Origin is refused with 403' );
 
-$r = t_send( array( 'jsonrpc' => '2.0', 'id' => 10, 'method' => 'ping' ), array( 'Origin' => home_url() ) );
+$r = t_send( array( 'jsonrpc' => '2.0', 'id' => 10, 'method' => 'ping' ), array( 'Origin' => preg_replace( '#^(https?://[^/]+).*#', '$1', home_url() ) ) );
 t_ok( 200 === $r['status'], 'the site Origin is accepted' );
 
 $r = t_send( array( 'jsonrpc' => '2.0', 'id' => 11, 'method' => 'ping' ), array(), '/mcp/mcp-adapter-default-server' );

@@ -41,15 +41,15 @@ function snn_register_component_abilities() {
 		'snn/create-component',
 		array(
 			'label'               => __( 'Create Component', 'snn' ),
-			'description'         => __( 'Creates a reusable component (a master). Give the blocks as SNN block markup in "content", or an HTML design in "html" (converted to SNN blocks as snn/create-post does). Every SNN block gets a node ID; give a block a node ID yourself with "snnNodeId":"n_xxxx" (n_ and 4 to 16 lowercase letters or digits) to bind properties to it. "props": [ { id (p_ + lowercase), label, group, desc, type: "value" or "variant", bindings: [ { node, path } ], options (variant: [ { value, label, classes: [global class ids], sets: [ { node, path, value } ] } ]), default (variant) } ]. A path is any attribute of the block (content, text, color, paddingTop ...), a view value (responsive.tablet.gap), a state value (states.hover.base.backgroundColor) or a bundle: @image, @link, @padding, @margin, @radius, @visible. Mark a client-editable area with <!-- wp:snn/component-slot {"name":"body","label":"Body"} -->default blocks<!-- /wp:snn/component-slot -->. Admins only.', 'snn' ),
+			'description'         => __( 'Creates a reusable component (a master). Give the blocks in "blocks" as snn/build-page takes them (or block markup in "content"). Every block gets a node ID; give a block a node ID yourself with "snnNodeId":"n_xxxx" in its set (n_ and 4 to 16 lowercase letters or digits) to bind properties to it. "props": [ { id (p_ + lowercase), label, group, desc, type: "value" or "variant", bindings: [ { node, path } ], options (variant: [ { value, label, classes: [global class ids], sets: [ { node, path, value } ] } ]), default (variant) } ]. A path is any attribute of the block (content, text, color, paddingTop ...), a view value (responsive.tablet.gap), a state value (states.hover.base.backgroundColor) or a bundle: @image, @link, @padding, @margin, @radius, @visible. Mark a client-editable area with <!-- wp:snn/component-slot {"name":"body","label":"Body"} -->default blocks<!-- /wp:snn/component-slot -->. Admins only.', 'snn' ),
 			'category'            => 'content',
 			'input_schema'        => array(
 				'type'       => 'object',
 				'required'   => array( 'title' ),
 				'properties' => array(
 					'title'   => array( 'type' => 'string' ),
-					'content' => array( 'type' => 'string', 'description' => 'SNN block markup of the master.' ),
-					'html'    => array( 'type' => 'string', 'description' => 'An HTML design, converted to SNN blocks (used when content is empty).' ),
+					'blocks'  => array( 'type' => array( 'array', 'object' ), 'description' => 'The blocks of the master, as in snn/build-page.' ),
+					'content' => array( 'type' => 'string', 'description' => 'Block markup of the master, instead of blocks.' ),
 					'props'   => array( 'type' => 'array' ),
 					'status'  => array( 'type' => 'string', 'enum' => array( 'publish', 'draft' ), 'default' => 'publish' ),
 				),
@@ -60,6 +60,30 @@ function snn_register_component_abilities() {
 				return SNN_Components::can_edit_masters();
 			},
 			'meta'                => array( 'show_in_rest' => true, 'readonly' => false, 'destructive' => false, 'idempotent' => false ),
+		)
+	);
+
+	wp_register_ability(
+		'snn/update-component',
+		array(
+			'label'               => __( 'Update Component', 'snn' ),
+			'description'         => __( 'Changes the title or the properties of a component. props replaces the whole list, in the shape snn/create-component takes and snn/list-components returns. The blocks of a component are changed with snn/edit-page, with the component id as post_id. Admins only.', 'snn' ),
+			'category'            => 'content',
+			'input_schema'        => array(
+				'type'       => 'object',
+				'required'   => array( 'component_id' ),
+				'properties' => array(
+					'component_id' => array( 'type' => 'integer' ),
+					'title'        => array( 'type' => 'string' ),
+					'props'        => array( 'type' => 'array' ),
+				),
+			),
+			'output_schema'       => array( 'type' => 'object' ),
+			'execute_callback'    => 'snn_ability_update_component',
+			'permission_callback' => function () {
+				return SNN_Components::can_edit_masters();
+			},
+			'meta'                => array( 'show_in_rest' => true, 'readonly' => false, 'destructive' => false, 'idempotent' => true ),
 		)
 	);
 
@@ -110,12 +134,17 @@ function snn_ability_create_component( $input ) {
 	$input   = is_array( $input ) ? $input : array();
 	$title   = sanitize_text_field( (string) ( $input['title'] ?? '' ) );
 	$content = (string) ( $input['content'] ?? '' );
-	if ( '' === trim( $content ) && ! empty( $input['html'] ) && function_exists( 'snn_blocks_prepare_content' ) ) {
-		$prepared = snn_blocks_prepare_content( (string) $input['html'], true, current_user_can( 'unfiltered_html' ), 'snn' );
-		$content  = (string) ( $prepared['markup'] ?? '' );
+	if ( ! empty( $input['blocks'] ) || '' !== trim( $content ) ) {
+		$errors  = array();
+		$blocks  = SNN_Native_Tree::to_blocks( ! empty( $input['blocks'] ) ? $input['blocks'] : $content, $errors );
+		$errors  = array_merge( $errors, SNN_Native_Tree::structure_errors( $blocks ) );
+		if ( $errors ) {
+			return SNN_Native_Check::fail( $errors );
+		}
+		$content = serialize_blocks( $blocks );
 	}
 	if ( '' === $title || '' === trim( $content ) ) {
-		return new WP_Error( 'snn_component_input', __( 'A title and the blocks (content or html) are needed.', 'snn' ), array( 'status' => 400 ) );
+		return new WP_Error( 'snn_component_input', __( 'A title and the blocks are needed.', 'snn' ), array( 'status' => 400 ) );
 	}
 	$content = serialize_blocks( snn_component_add_nodes( parse_blocks( $content ) ) );
 	$id      = wp_insert_post(
@@ -184,4 +213,23 @@ function snn_ability_insert_component( $input ) {
 		'slots'      => wp_list_pluck( SNN_Components::slots( $cid ), 'name' ),
 		'previewUrl' => get_permalink( $post_id ),
 	);
+}
+
+function snn_ability_update_component( $input ) {
+	$post = get_post( (int) ( $input['component_id'] ?? 0 ) );
+	if ( ! $post || SNN_Components::POST_TYPE !== $post->post_type || 'trash' === $post->post_status ) {
+		return new WP_Error( 'snn_component_input', __( 'Unknown component.', 'snn' ), array( 'status' => 404 ) );
+	}
+	if ( isset( $input['props'] ) ) {
+		$props = SNN_Components::clean_props( (array) $input['props'] );
+		if ( count( $props ) !== count( (array) $input['props'] ) ) {
+			return new WP_Error( 'snn_component_props', sprintf( 'Nothing was saved: %d of %d properties are not valid (id p_ and lowercase, a label, type and bindings).', count( (array) $input['props'] ) - count( $props ), count( (array) $input['props'] ) ), array( 'status' => 400 ) );
+		}
+		update_post_meta( $post->ID, SNN_Components::META_PROPS, wp_slash( wp_json_encode( $props ) ) );
+	}
+	if ( ! empty( $input['title'] ) ) {
+		wp_update_post( wp_slash( array( 'ID' => $post->ID, 'post_title' => sanitize_text_field( $input['title'] ) ) ) );
+	}
+	SNN_Components::purge_pages( $post->ID );
+	return array( 'saved' => true, 'component' => SNN_Components::describe( get_post( $post->ID ) ), 'used_on' => count( SNN_Components::usage( $post->ID ) ) );
 }

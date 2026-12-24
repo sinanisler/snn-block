@@ -8,7 +8,10 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 ## Decisions (owner)
 
-- 24 Dec 2026: **no blocks yet.** Marked first, in this order: (1) cookie banner leaks, Redirects, new post types [done]; (2) the full cookie banner: better scanner, ready services with details, new banner and video covers, settings page with live preview; (3) settings pages Security, then Search Logs and Activity Logs; (4) translation review and memory. [All four done the same day.] Not marked for now: a post list for the empty blog and category pages, start page with the shared look, Post Types page, German texts, settings export, tests on GitHub.
+- 24 Dec 2026: **the MCP builds natively** with our blocks, classes and settings, close to the block code, with the freedom of any HTML page. HTML conversion is legacy and a separate thing; do not plan the MCP around it.
+- **Open, important:** remove the old HTML-to-blocks system completely? The owner decides later. Until then: nothing new on it, nothing deleted.
+
+- 24 Dec 2026: **no blocks yet** (the MCP comes first). Marked first, in this order: (1) cookie banner leaks, Redirects, new post types [done]; (2) the full cookie banner: better scanner, ready services with details, new banner and video covers, settings page with live preview; (3) settings pages Security, then Search Logs and Activity Logs; (4) translation review and memory. [All four done the same day.] Not marked for now: a post list for the empty blog and category pages, start page with the shared look, Post Types page, German texts, settings export, tests on GitHub.
 - 24 Dec 2026: no IP addresses in any log. Product reviews stay when comments are off (own switch). The 404 and search templates come before the other templates, as the one exception.
 - 23 Dec 2026: a translation can be published only when it is 100% done. Plugins and themes are the exception (single texts).
 - 23 Dec 2026: components, patterns, headers, footers and templates never block publishing the page they are on. Their texts are in the page editor as marked groups and can be published with the page (built 23 Dec 2026, `translation-shared-report-2026-12-23/`).
@@ -124,16 +127,17 @@ All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-
 - [ ] Blog home and category addresses are empty: `index.html` has no list of posts (found 24 Dec 2026).
 - [ ] Bricks child theme: the cookie and comments repair is part of the branch `fix/repairs-2026-12` and waits for the owner. The leaks repaired in step 1 (24 Dec 2026) are not in it yet.
 
-## Phase 1.9 — MCP for our blocks (audited 24 Dec 2026, proposed as the next work, before Phase 2)
+## Phase 1.9 — MCP for our blocks (24 Dec 2026)
 
-Report with tests, plan and the ten tasks that end this phase: `mcp-first-report-2026-12-24/`. The owner has not decided yet.
+[mcp.md](mcp.md). Reports: `mcp-first-report-2026-12-24/` (audit), `mcp-native-report-2026-12-24/` (built).
 
-- [ ] 1 Repair: `snn/create-post` and `snn/update-post` do not convert HTML and lose the backslashes of block markup (no `wp_slash`); `snn/edit-block-content` answers success over MCP and saves nothing. The release commit e42dd28 (9 Nov 2026) undid b684f07; the helpers in `includes/ai/blocks/` are still there, unused, and look for core headings and `innerHTML`, not for our attributes.
-- [ ] 2 Read: start guide, page outline with block IDs, find, a short schema (today 241 KB for 9 blocks).
-- [ ] 3 Edit by block ID: all or nothing, try without saving, undo, refuse when the page is open or has changed.
-- [ ] 4 Design as values: global class tools, design CSS into classes and panel values, safe Global styles changes.
-- [ ] 5 Whole site: templates, image upload, components, page styles; the WordPress core abilities follow the group switches.
-- [ ] 6 A real AI does the ten tasks. After that every new block comes with its MCP description, HTML conversion and test.
+- [x] Repair: writes really save, block markup stays intact, HTML is refused over MCP instead of being stored broken, tools that saved nothing are not offered, WordPress's own abilities follow the switches, wrong Global styles are refused.
+- [x] Native tools: guide, short schema by topic, outline, build, edit by block ID, undo, global classes, single colors and variables, components from blocks, templates and parts, media upload.
+- [x] Div and Container can be ul, ol, li, figure, blockquote, address; Text can be li, blockquote, figcaption. Font family takes a variable on a block (it wrote nothing before). The `snn-canvas` template keeps the Global styles for pages made of blocks.
+- [ ] A real AI client (claude.ai) builds a site; what it misunderstands goes into the guide.
+- [ ] Page styles, menus and WooCommerce product data as tools.
+- [ ] The chat inside the editor uses the native tools too (it still has its own commands).
+- [ ] Every new block comes with its MCP note and test.
 
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
 

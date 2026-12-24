@@ -66,12 +66,16 @@ function snn_register_global_styles_abilities() {
         'snn/update-global-styles',
         array(
             'label'       => __( 'Update Global Styles', 'snn' ),
-            'description' => __( 'Changes the SNN global styles. Send only what changes, in the shape snn/get-global-styles returns: objects merge key by key, lists replace as a whole (send the full colors or variables list). colors: [{"slug":"ink","color":"#06060a"}]. variables: [{"name":"space-m","value":"1.5rem","category":"Spacing"}] or fluid {"name":"text-xl","fluid":{"min":24,"max":40,"minVp":390,"maxVp":1440}}. typography: {"headings":{"h1":"3rem"}}. blocks: {"site":{"base_size":"16px"},"elements.link":{...}}. breakpoints: {"tablet":991,"mobile":478}. sets (the whole list of conditional styles): [{"name":"Shop","conditions":[{"type":"ids","values":["12"],"children":true,"exclude":false}],"blocks":{"site":{"color_background":"ink"}}}]. global_css replaces the site-wide CSS. remove_fonts takes font slugs and deletes their files. Fonts are added with snn/install-font. Invalid values fall back to their defaults; the saved values are returned.', 'snn' ),
+            'description' => __( 'Changes the SNN global styles. Send only what changes, in the shape snn/get-global-styles returns: objects merge key by key, lists replace as a whole (send the full colors or variables list). colors: [{"slug":"ink","color":"#06060a"}]. variables: [{"name":"space-m","value":"1.5rem","category":"Spacing"}] or fluid {"name":"text-xl","fluid":{"min":24,"max":40,"minVp":390,"maxVp":1440}}. typography: {"headings":{"h1":"3rem"}}. blocks: {"site":{"base_size":"16px"},"elements.link":{...}}. breakpoints: {"tablet":991,"mobile":478}. sets (the whole list of conditional styles): [{"name":"Shop","conditions":[{"type":"ids","values":["12"],"children":true,"exclude":false}],"blocks":{"site":{"color_background":"ink"}}}]. global_css replaces the site-wide CSS. remove_fonts takes font slugs and deletes their files. Fonts are added with snn/install-font. To change single colors or variables without the whole list: set_colors, remove_colors, set_variables, remove_variables. A value that is not valid is listed and nothing is saved.', 'snn' ),
             'category'    => 'content',
             'input_schema' => array(
                 'type'       => 'object',
                 'properties' => array(
                     'colors'       => array( 'type' => 'array', 'description' => 'The whole palette: [{slug, color (hex), dark (hex, optional: the color in dark mode), shades (true: adds --slug-50 to --slug-900)}]. Keep dark and shades of the colors you do not change.' ),
+                    'set_colors'       => array( 'type' => 'array', 'description' => 'Add or change only these colors: [{slug, color, dark?, shades?}]. The others stay.' ),
+                    'remove_colors'    => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Color slugs to remove.' ),
+                    'set_variables'    => array( 'type' => 'array', 'description' => 'Add or change only these variables: [{name, value | fluid, category}]. The others stay.' ),
+                    'remove_variables' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Variable names to remove.' ),
                     'dark_mode'    => array( 'type' => 'string', 'enum' => array( 'off', 'auto', 'button' ), 'description' => 'off, auto (follows the visitor\'s device) or button (only an element with the class snn-dark-toggle turns it on).' ),
                     'variables'    => array( 'type' => 'array', 'description' => 'The whole variables list: [{name, value, category, fluid?}].' ),
                     'categories'   => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Variable categories, in order.' ),
@@ -105,6 +109,11 @@ function snn_register_global_styles_abilities() {
 
                 $keys    = array( 'colors', 'dark_mode', 'variables', 'categories', 'typography', 'fluid', 'breakpoints', 'blocks', 'sets', 'editor' );
                 $partial = array_intersect_key( $input, array_flip( $keys ) );
+                $errors  = snn_global_styles_lists( $input, $partial );
+                $errors  = array_merge( $errors, snn_global_styles_errors( $input, $partial ) );
+                if ( $errors ) {
+                    return SNN_Native_Check::fail( $errors );
+                }
                 $values  = $partial ? SNN_Global_Styles::patch( $partial ) : null;
 
                 $removed = array();
@@ -142,4 +151,108 @@ function snn_register_global_styles_abilities() {
             ),
         )
     );
+}
+
+/** set_colors, remove_colors, set_variables and remove_variables laid over the stored lists. Returns errors. */
+function snn_global_styles_lists( array $input, array &$partial ) {
+    $errors  = array();
+    $current = SNN_Global_Styles::get_values();
+    foreach ( array( 'colors' => 'slug', 'variables' => 'name' ) as $list => $id ) {
+        $set    = $input[ 'set_' . $list ] ?? null;
+        $remove = $input[ 'remove_' . $list ] ?? null;
+        if ( null === $set && null === $remove ) {
+            continue;
+        }
+        if ( isset( $partial[ $list ] ) ) {
+            $errors[] = $list . ': send the whole list, or set_' . $list . ' and remove_' . $list . ', not both';
+            continue;
+        }
+        $rows = array_column( $current[ $list ], null, $id );
+        foreach ( (array) $set as $i => $row ) {
+            $key = is_array( $row ) ? preg_replace( '/^--/', '', trim( (string) ( $row[ $id ] ?? '' ) ) ) : '';
+            $key = 'colors' === $list ? sanitize_title( $key ) : $key;
+            if ( '' === $key ) {
+                $errors[] = 'set_' . $list . '[' . $i . ']: ' . $id . ' is missing';
+                continue;
+            }
+            $old = $rows[ $key ] ?? array();
+            if ( 'variables' === $list && isset( $row['value'] ) ) {
+                unset( $old['fluid'] );
+            }
+            $rows[ $key ] = array( $id => $key ) + $row + $old;
+        }
+        foreach ( (array) $remove as $key ) {
+            $key = preg_replace( '/^--/', '', trim( (string) $key ) );
+            if ( ! isset( $rows[ $key ] ) ) {
+                $errors[] = 'remove_' . $list . ': no "' . $key . '"';
+            }
+            unset( $rows[ $key ] );
+        }
+        $partial[ $list ] = array_values( $rows );
+    }
+    return $errors;
+}
+
+/** What saving would drop or replace: every value sent that does not come back from the cleaning. */
+function snn_global_styles_errors( array $input, array $partial ) {
+    $errors  = array();
+    $allowed = array( 'colors', 'set_colors', 'remove_colors', 'dark_mode', 'variables', 'set_variables', 'remove_variables', 'categories', 'typography', 'fluid', 'breakpoints', 'blocks', 'sets', 'editor', 'global_css', 'remove_fonts' );
+    foreach ( array_diff( array_keys( $input ), $allowed ) as $key ) {
+        $errors[] = $key . ': unknown' . SNN_Native_Check::nearest( $key, $allowed );
+    }
+    if ( ! $partial ) {
+        return $errors;
+    }
+    $merged = SNN_Global_Styles::merge( SNN_Global_Styles::get_values(), $partial );
+    foreach ( array_keys( (array) ( $partial['typography']['headings'] ?? array() ) ) as $tag ) {
+        if ( ! isset( $partial['fluid'][ 'typography.headings.' . $tag ] ) ) {
+            unset( $merged['fluid'][ 'typography.headings.' . $tag ] );
+        }
+    }
+    $clean = SNN_Global_Styles::sanitize( $merged );
+    foreach ( array( 'colors' => 'slug', 'variables' => 'name' ) as $list => $id ) {
+        if ( ! isset( $partial[ $list ] ) ) {
+            continue;
+        }
+        $kept = array_column( $clean[ $list ], null, $id );
+        foreach ( $partial[ $list ] as $i => $row ) {
+            $key = is_array( $row ) ? preg_replace( '/^--/', '', (string) ( $row[ $id ] ?? '' ) ) : '';
+            $key = 'colors' === $list ? sanitize_title( $key ) : $key;
+            if ( ! isset( $kept[ $key ] ) ) {
+                $errors[] = $list . '[' . $i . '] "' . $key . '": ' . ( 'colors' === $list ? 'needs a slug and a hex color such as #b4532a' : 'needs a free name (not a color\'s) and a CSS value without ; { } < >' );
+            } elseif ( 'colors' === $list && ! empty( $row['dark'] ) && empty( $kept[ $key ]['dark'] ) ) {
+                $errors[] = $list . '[' . $i . '].dark: not a hex color';
+            }
+        }
+    }
+    // Values under blocks, headings and breakpoints: gone after cleaning means not valid.
+    $gone = function ( $given, $kept, $path ) use ( &$gone, &$errors ) {
+        if ( is_array( $given ) ) {
+            foreach ( $given as $key => $value ) {
+                $gone( $value, is_array( $kept ) ? ( $kept[ $key ] ?? null ) : null, $path . '.' . $key );
+            }
+            return;
+        }
+        if ( null === $given || '' === $given || false === $given ) {
+            return;
+        }
+        if ( null === $kept || '' === $kept ) {
+            $errors[] = $path . ': "' . mb_substr( is_scalar( $given ) ? (string) $given : '', 0, 60 ) . '" is not valid here (see fields in snn/get-global-styles)';
+        }
+    };
+    foreach ( array( 'blocks', 'breakpoints' ) as $part ) {
+        if ( isset( $partial[ $part ] ) ) {
+            $gone( array_diff_key( (array) $partial[ $part ], array( 'extra' => 1 ) ), $clean[ $part ], $part );
+        }
+    }
+    foreach ( (array) ( $partial['typography']['headings'] ?? array() ) as $tag => $size ) {
+        $fluid = isset( $partial['fluid'][ 'typography.headings.' . $tag ] );
+        if ( ! $fluid && ( ! isset( $clean['typography']['headings'][ $tag ] ) || ( $clean['typography']['headings'][ $tag ] !== $size && $clean['typography']['headings'][ $tag ] === SNN_Global_Styles::defaults()['typography']['headings'][ $tag ] ) ) ) {
+            $errors[] = 'typography.headings.' . $tag . ': "' . ( is_scalar( $size ) ? $size : '' ) . '" is not a length';
+        }
+    }
+    if ( isset( $partial['sets'] ) && count( $clean['sets'] ) !== count( (array) $partial['sets'] ) ) {
+        $errors[] = 'sets: ' . ( count( (array) $partial['sets'] ) - count( $clean['sets'] ) ) . ' of ' . count( (array) $partial['sets'] ) . ' conditional styles are not valid';
+    }
+    return $errors;
 }

@@ -329,9 +329,12 @@ ct( 'create-component: makes a master with props', ! is_wp_error( $made ) && $ma
 $cleanup[] = is_wp_error( $made ) ? 0 : $made['id'];
 ct( 'create-component: gives every SNN block a node ID (not the slot itself)', 4 === substr_count( get_post( $made['id'] )->post_content, 'snnNodeId' ) && ! preg_match( '/wp:snn\/component-slot \{[^}]*snnNodeId/', get_post( $made['id'] )->post_content ) );
 ct( 'create-component: reports bindings to missing nodes', array( 'p_t → n_gone0001' ) === $made['missingBindings'] );
-$html_made = $ab_make->execute( array( 'title' => 'Test AI HTML', 'html' => '<section><h2>From HTML</h2><p>Hello</p></section>' ) );
-$cleanup[] = is_wp_error( $html_made ) ? 0 : $html_made['id'];
-ct( 'create-component: converts an HTML design to SNN blocks', ! is_wp_error( $html_made ) && false !== strpos( get_post( $html_made['id'] )->post_content, 'wp:snn/' ) && false !== strpos( get_post( $html_made['id'] )->post_content, 'From HTML' ) );
+$tree_made = $ab_make->execute( array( 'title' => 'Test AI blocks', 'blocks' => array( 'block' => 'section', 'children' => array( array( 'block' => 'text', 'tag' => 'h2', 'text' => 'From blocks' ) ) ) ) );
+$cleanup[] = is_wp_error( $tree_made ) ? 0 : $tree_made['id'];
+ct( 'create-component: takes block objects', ! is_wp_error( $tree_made ) && false !== strpos( get_post( $tree_made['id'] )->post_content, '"content":"From blocks"' ) );
+$bad_made = $ab_make->execute( array( 'title' => 'Test AI HTML', 'content' => '<section><h2>From HTML</h2></section>' ) );
+$cleanup[] = is_wp_error( $bad_made ) ? 0 : $bad_made['id'];
+ct( 'create-component: refuses HTML', is_wp_error( $bad_made ) );
 $listed = $ab_list->execute( array() );
 ct( 'list-components: returns the new component with props and slots', (bool) array_filter( $listed['components'], function ( $c ) use ( $made ) { return $c['id'] === $made['id'] && 'more' === $c['slots'][0]['name']; } ) );
 $host = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'Test AI host', 'post_content' => '<!-- wp:snn/text {"content":"Host"} /-->' ) );

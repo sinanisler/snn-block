@@ -38,20 +38,23 @@ require_once __DIR__ . '/server/class-mcp-server.php';
  * whether a given ability is a read or a write comes from its own annotations.
  */
 function snn_mcp_ability_groups() {
+    $native = snn_native_ability_names();
     return array(
         'content'  => array(
             'label'     => __( 'Content (posts, pages, terms, media, comments)', 'snn' ),
-            'abilities' => array(
+            'abilities' => array_merge( $native['content'], array(
                 'snn/get-posts', 'snn/get-post-by-id', 'snn/get-post-content', 'snn/get-post-meta',
                 'snn/search-content', 'snn/get-terms', 'snn/get-tags', 'snn/list-taxonomies',
                 'snn/get-media', 'snn/get-comments', 'snn/create-post', 'snn/update-post',
                 'snn/update-post-metadata', 'snn/create-terms', 'snn/edit-block-content',
                 'snn/generate-block-pattern', 'snn/html-to-blocks', 'snn/set-page-code', 'snn/get-block-schema',
-            ),
+                'snn/list-components', 'snn/create-component', 'snn/update-component', 'snn/insert-component',
+                'core/content-query',
+            ) ),
         ),
         'design'   => array(
-            'label'     => __( 'Design (fonts, global styles, page CSS and JavaScript)', 'snn' ),
-            'abilities' => array( 'snn/install-font', 'snn/get-global-styles', 'snn/update-global-styles' ),
+            'label'     => __( 'Design (global classes, global styles, fonts, templates)', 'snn' ),
+            'abilities' => array_merge( $native['design'], array( 'snn/install-font', 'snn/get-global-styles', 'snn/update-global-styles' ) ),
         ),
         'analysis' => array(
             'label'     => __( 'SEO and content analysis', 'snn' ),
@@ -65,6 +68,8 @@ function snn_mcp_ability_groups() {
             'label'     => __( 'Site information (site, theme, plugins, users)', 'snn' ),
             'abilities' => array(
                 'snn/get-site-info', 'snn/active-theme-info', 'snn/installed-plugin-list-and-infos', 'snn/get-users',
+                // WordPress's own: without this they would ignore the switches.
+                'core/get-site-info', 'core/get-user-info', 'core/get-environment-info', 'core/settings-get', 'core/users-query',
             ),
         ),
         'stock-images' => array(
@@ -73,6 +78,12 @@ function snn_mcp_ability_groups() {
         ),
     );
 }
+
+/**
+ * Abilities made for the chat inside the editor: they answer with a command for the browser and save nothing. An MCP
+ * client has no editor, so for it they would report success without a change. snn/edit-page and snn/build-page do that job.
+ */
+const SNN_MCP_EDITOR_ONLY = array( 'snn/edit-block-content', 'snn/generate-block-pattern' );
 
 /** Group key an ability belongs to, or '' when it is not a theme ability. */
 function snn_mcp_group_for_ability( $name ) {
@@ -117,7 +128,9 @@ function snn_mcp_filter_ability_args( $args, $name ) {
     $readonly = snn_mcp_args_are_readonly( array( 'meta' => $meta ) );
     $mcp      = isset( $meta['mcp'] ) && is_array( $meta['mcp'] ) ? $meta['mcp'] : array();
 
-    $mcp['public'] = snn_mcp_is_enabled() && snn_mcp_group_allows( $group, $readonly ? 'read' : 'write' );
+    // An ability of WordPress stays hidden when WordPress does not offer it itself.
+    $offered       = 0 === strpos( (string) $name, 'snn/' ) || ! empty( $mcp['public'] ) || ! empty( $meta['public'] );
+    $mcp['public'] = $offered && snn_mcp_is_enabled() && ! in_array( $name, SNN_MCP_EDITOR_ONLY, true ) && snn_mcp_group_allows( $group, $readonly ? 'read' : 'write' );
     if ( empty( $mcp['type'] ) ) {
         $mcp['type'] = 'tool';
     }

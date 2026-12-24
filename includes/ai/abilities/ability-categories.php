@@ -135,3 +135,21 @@ function snn_ability_can_use_status( $post_type_obj, $status ) {
     }
     return in_array( $status, array( 'draft', 'pending' ), true );
 }
+
+/** Post content from an ability: block markup as given (WordPress filters it on save for users who may not post free HTML), other HTML cleaned. */
+function snn_ability_clean_content( $content ) {
+    $content = (string) $content;
+    return false !== strpos( $content, '<!-- wp:' ) ? $content : wp_kses_post( $content );
+}
+
+/**
+ * Over MCP, HTML would be stored as one classic block that nobody can edit as blocks, with its styles lost. So it is
+ * refused with the way to go. Block markup and plain text pass.
+ */
+function snn_ability_refuse_html( $content ) {
+    $content = (string) $content;
+    if ( ! function_exists( 'snn_mcp_is_request' ) || ! snn_mcp_is_request() || false !== strpos( $content, '<!-- wp:' ) || $content === wp_strip_all_tags( $content ) ) {
+        return true;
+    }
+    return new WP_Error( 'snn_html_refused', 'Nothing was saved: this site is built from blocks, and HTML would become one block without its styles. Send blocks to snn/build-page (snn/start-here explains them).', array( 'status' => 400 ) );
+}

@@ -70,9 +70,25 @@ try {
 	$css = SNN_Global_Styles::site_css( $v );
 	snn_gsa_check( false !== strpos( $css, '--ability-ink:#06060a' ) && false !== strpos( $css, 'html{font-size:17px}' ), 'the site stylesheet prints them' );
 
-	// Invalid values fall back; unknown keys are ignored.
-	snn_gsa_run( 'snn/update-global-styles', array( 'typography' => array( 'headings' => array( 'h1' => 'red;}body{' ) ) ) );
-	snn_gsa_check( '2.5rem' === SNN_Global_Styles::get_values()['typography']['headings']['h1'], 'an invalid heading size falls back to the default' );
+	// Invalid values and unknown keys are refused, and nothing changes.
+	$before = SNN_Global_Styles::get_values();
+	$bad    = array(
+		'an invalid heading size'    => array( 'typography' => array( 'headings' => array( 'h1' => 'red;}body{' ) ) ),
+		'an invalid color'           => array( 'colors' => array( array( 'slug' => 'x', 'color' => 'nonsense' ) ) ),
+		'an invalid single color'    => array( 'set_colors' => array( array( 'slug' => 'x', 'color' => 'nonsense' ) ) ),
+		'an unknown key'             => array( 'colours' => array() ),
+		'an unknown block setting'   => array( 'blocks' => array( 'site' => array( 'nonsense' => '1px' ) ) ),
+		'removing an unknown color'  => array( 'remove_colors' => array( 'not-there' ) ),
+	);
+	foreach ( $bad as $what => $input ) {
+		$res = snn_gsa_run( 'snn/update-global-styles', $input );
+		snn_gsa_check( is_wp_error( $res ) && SNN_Global_Styles::get_values() === $before, $what . ' is refused and nothing changes' );
+	}
+	$res = snn_gsa_run( 'snn/update-global-styles', array( 'set_colors' => array( array( 'slug' => 'ability-one', 'color' => '#123456' ) ), 'set_variables' => array( array( 'name' => 'ability-space', 'value' => '2rem' ) ) ) );
+	$now = SNN_Global_Styles::get_values();
+	snn_gsa_check( ! is_wp_error( $res ) && count( $now['colors'] ) === count( $before['colors'] ) + 1 && '2rem' === $now['sizes']['ability-space'], 'set_colors and set_variables change only what they name' );
+	snn_gsa_run( 'snn/update-global-styles', array( 'remove_colors' => array( 'ability-one' ) ) );
+	snn_gsa_check( count( SNN_Global_Styles::get_values()['colors'] ) === count( $before['colors'] ), 'remove_colors removes one' );
 
 	// The old theme.json shape is refused, not silently ignored.
 	$legacy = snn_gsa_run( 'snn/update-global-styles', array( 'settings' => array( 'color' => array( 'palette' => array() ) ) ) );

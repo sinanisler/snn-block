@@ -10,7 +10,7 @@ function snn_register_html_to_blocks_ability() {
         'snn/html-to-blocks',
         array(
             'label'       => __( 'HTML to Blocks', 'snn' ),
-            'description' => __( 'Converts an HTML design (a section, a page or a fragment) into block editor markup and saves nothing. Returns the markup, the page CSS (from <style> and inline styles), the page scripts (from <script>, when allowed), the Google Fonts the design asks for, and a report: how many blocks of each kind were made, how many parts stayed as Custom HTML, and warnings. Use it to check a conversion before snn/create-post or snn/update-post, or to see which parts of a design need a native block.', 'snn' ),
+            'description' => __( 'Old import, only when the user asks to import existing HTML. To make pages use snn/build-page. Converts an HTML design (a section, a page or a fragment) into block editor markup and saves nothing. Returns the markup, the page CSS (from <style> and inline styles), the page scripts (from <script>, when allowed), the Google Fonts the design asks for, and a report: how many blocks of each kind were made, how many parts stayed as Custom HTML, and warnings. Use it to check a conversion before snn/create-post or snn/update-post, or to see which parts of a design need a native block.', 'snn' ),
             'category'    => 'content',
             'input_schema' => array(
                 'type'       => 'object',
