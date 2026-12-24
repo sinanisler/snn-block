@@ -124,6 +124,17 @@ All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-
 - [ ] Blog home and category addresses are empty: `index.html` has no list of posts (found 24 Dec 2026).
 - [ ] Bricks child theme: the cookie and comments repair is part of the branch `fix/repairs-2026-12` and waits for the owner. The leaks repaired in step 1 (24 Dec 2026) are not in it yet.
 
+## Phase 1.9 — MCP for our blocks (audited 24 Dec 2026, proposed as the next work, before Phase 2)
+
+Report with tests, plan and the ten tasks that end this phase: `mcp-first-report-2026-12-24/`. The owner has not decided yet.
+
+- [ ] 1 Repair: `snn/create-post` and `snn/update-post` do not convert HTML and lose the backslashes of block markup (no `wp_slash`); `snn/edit-block-content` answers success over MCP and saves nothing. The release commit e42dd28 (9 Nov 2026) undid b684f07; the helpers in `includes/ai/blocks/` are still there, unused, and look for core headings and `innerHTML`, not for our attributes.
+- [ ] 2 Read: start guide, page outline with block IDs, find, a short schema (today 241 KB for 9 blocks).
+- [ ] 3 Edit by block ID: all or nothing, try without saving, undo, refuse when the page is open or has changed.
+- [ ] 4 Design as values: global class tools, design CSS into classes and panel values, safe Global styles changes.
+- [ ] 5 Whole site: templates, image upload, components, page styles; the WordPress core abilities follow the group switches.
+- [ ] 6 A real AI does the ten tasks. After that every new block comes with its MCP description, HTML conversion and test.
+
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
 
 Unlocks real headers, footers, blog posts, landing pages, and drawers:
