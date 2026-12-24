@@ -65,6 +65,7 @@ class SNN_Cookie_Covers {
 			}
 			$dir = self::folder()[0];
 			wp_mkdir_p( $dir );
+			require_once ABSPATH . 'wp-admin/includes/file.php'; // wp_tempnam() is not there in wp-cron.
 			$raw = wp_tempnam( $video );
 			file_put_contents( $raw, $body ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 			$image = wp_get_image_editor( $raw );
