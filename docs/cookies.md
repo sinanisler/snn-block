@@ -22,6 +22,7 @@ Cookie `snn_consent`: `{v, t (time), c: {key: 1|0}}`, one year. The two cookies 
 
 ## Limits
 
+- Only listed scripts and frames are switched off. Style sheets (Google Fonts), tracking pictures and WooCommerce order attribution (`sbjs_…`) are not, and the choice is not passed to the WP Consent API (found 24 Dec 2026, see the roadmap).
 - A script that writes another one with `document.write()` or loads an image as a tracker is only covered when that first script is listed itself.
 - Inline code that sits in the page (not under Services) is not blocked. Put it under Services.
 
