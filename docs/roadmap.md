@@ -9,7 +9,7 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 ## Decisions (owner)
 
 - 24 Dec 2026: **the MCP builds natively** with our blocks, classes and settings, close to the block code, with the freedom of any HTML page. There is no HTML conversion any more.
-- 24 Dec 2026: **the old HTML-to-blocks system is removed** (owner, html-removal-report-2026-12-24/). Do not build one again. Next to it, still old: the AI chat in the editor writes block HTML with its own instructions; move it to the native tools.
+- 24 Dec 2026: **the old HTML-to-blocks system is removed** (owner, html-removal-report-2026-12-24/). Do not build one again. Still old: the AI chat in the editor and wp-admin writes block HTML with its own instructions. **Late phase (owner, 24 Dec 2026): it gets a full rework, UI included, after the new blocks. Not before; remind him then.**
 
 - 24 Dec 2026: **no blocks yet** (the MCP comes first). Marked first, in this order: (1) cookie banner leaks, Redirects, new post types [done]; (2) the full cookie banner: better scanner, ready services with details, new banner and video covers, settings page with live preview; (3) settings pages Security, then Search Logs and Activity Logs; (4) translation review and memory. [All four done the same day.] Not marked for now: a post list for the empty blog and category pages, start page with the shared look, Post Types page, German texts, settings export, tests on GitHub.
 - 24 Dec 2026: no IP addresses in any log. Product reviews stay when comments are off (own switch). The 404 and search templates come before the other templates, as the one exception.
