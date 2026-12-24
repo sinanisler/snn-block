@@ -59,6 +59,6 @@ Option `snn_cookie_history`: the last 60 versions of the banner with date, in ca
 - An `@import` inside a `<style>`, a background picture in CSS and a picture that a script writes with `innerHTML` are not held back.
 - A script that writes another one with `document.write()` or loads an image as a tracker is only covered when that first script is listed itself.
 - Inline code that sits in the page (not under Services) is not blocked. Put it under Services.
-- The texts of the ready services are our reading of the providers' pages (date on the page), not legal advice: a lawyer looks at them once.
+- The texts, storage times and providers of the ready services were written from general knowledge (24 Dec 2026), not compared one by one with the providers' pages, and are not legal advice: a lawyer looks at them once.
 
 Tests: `cookie/tests/cookie-test.php` (server part); `.build/cookies/all.sh <x-temp> <shots>` (settings page and visitors; scratch site only, three browsers; with WooCommerce and WP Consent API). `looks.js` makes a picture of every style. German texts: `.build/cookies/german.py`.

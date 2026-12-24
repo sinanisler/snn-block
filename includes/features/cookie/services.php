@@ -1,8 +1,9 @@
 <?php
 /**
  * Ready services for the cookie banner: what they do, who gets the data, what is stored and for how long, and the
- * addresses that wait for a yes. Written by us, last looked over on 24 Dec 2026 (READ). A saved service refers to its
- * entry and stores only what was changed, so the texts follow the language of the page.
+ * addresses that wait for a yes. Written by us from general knowledge on 24 Dec 2026 (READ), not compared one by one
+ * with the providers' pages. A saved service refers to its entry and stores only what was changed, so the texts follow
+ * the language of the page.
  *
  * urls: the beginning of an address is enough. fields: what the owner enters; match is a pattern for the whole value.
  * code: runs after a yes; %id% is the field. cookies: beginnings of names, to recognise them and to remove them.
