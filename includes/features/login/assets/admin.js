@@ -9,6 +9,14 @@
 		document.querySelectorAll( '[data-captcha]' ).forEach( ( el ) => { el.hidden = ! el.dataset.captcha.split( ' ' ).includes( type.value ); } );
 		document.querySelectorAll( '[data-limit]' ).forEach( ( el ) => { el.hidden = ! limit.checked; } );
 	};
+	const hidden = document.getElementById( 'snn_enable_custom_login_url' );
+	const slug = document.getElementById( 'snn_custom_login_slug' );
+	if ( hidden ) {
+		const both = () => { document.querySelector( '[data-address]' ).hidden = ! hidden.checked; };
+		hidden.addEventListener( 'change', both );
+		both();
+		slug.addEventListener( 'input', () => { slug.value = slug.value.toLowerCase().replace( /[^a-z0-9-]/g, '' ); } );
+	}
 	type.addEventListener( 'change', show );
 	limit.addEventListener( 'change', show );
 	show();

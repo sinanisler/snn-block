@@ -2,7 +2,8 @@
  * The translation editor: source and translation side by side, saved as you go, with a live preview.
  * Plain wp.element (no build step). Data: window.snnTranslation (admin.php).
  *
- * segs   what the server knows of each text: source, translation, status (new, done, changed), ai (an unchecked draft).
+ * segs   what the server knows of each text: source, translation, status (new, done, changed), ai (nobody has checked it:
+ *        1 from AI, 2 from the memory, 3 by a translator, waits for a review), ask (a reviewer's note: text, who).
  * rows   what the screen adds: value (as typed), dirty, saving, error (not saved), aiError, working, undo.
  *
  * The list is one line a text (Row). What one can do with the current text is in the bar at the bottom (Bar).
@@ -43,6 +44,8 @@
 			window.localStorage.setItem( 'snn-tr-' + name, value );
 		} catch ( e ) {} // Private window: it is asked again.
 	};
+	// A draft this person can say yes to: all of them, but a translator's own texts wait for somebody else.
+	const checks = ( seg ) => !! seg.ai && ! ( seg.ai === 3 && data.waits );
 	const wait = ( ms ) => new Promise( ( done ) => setTimeout( done, ms ) );
 
 	// The lengths search engines show; longer ones are cut off there.
@@ -111,20 +114,23 @@
 		saving: __( 'Saving…', 'snn' ),
 		error: __( 'Not saved', 'snn' ),
 		ai: __( 'AI draft', 'snn' ),
+		memory: __( 'From the memory: please check', 'snn' ),
+		wait: data.waits ? __( 'Waits for a check', 'snn' ) : __( 'By a translator: please check', 'snn' ),
+		ask: __( 'Has a note', 'snn' ),
 		pack: data.lang === 'en' ? __( 'Original', 'snn' ) : __( 'Language pack', 'snn' ),
 		same: __( 'Nothing to do: links and addresses are filled in by themselves', 'snn' ),
 		working: __( 'AI is translating…', 'snn' ),
 	};
 
 	/* What needs a person has a button or a sign here; the words are for screen readers and the tooltip. */
-	const SIGNS = { new: '○', done: '✓', changed: '!', dirty: '…', saving: '…', error: '!', lost: '!', ai: '✓', pack: '', same: '', working: '…' };
+	const SIGNS = { new: '○', done: '✓', changed: '!', dirty: '…', saving: '…', error: '!', lost: '!', ai: '✓', memory: '✓', wait: '✓', ask: '!', pack: '', same: '', working: '…' };
 
 	// Where the browser cannot size a text field by its text, it is measured.
 	const SIZED = window.CSS.supports( 'field-sizing', 'content' );
 
 	const rowStatus = ( seg, state, lost ) =>
-		state.working ? 'working' : state.error || state.aiError ? 'error' : state.saving ? 'saving' : state.dirty ? ( lost ? 'lost' : 'dirty' ) : seg.ai ? 'ai' : seg.pack ? 'pack' : isAddress( seg ) && ! state.value ? 'same' : seg.status;
-	const toConfirm = ( seg, state ) => ( seg.status === 'changed' || seg.ai ) && !! state.value && ! state.dirty;
+		state.working ? 'working' : state.error || state.aiError ? 'error' : state.saving ? 'saving' : state.dirty ? ( lost ? 'lost' : 'dirty' ) : seg.ask ? 'ask' : seg.ai === 3 ? 'wait' : seg.ai === 2 ? 'memory' : seg.ai ? 'ai' : seg.pack ? 'pack' : isAddress( seg ) && ! state.value ? 'same' : seg.status;
+	const toConfirm = ( seg, state ) => ( seg.status === 'changed' || checks( seg ) ) && !! state.value && ! state.dirty;
 	const confirmName = ( seg ) => ( seg.ai ? __( 'Looks good', 'snn' ) : __( 'Still correct', 'snn' ) );
 
 	// What kind of text it is, when that is not plain from the text: "Button", "Alt text", "For 2, 3, 4 …". Not "Text".
@@ -170,6 +176,9 @@
 			} else if ( e.altKey && ! m && e.code === 'KeyC' ) {
 				e.preventDefault();
 				act.fill( seg.key, seg.shown );
+			} else if ( e.altKey && ! m && e.code === 'KeyM' ) {
+				e.preventDefault();
+				act.offer( seg.key );
 			} else if ( m && e.key === '.' ) {
 				e.preventDefault();
 				act.tools();
@@ -199,6 +208,7 @@
 				{ className: 'snn-tr-source', dir: 'auto', onClick: () => window.getSelection().isCollapsed && act.goTo( seg.key, 'nearest' ) },
 				tag ? el( 'span', { className: 'snn-tr-tag', title: tag }, tag ) : null,
 				changes ? changes.after : show( seg.shown, seg, lost.map( ( u ) => u.m ) ),
+				seg.ask ? el( 'p', { className: 'snn-tr-ask' }, el( 'b', null, seg.ask.who + ': ' ), seg.ask.text ) : null,
 				seg.before ? el( 'small', { className: 'snn-tr-was' }, changes ? [ __( 'Before:', 'snn' ) + ' ', ...changes.before ] : __( 'Only the formatting changed.', 'snn' ) ) : null
 			),
 			el(
@@ -228,14 +238,28 @@
 	} );
 
 	// The bar at the bottom: what the current text is, and what one can do with it. It keeps the cursor in the text.
-	function Bar( { seg, state, at, total, same, aiBusy, nudge, act } ) {
+	function Bar( { seg, state, at, total, same, aiBusy, nudge, offers, act } ) {
 		const [ help, setHelp ] = useState( false );
+		// The note a reviewer is writing: null while the field is closed.
+		const [ note, setNote ] = useState( null );
+		useEffect( () => setNote( null ), [ seg && seg.key ] );
+		const sendNote = async () => {
+			if ( await act.note( seg.key, note ) ) {
+				setNote( null );
+			}
+		};
 		const ref = useRef();
 		const stay = ( e ) => e.preventDefault();
 		const key = mod.replace( '+', '' );
 		const kbd = ( ...k ) => k.map( ( x, i ) => el( 'kbd', { key: i }, x ) );
 		const keys = ( e ) => {
-			if ( e.key === 'Escape' ) {
+			if ( e.target.matches( 'input' ) && e.key !== 'Escape' ) {
+				return;
+			}
+			if ( e.key === 'Escape' && note !== null ) {
+				setNote( null );
+				act.goTo( seg.key );
+			} else if ( e.key === 'Escape' ) {
 				e.preventDefault();
 				setHelp( false );
 				if ( seg ) {
@@ -274,14 +298,45 @@
 							[ [ key, 'B' ], __( 'Bold', 'snn' ) ],
 							[ [ key, 'I' ], __( 'Italic', 'snn' ) ],
 							[ [ key === '⌘' ? '⌥' : 'Alt', 'C' ], __( 'Copy source', 'snn' ) ],
+							data.memory ? [ [ key === '⌘' ? '⌥' : 'Alt', 'M' ], __( 'Use what the memory offers', 'snn' ) ] : null,
 							[ [ key, '.' ], __( 'To the buttons of this bar, Esc goes back', 'snn' ) ],
-						].map( ( [ k, text ] ) => el( 'div', { key: text }, el( 'dt', null, kbd( ...k ) ), el( 'dd', null, text ) ) ),
+						].filter( Boolean ).map( ( [ k, text ] ) => el( 'div', { key: text }, el( 'dt', null, kbd( ...k ) ), el( 'dd', null, text ) ) ),
 						el(
 							'div',
 							{ className: 'snn-tr-colours' },
 							el( 'dt', null, __( 'Colours', 'snn' ) ),
 							[ [ 'bold', __( 'Bold', 'snn' ) ], [ 'italic', __( 'Italic', 'snn' ) ], [ 'link', __( 'Link', 'snn' ) ], [ 'code', __( 'Code, placeholder', 'snn' ) ], [ 'other', __( 'Other formatting', 'snn' ) ] ].map( ( [ kind, text ] ) => el( 'dd', { key: kind, 'data-f': kind }, text ) )
 						)
+				  )
+				: null,
+			seg && offers.length
+				? el(
+						'ul',
+						{ className: 'snn-tr-offers', 'aria-label': __( 'From the memory', 'snn' ) },
+						offers.map( ( o, i ) =>
+							el(
+								'li',
+								{ key: o.id },
+								el( 'b', { title: __( 'How much the remembered sentence is like this one', 'snn' ) }, o.percent + '%' ),
+								el( 'span', { lang: data.lang, dir: 'auto' }, plain( o.target ), o.percent < 100 ? el( 'small', null, ( diff( o.source, seg.shown ) || { before: [ o.source ] } ).before ) : null ),
+								button( __( 'Use', 'snn' ), () => act.fill( seg.key, o.target ), { key: 'use', title: i ? undefined : ( key === '⌘' ? '⌥' : 'Alt+' ) + 'M' } ),
+								data.canForget ? el( 'button', { type: 'button', className: 'button-link', onMouseDown: stay, onClick: () => act.forget( seg.key, o.id ) }, __( 'Forget', 'snn' ) ) : null
+							)
+						)
+				  )
+				: null,
+			seg && note !== null
+				? el(
+						'form',
+						{
+							className: 'snn-tr-noting',
+							onSubmit: ( e ) => {
+								e.preventDefault();
+								sendNote();
+							},
+						},
+						el( 'input', { type: 'text', autoFocus: true, maxLength: 1000, value: note, placeholder: __( 'What should be different?', 'snn' ), 'aria-label': __( 'Note for the translator', 'snn' ), onChange: ( e ) => setNote( e.target.value ) } ),
+						el( 'button', { type: 'submit', className: 'button button-small button-primary', disabled: ! note.trim() && ! seg.ask }, __( 'Save note', 'snn' ) )
 				  )
 				: null,
 			seg
@@ -326,6 +381,8 @@
 				),
 				free.map( ( u ) => button( nameOf( u ), () => act.insert( seg.key, u ), { key: 'free' + u.m, 'data-m': u.m, 'data-f': colourOf( u.kind ), title: __( 'Formatting of the source, not used here. You can leave it out.', 'snn' ) + ' ' + seg.tags[ u.m ].tag } ) ),
 				seg && toConfirm( seg, state ) ? button( '✓ ' + confirmName( seg ), () => act.confirm( seg.key ), { primary: true } ) : null,
+				seg && seg.ask && data.waits && ! state.dirty ? button( __( 'Keep it as it is', 'snn' ), () => act.keepIt( seg.key ) ) : null,
+				seg && data.review.on && data.canPublish && state.value && ! state.dirty && ! seg.part && note === null ? button( seg.ask ? __( 'Change the note', 'snn' ) : __( 'Write a note', 'snn' ), () => setNote( seg.ask ? seg.ask.text : '' ) ) : null,
 				seg && state.undo ? button( __( 'Undo', 'snn' ), () => act.undo( seg.key ) ) : null,
 				seg && same
 					? /* translators: %d: number of texts */
@@ -349,7 +406,11 @@
 	function Editor() {
 		const [ segs, drawSegs ] = useState( data.segments );
 		const [ rows, drawRows ] = useState( () => Object.fromEntries( data.segments.map( ( s ) => [ s.key, { value: s.target } ] ) ) );
-		const [ filter, setFilterNow ] = useState( 'all' );
+		const [ filter, setFilterNow ] = useState( () => ( data.show === 'ask' && data.segments.some( ( s ) => s.ask ) ? 'ask' : data.show === 'ai' && data.segments.some( checks ) ? 'ai' : 'all' ) );
+		const [ review, setReview ] = useState( data.review );
+		const [ known, setKnown ] = useState( data.known );
+		// What the memory offers: { text key: [ … ] }.
+		const [ offers, setOffers ] = useState( {} );
 		const [ search, setSearchNow ] = useState( () => ( data.segments.find( ( s ) => s.key === data.text ) || { shown: '' } ).shown );
 		const [ area, setAreaNow ] = useState( '' );
 		const [ limit, setLimit ] = useState( PAGE );
@@ -436,7 +497,7 @@
 		};
 
 		// What is not online yet: the page itself, or a component or pattern in it.
-		const touched = ( key ) => ( docOf( key ) === data.doc ? setPending( true ) : setParts( ( x ) => ( { ...x, [ docOf( key ) ]: { ...x[ docOf( key ) ], pending: true } } ) ) );
+		const touched = ( key ) => ( docOf( key ) === data.doc ? ( setPending( true ), ! data.canPublish && setReview( ( r ) => ( r.state === 'asked' ? { ...r, state: '' } : r ) ) ) : setParts( ( x ) => ( { ...x, [ docOf( key ) ]: { ...x[ docOf( key ) ], pending: true } } ) ) );
 
 		/* Saving */
 
@@ -452,8 +513,8 @@
 				const sent = row.value;
 				patch( key, { saving: true, dirty: false, error: '', aiError: '' } );
 				try {
-					const res = await post( 'save', { doc: docOf( key ), key: keyIn( key ), target: sent, hash: seg.hash, draft: !! row.draft } );
-					setSegs( ( all ) => all.map( ( s ) => ( s.key === key ? { ...s, ...res, before: '' } : s ) ) );
+					const res = await post( 'save', { doc: docOf( key ), key: keyIn( key ), target: sent, hash: seg.hash, draft: row.draft || 0 } );
+					setSegs( ( all ) => all.map( ( s ) => ( s.key === key ? { ...s, ...res, before: '', ask: undefined } : s ) ) );
 					// Keep what was typed while the request ran.
 					setRows( ( r ) => ( { ...r, [ key ]: { ...r[ key ], saving: false, value: r[ key ].value === sent ? res.target : r[ key ].value } } ) );
 					touched( key );
@@ -478,12 +539,12 @@
 		};
 
 		const change = ( key, value ) => {
-			patch( key, { value, dirty: true, error: '', aiError: '', draft: false } );
+			patch( key, { value, dirty: true, error: '', aiError: '', draft: 0 } );
 			clearTimeout( timers.current[ key ] );
 			timers.current[ key ] = setTimeout( () => saveIfWhole( key ), 1500 );
 		};
 
-		const snapshot = ( key ) => ( { value: live.current.rows[ key ].value, ai: !! segOf( key ).ai } );
+		const snapshot = ( key ) => ( { value: live.current.rows[ key ].value, ai: Number( segOf( key ).ai || 0 ) } );
 
 		// Replaces a whole translation at once, which can be undone.
 		const fill = ( key, value ) => {
@@ -517,7 +578,7 @@
 				const named = ( list ) => Object.fromEntries( Object.entries( list || {} ).map( ( [ k, v ] ) => [ inDoc( from, k ), v ] ) );
 				const saved = named( res.saved );
 				const errors = named( res.errors );
-				setSegs( ( all ) => all.map( ( s ) => ( saved[ s.key ] ? { ...s, ...saved[ s.key ], before: '' } : s ) ) );
+				setSegs( ( all ) => all.map( ( s ) => ( saved[ s.key ] ? { ...s, ...saved[ s.key ], before: '', ask: undefined } : s ) ) );
 				setRows( ( r ) => {
 					const next = { ...r };
 					keys.forEach( ( k ) => {
@@ -601,6 +662,8 @@
 			say( '' );
 			setAiRun( { done: 0, total: 0 } );
 			await saveAll();
+			// What the memory knows is not paid for again. When it cannot be asked, the AI does it all.
+			const remembered = known ? await takeKnown().catch( () => 0 ) : 0;
 			const todo = steps();
 			const total = todo.reduce( ( n, s ) => n + s.length, 0 );
 			let done = 0;
@@ -644,7 +707,11 @@
 			if ( problem ) {
 				text.push( problem );
 			}
-			if ( saved || ! problem ) {
+			if ( remembered ) {
+				/* translators: %d: number of texts */
+				text.push( sprintf( _n( '%d text came from the memory.', '%d texts came from the memory.', remembered, 'snn' ), remembered ) );
+			}
+			if ( saved || ( ! problem && ! remembered ) ) {
 				/* translators: %d: number of texts */
 				text.push( sprintf( _n( 'AI translated %d text.', 'AI translated %d texts.', saved, 'snn' ), saved ) );
 			}
@@ -657,7 +724,7 @@
 				text.push( sprintf( _n( '%d text is still open.', '%d texts are still open.', total - done, 'snn' ), total - done ) );
 			}
 			const actions = [];
-			if ( saved ) {
+			if ( saved || remembered ) {
 				actions.push( [ __( 'Check the drafts', 'snn' ), () => setFilter( 'ai' ) ] );
 			}
 			if ( failed ) {
@@ -676,13 +743,82 @@
 					const res = await post( 'approve', { doc: from, keys: keys.filter( ( k ) => docOf( k ) === from ).map( keyIn ) } );
 					res.approved.forEach( ( k ) => ok.add( inDoc( from, k ) ) );
 				}
-				setSegs( ( all ) => all.map( ( s ) => ( ok.has( s.key ) ? { ...s, ai: false } : s ) ) );
+				setSegs( ( all ) => all.map( ( s ) => ( ok.has( s.key ) ? { ...s, ai: data.waits ? 3 : 0, ask: undefined } : s ) ) );
 				setKept( new Set() );
 				/* translators: %d: number of texts */
 				say( sprintf( _n( '%d draft marked as checked.', '%d drafts marked as checked.', ok.size, 'snn' ), ok.size ), 'success' );
 			} catch ( e ) {
 				say( e.message, 'error' );
 			}
+		};
+
+		/* The memory and the review */
+
+		// Texts whose very sentence was translated on another page: as drafts, a person still looks at them.
+		const takeKnown = async () => {
+			let n = 0;
+			const keys = open( live.current.segs ).filter( ( s ) => ! isDirty( s.key ) ).map( ( s ) => s.key );
+			for ( const from of new Set( keys.map( docOf ) ) ) {
+				const res = await post( 'memory', { doc: from, keys: keys.filter( ( k ) => docOf( k ) === from ).map( keyIn ) } );
+				const saved = Object.fromEntries( Object.entries( res.saved || {} ).map( ( [ k, v ] ) => [ inDoc( from, k ), v ] ) );
+				const list = Object.keys( saved );
+				if ( list.length ) {
+					n += list.length;
+					setSegs( ( all ) => all.map( ( s ) => ( saved[ s.key ] ? { ...s, ...saved[ s.key ], before: '', ask: undefined } : s ) ) );
+					setRows( ( r ) => ( { ...r, ...Object.fromEntries( list.map( ( k ) => [ k, { ...r[ k ], value: saved[ k ].target, dirty: false, error: '', aiError: '' } ] ) ) } ) );
+					touched( list[ 0 ] );
+				}
+			}
+			setKnown( 0 );
+			refreshPreview();
+			return n;
+		};
+		const fillKnown = async () => {
+			say( '' );
+			try {
+				await saveAll();
+				const n = await takeKnown();
+				/* translators: %d: number of texts */
+				say( sprintf( _n( '%d text was filled in from the memory.', '%d texts were filled in from the memory.', n, 'snn' ), n ), 'info', n ? [ [ __( 'Check them', 'snn' ), () => setFilter( 'ai' ) ] ] : [] );
+			} catch ( e ) {
+				say( e.message, 'error' );
+			}
+		};
+
+		const askOffers = async ( key ) => {
+			const seg = segOf( key );
+			if ( ! data.memory || ! seg || isAddress( seg ) || ( seg.status === 'done' && ! seg.ai ) || offers[ key ] ) {
+				return;
+			}
+			setOffers( ( o ) => ( { ...o, [ key ]: [] } ) );
+			try {
+				const res = await post( 'memory', { doc: docOf( key ), key: keyIn( key ) } );
+				setOffers( ( o ) => ( { ...o, [ key ]: res.offers } ) );
+			} catch ( e ) {} // The memory is a help: without it one just types.
+		};
+
+		// A translator is done, or a reviewer sends it back.
+		const sendFor = async ( route ) => {
+			setPublishing( true );
+			try {
+				await saveAll();
+				if ( Object.values( live.current.rows ).some( ( r ) => r.dirty || r.error ) ) {
+					setFilter( 'open' );
+					Object.keys( live.current.rows ).filter( isDirty ).forEach( keep );
+					throw new Error( __( 'Some texts could not be saved. They are listed below with the reason.', 'snn' ) );
+				}
+				setReview( await post( route, {} ) );
+				if ( route === 'ask' ) {
+					// Its complete components and patterns go along.
+					for ( const x of data.shared.filter( ( y ) => y.can && ! y.publish && live.current.parts[ y.doc ].pending ) ) {
+						await post( 'ask', { doc: x.doc } ).catch( () => {} );
+					}
+				}
+				say( route === 'ask' ? __( 'Sent. Somebody checks it and publishes it.', 'snn' ) : __( 'Sent back with your notes.', 'snn' ), 'success' );
+			} catch ( e ) {
+				say( e.message, 'error' );
+			}
+			setPublishing( false );
 		};
 
 		/* Moving about */
@@ -711,7 +847,8 @@
 				all: true,
 				open: ( ! isAddress( s ) && s.status !== 'done' ) || !! ( row.error || row.aiError ),
 				changed: s.status === 'changed',
-				ai: s.ai,
+				ai: checks( s ),
+				ask: !! s.ask,
 				mine: s.mine,
 			};
 			return ( ! s.away || sharedNow[ s.part ].all ) && byFilter[ filter ] && ( area === '' || String( s.area ) === area ) && ( ! needle || ( s.shown + ' ' + row.value + ' ' + s.label ).toLowerCase().includes( needle ) );
@@ -720,13 +857,13 @@
 		live.current.visible = visible;
 		const listed = visible.slice( 0, limit );
 
-		// To the next text of the list; $work: to the next one that needs a person (untranslated, changed or an AI draft).
+		// To the next text of the list; $work: to the next one that needs a person (untranslated, changed, a draft or one with a note).
 		// Returns false when there is none.
 		const move = ( key, step, work ) => {
 			const list = visible.map( ( s ) => s.key );
 			for ( let i = list.indexOf( key ) + step; i >= 0 && i < list.length; i += step ) {
 				const seg = segOf( list[ i ] );
-				if ( ! work || seg.ai || ( seg.status !== 'done' && ! isAddress( seg ) ) ) {
+				if ( ! work || checks( seg ) || ( seg.ask && data.waits ) || ( seg.status !== 'done' && ! isAddress( seg ) ) ) {
 					if ( i >= limit ) {
 						setLimit( i + PAGE );
 						setTimeout( () => goTo( list[ i ], 'nearest' ) );
@@ -800,11 +937,35 @@
 				change( key, t.value );
 			},
 			ai: aiRow,
+			keepIt: ( key ) => {
+				keep( key );
+				save( key, true );
+			},
+			offer: ( key ) => offers[ key ] && offers[ key ][ 0 ] && fill( key, offers[ key ][ 0 ].target ),
+			forget: async ( key, id ) => {
+				try {
+					await post( 'forget', { id } );
+					setOffers( ( o ) => ( { ...o, [ key ]: o[ key ].filter( ( x ) => x.id !== id ) } ) );
+				} catch ( e ) {
+					say( e.message, 'error' );
+				}
+			},
+			note: async ( key, text ) => {
+				try {
+					await post( 'note', { doc: docOf( key ), key: keyIn( key ), text } );
+					setSegs( ( all ) => all.map( ( s ) => ( s.key === key ? { ...s, ai: text.trim() ? 3 : s.ai, ask: text.trim() ? { text: text.trim(), who: __( 'You', 'snn' ) } : undefined } : s ) ) );
+					keep( key );
+					return true;
+				} catch ( e ) {
+					say( e.message, 'error' );
+					return false;
+				}
+			},
 			confirm: ( key ) => {
 				keep( key );
 				const seg = segOf( key );
-				if ( isDirty( key ) || ( live.current.rows[ key ].value && ( seg.ai || seg.status === 'changed' ) ) ) {
-					patch( key, { draft: false } );
+				if ( isDirty( key ) || ( live.current.rows[ key ].value && ( checks( seg ) || seg.status === 'changed' ) ) ) {
+					patch( key, { draft: 0 } );
 					save( key, true );
 				}
 			},
@@ -814,6 +975,7 @@
 				setActive( key );
 				keep( key );
 				point( key );
+				askOffers( key );
 			},
 			spread: ( key ) => {
 				const seg = segOf( key );
@@ -926,7 +1088,7 @@
 		/* Publishing */
 
 		// Counted again only when a text was saved: going from text to text stays quick with ten thousand of them.
-		const { counted, done, drafts, allDrafts, changed, mine, twins } = useMemo( () => {
+		const { counted, done, drafts, allDrafts, notes, changed, mine, twins } = useMemo( () => {
 			const own = segs.filter( ( s ) => ! isAddress( s ) && ! s.part );
 			const same = {};
 			segs.forEach( ( s ) => ( same[ s.type + s.hash ] = ( same[ s.type + s.hash ] || 0 ) + 1 ) );
@@ -934,7 +1096,8 @@
 				counted: own,
 				done: own.filter( ( s ) => s.status === 'done' ).length,
 				drafts: own.filter( ( s ) => s.ai ).length,
-				allDrafts: segs.filter( ( s ) => s.ai && ! s.away ).length,
+				allDrafts: segs.filter( ( s ) => checks( s ) && ! s.away ).length,
+				notes: segs.filter( ( s ) => s.ask && ! s.away ).length,
 				changed: segs.filter( ( s ) => s.status === 'changed' && ! s.away ).length,
 				mine: segs.filter( ( s ) => s.mine ).length,
 				twins: same,
@@ -966,6 +1129,12 @@
 			/* translators: %d: number of texts */
 			say( sprintf( _n( '%d text is still open. You can publish when everything is translated.', '%d texts are still open. You can publish when everything is translated.', n, 'snn' ), n ), 'info', [ [ __( 'Go to the next one', 'snn' ), () => nextOpen(), true ] ] );
 
+		// With a review on, nothing goes online that nobody has checked.
+		const unchecked = review.on ? segs.filter( ( s ) => s.ai && ! s.part ).length : 0;
+		const uncheckedNow = ( n ) =>
+			/* translators: %d: number of texts */
+			say( sprintf( _n( '%d text still has to be checked.', '%d texts still have to be checked.', n, 'snn' ), n ), 'info', [ [ __( 'Check them', 'snn' ), () => setFilter( 'ai' ) ] ] );
+
 		const publish = async () => {
 			setPublishing( true );
 			try {
@@ -996,6 +1165,7 @@
 				const view = res.view || data.view;
 				data.view = data.view && view;
 				setPending( false );
+				setReview( ( r ) => ( { ...r, state: '' } ) );
 				const all = live.current.segs.filter( ( s ) => ! isAddress( s ) && ! s.part );
 				const none = data.bundle ? all.every( ( s ) => ! s.mine ) : all.every( ( s ) => ! s.target );
 				const left = all.filter( ( s ) => s.status === 'new' ).length;
@@ -1074,7 +1244,7 @@
 		const sameCount = ( s ) => ( twins[ s.type + s.hash ] > 1 && s.status === 'done' && ! s.ai && ! rows[ s.key ].dirty ? sameAs( s, segs, rows ).length : 0 );
 
 		const openCount = useMemo( () => segs.filter( ( s ) => ! s.away && ( ( ! isAddress( s ) && s.status !== 'done' ) || rows[ s.key ].error || rows[ s.key ].aiError ) ).length, [ segs, rows ] );
-		const listedDrafts = visible.filter( ( s ) => s.ai && ! rows[ s.key ].dirty ).map( ( s ) => s.key );
+		const listedDrafts = visible.filter( ( s ) => checks( s ) && ! s.ask && ! rows[ s.key ].dirty ).map( ( s ) => s.key );
 		const toTranslate = open( data.bundle ? visible : segs ).length;
 		const current = visible.find( ( s ) => s.key === active );
 		const total = counted.length;
@@ -1085,7 +1255,7 @@
 		const stop100 = data.whole && left > 0;
 		const openOf = ( x, away ) => ( x.can ? live.current.segs.filter( ( s ) => s.part === x.doc && !! s.away === away && ! isAddress( s ) && s.status !== 'done' ).length : away ? 0 : x.open );
 		// Complete, and not online as it is now.
-		const canGo = ( x ) => x.publish && x.can && live.current.parts[ x.doc ].pending && ! openOf( x, false ) && ! openOf( x, true );
+		const canGo = ( x ) => x.publish && x.can && live.current.parts[ x.doc ].pending && ! openOf( x, false ) && ! openOf( x, true ) && ! ( review.on && live.current.segs.some( ( s ) => s.part === x.doc && s.ai ) );
 		const notOnline = ( x ) => openOf( x, false ) > 0 || ! live.current.parts[ x.doc ].live;
 		const usedOn = ( n ) =>
 			n > 1
@@ -1181,7 +1351,7 @@
 				el(
 					'div',
 					{ className: 'snn-tr-parts-bar', role: 'progressbar', 'aria-label': __( 'Translated', 'snn' ), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': percent, 'aria-valuetext': progressText },
-					[ [ 'done', done - drafts, __( 'Translated', 'snn' ) ], [ 'ai', drafts, __( 'AI drafts', 'snn' ) ], [ 'changed', stale, __( 'Source changed', 'snn' ) ], [ 'new', left - stale, __( 'To translate', 'snn' ) ] ].map( ( [ id, n, label ] ) =>
+					[ [ 'done', done - drafts, __( 'Translated', 'snn' ) ], [ 'ai', drafts, __( 'To check', 'snn' ) ], [ 'changed', stale, __( 'Source changed', 'snn' ) ], [ 'new', left - stale, __( 'To translate', 'snn' ) ] ].map( ( [ id, n, label ] ) =>
 						el( 'b', { key: id, className: 'is-' + id, title: label + ': ' + n.toLocaleString(), style: { flexGrow: n, minWidth: n ? 4 : 0 } } )
 					)
 				),
@@ -1189,7 +1359,7 @@
 				left
 					? /* translators: %s: number of texts */
 					  el( 'button', { type: 'button', className: 'button button-small', onClick: () => nextOpen() }, sprintf( _n( '%s left: go to it', '%s left: next one', left, 'snn' ), left.toLocaleString() ) )
-					: el( 'span', { className: 'snn-tr-ready' }, '✓ ' + ( ( pending || goTicked.length ) && data.canPublish ? __( 'Ready to publish', 'snn' ) : __( 'Complete', 'snn' ) ) )
+					: el( 'span', { className: 'snn-tr-ready' + ( unchecked && data.canPublish ? ' is-check' : '' ) }, unchecked && data.canPublish ? /* translators: %d: number of texts */ sprintf( __( '%d to check', 'snn' ), unchecked ) : '✓ ' + ( ( pending || goTicked.length ) && data.canPublish ? __( 'Ready to publish', 'snn' ) : __( 'Complete', 'snn' ) ) )
 			);
 
 		const tab = ( id, label, count ) =>
@@ -1286,32 +1456,67 @@
 					data.preview
 						? el( 'button', { type: 'button', className: 'button', 'aria-pressed': showPreview, onClick: () => setShowPreview( ! showPreview ) }, showPreview ? __( 'Hide preview', 'snn' ) : __( 'Preview', 'snn' ) )
 						: null,
+					known && toTranslate && ! aiRun
+						? el(
+								'button',
+								{ type: 'button', className: 'button snn-tr-known', disabled: aiOne || publishing, onClick: fillKnown, title: __( 'Sentences you have translated on other pages', 'snn' ) },
+								/* translators: %d: number of texts */
+								sprintf( __( 'Fill %d from memory', 'snn' ), known )
+						  )
+						: null,
 					aiControl(),
 					data.canPublish
 						? el(
 								'button',
 								{
 									type: 'button',
-									className: 'button button-primary' + ( stop100 ? ' is-waiting' : '' ),
+									className: 'button button-primary' + ( stop100 || unchecked ? ' is-waiting' : '' ),
 									disabled: publishing || !! aiRun || ( ! stop100 && ! pending && ! unsaved && ! goTicked.length ),
 									// Not switched off: a click says why it waits, and leads to the next open text.
-									'aria-disabled': stop100,
+									'aria-disabled': stop100 || unchecked > 0,
 									title: stop100 ? __( 'You can publish when everything is translated.', 'snn' ) : undefined,
-									onClick: () => ( stop100 && ! unsaved ? blocked( left ) : publish() ),
+									onClick: () => ( stop100 && ! unsaved ? blocked( left ) : unchecked && ! unsaved ? uncheckedNow( unchecked ) : publish() ),
 								},
 								publishing ? __( 'Publishing…', 'snn' ) : __( 'Publish', 'snn' )
+						  )
+						: ! data.bundle && data.whole
+						? el(
+								'button',
+								{
+									type: 'button',
+									className: 'button button-primary' + ( stop100 || allDrafts || notes ? ' is-waiting' : '' ),
+									disabled: publishing || !! aiRun || ( review.state === 'asked' && ! unsaved ) || ( ! pending && ! unsaved ),
+									'aria-disabled': stop100 || allDrafts > 0 || notes > 0,
+									onClick: () =>
+										stop100 && ! unsaved ? blocked( left ) : allDrafts && ! unsaved ? uncheckedNow( allDrafts ) : notes && ! unsaved ? setFilter( 'ask' ) : sendFor( 'ask' ),
+								},
+								review.state === 'asked' && ! unsaved ? __( 'Sent for a check', 'snn' ) : __( 'Send for a check', 'snn' )
 						  )
 						: null
 				),
 				total ? progress() : null,
 				sharedLine(),
+				review.state === 'asked' && data.canPublish
+					? el(
+							'div',
+							{ className: 'snn-tr-shared-line snn-tr-asked' },
+							/* translators: 1: person, 2: day */
+							el( 'span', null, sprintf( __( '%1$s asked for a check on %2$s.', 'snn' ), review.who, review.when ) ),
+							allDrafts && filter !== 'ai' ? el( 'button', { type: 'button', className: 'button button-small', onClick: () => setFilter( 'ai' ) }, __( 'Start', 'snn' ) ) : null,
+							notes
+								? /* translators: %d: number of notes */
+								  el( 'button', { type: 'button', className: 'button button-small', disabled: publishing, onClick: () => sendFor( 'back' ) }, sprintf( _n( 'Send back with %d note', 'Send back with %d notes', notes, 'snn' ), notes ) )
+								: null
+					  )
+					: null,
 				el(
 					'div',
 					{ className: 'snn-tr-filters' },
 					tab( 'all', __( 'All', 'snn' ), segs.filter( ( s ) => ! s.away || sharedNow[ s.part ].all ).length ),
 					tab( 'open', __( 'Needs work', 'snn' ), openCount ),
 					changed || filter === 'changed' ? tab( 'changed', __( 'Source changed', 'snn' ), changed ) : null,
-					allDrafts || filter === 'ai' ? tab( 'ai', __( 'AI drafts', 'snn' ), allDrafts ) : null,
+					allDrafts || filter === 'ai' ? tab( 'ai', __( 'To check', 'snn' ), allDrafts ) : null,
+					notes || filter === 'ask' ? tab( 'ask', __( 'Notes', 'snn' ), notes ) : null,
 					data.bundle && ( mine || filter === 'mine' ) ? tab( 'mine', __( 'Your texts', 'snn' ), mine ) : null,
 					data.bundle
 						? el(
@@ -1392,7 +1597,7 @@
 									: __( 'Nothing to show here.', 'snn' )
 						  )
 						: null,
-					segs.length ? el( Bar, { seg: current, state: current && rows[ current.key ], at: current ? visible.indexOf( current ) + 1 : 0, total: visible.length, same: current ? sameCount( current ) : 0, aiBusy: aiOne || !! aiRun, nudge, act } ) : null
+					segs.length ? el( Bar, { seg: current, state: current && rows[ current.key ], at: current ? visible.indexOf( current ) + 1 : 0, total: visible.length, same: current ? sameCount( current ) : 0, aiBusy: aiOne || !! aiRun, nudge, offers: ( current && ( current.status !== 'done' || current.ai ) && ! rows[ current.key ].dirty && offers[ current.key ] ) || [], act } ) : null
 				),
 				data.preview && showPreview
 					? el(

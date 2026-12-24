@@ -1,30 +1,16 @@
 <?php
+/** Closes XML-RPC, an old way in that robots use to try passwords. The switch is on SNN Settings → Security Settings (security-page.php). */
 
-function snn_disable_xmlrpc($enabled) {
-    $options = get_option('snn_security_options');
-    if (isset($options['disable_xmlrpc'])) {
-        return false;
-    }
-    return $enabled;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
-add_filter('xmlrpc_enabled', 'snn_disable_xmlrpc');
 
-function snn_disable_xmlrpc_setting_field() {
-    add_settings_field(
-        'disable_xmlrpc',
-        __('Disable XML-RPC', 'snn'),
-        'snn_disable_xmlrpc_callback',
-        'snn-security',
-        'snn_security_main_section'
-    );
-}
-add_action('admin_init', 'snn_disable_xmlrpc_setting_field');
-
-function snn_disable_xmlrpc_callback() {
-    $options = get_option('snn_security_options');
-    ?>
-    <input type="checkbox" name="snn_security_options[disable_xmlrpc]" value="1" <?php checked(isset($options['disable_xmlrpc']), 1); ?>>
-    <p><?php esc_html_e('Enabling this setting will disable the XML-RPC functionality in WordPress.', 'snn'); ?></p>
-    <?php
-}
-?>
+add_filter( 'xmlrpc_enabled', fn( $on ) => snn_security_on( 'disable_xmlrpc' ) ? false : $on );
+// Pingbacks do not ask xmlrpc_enabled: robots use them to send requests to others.
+add_filter( 'xmlrpc_methods', fn( $methods ) => snn_security_on( 'disable_xmlrpc' ) ? array() : $methods );
+add_filter( 'wp_headers', function ( $headers ) {
+	if ( snn_security_on( 'disable_xmlrpc' ) ) {
+		unset( $headers['X-Pingback'] );
+	}
+	return $headers;
+} );

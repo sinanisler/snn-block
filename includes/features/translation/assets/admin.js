@@ -55,6 +55,22 @@
 		}
 	} );
 
+	/* The memory */
+
+	const forget = document.querySelector( '[data-tr-forget]' );
+	if ( forget ) {
+		forget.addEventListener( 'click', async () => {
+			if ( window.confirm( forget.dataset.trForget ) ) {
+				try {
+					await api( 'forget', { all: 1 } );
+					forget.parentNode.textContent = __( 'Forgotten.', 'snn' );
+				} catch ( e ) {
+					window.alert( e.message );
+				}
+			}
+		} );
+	}
+
 	/* Plugins and themes */
 
 	const line = document.querySelector( '.snn-tr-status-line' );

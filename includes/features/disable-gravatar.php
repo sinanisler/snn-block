@@ -1,44 +1,12 @@
 <?php
-// Register the setting and add the settings field
-function snn_register_gravatar_setting() {
-    // Register the setting
-    register_setting(
-        'snn_security_options_group', // Option group
-        'snn_security_options'        // Option name
-    );
+/** No profile pictures from Gravatar: it would get the mail address (as a hash) and the visitor's IP address. The switch is on SNN Settings → Security Settings (security-page.php). */
 
-    // Add the settings field
-    add_settings_field(
-        'disable_gravatar',           
-        __('Disable Gravatar Support', 'snn'), 
-        'snn_disable_gravatar_callback', 
-        'snn-security',               
-        'snn_security_main_section'   
-    );
-}
-add_action('admin_init', 'snn_register_gravatar_setting');
-
-// Callback function to render the checkbox
-function snn_disable_gravatar_callback() {
-    $options = get_option('snn_security_options');
-    ?>
-    <input type="checkbox" name="snn_security_options[disable_gravatar]" value="1" <?php checked(isset($options['disable_gravatar']), 1); ?>>
-    <p><?php esc_html_e('Check this box to disable Gravatar support throughout the site.', 'snn'); ?></p>
-    <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
-// Function to disable Gravatar support if the setting is enabled
-function snn_maybe_disable_gravatar() {
-    $options = get_option('snn_security_options');
-    if (isset($options['disable_gravatar']) && $options['disable_gravatar'] == 1) {
-        // Disable Gravatar throughout the site
-        add_filter('get_avatar', 'snn_disable_gravatar', 10, 2);
-    }
-}
-add_action('init', 'snn_maybe_disable_gravatar');
-
-// Function to return an empty string, effectively disabling Gravatar
-function snn_disable_gravatar($avatar, $id_or_email) {
-    return '';
-}
-?>
+add_action( 'init', function () {
+	if ( snn_security_on( 'disable_gravatar' ) ) {
+		add_filter( 'get_avatar', '__return_empty_string' );
+	}
+} );

@@ -1,338 +1,191 @@
 <?php
 /**
- * SNN Settings → Search Logs: what visitors search for. No IP address and no browser is stored (owner, 24 Dec 2026).
- * The last searches are private posts, at most as many as the limit; how often a word was searched is kept with the word.
+ * SNN Settings → Search Logs: what visitors look for, and what they do not find. Each word is counted, with the number of
+ * results and the last day; nothing about the visitor (owner, 24 Dec 2026). A word can lead straight to a page. Words are
+ * terms of the taxonomy snn_search_count, as in the first version. Docs: docs/logs.md.
  */
 
-// Add Search Logs submenu in admin
-function snn_add_search_logs_page() {
-    add_submenu_page(
-        'snn-settings',
-        __('Search Logs', 'snn'),
-        __('Search Logs', 'snn'),
-        'manage_options',
-        'snn-search-logs',
-        'snn_render_search_logs_page'
-    );
-}
-add_action('admin_menu', 'snn_add_search_logs_page');
-
-// Register the 'snn_search_logs' post type
-function snn_register_search_logs_post_type() {
-    register_post_type('snn_search_logs', array(
-        'labels' => array(
-            'name'          => 'Search Logs',
-            'singular_name' => 'Search Log',
-        ),
-        'public'  => false,
-        'show_ui' => false,
-        'supports' => array('title'),
-    ));
-}
-add_action('init', 'snn_register_search_logs_post_type');
-
-// The taxonomy for the counts. The two for IP address and browser stay registered only to remove what older versions stored.
-function snn_register_search_logs_taxonomies() {
-    register_taxonomy('snn_ip_address', 'snn_search_logs', array(
-        'labels' => array(
-            'name'          => 'IP Addresses',
-            'singular_name' => 'IP Address',
-        ),
-        'public'       => false,
-        'hierarchical' => false,
-        'show_ui'      => false,
-    ));
-
-    register_taxonomy('snn_user_agent', 'snn_search_logs', array(
-        'labels' => array(
-            'name'          => 'User Agents',
-            'singular_name' => 'User Agent',
-        ),
-        'public'       => false,
-        'hierarchical' => false,
-        'show_ui'      => false,
-    ));
-
-    register_taxonomy('snn_search_count', 'snn_search_logs', array(
-        'labels' => array(
-            'name'          => 'Search Counts',
-            'singular_name' => 'Search Count',
-        ),
-        'public'       => false,
-        'hierarchical' => false,
-        'show_ui'      => false,
-        // Logs are private posts; the default counter only counts published ones.
-        'update_count_callback' => '_update_generic_term_count',
-    ));
-}
-add_action('init', 'snn_register_search_logs_taxonomies');
-
-/** How often a word was searched: its own number. Older words only have the number of their entries. */
-function snn_search_count($term) {
-    return max((int) get_term_meta($term->term_id, 'searches', true), (int) $term->count);
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
-function snn_log_search_query($query) {
-    $query = trim(sanitize_text_field((string) $query));
-    if ('' === $query || get_option('snn_search_logging_enabled') !== '1') {
-        return;
-    }
-    $query = mb_substr($query, 0, 190);
-    $term  = get_term_by('name', $query, 'snn_search_count');
-    if (!$term) {
-        $new  = wp_insert_term(wp_slash($query), 'snn_search_count');
-        $term = is_wp_error($new) ? null : get_term($new['term_id'], 'snn_search_count');
-    }
-    if ($term) {
-        update_term_meta($term->term_id, 'searches', snn_search_count($term) + 1);
-    }
-    $post_id = wp_insert_post(array('post_type' => 'snn_search_logs', 'post_status' => 'private', 'post_title' => wp_slash($query)));
-    if ($post_id && $term) {
-        wp_set_object_terms($post_id, (int) $term->term_id, 'snn_search_count');
-    }
-    snn_trim_search_logs();
+require_once __DIR__ . '/logs/activity.php';
+
+class SNN_Searches {
+
+	const PAGE = 'snn-search-logs';
+	const TAX  = 'snn_search_count';
+	const MOST = 1000;
+	/** Option: word (small letters) => address. */
+	const LEADS = 'snn_search_leads';
+
+	public static function init() {
+		add_action( 'init', array( __CLASS__, 'types' ) );
+		add_action( 'template_redirect', array( __CLASS__, 'seen' ), 5 );
+		add_action( 'admin_menu', function () {
+			add_submenu_page( 'snn-settings', __( 'Search Logs', 'snn' ), __( 'Search Logs', 'snn' ), 'manage_options', self::PAGE, function () {
+				echo '<div class="wrap snn-seo snn-logs"><h1>' . esc_html__( 'Search Logs', 'snn' ) . '</h1><hr class="wp-header-end"><div id="snn-searches"><p class="snn-seo-soft">' . esc_html__( 'Loading…', 'snn' ) . '</p></div></div>';
+			} );
+		} );
+		add_action( 'admin_enqueue_scripts', function () {
+			if ( self::PAGE === ( $_GET['page'] ?? '' ) && current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+				self::forget_old();
+				snn_logs_assets( 'snnSearches', self::state() );
+			}
+		} );
+		add_action( 'rest_api_init', function () {
+			register_rest_route( 'snn/v1', '/searches', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'route' ), 'permission_callback' => fn() => current_user_can( 'manage_options' ) ) );
+		} );
+	}
+
+	/** snn_search_logs and the two old taxonomies exist only so that what the first version stored can be removed. */
+	public static function types() {
+		register_post_type( 'snn_search_logs', array( 'public' => false, 'show_ui' => false, 'rewrite' => false ) );
+		foreach ( array( self::TAX, 'snn_ip_address', 'snn_user_agent' ) as $tax ) {
+			register_taxonomy( $tax, 'snn_search_logs', array( 'public' => false, 'show_ui' => false, 'rewrite' => false, 'hierarchical' => false, 'update_count_callback' => '_update_generic_term_count' ) ); // The entries were private.
+		}
+	}
+
+	/** Single entries, IP addresses and browsers of the first version: gone, the counts of the words stay. */
+	public static function forget_old() {
+		if ( get_option( 'snn_searches_moved' ) ) {
+			return;
+		}
+		foreach ( get_terms( array( 'taxonomy' => self::TAX, 'hide_empty' => false ) ) as $term ) {
+			update_term_meta( $term->term_id, 'searches', self::count( $term ) );
+		}
+		foreach ( get_posts( array( 'post_type' => 'snn_search_logs', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) {
+			wp_delete_post( $id, true );
+		}
+		foreach ( get_terms( array( 'taxonomy' => array( 'snn_ip_address', 'snn_user_agent' ), 'hide_empty' => false ) ) as $term ) {
+			wp_delete_term( $term->term_id, $term->taxonomy );
+		}
+		update_option( 'snn_searches_moved', 1, true );
+	}
+
+	public static function on() {
+		return '1' === get_option( 'snn_search_logging_enabled' );
+	}
+
+	/** How often a word was searched. Older words only have the number of their entries. */
+	public static function count( $term ) {
+		return max( (int) get_term_meta( $term->term_id, 'searches', true ), (int) $term->count );
+	}
+
+	private static function key( $word ) {
+		return mb_strtolower( trim( preg_replace( '/\s+/u', ' ', (string) $word ) ), 'UTF-8' );
+	}
+
+	/** A visitor searched. Page 2, feeds, robots and people who write on this website do not count. */
+	public static function seen() {
+		global $wp_query;
+		if ( ! is_search() || is_feed() ) {
+			return;
+		}
+		$word = self::key( get_search_query( false ) );
+		$lead = ( (array) get_option( self::LEADS, array() ) )[ $word ] ?? '';
+		if ( self::on() && ! is_paged() && ! current_user_can( 'edit_posts' ) && ! ( class_exists( 'SNN_Redirects' ) && SNN_Redirects::is_robot( (string) wp_unslash( $_SERVER['HTTP_USER_AGENT'] ?? '' ) ) ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			self::add( $word, (int) $wp_query->found_posts );
+		}
+		if ( '' !== $lead && ! is_paged() ) {
+			nocache_headers();
+			wp_safe_redirect( class_exists( 'SNN_TR_Front' ) && '' !== SNN_TR_Front::lang() ? SNN_TR_Front::url( home_url( $lead ), SNN_TR_Front::lang() ) : home_url( $lead ), 302, 'SNN' );
+			exit;
+		}
+	}
+
+	public static function add( $word, $found ) {
+		$word = mb_substr( sanitize_text_field( self::key( $word ) ), 0, 190 );
+		// Nobody searches for a mail address or a long number: that is personal data in the wrong field, or a robot.
+		if ( '' === $word || is_email( $word ) || preg_match( '/@|https?:|\d{7,}/', $word ) ) {
+			return;
+		}
+		$term = get_term_by( 'name', $word, self::TAX );
+		if ( ! $term ) {
+			$new  = wp_insert_term( wp_slash( $word ), self::TAX );
+			$term = is_wp_error( $new ) ? null : get_term( $new['term_id'], self::TAX );
+			self::trim();
+		}
+		if ( ! $term ) {
+			return;
+		}
+		$months             = (array) get_term_meta( $term->term_id, 'months', true );
+		$month              = wp_date( 'Y-m' );
+		$months[ $month ]   = (int) ( $months[ $month ] ?? 0 ) + 1;
+		$months             = array_filter( $months, 'is_int' );
+		krsort( $months );
+		update_term_meta( $term->term_id, 'searches', self::count( $term ) + 1 );
+		update_term_meta( $term->term_id, 'months', array_slice( $months, 0, 13, true ) );
+		update_term_meta( $term->term_id, 'last', wp_date( 'Y-m-d' ) );
+		update_term_meta( $term->term_id, 'found', $found );
+	}
+
+	/** At most MOST words: the rarest and oldest go. */
+	private static function trim() {
+		if ( (int) wp_count_terms( array( 'taxonomy' => self::TAX, 'hide_empty' => false ) ) <= self::MOST ) {
+			return;
+		}
+		$words = get_terms( array( 'taxonomy' => self::TAX, 'hide_empty' => false, 'orderby' => 'term_id', 'order' => 'ASC' ) );
+		usort( $words, fn( $a, $b ) => self::count( $a ) <=> self::count( $b ) );
+		foreach ( array_slice( $words, 0, count( $words ) - self::MOST ) as $word ) {
+			wp_delete_term( $word->term_id, self::TAX );
+		}
+	}
+
+	public static function state() {
+		$since = array( 'month' => array( wp_date( 'Y-m' ) ), 'three' => array_map( fn( $n ) => wp_date( 'Y-m', strtotime( wp_date( 'Y-m-15' ) . " -$n months" ) ), array( 0, 1, 2 ) ) );
+		$words = array();
+		$leads = (array) get_option( self::LEADS, array() );
+		$terms = get_terms( array( 'taxonomy' => self::TAX, 'hide_empty' => false, 'update_term_meta_cache' => true ) );
+		foreach ( is_wp_error( $terms ) ? array() : $terms as $term ) {
+			$months  = (array) get_term_meta( $term->term_id, 'months', true );
+			$found   = get_term_meta( $term->term_id, 'found', true );
+			$sum     = fn( $list ) => array_sum( array_intersect_key( $months, array_flip( $list ) ) );
+			$words[] = array(
+				'id'    => $term->term_id,
+				'word'  => html_entity_decode( $term->name, ENT_QUOTES ),
+				'all'   => self::count( $term ),
+				'month' => $sum( $since['month'] ),
+				'three' => $sum( $since['three'] ),
+				'last'  => (string) get_term_meta( $term->term_id, 'last', true ),
+				'found' => '' === $found ? null : (int) $found,
+				'lead'  => $leads[ self::key( $term->name ) ] ?? '',
+			);
+		}
+		return array( 'on' => self::on(), 'words' => $words, 'home' => untrailingslashit( home_url() ), 'make' => admin_url( 'post-new.php?post_type=page&post_title=' ) );
+	}
+
+	public static function route( WP_REST_Request $r ) {
+		switch ( (string) $r['do'] ) {
+			case 'on':
+				update_option( 'snn_search_logging_enabled', rest_sanitize_boolean( $r['on'] ) ? '1' : '0' );
+				break;
+			case 'remove':
+				foreach ( (array) $r['ids'] as $id ) {
+					wp_delete_term( (int) $id, self::TAX );
+				}
+				break;
+			case 'clear':
+				foreach ( get_terms( array( 'taxonomy' => self::TAX, 'hide_empty' => false, 'fields' => 'ids' ) ) as $id ) {
+					wp_delete_term( $id, self::TAX );
+				}
+				break;
+			case 'lead':
+				$leads = (array) get_option( self::LEADS, array() );
+				$word  = self::key( sanitize_text_field( (string) $r['word'] ) );
+				$to    = trim( (string) $r['to'] );
+				$to    = 0 === strpos( $to, home_url( '/' ) ) ? substr( $to, strlen( untrailingslashit( home_url() ) ) ) : $to;
+				if ( '' === $to ) {
+					unset( $leads[ $word ] );
+				} elseif ( '' !== $word && preg_match( '#^/(?!/)#', $to ) ) {
+					$leads[ $word ] = esc_url_raw( $to );
+				} else {
+					return new WP_Error( 'snn_lead', __( 'Enter a page of this website, such as /contact/.', 'snn' ), array( 'status' => 400 ) );
+				}
+				update_option( self::LEADS, $leads, true );
+		}
+		return self::state();
+	}
 }
 
-/** Keeps the newest entries up to the limit, and at most 1,000 different words (the rarest and oldest go). */
-function snn_trim_search_logs() {
-    $limit = max(1, (int) get_option('snn_search_log_size_limit', 100));
-    foreach (get_posts(array('post_type' => 'snn_search_logs', 'post_status' => 'any', 'posts_per_page' => 200, 'offset' => $limit, 'orderby' => 'ID', 'order' => 'DESC', 'fields' => 'ids')) as $id) {
-        wp_delete_post($id, true);
-    }
-    if ((int) wp_count_terms(array('taxonomy' => 'snn_search_count', 'hide_empty' => false)) > 1000) {
-        $words = get_terms(array('taxonomy' => 'snn_search_count', 'hide_empty' => false, 'orderby' => 'term_id', 'order' => 'ASC'));
-        usort($words, fn($a, $b) => snn_search_count($a) <=> snn_search_count($b)); // stable: the oldest first
-        foreach (array_slice($words, 0, count($words) - 1000) as $word) {
-            wp_delete_term($word->term_id, 'snn_search_count');
-        }
-    }
-}
-
-// The first page of a search by a visitor. Page 2 and the feed of the same search are not a new search.
-add_action('pre_get_posts', function ($query) {
-    if ($query->is_main_query() && $query->is_search() && !is_admin() && !$query->is_paged() && !$query->is_feed()) {
-        snn_log_search_query($query->get('s'));
-    }
-});
-
-/** The 100 words searched most. */
-function snn_top_searches() {
-    $terms = get_terms(array('taxonomy' => 'snn_search_count', 'hide_empty' => false));
-    $terms = is_wp_error($terms) ? array() : $terms;
-    usort($terms, fn($a, $b) => snn_search_count($b) <=> snn_search_count($a));
-    return array_slice($terms, 0, 100);
-}
-
-// Render Search Logs admin page
-function snn_render_search_logs_page() {
-    if (!current_user_can('manage_options')) {
-        return;
-    }
-    if ('POST' === ($_SERVER['REQUEST_METHOD'] ?? '')) {
-        check_admin_referer('snn_search_logs');
-    }
-    // Process form submissions
-    if (isset($_POST['snn_search_logging_submit'])) {
-        // Update "Enable Search Logging" setting
-        $enabled = isset($_POST['snn_search_logging_enabled']) ? '1' : '0';
-        update_option('snn_search_logging_enabled', $enabled);
-
-        // Update maximum log size limit
-        if (isset($_POST['snn_search_log_size_limit'])) {
-            update_option('snn_search_log_size_limit', max(1, intval($_POST['snn_search_log_size_limit'])));
-            snn_trim_search_logs();
-        }
-    }
-
-    // IP addresses and browsers that older versions stored
-    $private = get_terms(array('taxonomy' => array('snn_ip_address', 'snn_user_agent'), 'hide_empty' => false));
-    $private = is_wp_error($private) ? array() : $private;
-    if (isset($_POST['snn_clean_search_logs'])) {
-        foreach ($private as $term) {
-            wp_delete_term($term->term_id, $term->taxonomy);
-        }
-        $private = array();
-        echo '<div class="updated"><p>' . esc_html__('The stored IP addresses and browsers have been removed.', 'snn') . '</p></div>';
-    }
-
-    // Process "Clear All Logs" button
-    if (isset($_POST['snn_clear_search_logs'])) {
-        // Delete all snn_search_logs posts
-        $logs_to_delete = get_posts(array(
-            'post_type'      => 'snn_search_logs',
-            'post_status'    => 'any',
-            'posts_per_page' => -1,
-            'fields'         => 'ids',
-        ));
-        if (!empty($logs_to_delete)) {
-            foreach ($logs_to_delete as $log_id) {
-                wp_delete_post($log_id, true);
-            }
-        }
-    echo '<div class="updated"><p>' . __('All search logs have been cleared.', 'snn') . '</p></div>';
-    }
-
-    // Process "Clear Top 100 Searches" button
-    if (isset($_POST['snn_clear_top_searches'])) {
-        $terms = snn_top_searches();
-        if (!is_wp_error($terms) && !empty($terms)) {
-            foreach ($terms as $term) {
-                wp_delete_term($term->term_id, 'snn_search_count');
-            }
-            echo '<div class="updated"><p>' . __('Top 100 searches have been cleared.', 'snn') . '</p></div>';
-        } else {
-            echo '<div class="notice notice-info"><p>' . __('No top searches found to clear.', 'snn') . '</p></div>';
-        }
-    }
-
-    $logging_enabled = get_option('snn_search_logging_enabled') === '1';
-    $log_size_limit  = get_option('snn_search_log_size_limit', 100);
-    ?>
-    <div class="wrap">
-        <h1><?php echo esc_html(__('Search Logs', 'snn')); ?></h1>
-        <?php if ($private) : ?>
-            <form method="post" class="notice notice-warning"><p>
-                <?php wp_nonce_field('snn_search_logs'); ?>
-                <?php esc_html_e('Older entries still hold IP addresses and browsers. New entries never do.', 'snn'); ?>
-                <button class="button" name="snn_clean_search_logs" value="1"><?php esc_html_e('Remove them', 'snn'); ?></button>
-            </p></form>
-        <?php endif; ?>
-
-        <form method="post" action="">
-            <?php wp_nonce_field('snn_search_logs'); ?>
-            <label>
-                <input type="checkbox" name="snn_search_logging_enabled" 
-                       <?php checked($logging_enabled); ?> >
-                <?php echo esc_html(__('Enable Search Logging', 'snn')); ?>
-            </label>
-            <br><br>
-
-            <label>
-                <?php echo esc_html(__('Maximum number of logs to keep:', 'snn')); ?>
-                <input type="number" name="snn_search_log_size_limit" 
-                       value="<?php echo esc_attr($log_size_limit); ?>" 
-                       min="1" style="width: 100px;">
-            </label>
-            <br><br>
-
-            <?php submit_button(__('Save Changes', 'snn'), 'primary', 'snn_search_logging_submit', false); ?>
-        </form>
-
-        <?php if ($logging_enabled): ?>
-            <form method="post" action="" style="display:inline-block; margin-right:10px;">
-                <?php wp_nonce_field('snn_search_logs'); ?>
-                <?php submit_button(__('Clear All Logs', 'snn'), 'delete', 'snn_clear_search_logs'); ?>
-            </form>
-            <form method="post" action="" style="display:inline-block;">
-                <?php wp_nonce_field('snn_search_logs'); ?>
-                <?php submit_button(__('Clear Top 100 Searches', 'snn'), 'delete', 'snn_clear_top_searches'); ?>
-            </form>
-
-            <div style="display: flex; gap: 20px; margin-top:20px;">
-                <!-- Search Logs Table -->
-                <div style="flex: 1;">
-                    <h2><?php echo esc_html(__('Recent Search Logs', 'snn')); ?></h2>
-                    <?php
-                    $paged = isset($_GET['paged']) ? max(1, intval($_GET['paged'])) : 1;
-                    $logs_per_page = 100;
-
-                    $args = array(
-                        'post_type'      => 'snn_search_logs',
-                        'post_status'    => 'any',
-                        'posts_per_page' => $logs_per_page,
-                        'paged'          => $paged,
-                        'orderby'        => 'date',
-                        'order'          => 'DESC',
-                    );
-                    $logs_query = new WP_Query($args);
-                    $logs = $logs_query->posts;
-                    ?>
-
-                    <table class="wp-list-table widefat fixed striped">
-                        <thead>
-                            <tr>
-                                <th><?php echo esc_html(__('Search Query', 'snn')); ?></th>
-                                <th><?php echo esc_html(__('Date', 'snn')); ?></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php
-                            if ($logs) {
-                                foreach ($logs as $log) {
-                                    ?>
-                                    <tr>
-                                        <td><?php echo esc_html($log->post_title); ?></td>
-                                        <td><?php echo esc_html(get_the_date('', $log->ID)); ?></td>
-                                    </tr>
-                                    <?php
-                                }
-                            } else {
-                                ?>
-                                <tr>
-                                    <td colspan="2"><?php echo esc_html(__('No logs found.', 'snn')); ?></td>
-                                </tr>
-                                <?php
-                            }
-                            ?>
-                        </tbody>
-                    </table>
-
-                    <?php
-                    // Pagination
-                    $total_pages = $logs_query->max_num_pages;
-
-                    if ($total_pages > 1) {
-                        echo '<div class="tablenav bottom">';
-                        echo paginate_links(array(
-                            'base'    => add_query_arg('paged', '%#%'),
-                            'format'  => '',
-                            'current' => $paged,
-                            'total'   => $total_pages,
-                        ));
-                        echo '</div>';
-                    }
-
-                    wp_reset_postdata();
-                    ?>
-                </div>
-
-                <!-- Top 100 Searches Table -->
-                <div style="flex: 1;">
-                    <h2><?php echo esc_html(__('Top 100 Searches', 'snn')); ?></h2>
-                    <table class="wp-list-table widefat fixed striped">
-                        <thead>
-                            <tr>
-                                <th><?php echo esc_html(__('Search Query', 'snn')); ?></th>
-                                <th><?php echo esc_html(__('Count', 'snn')); ?></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php
-                            $terms = snn_top_searches();
-
-                            if ($terms && !is_wp_error($terms)) {
-                                foreach ($terms as $term) {
-                                    ?>
-                                    <tr>
-                                        <td><?php echo esc_html($term->name); ?></td>
-                                        <td><?php echo esc_html(snn_search_count($term)); ?></td>
-                                    </tr>
-                                    <?php
-                                }
-                            } else {
-                                ?>
-                                <tr>
-                                    <td colspan="2"><?php echo esc_html(__('No searches found.', 'snn')); ?></td>
-                                </tr>
-                                <?php
-                            }
-                            ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        <?php endif; ?>
-    </div>
-    <?php
-}
-?>
+SNN_Searches::init();

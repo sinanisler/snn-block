@@ -20,6 +20,8 @@
  *   counts.php     words and progress of the whole website
  *   ai.php         AI translation with the theme's AI settings
  *   front.php      /de/ addresses, showing the translation, links, language switcher
+ *   memory.php     sentences translated before, for other pages
+ *   review.php     the role Translator, languages of a person, checking by a second person
  *   rest.php       the routes of the editor and the screens
  *   admin.php      SNN Settings → Translation (assets/editor.js, assets/admin.css)
  *   views.php      its overview and its list of plugins and themes (assets/admin.js)
@@ -32,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-foreach ( array( 'languages', 'text', 'document', 'store', 'lists', 'fields', 'paths', 'emails', 'shared', 'scan', 'bundles', 'files', 'counts', 'ai', 'front', 'rest', 'admin', 'views', 'bar' ) as $snn_tr_file ) {
+foreach ( array( 'languages', 'text', 'document', 'store', 'lists', 'fields', 'paths', 'emails', 'shared', 'scan', 'bundles', 'files', 'counts', 'ai', 'memory', 'review', 'front', 'rest', 'admin', 'views', 'bar' ) as $snn_tr_file ) {
 	require_once __DIR__ . '/' . $snn_tr_file . '.php';
 }
 unset( $snn_tr_file );
@@ -45,5 +47,7 @@ SNN_TR_Counts::init();
 SNN_TR_Bar::init();
 SNN_TR_Paths::init();
 SNN_TR_Emails::init();
+SNN_TR_Memory::init();
+SNN_TR_Review::init();
 add_action( 'save_post', array( 'SNN_TR_Store', 'follow' ), 20 );
 add_action( 'admin_init', array( 'SNN_TR_Store', 'index_all' ) );

@@ -1,0 +1,42 @@
+/* SNN Security Settings: what this screen adds to the shared look (seo/assets/admin.css). */
+.snn-seo.snn-security { max-width: 860px; }
+.snn-security .snn-seo-card, .snn-security .snn-seo-save { border-radius: 0; }
+.snn-sec-group { margin: 30px 0 10px; font-size: 15px; }
+.snn-sec-state { margin-top: 14px; }
+.snn-sec-state ul { margin: 0; }
+.snn-sec-state li { display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 8px 0; border-top: 1px solid #f0f0f1; }
+.snn-sec-state li::before { content: ""; flex: none; width: 9px; height: 9px; background: #00a32a; }
+.snn-sec-state li.is-bad::before { background: #d63638; }
+.snn-sec-state li.is-soft::before { background: #dba617; }
+.snn-sec-state li > span:not(.screen-reader-text) { flex: 1; }
+.snn-sec-state p { margin: 14px 0 0; }
+.snn-security .snn-seo-switch:last-of-type { padding-bottom: 12px; }
+.snn-security .snn-seo-switch:target, .snn-security .snn-seo-card:target { outline: 2px solid var(--a); outline-offset: 6px; }
+.snn-security select, .snn-security input[type="number"] { min-height: 34px; }
+.snn-security input[type="number"] { width: 72px; }
+.snn-login-group { margin-top: 14px; padding: 14px 16px; background: #f6f7f7; border: 1px solid var(--line); }
+.snn-login-group > p { margin: 0 0 10px; }
+.snn-login-group > p:last-child { margin-bottom: 0; }
+.snn-login-group label { display: inline-block; min-width: 110px; font-weight: 600; }
+.snn-login-group .regular-text { max-width: 100%; }
+.snn-security .is-good { color: #00700f; }
+.snn-security .is-bad:not(li) { color: #b32d2e; }
+#snn-turnstile-result { margin-left: 8px; line-height: 30px; }
+#snn-turnstile-box:not(:empty) { margin-top: 10px; }
+.snn-login-blocked { width: 100%; margin-top: 14px; border-collapse: collapse; background: #fff; }
+.snn-login-blocked :is(th, td) { padding: 8px 12px; text-align: left; border: 1px solid var(--line); }
+.snn-sec-slug { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.snn-sec-slug input { width: 180px; }
+.snn-sec-rest { padding-top: 12px; border-top: 1px solid #f0f0f1; }
+.snn-sec-rest input[type="search"] { width: 100%; max-width: 460px; min-height: 36px; margin: 8px 0; }
+.snn-sec-rest ul { margin: 0; }
+.snn-sec-rest li { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 6px 0; border-top: 1px solid #f0f0f1; }
+.snn-sec-rest code { overflow-wrap: anywhere; background: none; padding: 0; }
+.snn-security .snn-seo-save { margin-top: 20px; }
+.snn-security .snn-seo-save:not(.is-dirty) { position: static; border-color: transparent; background: none; box-shadow: none; padding-left: 0; }
+.snn-security .snn-seo-save:not(.is-dirty) span { display: none; }
+@media (max-width: 782px) {
+	.snn-login-group label { display: block; margin-bottom: 4px; }
+	.snn-login-blocked :is(th, td) { padding: 8px; }
+	.snn-security :is(select, input[type="number"]) { min-height: 42px; }
+}

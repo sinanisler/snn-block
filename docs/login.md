@@ -21,3 +21,16 @@ Part of the feature Security Settings (no switch of its own). Code: `includes/fe
 
 Tests, only on a scratch site: `includes/features/login/tests/login-test.php` (real requests, Cloudflare's test keys) and
 `.build/login/run.sh` (Chrome, Firefox, Safari's engine).
+
+**The Security page** (`includes/features/security-page.php`). At the top what is open, checked at every visit: limit, robots check, user names, XML-RPC, file editing, https, shown PHP errors, a user called "admin", waiting updates. "Switch on what is recommended" ticks four switches; nothing is saved before Save. `snn_security_on( 'name' )` tells other files whether a switch is on. Every switch is a key of the option `snn_security_options`:
+
+| Switch | File |
+|---|---|
+| Robots check, limit, hidden address | `login/` |
+| Hide user names, close REST addresses | `disable-wp-json-if-not-logged-in.php` |
+| Close XML-RPC | `disable-xmlrpc.php` (no methods left, no address in the page) |
+| Block file editing | `disable-file-editing.php` |
+| Security headers | `security-headers.php` (nosniff, SAMEORIGIN, referrer, camera and microphone off) |
+| Skip new default themes, Gravatar, emoji script, feed links | one small file each |
+
+Browser test of the page: `.build/logs/run.sh`.

@@ -1,7 +1,8 @@
 <?php
 /**
  * Cookie consent on the website: listed scripts, frames, style sheets and pictures leave the server switched off, the
- * banner, and consent.js, which switches on what the visitor allows. The settings page is ../cookie-banner.php. Docs: docs/cookies.md.
+ * banner, and consent.js, which switches on what the visitor allows. Settings: settings.php and admin.php; look: look.php;
+ * ready services: services.php. Docs: docs/cookies.md.
  *
  * Rule: nothing in the HTML depends on the visitor's choice, so a page cache can keep the page for everybody.
  */
@@ -32,85 +33,93 @@ class SNN_Cookie_Consent {
 		add_action( 'wp_enqueue_scripts', fn() => wp_dequeue_script( 'wp-consent-api-integration' ), 100 );
 	}
 
-	/** The kinds of services, in the order of the banner. */
 	public static function kinds() {
-		return array(
-			'necessary'  => __( 'Necessary', 'snn' ),
-			'functional' => __( 'Functional', 'snn' ),
-			'statistics' => __( 'Statistics', 'snn' ),
-			'marketing'  => __( 'Marketing', 'snn' ),
-		);
+		return SNN_Cookie_Settings::kinds();
 	}
 
-	/** The kind of a service or a listed script: the saved one, or for older entries a guess from name and code. */
-	public static function kind( $row ) {
-		$row = (array) $row;
-		if ( isset( self::kinds()[ $row['kind'] ?? '' ] ) ) {
-			return $row['kind'];
-		}
-		if ( 'yes' === ( $row['mandatory'] ?? '' ) ) {
-			return 'necessary';
-		}
-		$text = strtolower( ( $row['script'] ?? '' ) . ' ' . ( $row['url'] ?? '' ) . ' ' . ( $row['name'] ?? '' ) );
-		if ( preg_match( '/fbq|facebook|connect\.|doubleclick|googlead|google ads|adservice|["\'=]aw-|tiktok|linkedin|snap\.licdn|pinterest|bat\.bing|hubspot|marketing|advert/', $text ) ) {
-			return 'marketing';
-		}
-		if ( preg_match( '/googletagmanager|google-analytics|gtag|analytics|clarity|matomo|piwik|hotjar|plausible|statisti/', $text ) ) {
-			return 'statistics';
-		}
-		return 'functional';
-	}
-
-	/** Everything a visitor can decide about, plus the necessary services: k (key), kind, name, text and url or code + pos. */
-	public static function items() {
-		$options = (array) get_option( SNN_OPTIONS );
-		$items   = array();
-		$silent  = self::silent();
-		foreach ( (array) ( $options['snn_cookie_settings_services'] ?? array() ) as $row ) {
-			if ( $silent || ! is_array( $row ) || '' === trim( $row['script'] ?? '' ) ) {
-				continue;
+	/**
+	 * Every service of the banner with its texts: k (the key its choice is stored under), kind, name, text, provider,
+	 * storage, country, policy, urls (addresses that wait), code and pos (what runs after a yes), cookies, cover.
+	 */
+	public static function items( $s = null ) {
+		$s      = $s ? $s : SNN_Cookie_Settings::get();
+		$silent = $s['still'] && is_user_logged_in() && ! self::scanning();
+		$items  = array();
+		foreach ( $s['services'] as $row ) {
+			$row = SNN_Cookie_Services::full( $row );
+			if ( $silent ) {
+				$row['code'] = '';
 			}
-			$kind    = self::kind( $row );
-			$items[] = array( 'k' => self::key( $kind, $row['script'] ), 'kind' => $kind, 'name' => $row['name'] ?? '', 'text' => $row['description'] ?? '', 'code' => $row['script'], 'pos' => $row['position'] ?? 'body_bottom' );
-		}
-		foreach ( (array) ( $options['snn_cookie_settings_blocked_scripts'] ?? array() ) as $row ) {
-			$row = is_array( $row ) ? $row : array( 'url' => $row ); // The first version kept only the address.
-			if ( empty( $row['url'] ) || 'necessary' === self::kind( $row ) ) {
-				continue;
-			}
-			$kind    = self::kind( $row );
-			$items[] = array( 'k' => self::key( $kind, $row['url'] ), 'kind' => $kind, 'name' => ! empty( $row['name'] ) ? $row['name'] : (string) wp_parse_url( $row['url'], PHP_URL_HOST ), 'text' => $row['description'] ?? '', 'url' => $row['url'] );
+			$row['k'] = $row['id'];
+			$items[]  = $row;
 		}
 		// Google, Clarity or plugins that ask the WP Consent API, with nothing listed here: the visitor decides about the two kinds.
-		if ( ! $silent && ! array_filter( $items, fn( $i ) => 'necessary' !== $i['kind'] ) && ( self::on( 'enable_ga_consent' ) || self::on( 'enable_clarity_consent' ) || class_exists( 'WP_CONSENT_API' ) ) ) {
+		if ( ! $silent && ! array_filter( $items, fn( $i ) => 'necessary' !== $i['kind'] ) && ( $s['google'] || $s['clarity'] || class_exists( 'WP_CONSENT_API' ) ) ) {
 			foreach ( array( 'statistics', 'marketing' ) as $kind ) {
-				$items[] = array( 'k' => $kind, 'kind' => $kind, 'name' => self::kinds()[ $kind ], 'text' => '' );
+				$items[] = array( 'k' => $kind, 'kind' => $kind, 'name' => self::kinds()[ $kind ] ) + SNN_Cookie_Services::full( array() );
 			}
 		}
 		return $items;
 	}
 
-	/** The key a choice is stored under: made from what runs and its kind, so it survives moving and renaming. */
-	private static function key( $kind, $what ) {
-		return substr( md5( $kind . '|' . trim( $what ) ), 0, 10 );
+	/** The scanner opens a page as the owner: everything runs, no banner, nothing is stored. */
+	public static function scanning() {
+		static $on = null;
+		if ( null === $on ) {
+			$on = isset( $_GET['snn-cookie-scan'] ) && current_user_can( 'manage_options' ) && wp_verify_nonce( sanitize_key( $_GET['snn-cookie-scan'] ), 'snn-cookie-scan' );
+		}
+		return $on;
 	}
 
-	public static function on( $name ) {
-		return 'yes' === ( ( (array) get_option( SNN_OPTIONS ) )[ 'snn_cookie_settings_' . $name ] ?? '' );
+	/** The text of the first view: the owner's, or one that names the purposes and the services in use. */
+	public static function first_text( $s, $items = null ) {
+		if ( '' !== $s['texts']['text'] ) {
+			return $s['texts']['text'];
+		}
+		$items = null === $items ? self::items( $s ) : $items;
+		$uses  = array( 'statistics' => __( 'statistics', 'snn' ), 'functional' => __( 'content from outside', 'snn' ), 'marketing' => __( 'advertising', 'snn' ) );
+		$parts = array();
+		$usa   = false;
+		foreach ( $uses as $kind => $use ) {
+			$rows = array_filter( $items, fn( $i ) => $kind === $i['kind'] );
+			if ( ! $rows ) {
+				continue;
+			}
+			$names = array_values( array_unique( array_diff( array_column( $rows, 'name' ), array( '', self::kinds()[ $kind ] ) ) ) );
+			$more  = count( $names ) > 4;
+			$names = $more ? array_merge( array_slice( $names, 0, 3 ), array( __( 'others', 'snn' ) ) ) : $names;
+			$parts[] = $names ? $use . ' (' . implode( ', ', $names ) . ')' : $use;
+			foreach ( $rows as $row ) {
+				$usa = $usa || false !== strpos( $row['country'], __( 'USA', 'snn' ) );
+			}
+		}
+		if ( ! $parts ) {
+			return esc_html__( 'This website uses only cookies it needs to work.', 'snn' );
+		}
+		$last = array_pop( $parts );
+		/* translators: 1: a list, 2: its last part */
+		$list = $parts ? sprintf( __( '%1$s and %2$s', 'snn' ), implode( ', ', $parts ), $last ) : $last;
+		return esc_html(
+			/* translators: %s: statistics (Google Analytics) and content from outside (YouTube) */
+			sprintf( __( 'We ask for your permission for %s.', 'snn' ), $list ) . ' '
+			. ( $usa ? __( 'The providers then receive your IP address, some of them in the USA.', 'snn' ) : __( 'The providers then receive your IP address.', 'snn' ) ) . ' '
+			. __( 'You can change your choice at any time.', 'snn' )
+		);
 	}
 
-	/** "Disable scripts for logged-in users": the services do not run for them. Listed scripts still wait for a yes. */
-	private static function silent() {
-		return is_user_logged_in() && self::on( 'disable_scripts_for_logged_in' );
+	/** Whether this page is the imprint or the privacy policy. */
+	private static function on_legal_page( array $s ) {
+		$id = is_page() ? get_queried_object_id() : 0;
+		return $id && in_array( $id, SNN_Cookie_Look::legal_pages( $s ), true );
 	}
 
 	/* Switched off on the server */
 
 	public static function buffer() {
-		if ( is_feed() || is_robots() || is_trackback() || ! snn_is_cookie_banner_enabled() ) {
+		if ( is_feed() || is_robots() || is_trackback() || ! snn_is_cookie_banner_enabled() || self::scanning() ) {
 			return;
 		}
-		$listed = array_values( array_filter( self::items(), fn( $i ) => ! empty( $i['url'] ) ) );
+		$listed = array_values( array_filter( self::items(), fn( $i ) => $i['urls'] && 'necessary' !== $i['kind'] ) );
 		if ( $listed ) {
 			ob_start( fn( $html ) => self::switch_off( $html, $listed ) );
 		}
@@ -160,6 +169,10 @@ class SNN_Cookie_Consent {
 				} else {
 					$tags->set_attribute( 'data-snn-src', $src );
 					$tags->remove_attribute( 'src' );
+					$picture = SNN_Cookie_Covers::url( $src );
+					if ( '' !== $picture ) {
+						$tags->set_attribute( 'data-snn-cover', $picture );
+					}
 				}
 				if ( 'src' !== $name ) {
 					$tags->remove_attribute( $name );
@@ -218,16 +231,16 @@ class SNN_Cookie_Consent {
 		$exact = array();
 		$loose = array();
 		foreach ( $listed as $item ) {
-			$want = $plain( $item['url'] );
-			if ( 0 === strpos( $full, $want ) ) {
-				$exact[] = $item['k'];
-			} elseif ( '' !== $owner && 0 === stripos( $want, $owner ) ) {
-				$loose[] = $item['k'];
-			} elseif ( 0 === strpos( $path( $full ), $path( $want ) ) || ( $host && rtrim( $full, '/' ) === strtok( $want, '/' ) ) ) {
-				$loose[] = $item['k'];
+			foreach ( $item['urls'] as $want ) {
+				$want = $plain( $want );
+				if ( 0 === strpos( $full, $want ) ) {
+					$exact[] = $item['k'];
+				} elseif ( '' !== $owner && 0 === stripos( $want, $owner ) || 0 === strpos( $path( $full ), $path( $want ) ) || ( $host && rtrim( $full, '/' ) === strtok( $want, '/' ) ) ) {
+					$loose[] = $item['k'];
+				}
 			}
 		}
-		return $exact ? $exact : $loose;
+		return array_values( array_unique( $exact ? $exact : $loose ) );
 	}
 
 	/* In the head: the settings and consent.js, before any other script */
@@ -236,155 +249,58 @@ class SNN_Cookie_Consent {
 		if ( ! snn_is_cookie_banner_enabled() ) {
 			return;
 		}
-		$options = (array) get_option( SNN_OPTIONS );
-		$items   = array();
-		foreach ( self::items() as $item ) {
-			unset( $item['name'], $item['text'] );
-			$items[] = $item;
+		$s = SNN_Cookie_Settings::get();
+		echo self::script( $s, self::scanning() ? array( 'scan' => true ) : array() ); // phpcs:ignore
+	}
+
+	/** consent.js with what it needs to know. */
+	public static function script( array $s, array $more = array() ) {
+		$items = array();
+		foreach ( self::items( $s ) as $i ) {
+			$items[] = array_filter( array( 'k' => $i['k'], 'kind' => $i['kind'], 'name' => $i['name'], 'urls' => $i['urls'], 'code' => $i['code'], 'pos' => $i['pos'], 'cover' => $i['cover'], 'cookies' => $i['cookies'] ) );
 		}
-		$frame = trim( $options['snn_cookie_settings_iframe_block_text'] ?? '' );
-		$data  = array(
+		$data = $more + array(
 			'items'   => $items,
-			'google'  => self::on( 'enable_ga_consent' ),
-			'clarity' => self::on( 'enable_clarity_consent' ),
+			'google'  => $s['google'],
+			'clarity' => $s['clarity'],
 			'path'    => defined( 'COOKIEPATH' ) && COOKIEPATH ? COOKIEPATH : '/',
+			'rev'     => $s['rev'],
+			'yes'     => $s['yes'],
+			'no'      => $s['no'],
+			'count'   => $s['count'] ? rest_url( 'snn/v1/cookie-count' ) : '',
 			'text'    => array(
-				'frame' => '' !== $frame ? $frame : __( 'Please accept cookies to see the contents of this iframe.', 'snn' ),
-				'allow' => __( 'Allow and show', 'snn' ),
+				'cover'   => $s['texts']['cover'],
+				/* translators: %s: name of a service, such as YouTube */
+				'why'     => __( 'If you open it, %s receives your IP address.', 'snn' ),
+				'video'   => __( 'Play video', 'snn' ),
+				'map'     => __( 'Show map', 'snn' ),
+				'audio'   => __( 'Play', 'snn' ),
+				'content' => __( 'Show content', 'snn' ),
+				/* translators: %s: name of a service, such as YouTube */
+				'always'  => __( 'Always allow %s', 'snn' ),
+				/* translators: %s: name of a service, such as YouTube */
+				'from'    => __( 'Content from %s', 'snn' ),
 			),
 		);
-		echo '<script id="snn-consent">window.snnConsentData=' . wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ";\n" . file_get_contents( __DIR__ . '/consent.js' ) . "</script>\n"; // phpcs:ignore
+		return '<script id="snn-consent">window.snnConsentData=' . wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ";\n" . file_get_contents( __DIR__ . '/consent.js' ) . "</script>\n"; // phpcs:ignore
 	}
 
 	/* The banner */
 
-	/** A text of the settings. The old default "Accept" is shown as "Accept all": that is what the button does. */
-	private static function text( $name, $default ) {
-		$text = trim( (string) ( ( (array) get_option( SNN_OPTIONS ) )[ 'snn_cookie_settings_' . $name ] ?? '' ) );
-		if ( 'accept_button' === $name && in_array( $text, array( 'Accept', 'Akzeptieren' ), true ) ) {
-			return 'Accept' === $text ? $default : 'Alle akzeptieren';
-		}
-		return '' !== $text ? $text : $default;
-	}
-
 	public static function banner() {
-		if ( ! snn_is_cookie_banner_enabled() || ( self::silent() && ! self::items() ) || ( is_user_logged_in() && self::on( 'disable_for_logged_in' ) ) ) {
+		if ( ! snn_is_cookie_banner_enabled() || self::scanning() ) {
 			return;
 		}
-		$options  = (array) get_option( SNN_OPTIONS );
-		$get      = fn( $name, $default ) => '' !== (string) ( $options[ 'snn_cookie_settings_' . $name ] ?? '' ) ? (string) $options[ 'snn_cookie_settings_' . $name ] : $default;
-		$layout   = $get( 'layout', 'box' );
-		$layout   = isset( snn_cookie_banner_layouts()[ $layout ] ) ? $layout : 'box';
-		$position = $get( 'banner_position', 'left' );
-		$overlay  = self::on( 'enable_overlay' );
-		$groups   = array();
-		foreach ( self::items() as $item ) {
-			$groups[ $item['kind'] ][ $item['k'] ] = $item; // The same code twice is one decision.
+		$s = SNN_Cookie_Settings::get();
+		echo '<style id="snn-dynamic-styles">' . wp_strip_all_tags( SNN_Cookie_Look::css( $s['look'] ) ) . '</style>'; // phpcs:ignore
+		if ( ! ( is_user_logged_in() && $s['hide_users'] ) ) {
+			echo SNN_Cookie_Look::banner( $s, self::items( $s ), self::on_legal_page( $s ) ); // phpcs:ignore -- escaped there
 		}
-		self::css( $get, $layout, $position );
-		if ( $overlay ) {
-			printf( '<div id="snn-cookie-overlay" class="snn-cookie-overlay" hidden style="background-color:%s;opacity:%s"></div>', esc_attr( $get( 'overlay_color', '#000000' ) ), esc_attr( $get( 'overlay_opacity', '0.5' ) ) );
-		}
-		?>
-		<div id="snn-cookie-banner" class="snn-cookie-banner snn-layout-<?php echo esc_attr( $layout . ' ' . $position ); ?>" role="dialog" aria-labelledby="snn-cookie-title" aria-describedby="snn-cookie-text"<?php echo $overlay ? ' aria-modal="true"' : ''; ?> tabindex="-1" hidden>
-			<div id="snn-cookie-title" class="snn-preferences-title"><?php echo esc_html( self::text( 'preferences_title', __( 'Cookie Preferences', 'snn' ) ) ); ?></div>
-			<div id="snn-cookie-services" class="snn-preferences-content">
-				<?php foreach ( self::kinds() as $kind => $label ) : ?>
-					<?php
-					if ( empty( $groups[ $kind ] ) ) {
-						continue;
-					}
-					?>
-					<div class="snn-service-kind" id="snn-kind-<?php echo esc_attr( $kind ); ?>"><?php echo esc_html( $label ); ?></div>
-					<ul class="snn-services-list" aria-labelledby="snn-kind-<?php echo esc_attr( $kind ); ?>">
-						<?php foreach ( $groups[ $kind ] as $item ) : ?>
-							<li class="snn-service-item">
-								<label class="snn-switch-row">
-									<span class="snn-service-name"><strong><?php echo esc_html( $item['name'] ); ?></strong></span>
-									<span class="snn-switch"><input type="checkbox" role="switch" class="snn-service-toggle" data-key="<?php echo esc_attr( $item['k'] ); ?>"<?php echo 'necessary' === $kind ? ' checked disabled' : ''; ?>><span class="snn-slider"></span></span>
-								</label>
-								<?php if ( '' !== trim( $item['text'] ) ) : ?>
-									<p class="snn-service-description-text"><?php echo esc_html( $item['text'] ); ?></p>
-								<?php endif; ?>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-				<?php endforeach; ?>
-			</div>
-			<div id="snn-cookie-text" class="snn-banner-text"><?php echo $options['snn_cookie_settings_banner_description'] ?? ''; // phpcs:ignore -- written by an administrator ?></div>
-			<div class="snn-banner-buttons">
-				<button type="button" class="snn-button snn-accept"><?php echo esc_html( self::text( 'accept_button', __( 'Accept all', 'snn' ) ) ); ?></button>
-				<button type="button" class="snn-button snn-save"><?php echo esc_html( self::text( 'save_button', __( 'Save my choice', 'snn' ) ) ); ?></button>
-				<button type="button" class="snn-button snn-deny"><?php echo esc_html( self::text( 'deny_button', __( 'Deny', 'snn' ) ) ); ?></button>
-				<button type="button" class="snn-button snn-preferences" aria-expanded="false" aria-controls="snn-cookie-services"><?php echo esc_html( self::text( 'preferences_button', __( 'Preferences', 'snn' ) ) ); ?></button>
-			</div>
-			<?php if ( self::on( 'enable_legal_text' ) ) : ?>
-				<div class="snn-legal-text"><?php echo $options['snn_cookie_settings_additional_description'] ?? ''; // phpcs:ignore ?></div>
-			<?php endif; ?>
-		</div>
-		<?php
-		if ( self::on( 'show_link' ) ) {
-			printf( '<button type="button" id="snn-cookie-link" class="snn-cookie-change snn-cookie-link" hidden>%s</button>', esc_html( self::text( 'link_text', __( 'Cookie settings', 'snn' ) ) ) );
-		}
-	}
-
-	/** The look: the same rules as before, with the values of the settings. */
-	private static function css( callable $get, $layout, $position ) {
-		$vertical = $get( 'banner_vertical_position', 'bottom' );
-		$width    = (int) $get( 'banner_width', '400' );
-		$bg       = $get( 'banner_bg_color', '#333333' );
-		$opacity  = (float) $get( 'banner_bg_opacity', '1' );
-		$bg       = $opacity < 1 ? snn_cookie_hex_to_rgba( $bg, $opacity ) : $bg;
-		$blur     = absint( $get( 'banner_blur', '0' ) );
-		$button   = $get( 'button_bg_color', '#555555' );
-		$css      = '.snn-cookie-banner[hidden],.snn-cookie-overlay[hidden],.snn-cookie-link[hidden]{display:none!important}'
-			. '.snn-cookie-overlay{position:fixed;inset:0;z-index:9998}'
-			. '.snn-cookie-banner{position:fixed;width:' . $width . 'px;z-index:9999;padding:20px;background:' . $bg . ';' . ( $blur ? "-webkit-backdrop-filter:blur({$blur}px);backdrop-filter:blur({$blur}px);" : '' )
-			. 'color:' . $get( 'banner_text_color', '#ffffff' ) . ';box-shadow:0 0 ' . (int) $get( 'banner_shadow_spread', '10' ) . 'px ' . $get( 'banner_shadow_color', '#000000' ) . '44;border-radius:' . (int) $get( 'banner_border_radius', '10' ) . 'px;margin:10px;max-height:calc(100vh - 20px);overflow:auto;outline:0}';
-		if ( 'box' === $layout ) {
-			$middle = 'middle' === $vertical;
-			$css   .= '.snn-cookie-banner{' . ( 'top' === $vertical ? 'top:10px' : ( $middle ? 'top:50%;transform:translateY(-50%)' : 'bottom:10px' ) ) . '}.snn-cookie-banner.left{left:0}.snn-cookie-banner.right{right:0}'
-				. '.snn-cookie-banner.middle{left:50%;transform:' . ( $middle ? 'translate(-50%,-50%)' : 'translateX(-50%)' ) . '}';
-		} elseif ( 'bar' === $layout || 'floating_bar' === $layout ) {
-			$css .= '.snn-cookie-banner{box-sizing:border-box;display:grid;grid-template-columns:1fr auto;column-gap:24px;align-items:center;' . ( 'top' === $vertical ? 'top' : 'bottom' ) . ':' . ( 'bar' === $layout ? '0' : '16px' ) . '}'
-				. '.snn-cookie-banner>.snn-preferences-title,.snn-cookie-banner>.snn-preferences-content,.snn-cookie-banner>.snn-legal-text{grid-column:1/-1}.snn-cookie-banner .snn-preferences-title{text-align:left}.snn-cookie-banner .snn-banner-text,.snn-cookie-banner .snn-banner-text p{margin:0}'
-				. '.snn-cookie-banner .snn-banner-buttons .snn-button{width:auto;white-space:nowrap;padding:10px 18px}'
-				. ( 'bar' === $layout ? '.snn-cookie-banner{left:0;right:0;width:100%;max-width:none;margin:0;border-radius:0;padding:16px max(20px,calc((100% - 1200px)/2))}' : '.snn-cookie-banner{left:50%;transform:translateX(-50%);margin:0;width:calc(100% - 32px);max-width:' . $width . 'px;padding:14px 20px}' );
-		} elseif ( 'modal' === $layout ) {
-			$css .= '.snn-cookie-banner{top:50%;left:50%;transform:translate(-50%,-50%);margin:0;box-sizing:border-box;max-width:calc(100% - 20px);max-height:calc(100vh - 40px);padding:28px}.snn-cookie-banner .snn-preferences-title{font-size:1.25em}.snn-cookie-banner .snn-banner-text{text-align:center;margin-bottom:18px}';
-		} else {
-			$css .= '.snn-cookie-banner{top:0;bottom:0;box-sizing:border-box;' . ( 'left' === $position ? 'left' : 'right' ) . ':0;margin:0;max-width:100%;max-height:none;display:flex;flex-direction:column;border-radius:0;padding:28px 24px}'
-				. '.snn-cookie-banner .snn-preferences-title{text-align:left;font-size:1.25em;margin-bottom:12px}.snn-cookie-banner .snn-preferences-content{order:2;margin:12px 0}.snn-cookie-banner .snn-banner-text{order:1}.snn-cookie-banner .snn-banner-buttons{order:3;margin-top:auto;flex-direction:column}.snn-cookie-banner .snn-legal-text{order:4}';
-		}
-		// The panel always shows the services; the other layouts after a click on Preferences, then with "Save my choice".
-		$css .= 'panel' === $layout
-			? '.snn-cookie-banner .snn-preferences{display:none}'
-			: '.snn-preferences-content,.snn-cookie-banner .snn-save{display:none}.snn-cookie-banner.is-open .snn-preferences-content,.snn-cookie-banner.is-open .snn-save{display:block}.snn-cookie-banner.is-open .snn-accept,.snn-cookie-banner.is-open .snn-preferences{display:none}';
-		$css .= '.snn-banner-buttons{display:flex;gap:10px}.snn-banner-text{margin-bottom:10px}.snn-legal-text{margin-top:10px}.snn-preferences-title{font-weight:600;text-align:center}'
-			. '.snn-preferences-content{max-height:min(400px,50vh);overflow-y:auto;overscroll-behavior:contain;margin:10px 0;padding:0 4px}'
-			. '.snn-service-kind{margin:12px 0 6px;font-size:.85em}.snn-services-list{list-style:none;margin:0;padding:0}.snn-service-item{margin:0 0 10px}.snn-switch-row{display:flex;justify-content:space-between;gap:16px;align-items:center;cursor:pointer}.snn-service-description-text{margin:4px 0 0}'
-			. '.snn-banner-buttons .snn-button,.snn-cookie-link,.snn-frame-cover button{background:' . $button . ';color:' . $get( 'button_text_color', '#ffffff' ) . ';border:0;padding:10px;font:inherit;cursor:pointer;border-radius:' . (int) $get( 'button_border_radius', '5' ) . 'px}.snn-banner-buttons .snn-button{width:100%;text-align:center}'
-			. '.snn-cookie-banner button:focus-visible,.snn-cookie-banner a:focus-visible,.snn-cookie-link:focus-visible,.snn-frame-cover button:focus-visible,.snn-switch input:focus-visible+.snn-slider{outline:2px solid currentColor;outline-offset:2px}'
-			. '.snn-switch{position:relative;flex:none;width:40px;height:20px}.snn-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}'
-			. '.snn-slider{position:absolute;inset:0;background:#767676;border-radius:20px;transition:background .2s;pointer-events:none}.snn-slider:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:transform .2s}'
-			. '.snn-switch input:checked+.snn-slider{background:#2e7d32}.snn-switch input:checked+.snn-slider:before{transform:translateX(20px)}.snn-switch input:disabled{cursor:not-allowed}.snn-switch input:disabled+.snn-slider{opacity:.55}'
-			. '.snn-cookie-link{position:fixed;left:10px;bottom:10px;z-index:9997;padding:6px 10px;font-size:13px}'
-			. '.snn-frame-cover{box-sizing:border-box;max-width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:#f5f5f5;border:1px solid #ddd;color:#444}.snn-frame-cover p{margin:0}.snn-frame-cover button{padding:10px 18px}'
-			. '@media(max-width:768px){.snn-banner-buttons{flex-direction:column}'
-			. ( 'modal' === $layout ? '.snn-cookie-banner{width:calc(100% - 20px);padding:20px}' : ( 'panel' === $layout ? '.snn-cookie-banner{width:100%}' : ( 'box' === $layout ? '.snn-cookie-banner{box-sizing:border-box;width:calc(100% - 20px);left:0!important;right:0!important;transform:none!important;padding:14px}' : '.snn-cookie-banner{grid-template-columns:1fr;row-gap:12px}.snn-cookie-banner .snn-banner-buttons .snn-button{white-space:normal;width:100%}' ) ) ) . '}'
-			. '@media(prefers-reduced-motion:reduce){.snn-slider,.snn-slider:before{transition:none}}'
-			// High contrast (Windows): the browser drops background colours, so borders and the system's own colours draw the switches.
-			. '@media(forced-colors:active){.snn-cookie-banner,.snn-frame-cover{border:1px solid CanvasText}.snn-banner-buttons .snn-button,.snn-cookie-link,.snn-frame-cover button{border:1px solid ButtonText}'
-			. '.snn-slider{forced-color-adjust:none;box-sizing:border-box;background:Canvas;border:1px solid CanvasText}.snn-slider:before{left:1px;top:1px;background:CanvasText}'
-			. '.snn-switch input:checked+.snn-slider{background:Highlight;border-color:Highlight}.snn-switch input:checked+.snn-slider:before{background:HighlightText}'
-			. '.snn-switch input:disabled+.snn-slider{opacity:1;background:Canvas;border-color:GrayText}.snn-switch input:disabled+.snn-slider:before{background:GrayText}'
-			. '.snn-cookie-banner button:focus-visible,.snn-cookie-link:focus-visible,.snn-frame-cover button:focus-visible,.snn-switch input:focus-visible+.snn-slider{outline:3px solid Highlight}}';
-		echo '<style id="snn-dynamic-styles">' . wp_strip_all_tags( $css ) . '</style>'; // phpcs:ignore
 	}
 
 	public static function custom_css() {
-		$css = ( (array) get_option( SNN_OPTIONS ) )['snn_cookie_settings_custom_css'] ?? '';
-		if ( snn_is_cookie_banner_enabled() && '' !== $css ) {
+		$css = snn_is_cookie_banner_enabled() ? SNN_Cookie_Settings::get()['css'] : '';
+		if ( '' !== $css ) {
 			echo "<style id='snn-custom-css'>" . $css . '</style>'; // phpcs:ignore -- written by an administrator
 		}
 	}

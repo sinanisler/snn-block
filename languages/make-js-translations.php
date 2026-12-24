@@ -41,6 +41,8 @@ $scripts = array(
 	'snn-list-view-badges'     => 'includes/block/editor/list-view-badges.js',
 	'snn-page-title-switch'    => 'includes/block/editor/page-title-switch.js',
 	'snn-redirects'            => 'includes/features/redirects/assets/admin.js',
+	'snn-cookies'              => 'includes/features/cookie/assets/admin.js',
+	'snn-logs'                 => 'includes/features/logs/assets/admin.js',
 );
 // The block folders' editor scripts: one handle per folder (snn-block-<folder>-editor), as SNN_Blocks::handle() names them.
 foreach ( glob( $root . 'includes/block/blocks/*/editor.js' ) as $file ) {

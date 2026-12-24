@@ -27,7 +27,7 @@ class SNN_TR_Admin {
 
 	/** "Translate" in the lists of pages, posts, components and patterns. */
 	public static function row_action( $actions, $post ) {
-		$lang = key( SNN_TR_Languages::targets() );
+		$lang = key( SNN_TR_Review::mine( SNN_TR_Languages::targets() ) );
 		if ( $lang && ( is_post_type_viewable( $post->post_type ) || in_array( $post->post_type, SNN_TR_Document::PARTS, true ) ) && SNN_TR_Store::exists( $post->ID ) && SNN_TR_Store::can( $post->ID ) ) {
 			$actions['snn_translate'] = sprintf( '<a href="%s">%s</a>', esc_url( self::link( array( 'doc' => $post->ID, 'lang' => $lang ) ) ), esc_html__( 'Translate', 'snn' ) );
 		}
@@ -50,7 +50,7 @@ class SNN_TR_Admin {
 		if ( current_user_can( 'manage_options' ) ) {
 			add_submenu_page( 'snn-settings', $title, $title, 'manage_options', self::PAGE, array( __CLASS__, 'page' ) );
 		} elseif ( SNN_TR_Languages::targets() ) {
-			add_menu_page( $title, $title, 'edit_posts', self::PAGE, array( __CLASS__, 'page' ), 'dashicons-translation', 98 );
+			add_menu_page( $title, $title, current_user_can( 'edit_posts' ) ? 'edit_posts' : SNN_TR_Review::CAP, self::PAGE, array( __CLASS__, 'page' ), 'dashicons-translation', 98 );
 		}
 	}
 
@@ -159,7 +159,7 @@ class SNN_TR_Admin {
 		$post    = SNN_TR_Store::post( $doc );
 		$preview = '';
 		$view    = '';
-		if ( $post && is_post_type_viewable( $post->post_type ) ) {
+		if ( $post && is_post_type_viewable( $post->post_type ) && ( 'publish' === $post->post_status || current_user_can( 'edit_post', $post->ID ) ) ) {
 			$view    = SNN_TR_Front::url( get_permalink( $post ), $lang );
 			$preview = add_query_arg( 'snn_tr_preview', wp_create_nonce( 'snn_tr_preview' ), $view );
 			$view    = 'publish' === $post->post_status ? $view : '';
@@ -198,6 +198,11 @@ class SNN_TR_Admin {
 			array_values( $merged )
 			);
 		};
+		// Open texts whose very sentence the memory knows.
+		$known = 0;
+		foreach ( array_merge( array( array( 'doc' => $doc, 'segments' => SNN_TR_Store::merged( $doc, $lang ) ) ), $shared ) as $part ) {
+			$known += SNN_TR_Memory::fits( $part['doc'] ) ? count( SNN_TR_Memory::known( $part['segments'], $lang ) ) : 0;
+		}
 		$segments = self::with_shared( $for_js( SNN_TR_Store::merged( $doc, $lang ) ), $shared, $for_js );
 		// The preview of a component is a page that shows it.
 		$from = '';
@@ -207,7 +212,7 @@ class SNN_TR_Admin {
 			$at    = in_array( $from, $pages, true ) ? $from : ( $pages[0] ?? 0 );
 			$from  = in_array( $from, $pages, true ) && SNN_TR_Store::can( $from ) ? (string) $from : '';
 			$used  = count( $pages );
-			if ( $at && current_user_can( 'edit_post', $at ) ) {
+			if ( $at && ( current_user_can( 'edit_post', $at ) || ( 'publish' === get_post_status( $at ) && SNN_TR_Store::can( $at ) ) ) ) {
 				$preview = add_query_arg( 'snn_tr_preview', wp_create_nonce( 'snn_tr_preview' ), SNN_TR_Front::url( get_permalink( $at ), $lang ) );
 			}
 		}
@@ -239,6 +244,12 @@ class SNN_TR_Admin {
 					'text'        => isset( $_GET['text'] ) ? sanitize_text_field( wp_unslash( $_GET['text'] ) ) : '',
 					'canPublish'  => SNN_TR_Store::can( $doc, true ),
 					'whole'       => SNN_TR_Store::needs_all( $doc, $lang ),
+					'memory'      => SNN_TR_Memory::fits( $doc ),
+					'known'       => $known,
+					'canForget'   => current_user_can( 'manage_options' ),
+					'waits'       => SNN_TR_Review::waits( $doc ),
+					'review'      => SNN_TR_Review::state( $doc, $lang ),
+					'show'        => isset( $_GET['show'] ) ? sanitize_key( $_GET['show'] ) : '',
 					'view'        => $view,
 					'live'        => SNN_TR_Store::is_live( $doc, $lang ),
 					'parts'       => $parts,
@@ -377,6 +388,55 @@ class SNN_TR_Admin {
 			</section>
 
 			<section class="snn-tr-card">
+				<input type="hidden" name="<?php echo esc_attr( $name ); ?>[memory]" value="">
+				<label class="snn-tr-switch">
+					<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[memory]" value="1" <?php checked( $s['memory'] ); ?>>
+					<span><strong><?php esc_html_e( 'Remember translations', 'snn' ); ?></strong>
+					<em><?php esc_html_e( 'A sentence you translated once is filled in on other pages, similar ones are offered while you translate, and the AI keeps your words.', 'snn' ); ?></em></span>
+				</label>
+				<?php $size = SNN_TR_Memory::size(); ?>
+				<?php if ( $size ) : ?>
+					<p class="snn-tr-memory">
+						<?php
+						/* translators: %s: number of sentences */
+						echo esc_html( sprintf( _n( '%s sentence is remembered.', '%s sentences are remembered.', $size, 'snn' ), number_format_i18n( $size ) ) );
+						?>
+						<button type="button" class="button-link button-link-delete" data-tr-forget="<?php esc_attr_e( 'Forget all sentences? Your translations stay. This cannot be undone.', 'snn' ); ?>"><?php esc_html_e( 'Forget all', 'snn' ); ?></button>
+					</p>
+				<?php endif; ?>
+			</section>
+
+			<section class="snn-tr-card">
+				<label class="snn-tr-switch">
+					<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[review]" value="1" <?php checked( $s['review'] ); ?>>
+					<span><strong><?php esc_html_e( 'A second person checks translations', 'snn' ); ?></strong>
+					<em><?php esc_html_e( 'What a translator writes, and every AI draft, waits until somebody who may publish has checked it.', 'snn' ); ?></em></span>
+				</label>
+				<div class="snn-tr-fields">
+					<label for="snn-tr-review-mail"><?php esc_html_e( 'Send an email when a check is wanted to', 'snn' ); ?></label>
+					<input type="email" id="snn-tr-review-mail" class="regular-text" name="<?php echo esc_attr( $name ); ?>[review_mail]" value="<?php echo esc_attr( $s['review_mail'] ); ?>" placeholder="<?php esc_attr_e( 'Empty: no email', 'snn' ); ?>">
+				</div>
+			</section>
+
+			<?php if ( $s['enabled'] ) : ?>
+			<section class="snn-tr-card snn-tr-waiting">
+				<h2><?php esc_html_e( 'Translators', 'snn' ); ?></h2>
+				<p><?php esc_html_e( 'People with the role Translator see only the Translation screen. They translate, but cannot change pages or publish.', 'snn' ); ?></p>
+				<?php $people = SNN_TR_Review::people(); ?>
+				<?php if ( $people ) : ?>
+					<ul>
+						<?php foreach ( $people as $p ) : ?>
+							<li><a href="<?php echo esc_url( $p[1] ); ?>"><strong><?php echo esc_html( $p[0] ); ?></strong></a><span><?php echo esc_html( $p[2] ); ?></span></li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+				<?php if ( current_user_can( 'create_users' ) ) : ?>
+					<p><a class="button" href="<?php echo esc_url( admin_url( 'user-new.php' ) ); ?>"><?php esc_html_e( 'Add a person', 'snn' ); ?></a> <?php esc_html_e( 'Choose the role Translator there. The languages are on the person\'s own page.', 'snn' ); ?></p>
+				<?php endif; ?>
+			</section>
+			<?php endif; ?>
+
+			<section class="snn-tr-card">
 				<h2><?php esc_html_e( 'AI translation', 'snn' ); ?></h2>
 				<?php
 				$ai      = SNN_TR_AI::available();
@@ -410,7 +470,7 @@ class SNN_TR_Admin {
 	}
 
 	private static function content_tab() {
-		$languages = SNN_TR_Languages::targets();
+		$languages = SNN_TR_Review::mine( SNN_TR_Languages::targets() );
 		if ( ! $languages ) {
 			echo '<p>' . esc_html__( 'Translation is off. An administrator can switch it on under Settings.', 'snn' ) . '</p>';
 			return;
@@ -485,8 +545,8 @@ class SNN_TR_Admin {
 					$state = $p['done'] ? __( 'Not published', 'snn' ) : __( 'Not started', 'snn' );
 				}
 				if ( $p['ai'] ) {
-					/* translators: %d: number of AI drafts */
-					$state .= ' · ' . sprintf( _n( '%d AI draft', '%d AI drafts', $p['ai'], 'snn' ), $p['ai'] );
+					/* translators: %d: number of drafts */
+					$state .= ' · ' . sprintf( __( '%d to check', 'snn' ), $p['ai'] );
 				}
 				printf(
 					'<td data-label="%s"><a href="%s">%s%s<span class="%s">%s</span></a></td>',

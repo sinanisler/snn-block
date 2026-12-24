@@ -8,7 +8,7 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 ## Decisions (owner)
 
-- 24 Dec 2026: **no blocks yet.** Marked first, in this order: (1) cookie banner leaks, Redirects, new post types [done]; (2) the full cookie banner: better scanner, ready services with details, new banner and video covers, settings page with live preview; (3) settings pages Security, then Search Logs and Activity Logs; (4) translation review and memory. Not marked for now: a post list for the empty blog and category pages, start page with the shared look, Post Types page, German texts, settings export, tests on GitHub.
+- 24 Dec 2026: **no blocks yet.** Marked first, in this order: (1) cookie banner leaks, Redirects, new post types [done]; (2) the full cookie banner: better scanner, ready services with details, new banner and video covers, settings page with live preview; (3) settings pages Security, then Search Logs and Activity Logs; (4) translation review and memory. [All four done the same day.] Not marked for now: a post list for the empty blog and category pages, start page with the shared look, Post Types page, German texts, settings export, tests on GitHub.
 - 24 Dec 2026: no IP addresses in any log. Product reviews stay when comments are off (own switch). The 404 and search templates come before the other templates, as the one exception.
 - 23 Dec 2026: a translation can be published only when it is 100% done. Plugins and themes are the exception (single texts).
 - 23 Dec 2026: components, patterns, headers, footers and templates never block publishing the page they are on. Their texts are in the page editor as marked groups and can be published with the page (built 23 Dec 2026, `translation-shared-report-2026-12-23/`).
@@ -88,7 +88,8 @@ The theme's own translation system and editor, no plugin: [translation.md](trans
 - [x] Formatted texts in the editor (real bold, italic, links; one colour per kind on both sides): 22 Dec 2026, `rich-editor-report-2026-12-22/`.
 - [x] Languages in the admin bar, lists and block editor; categories, attributes, menus, custom fields, product options; search, cart and redirects in the visitor's language; drop-down switcher: 23 Dec 2026, `translation-complete-report-2026-12-23/`.
 - [x] Translated addresses, order emails in the customer's language, ACF fields, automatic excerpts, two Safari faults: 23 Dec 2026, `translation-open-topics-report-2026-12-23/`.
-- [ ] Translation memory, review, Translator role (owner marked it on 24 Dec 2026, after the cookie banner and the settings pages). A test with a real AI key (owner), a real iPhone (owner).
+- [x] Translation memory, review by a second person, role Translator with languages: 24 Dec 2026, `translation-memory-report-2026-12-24/`.
+- [ ] A test with a real AI key (owner), a real iPhone (owner).
 
 ## Phase 1.6 — SNN SEO (built 22 Dec 2026)
 
@@ -117,8 +118,9 @@ All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-
 - [x] Cookie consent rebuilt ([cookies.md](cookies.md)), "Disable comments" everywhere with product reviews kept (`comments-off.php`), blocked REST addresses and "Hide user names from visitors", 404 and search templates, the Search block, no IP addresses, browsers or keys in the logs: 24 Dec 2026, `repairs-report-2026-12-24/`. Order of all open work: `open-topics-report-2026-12-24/`.
 - [x] Cookie banner, step 1 (leaks): fonts, style sheets and pictures wait for a yes, the WP Consent API follows the choice (WooCommerce left alone), high contrast mode; the scanner finds fonts and pictures, an address can be added by hand: 24 Dec 2026, `cookie-redirects-report-2026-12-24/`.
 - [x] Redirects as in the mockup and its 5 faults; post types and taxonomies renew the permalinks; the switch "Hide WP Version" without effect is gone: 24 Dec 2026, same report.
-- [ ] **Next: cookie banner, steps 2 to 4** (owner marked all): scanner over all pages, about 25 ready services with details, new layout and video covers, settings page with preview: `cookie-banner-research-2026-12-24/`.
-- [ ] Then the pages Security, Search Logs and Activity Logs (settings audit).
+- [x] Cookie banner, steps 2 to 4: scanner over all pages, 34 ready services, ten styles and five layouts, video covers, settings page with live preview: 24 Dec 2026, `cookie-banner-report-2026-12-24/`.
+- [ ] Cookie banner: a lawyer reads the texts of the ready services once; real trackers with real IDs (owner).
+- [x] Security page, Search Logs, Activity Logs ([login.md](login.md), [logs.md](logs.md)): 24 Dec 2026, `security-logs-report-2026-12-24/`.
 - [ ] Blog home and category addresses are empty: `index.html` has no list of posts (found 24 Dec 2026).
 - [ ] Bricks child theme: the cookie and comments repair is part of the branch `fix/repairs-2026-12` and waits for the owner. The leaks repaired in step 1 (24 Dec 2026) are not in it yet.
 

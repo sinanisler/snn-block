@@ -29,11 +29,6 @@ if ( snn_feature_enabled('snn-custom-post-types') )      require_once SNN_PATH .
 if ( snn_feature_enabled('snn-custom-fields') )          require_once SNN_PATH . 'includes/features/custom-field-settings.php';
 if ( snn_feature_enabled('snn-taxonomies') )             require_once SNN_PATH . 'includes/features/taxonomy-settings.php';
 if ( snn_feature_enabled('snn-login-settings') )         require_once SNN_PATH . 'includes/features/login-settings.php';
-if ( snn_feature_enabled('snn-security') )               require_once SNN_PATH . 'includes/features/remove-wp-version.php';
-if ( snn_feature_enabled('snn-security') )               require_once SNN_PATH . 'includes/features/disable-xmlrpc.php';
-if ( snn_feature_enabled('snn-security') )               require_once SNN_PATH . 'includes/features/disable-file-editing.php';
-if ( snn_feature_enabled('snn-security') )               require_once SNN_PATH . 'includes/features/remove-rss.php';
-if ( snn_feature_enabled('snn-security') )               require_once SNN_PATH . 'includes/features/disable-wp-json-if-not-logged-in.php';
 if ( snn_feature_enabled('snn-login-settings') )         require_once SNN_PATH . 'includes/features/login-logo-change-url-change.php';
 require_once SNN_PATH . 'includes/features/enqueue-scripts.php';
 if ( snn_feature_enabled('snn-media-settings') )         require_once SNN_PATH . 'includes/features/file-size-column-media.php';

@@ -37,7 +37,7 @@ class SNN_TR_Views {
 	public static function bar( array $c, $class = '' ) {
 		$parts = array(
 			'done'    => array( __( 'Translated', 'snn' ), $c['words_done'] - $c['words_ai'] ),
-			'ai'      => array( __( 'AI drafts', 'snn' ), $c['words_ai'] ),
+			'ai'      => array( __( 'To check', 'snn' ), $c['words_ai'] ),
 			'changed' => array( __( 'Source changed', 'snn' ), $c['words_changed'] ),
 			'new'     => array( __( 'To translate', 'snn' ), $c['words'] - $c['words_done'] - $c['words_changed'] ),
 		);
@@ -55,7 +55,7 @@ class SNN_TR_Views {
 
 	private static function legend() {
 		$out = '';
-		foreach ( array( 'done' => __( 'Translated', 'snn' ), 'ai' => __( 'AI drafts', 'snn' ), 'changed' => __( 'Source changed', 'snn' ), 'new' => __( 'To translate', 'snn' ) ) as $id => $label ) {
+		foreach ( array( 'done' => __( 'Translated', 'snn' ), 'ai' => __( 'To check', 'snn' ), 'changed' => __( 'Source changed', 'snn' ), 'new' => __( 'To translate', 'snn' ) ) as $id => $label ) {
 			$out .= '<li><i class="is-' . $id . '"></i>' . esc_html( $label ) . '</li>';
 		}
 		return '<ul class="snn-tr-legend">' . $out . '</ul>';
@@ -78,7 +78,7 @@ class SNN_TR_Views {
 	}
 
 	public static function overview() {
-		$languages = SNN_TR_Languages::targets();
+		$languages = SNN_TR_Review::mine( SNN_TR_Languages::targets() );
 		if ( ! $languages ) {
 			echo '<p>' . esc_html__( 'Translation is off. An administrator can switch it on under Settings.', 'snn' ) . '</p>';
 			return;
@@ -89,6 +89,22 @@ class SNN_TR_Views {
 		$all  = SNN_TR_Counts::overview();
 		$c    = $all['languages'][ $lang ];
 		$left = $c['words'] - $c['words_done'];
+
+		$waiting = SNN_TR_Review::waiting();
+		if ( $waiting ) {
+			echo '<section class="snn-tr-card snn-tr-waiting"><h2>' . esc_html__( 'Waiting for you', 'snn' ) . '</h2><ul>';
+			foreach ( $waiting as $w ) {
+				printf(
+					'<li><a href="%s"><strong>%s</strong> %s</a><span>%s</span></li>',
+					esc_url( SNN_TR_Admin::link( array( 'doc' => $w['doc'], 'lang' => $w['lang'], 'show' => 'asked' === $w['state'] ? 'ai' : 'ask' ) ) ),
+					esc_html( SNN_TR_Store::title( $w['doc'] ) ),
+					esc_html( $languages[ $w['lang'] ][0] ),
+					/* translators: 1: person, 2: day */
+					esc_html( sprintf( 'asked' === $w['state'] ? __( '%1$s asks for a check · %2$s', 'snn' ) : __( '%1$s left notes · %2$s', 'snn' ), $w['who'], $w['when'] ) )
+				);
+			}
+			echo '</ul></section>';
+		}
 
 		if ( $all['left'] ) {
 			echo '<div class="snn-tr-work" data-tr-count><p>' . esc_html(
@@ -115,8 +131,8 @@ class SNN_TR_Views {
 		self::stat(
 			__( 'To check', 'snn' ),
 			self::n( $check ),
-			/* translators: 1: number of texts, 2: number of AI drafts */
-			$check ? sprintf( __( '%1$s with a changed source · %2$s AI drafts', 'snn' ), self::n( $c['changed'] ), self::n( $c['ai'] ) ) : __( 'No changed sources or AI drafts', 'snn' )
+			/* translators: 1: number of texts, 2: number of drafts */
+			$check ? sprintf( __( '%1$s with a changed source · %2$s drafts', 'snn' ), self::n( $c['changed'] ), self::n( $c['ai'] ) ) : __( 'No changed sources or drafts', 'snn' )
 		);
 		/* translators: 1: published, 2: all */
 		self::stat( __( 'Published', 'snn' ), sprintf( __( '%1$s of %2$s', 'snn' ), self::n( $c['online'] ), self::n( $c['items'] ) ), $c['open_items'] ? sprintf( /* translators: %s: number */ __( '%s with unpublished changes', 'snn' ), self::n( $c['open_items'] ) ) : __( 'pages, posts and parts', 'snn' ) );

@@ -15,7 +15,7 @@ class SNN_TR_Rest {
 	}
 
 	public static function routes() {
-		foreach ( array( 'save' => false, 'ai' => false, 'approve' => false, 'import' => false, 'publish' => true, 'unpublish' => true ) as $route => $publish ) {
+		foreach ( array( 'save' => false, 'ai' => false, 'approve' => false, 'import' => false, 'memory' => false, 'ask' => false, 'note' => true, 'back' => true, 'publish' => true, 'unpublish' => true ) as $route => $publish ) {
 			register_rest_route(
 				'snn/v1',
 				'/translation/' . $route,
@@ -43,17 +43,18 @@ class SNN_TR_Rest {
 			)
 		);
 		$admin = array( 'SNN_TR_Bundles', 'can' );
-		$edit  = function () {
-			return current_user_can( 'edit_posts' );
+		$edit  = array( 'SNN_TR_Review', 'may' );
+		$all   = function () {
+			return current_user_can( 'manage_options' );
 		};
-		foreach ( array( 'count' => array( 'POST', $edit ), 'scan' => array( 'POST', $admin ), 'packs' => array( 'POST', $admin ), 'search' => array( 'GET', $admin ) ) as $route => $how ) {
+		foreach ( array( 'count' => array( 'POST', $edit ), 'scan' => array( 'POST', $admin ), 'packs' => array( 'POST', $admin ), 'search' => array( 'GET', $admin ), 'forget' => array( 'POST', $all ) ) as $route => $how ) {
 			register_rest_route( 'snn/v1', '/translation/' . $route, array( 'methods' => $how[0], 'callback' => array( __CLASS__, $route ), 'permission_callback' => $how[1] ) );
 		}
 	}
 
-	/** The languages a document can be translated into. */
+	/** The languages the current user can translate a document into. */
 	public static function languages( $doc ) {
-		return SNN_TR_Bundles::is( $doc ) ? SNN_TR_Languages::for_plugins() : SNN_TR_Languages::targets();
+		return SNN_TR_Bundles::is( $doc ) ? SNN_TR_Languages::for_plugins() : SNN_TR_Review::mine( SNN_TR_Languages::targets() );
 	}
 
 	public static function count() {
@@ -90,7 +91,43 @@ class SNN_TR_Rest {
 	}
 
 	public static function save( WP_REST_Request $r ) {
-		return SNN_TR_Store::save( (string) $r['doc'], (string) $r['lang'], (string) $r['key'], (string) $r['target'], (string) $r['hash'], (bool) $r['draft'] );
+		return SNN_TR_Store::save( (string) $r['doc'], (string) $r['lang'], (string) $r['key'], (string) $r['target'], (string) $r['hash'], min( 3, max( 0, (int) $r['draft'] ) ) );
+	}
+
+	/** What the memory offers for the text "key"; or, with "keys", fills in the texts whose very sentence it knows. */
+	public static function memory( WP_REST_Request $r ) {
+		$doc    = (string) $r['doc'];
+		$lang   = (string) $r['lang'];
+		$merged = SNN_TR_Memory::fits( $doc ) ? SNN_TR_Store::merged( $doc, $lang ) : array();
+		if ( ! is_array( $r['keys'] ) ) {
+			$seg = $merged[ (string) $r['key'] ] ?? null;
+			return array( 'offers' => $seg ? SNN_TR_Memory::offers( $seg, $lang ) : array() );
+		}
+		$items = array_intersect_key( SNN_TR_Memory::known( $merged, $lang ), array_flip( array_filter( $r['keys'], 'is_string' ) ) );
+		$done  = $items ? SNN_TR_Store::save_many( $doc, $lang, $items, 2, false ) : array( 'saved' => array() );
+		return is_wp_error( $done ) ? $done : array( 'saved' => (object) $done['saved'] );
+	}
+
+	/** Administrators: one sentence (id), or the whole memory (all). */
+	public static function forget( WP_REST_Request $r ) {
+		if ( $r['all'] ) {
+			SNN_TR_Memory::clear();
+			return array( 'left' => 0 );
+		}
+		return array( 'gone' => SNN_TR_Memory::forget( (int) $r['id'] ) );
+	}
+
+	public static function ask( WP_REST_Request $r ) {
+		return SNN_TR_Bundles::is( (string) $r['doc'] ) ? new WP_Error( 'snn_tr_ask', '', array( 'status' => 400 ) ) : SNN_TR_Review::ask( (string) $r['doc'], (string) $r['lang'] );
+	}
+
+	public static function back( WP_REST_Request $r ) {
+		return SNN_TR_Review::back( (string) $r['doc'], (string) $r['lang'] );
+	}
+
+	public static function note( WP_REST_Request $r ) {
+		$done = SNN_TR_Bundles::is( (string) $r['doc'] ) ? new WP_Error( 'snn_tr_ask', '', array( 'status' => 400 ) ) : SNN_TR_Store::note( (string) $r['doc'], (string) $r['lang'], (string) $r['key'], (string) $r['text'] );
+		return is_wp_error( $done ) ? $done : array( 'note' => true );
 	}
 
 	public static function ai( WP_REST_Request $r ) {

@@ -238,6 +238,7 @@ class SNN_Dynamic_Data {
 			'post_meta'           => array( 'custom', __( 'Post meta', 'snn' ), __( 'add the meta key after a colon', 'snn' ) ),
 			// Misc
 			'search_term'         => array( 'misc', __( 'Search term', 'snn' ) ),
+			'cookie_list'         => array( 'misc', __( 'Services of the cookie banner', 'snn' ), __( 'for the privacy policy: purpose, provider, storage time', 'snn' ) ),
 			'suggested_page'      => array( 'misc', __( 'Page probably meant (404)', 'snn' ), __( 'add :link to make it a link, :url for its address', 'snn' ) ),
 		);
 	}
@@ -778,6 +779,8 @@ class SNN_Dynamic_Data {
 			// Misc
 			case 'search_term':
 				return self::t( get_search_query() );
+			case 'cookie_list':
+				return self::h( class_exists( 'SNN_Cookie_Admin' ) ? SNN_Cookie_Admin::list_html() : '' );
 			case 'suggested_page':
 				// On a page that does not exist: the published page with the most similar address (Redirects works it out).
 				$url = is_404() && class_exists( 'SNN_Redirects' ) ? SNN_Redirects::suggested_page() : '';

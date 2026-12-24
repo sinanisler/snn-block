@@ -1,0 +1,48 @@
+/* SNN Activity Logs and Search Logs: what they add to the shared look (seo/assets/admin.css). */
+.snn-seo.snn-logs { max-width: 1080px; }
+.snn-logs .snn-seo-card, .snn-logs .snn-seo-message { border-radius: 0; }
+.snn-logs .is-red { --m: #d63638; }
+.snn-logs .is-yellow { --m: #dba617; }
+
+.snn-log-day { margin: 22px 0 8px; font-size: 14px; }
+.snn-log-list { margin: 0; background: #fff; border: 1px solid var(--line); }
+.snn-log-list li { display: grid; grid-template-columns: 76px 130px minmax(0, 1fr) auto; gap: 4px 14px; align-items: baseline; margin: 0; padding: 7px 14px; border-top: 1px solid #f0f0f1; border-left: 3px solid var(--m, transparent); }
+.snn-log-list li:first-child { border-top: 0; }
+.snn-log-time { color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.snn-log-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snn-log-what { overflow-wrap: anywhere; }
+.snn-log-what b { font-weight: 600; }
+.snn-log-what .snn-seo-chip { margin-left: 6px; font-style: normal; }
+.snn-log-what pre { margin: 8px 0 4px; }
+.snn-log-filter input[type="date"] { min-height: 34px; }
+.snn-log-kinds { border-top: 1px solid var(--line); }
+.snn-seo .snn-log-kinds > summary { margin: 0; padding: 11px 0; color: #1e1e1e; font-weight: 600; }
+.snn-log-kinds > summary span { margin-left: 10px; font-weight: 400; color: var(--soft); }
+.snn-log-kinds > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 2px 18px; padding: 2px 0 14px; }
+.snn-log-kinds label { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+.snn-log-kinds label span::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 7px; background: var(--m, transparent); }
+.snn-log-kinds input { margin: 0; }
+.snn-log-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+
+.snn-log-words { margin: 0; }
+.snn-log-words li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; padding: 10px 0; border-top: 1px solid #f0f0f1; }
+.snn-log-words li:first-child { border-top: 0; }
+.snn-log-word { flex: 1; min-width: 200px; overflow-wrap: anywhere; }
+.snn-log-word b { display: block; font-weight: 600; }
+.snn-log-word i { display: block; height: 4px; min-width: 3px; margin: 4px 0; background: var(--a); }
+.snn-log-word small { font-size: 12px; color: var(--soft); }
+.snn-log-lead { flex-basis: 100%; padding: 14px; background: #f6f7f7; border: 1px solid var(--line); }
+.snn-log-lead label { display: block; margin-bottom: 8px; font-weight: 600; }
+.snn-log-lead > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.snn-log-lead input { flex: 1; min-width: 180px; min-height: 36px; margin: 0; }
+.snn-log-lead small { display: block; margin-top: 7px; color: var(--soft); font-size: 12px; }
+.snn-log-lead small.is-wrong { color: #b32d2e; }
+.snn-log-ok { margin: 0; color: #007017; }
+@media (max-width: 782px) {
+	.snn-log-list li { grid-template-columns: auto minmax(0, 1fr) auto; }
+	.snn-log-what { grid-column: 1 / -1; grid-row: 2; }
+	.snn-log-list li > button { grid-column: 3; grid-row: 1; }
+	.snn-log-acts { flex-basis: 100%; }
+	.snn-log-lead input { flex-basis: 100%; min-height: 42px; font-size: 16px; }
+}
+.snn-logs .snn-seo-field select, .snn-logs .snn-seo-field input { border-radius: 0; }

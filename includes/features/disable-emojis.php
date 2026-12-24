@@ -1,36 +1,13 @@
 <?php
-// Register the setting and add the settings field
-function snn_register_emoji_setting() {
-    // Register the setting
-    register_setting(
-        'snn_security_options_group', // Option group
-        'snn_security_options'        // Option name
-    );
+/** No emoji script: browsers draw emojis themselves. The switch is on SNN Settings → Security Settings (security-page.php). */
 
-    // Add the settings field
-    add_settings_field(
-        'disable_wp_emojicons',             
-        __('Disable Emoji Support', 'snn'), 
-        'snn_disable_wp_emojicons_callback',
-        'snn-security',                     
-        'snn_security_main_section'         
-    );
-}
-add_action('admin_init', 'snn_register_emoji_setting');
-
-// Callback function to render the checkbox
-function snn_disable_wp_emojicons_callback() {
-    $options = get_option('snn_security_options');
-    ?>
-    <input type="checkbox" name="snn_security_options[disable_wp_emojicons]" value="1" <?php checked(isset($options['disable_wp_emojicons']), 1); ?>>
-    <p><?php esc_html_e('Check this box to disable emoji support in WordPress both frontend and wp-admin.', 'snn'); ?></p>
-    <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
 // Function to disable emoji support on the front-end if the setting is enabled
 function snn_maybe_disable_wp_emojicons() {
-    $options = get_option('snn_security_options');
-    if ( isset($options['disable_wp_emojicons']) && $options['disable_wp_emojicons'] == 1 ) {
+    if ( snn_security_on( 'disable_wp_emojicons' ) ) {
         // Front-end removal
         remove_action('wp_head', 'print_emoji_detection_script', 7);
         remove_action('wp_print_styles', 'print_emoji_styles');
@@ -54,8 +31,7 @@ add_action('init', 'snn_maybe_disable_wp_emojicons');
 
 // Function to disable emoji support in the admin area if the setting is enabled
 function snn_disable_wp_emojicons_admin() {
-    $options = get_option('snn_security_options');
-    if ( isset($options['disable_wp_emojicons']) && $options['disable_wp_emojicons'] == 1 ) {
+    if ( snn_security_on( 'disable_wp_emojicons' ) ) {
         remove_action('admin_print_scripts', 'print_emoji_detection_script');
         remove_action('admin_print_styles', 'print_emoji_styles');
     }
@@ -69,4 +45,3 @@ function snn_disable_emojicons_tinymce($plugins) {
     }
     return array();
 }
-?>

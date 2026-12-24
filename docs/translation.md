@@ -2,7 +2,7 @@
 
 The theme's own translation system (owner, 22 Dec 2026: no translation plugin). Code: `includes/features/translation/`.
 Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
-`tests/plugins-test.php`, `tests/lists-test.php`, `tests/addresses-test.php`, `tests/shared-test.php` (run them as the web server's user, so the files they write belong to it).
+`tests/plugins-test.php`, `tests/lists-test.php`, `tests/addresses-test.php`, `tests/shared-test.php`, `tests/review-test.php` (run them as the web server's user, so the files they write belong to it).
 
 ## How it works
 - One post per page. Translations are stored beside it and written into its blocks while `/de/…` is shown. Layout,
@@ -117,7 +117,7 @@ Screen: **SNN Settings → Translation**. Tests: `tests/translation-test.php`,
 - Tab and Shift+Tab go from translation to translation. Enter confirms and goes to the next (Shift+Enter: new line; a
   source with several lines keeps Enter for them). Ctrl/Cmd+Enter goes to the next that needs work, Alt+C copies the
   source, Ctrl/Cmd+. goes to the bar and Esc back.
-- Filters: All, Needs work, Source changed (new words green, old words red), AI drafts, Your texts (plugins). A text
+- Filters: All, Needs work, Source changed (new words green, old words red), To check (drafts of the AI, the memory and translators), Notes, Your texts (plugins). A text
   someone works on stays in the list until the filter changes.
 - Formatted texts show bold, italic, links and line breaks as they are, never codes or HTML (`rich.js`). Plain texts (titles,
   buttons, alt texts) stay plain. Ctrl/Cmd+B and I, Shift+Enter; pasted text keeps bold and italic only.
@@ -152,12 +152,30 @@ typed text; a person confirms or edits them (or marks all listed ones as checked
   wrong key, no credit or an unknown model ends it at once.
 - **Translation → Settings**: formal or informal address, and notes for the AI. Link addresses are never sent. Code: `ai.php`.
 
+## Translation memory (memory.php)
+- Every text a person translated or checked is remembered with its translation: table `snn_tr_memory`, one row for each sentence and document,
+  so typing never leaves half sentences. A sentence outlives its page. No AI drafts, nothing that waits for a check, no addresses, no plugin texts.
+- **Fill N from memory** in the editor puts in the translations of the very same sentences as drafts to check (`a` = 2).
+- A similar sentence (60 % and more) stands above the bar with its percent and what differs. Alt+M or "Use" takes it over. Administrators can forget one.
+- "Translate with AI" takes known sentences from the memory first, which costs nothing, and gets similar ones as examples.
+- Settings: "Remember translations" and "Forget all". Filter `snn_translation_memory`. Translations from before are taken over once.
+
+## Translators and the review (review.php)
+- Role **Translator** (`snn_translator`, capability `snn_translate`): sees only the Translation screen, translates everything but private pages, plugins and
+  themes; cannot edit pages or publish. On the user's page: the languages somebody translates into (none = all).
+- **Settings → A second person checks translations**: what somebody saves who cannot publish waits (`a` = 3), and Publish refuses while a text is unchecked,
+  AI drafts included. "Send for a check" tells the reviewers (overview, and an email if an address is set).
+- The reviewer opens "To check": Enter says yes and goes to the next. "Write a note" leaves a sentence on a text; "Send back" returns the page
+  with its notes. A new text takes its note away; "Keep it as it is" does too.
+- Who can publish needs nobody else for the own texts.
+- Tests: `tests/review-test.php`; browser: `.build/review/run.sh <x-temp> <shots>`.
+
 ## New block
 Declare every string attribute in `translatable()` (`rich`, `text`, `url`, `none`). The test fails otherwise.
 
 ## Not covered yet
 - WordPress's own emails (password reset), image files per language, custom fields of terms and options pages, texts a script brings itself.
-- Translation memory across pages, a glossary table, a Translator role, XLIFF.
+- A glossary table, XLIFF.
 - Must-use plugins and WordPress itself in the list of plugins and themes.
 - The screen's own texts are in English only (not in `languages/*.po` yet).
 - Translated pages are not page-cached (`DONOTCACHEPAGE`).

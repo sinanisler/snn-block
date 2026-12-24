@@ -6,6 +6,7 @@
  */
 
 require getenv( 'SNN_WP_LOAD' ) ? getenv( 'SNN_WP_LOAD' ) : dirname( __DIR__, 7 ) . '/wp-load.php';
+add_filter( 'snn_translation_memory', '__return_false' ); // Test sentences stay out of it: review-test.php tests it.
 // Here single texts are published. The rule itself is tested in addresses-test.php.
 add_filter( 'snn_translation_publish_partial', '__return_true' );
 

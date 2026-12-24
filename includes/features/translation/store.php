@@ -4,7 +4,9 @@
  * and plugins found on translated pages) or a whole plugin or theme ('plugin-…', 'theme-…'), which bundles.php keeps.
  *
  * For each document and language there are two maps:
- *   work  key => array( h: hash of the source it translates, s: that source, t: translation, u: user, d: time )
+ *   work  key => array( h: hash of the source it translates, s: that source, t: translation, u: user, d: time,
+ *         a: nobody has checked it (1 from AI, 2 from the memory, 3 by a translator, waits for a review),
+ *         m: note of a reviewer, array( t: text, u: user, d: time ) )
  *   live  key => translation: what visitors see, written by publish()
  *   from  key => hash of the source each live translation was made from
  * A translation is outdated when the source's hash differs. Saving a page runs follow(): a block that got a new ID (a
@@ -16,19 +18,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class SNN_TR_Store {
-
-	/** Cookie banner settings with a text: key => type. */
-	const COOKIE = array(
-		'save_button'            => 'text',
-		'link_text'              => 'text',
-		'banner_description'     => 'rich',
-		'accept_button'          => 'text',
-		'deny_button'            => 'text',
-		'preferences_button'     => 'text',
-		'preferences_title'      => 'text',
-		'iframe_block_text'      => 'text',
-		'additional_description' => 'rich',
-	);
 
 	/** Option: the theme and plugin texts seen so far: key => array( domain, context, text ). */
 	const FOUND     = 'snn_tr_found';
@@ -83,6 +72,7 @@ class SNN_TR_Store {
 		} else {
 			$can = current_user_can( 'edit_others_posts' );
 		}
+		$can = $can || ( ! $publish && SNN_TR_Review::translates( $doc ) );
 		return (bool) apply_filters( 'snn_translation_can', $can, $doc, $publish );
 	}
 
@@ -96,7 +86,7 @@ class SNN_TR_Store {
 				'blogdescription' => array( 'type' => 'text', 'value' => (string) get_option( 'blogdescription' ), 'label' => __( 'Tagline', 'snn' ), 'group' => __( 'Site', 'snn' ) ),
 			);
 			$banner = defined( 'SNN_OPTIONS' ) ? get_option( SNN_OPTIONS ) : array();
-			if ( is_array( $banner ) && 'yes' === ( $banner['snn_cookie_settings_enable_cookie_banner'] ?? '' ) ) {
+			if ( is_array( $banner ) && snn_is_cookie_banner_enabled() ) {
 				self::cookie_banner(
 					$banner,
 					function ( $key, $type, $value, $label ) use ( &$site ) {
@@ -125,34 +115,37 @@ class SNN_TR_Store {
 	}
 
 	/**
-	 * Calls $fn( key, type, value, label ) for every text of the cookie banner's settings; returns them with its answers. The
-	 * services are known by their text, not their place in the list.
+	 * Calls $fn( key, type, value, label ) for every text the owner wrote for the cookie banner; returns the settings with
+	 * its answers. Default texts and those of ready services come in the language by themselves. A service's texts are known
+	 * by what they say, not by their place in the list. Keys are those of the first version, so its translations stay.
 	 */
 	public static function cookie_banner( array $options, callable $fn ) {
-		$labels = array(
-			'banner_description'     => __( 'Text', 'snn' ),
-			'accept_button'          => __( 'Accept button', 'snn' ),
-			'save_button'            => __( 'Save button', 'snn' ),
-			'link_text'              => __( 'Cookie settings button', 'snn' ),
-			'deny_button'            => __( 'Deny button', 'snn' ),
-			'preferences_button'     => __( 'Preferences button', 'snn' ),
-			'preferences_title'      => __( 'Preferences title', 'snn' ),
-			'iframe_block_text'      => __( 'Text over blocked content', 'snn' ),
-			'additional_description' => __( 'Legal text', 'snn' ),
+		if ( ( $options['v'] ?? 0 ) < SNN_Cookie_Settings::V ) {
+			$options = array( 'v' => SNN_Cookie_Settings::V ) + SNN_Cookie_Settings::from_first( $options );
+		}
+		$texts = array(
+			'title'  => array( 'preferences_title', 'text', __( 'Title', 'snn' ) ),
+			'text'   => array( 'banner_description', 'rich', __( 'Text', 'snn' ) ),
+			'accept' => array( 'accept_button', 'text', __( 'Accept button', 'snn' ) ),
+			'deny'   => array( 'deny_button', 'text', __( 'Deny button', 'snn' ) ),
+			'choose' => array( 'preferences_button', 'text', __( 'Choose button', 'snn' ) ),
+			'save'   => array( 'save_button', 'text', __( 'Save button', 'snn' ) ),
+			'link'   => array( 'link_text', 'text', __( 'Cookie settings button', 'snn' ) ),
+			'cover'  => array( 'iframe_block_text', 'text', __( 'Text over blocked content', 'snn' ) ),
+			'legal'  => array( 'additional_description', 'rich', __( 'Legal text', 'snn' ) ),
 		);
-		foreach ( self::COOKIE as $name => $type ) {
-			$value = $options[ 'snn_cookie_settings_' . $name ] ?? '';
+		foreach ( $texts as $name => $t ) {
+			$value = $options['texts'][ $name ] ?? '';
 			if ( is_string( $value ) && SNN_TR_Text::has_words( $value ) ) {
-				$options[ 'snn_cookie_settings_' . $name ] = $fn( 'cookie:' . $name, $type, $value, $labels[ $name ] ) ?? $value;
+				$options['texts'][ $name ] = $fn( 'cookie:' . $t[0], $t[1], $value, $t[2] ) ?? $value;
 			}
 		}
-		foreach ( array( 'services', 'blocked_scripts' ) as $list ) {
-			foreach ( (array) ( $options[ 'snn_cookie_settings_' . $list ] ?? array() ) as $i => $row ) {
-				foreach ( is_array( $row ) ? array( 'name' => __( 'Service', 'snn' ), 'description' => __( 'Service description', 'snn' ) ) : array() as $part => $label ) {
-					$value = $row[ $part ] ?? '';
-					if ( is_string( $value ) && SNN_TR_Text::has_words( $value ) ) {
-						$options[ 'snn_cookie_settings_' . $list ][ $i ][ $part ] = $fn( 'cookie:' . md5( $value ), 'text', $value, $label ) ?? $value;
-					}
+		$parts = array( 'name' => __( 'Service', 'snn' ), 'text' => __( 'Service description', 'snn' ), 'storage' => __( 'Storage time of a service', 'snn' ), 'country' => __( 'Country of a service', 'snn' ) );
+		foreach ( (array) ( $options['services'] ?? array() ) as $i => $row ) {
+			foreach ( $parts as $part => $label ) {
+				$value = $row[ $part ] ?? '';
+				if ( is_string( $value ) && SNN_TR_Text::has_words( $value ) ) {
+					$options['services'][ $i ][ $part ] = $fn( 'cookie:' . md5( $value ), 'text', $value, $label ) ?? $value;
 				}
 			}
 		}
@@ -294,7 +287,10 @@ class SNN_TR_Store {
 			$seg['status'] = ! $row ? 'new' : ( $row['h'] === $hash ? 'done' : 'changed' );
 			$seg['from']   = $row ? $row['h'] : '';
 			$seg['before'] = 'changed' === $seg['status'] ? $row['s'] : '';
-			$seg['ai']     = 'done' === $seg['status'] && ! empty( $row['a'] );
+			$seg['ai']     = 'done' === $seg['status'] ? (int) ( $row['a'] ?? 0 ) : 0;
+			if ( ! empty( $row['m'] ) ) {
+				$seg['ask'] = array( 'text' => $row['m']['t'], 'who' => get_the_author_meta( 'display_name', $row['m']['u'] ) );
+			}
 		}
 		unset( $seg );
 		if ( 'strings' === $doc ) {
@@ -315,7 +311,7 @@ class SNN_TR_Store {
 			if ( ! SNN_TR_Text::is_address( $seg['type'] ) ) {
 				++$count['total'];
 				++$count[ $seg['status'] ];
-				$count['ai'] += (int) $seg['ai'];
+				$count['ai'] += $seg['ai'] ? 1 : 0;
 				$words        = SNN_TR_Text::words( $seg['value'] );
 				$count['words'] += $words;
 				if ( 'new' !== $seg['status'] ) {
@@ -340,7 +336,7 @@ class SNN_TR_Store {
 
 	/**
 	 * Saves one segment. $hash is the source the translator saw: if the source changed meanwhile, nothing is saved.
-	 * $draft: it is an AI draft nobody has confirmed (Undo brings one back). Returns array( 'target', 'status', 'ai' ) or
+	 * $draft: the mark of a draft nobody has confirmed (Undo brings one back). Returns array( 'target', 'status', 'ai' ) or
 	 * a WP_Error.
 	 */
 	public static function save( $doc, $lang, $key, $target, $hash, $draft = false ) {
@@ -352,13 +348,15 @@ class SNN_TR_Store {
 	}
 
 	/**
-	 * Saves several segments: key => array( target, hash ). $ai marks them as AI drafts; with $replace false a segment
+	 * Saves several segments: key => array( target, hash ). $ai marks them as drafts (1 AI, 2 memory); with $replace false a segment
 	 * that already has a current translation keeps it. Returns array( 'saved' => key => ..., 'errors' => key => WP_Error ).
 	 */
 	public static function save_many( $doc, $lang, array $items, $ai = false, $replace = true ) {
 		if ( SNN_TR_Bundles::is( $doc ) ) {
-			return SNN_TR_Bundles::save_many( $doc, $lang, $items, $ai, $replace );
+			return SNN_TR_Bundles::save_many( $doc, $lang, $items, (bool) $ai, $replace );
 		}
+		$ai       = $ai ? (int) $ai : ( SNN_TR_Review::waits( $doc ) ? 3 : 0 );
+		$learn    = array();
 		$segments = self::segments( $doc );
 		$saved    = array();
 		$errors   = array();
@@ -387,15 +385,41 @@ class SNN_TR_Store {
 			if ( '' === $clean ) {
 				unset( $work[ $key ] );
 			} else {
-				$work[ $key ] = array( 'h' => $hash, 's' => $shown, 't' => $clean, 'u' => get_current_user_id(), 'd' => time() ) + ( $ai ? array( 'a' => 1 ) : array() );
+				$work[ $key ] = array( 'h' => $hash, 's' => $shown, 't' => $clean, 'u' => get_current_user_id(), 'd' => time() ) + ( $ai ? array( 'a' => $ai ) : array() );
 			}
-			$saved[ $key ] = array( 'target' => $clean, 'status' => '' === $clean ? 'new' : 'done', 'ai' => $ai && '' !== $clean );
+			if ( ! $ai ) {
+				$learn[] = array( $seg['type'], $shown, $clean );
+			}
+			$saved[ $key ] = array( 'target' => $clean, 'status' => '' === $clean ? 'new' : 'done', 'ai' => '' !== $clean ? $ai : 0 );
 		}
 		if ( $saved ) {
 			self::write( $doc, $lang, false, $work );
 		}
 		self::unlock( $doc, $lang );
+		SNN_TR_Memory::learn( $doc, $lang, $learn );
 		return array( 'saved' => $saved, 'errors' => $errors );
+	}
+
+	/** A reviewer's note on a translation, which then waits again; an empty one is taken away. Returns true or a WP_Error. */
+	public static function note( $doc, $lang, $key, $text ) {
+		$seg  = self::merged( $doc, $lang )[ $key ] ?? null;
+		$work = self::lock( $doc, $lang );
+		if ( is_wp_error( $work ) ) {
+			return $work;
+		}
+		$text = mb_substr( trim( sanitize_textarea_field( $text ) ), 0, 1000 );
+		if ( ! $seg || '' === $seg['target'] || ! isset( $work[ $key ] ) ) {
+			self::unlock( $doc, $lang );
+			return new WP_Error( 'snn_tr_note', __( 'There is no translation to write a note on.', 'snn' ), array( 'status' => 409 ) );
+		}
+		unset( $work[ $key ]['m'] );
+		if ( '' !== $text ) {
+			$work[ $key ]['m'] = array( 't' => $text, 'u' => get_current_user_id(), 'd' => time() );
+			$work[ $key ]['a'] = 3;
+		}
+		self::write( $doc, $lang, false, $work );
+		self::unlock( $doc, $lang );
+		return true;
 	}
 
 	private static function lock_name( $doc, $lang ) {
@@ -425,13 +449,15 @@ class SNN_TR_Store {
 		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', self::lock_name( $doc, $lang ) ) );
 	}
 
-	/** Takes the AI mark off drafts a person has checked. Returns their keys or a WP_Error. */
+	/** Takes the mark off drafts a person has checked; those of a translator wait for the review then. Returns their keys or a WP_Error. */
 	public static function approve( $doc, $lang, array $keys ) {
 		if ( SNN_TR_Bundles::is( $doc ) ) {
 			return SNN_TR_Bundles::approve( $doc, $lang, $keys );
 		}
-		$drafts = array_filter( array_intersect_key( self::merged( $doc, $lang ), array_flip( $keys ) ), function ( $seg ) {
-			return $seg['ai'];
+		$wait   = SNN_TR_Review::waits( $doc );
+		$learn  = array();
+		$drafts = array_filter( array_intersect_key( self::merged( $doc, $lang ), array_flip( $keys ) ), function ( $seg ) use ( $wait ) {
+			return $seg['ai'] && ! ( $wait && 3 === $seg['ai'] );
 		} );
 		$work   = self::lock( $doc, $lang );
 		if ( is_wp_error( $work ) ) {
@@ -444,8 +470,13 @@ class SNN_TR_Store {
 				$work[ $key ] = array( 'h' => $seg['hash'], 's' => $seg['shown'], 't' => $seg['target'], 'u' => 0, 'd' => time(), 'a' => 1 );
 			}
 			if ( isset( $work[ $key ] ) && $work[ $key ]['t'] === $seg['target'] ) {
-				unset( $work[ $key ]['a'] );
+				unset( $work[ $key ]['a'], $work[ $key ]['m'] );
 				$work[ $key ]['u'] = get_current_user_id();
+				if ( $wait ) {
+					$work[ $key ]['a'] = 3;
+				} else {
+					$learn[] = array( $seg['type'], $seg['shown'], $seg['target'] );
+				}
 				$done[]            = $key;
 			}
 		}
@@ -453,6 +484,7 @@ class SNN_TR_Store {
 			self::write( $doc, $lang, false, $work );
 		}
 		self::unlock( $doc, $lang );
+		SNN_TR_Memory::learn( $doc, $lang, $learn );
 		return $done;
 	}
 
@@ -486,6 +518,11 @@ class SNN_TR_Store {
 		if ( $left ) {
 			/* translators: %d: number of texts */
 			return new WP_Error( 'snn_tr_open', sprintf( _n( '%d text is still open. A translation goes online when all of it is done.', '%d texts are still open. A translation goes online when all of it is done.', $left, 'snn' ), $left ), array( 'status' => 409, 'open' => $left ) );
+		}
+		$wait = SNN_TR_Review::on( $doc ) ? count( array_filter( array_column( $merged, 'ai' ) ) ) : 0;
+		if ( $wait ) {
+			/* translators: %d: number of texts */
+			return new WP_Error( 'snn_tr_check', sprintf( _n( '%d text still has to be checked.', '%d texts still have to be checked.', $wait, 'snn' ), $wait ), array( 'status' => 409, 'check' => $wait ) );
 		}
 		$words = SNN_TR_Paths::auto( $doc, $lang, $merged );
 		$work   = $words ? self::lock( $doc, $lang ) : null;

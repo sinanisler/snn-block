@@ -12919,3 +12919,1309 @@ msgid "%1$s: %2$d visit"
 msgid_plural "%1$s: %2$d visits"
 msgstr[0] "%1$s: %2$d Aufruf"
 msgstr[1] "%1$s: %2$d Aufrufe"
+
+msgid "Card"
+msgstr "Karte"
+
+msgid "Bar"
+msgstr "Leiste"
+
+msgid "Floating bar"
+msgstr "Schwebende Leiste"
+
+msgid "Window"
+msgstr "Fenster"
+
+msgid "Side panel"
+msgstr "Seitenleiste"
+
+msgid "Paper"
+msgstr "Papier"
+
+msgid "Your website"
+msgstr "Ihre Website"
+
+msgid "Ink"
+msgstr "Tinte"
+
+msgid "Midnight glass"
+msgstr "Mitternachtsglas"
+
+msgid "Swiss"
+msgstr "Schweizer Stil"
+
+msgid "Linen"
+msgstr "Leinen"
+
+msgid "Forest"
+msgstr "Wald"
+
+msgid "Cobalt"
+msgstr "Kobalt"
+
+msgid "Rose"
+msgstr "Rosé"
+
+msgid "Ireland, USA"
+msgstr "Irland, USA"
+
+msgid "No cookies. The IP address is sent."
+msgstr "Keine Cookies. Die IP-Adresse wird übertragen."
+
+msgid "Up to %1$s (%2$s)"
+msgstr "Bis zu %1$s (%2$s)"
+
+msgid "%d month"
+msgid_plural "%d months"
+msgstr[0] "%d Monat"
+msgstr[1] "%d Monate"
+
+msgid "%d year"
+msgid_plural "%d years"
+msgstr[0] "%d Jahr"
+msgstr[1] "%d Jahre"
+
+msgid "Plays videos on this website."
+msgstr "Spielt Videos auf dieser Website ab."
+
+msgid "Shows whether our adverts lead to visits and orders, and shows fitting adverts on other websites."
+msgstr "Zeigt, ob unsere Anzeigen zu Besuchen und Bestellungen führen, und zeigt passende Anzeigen auf anderen Websites."
+
+msgid "Loads the fonts of this website from an outside server."
+msgstr "Lädt die Schriften dieser Website von einem fremden Server."
+
+msgid "Counts visits and shows which pages are read."
+msgstr "Zählt Besuche und zeigt, welche Seiten gelesen werden."
+
+msgid "Measurement ID"
+msgstr "Mess-ID"
+
+msgid "Loads further services for statistics and advertising."
+msgstr "Lädt weitere Dienste für Statistik und Werbung."
+
+msgid "No cookies of its own. The services it loads may set some."
+msgstr "Keine eigenen Cookies. Die geladenen Dienste können welche setzen."
+
+msgid "Container ID"
+msgstr "Container-ID"
+
+msgid "Conversion ID"
+msgstr "Conversion-ID"
+
+msgid "Shows maps and directions."
+msgstr "Zeigt Karten und Wegbeschreibungen."
+
+msgid "USA"
+msgstr "USA"
+
+msgid "Protects forms from robots."
+msgstr "Schützt Formulare vor Robots."
+
+msgid "Counts visits without recognising visitors."
+msgstr "Zählt Besuche, ohne Besucher wiederzuerkennen."
+
+msgid "Pixel ID"
+msgstr "Pixel-ID"
+
+msgid "Shows posts and buttons from Facebook."
+msgstr "Zeigt Beiträge und Schaltflächen von Facebook."
+
+msgid "Shows posts from Instagram."
+msgstr "Zeigt Beiträge von Instagram."
+
+msgid "Shows where visitors click and scroll, so that we can improve the pages."
+msgstr "Zeigt, wo Besucher klicken und scrollen, damit wir die Seiten verbessern können."
+
+msgid "Project ID"
+msgstr "Projekt-ID"
+
+msgid "Counts visits and shows which pages are read. The data stays on our own server."
+msgstr "Zählt Besuche und zeigt, welche Seiten gelesen werden. Die Daten bleiben auf unserem eigenen Server."
+
+msgid "This website"
+msgstr "Diese Website"
+
+msgid "Address of Matomo"
+msgstr "Adresse von Matomo"
+
+msgid "Site ID"
+msgstr "Website-ID"
+
+msgid "EU"
+msgstr "EU"
+
+msgid "Ireland, USA, China"
+msgstr "Irland, USA, China"
+
+msgid "Shows posts from X."
+msgstr "Zeigt Beiträge von X."
+
+msgid "Connects forms and visits with our customer records."
+msgstr "Verbindet Formulare und Besuche mit unserer Kundenverwaltung."
+
+msgid "EU, USA"
+msgstr "EU, USA"
+
+msgid "Lets you book appointments."
+msgstr "Ermöglicht die Buchung von Terminen."
+
+msgid "Shows reviews of our customers."
+msgstr "Zeigt Bewertungen unserer Kunden."
+
+msgid "Shows forms and surveys."
+msgstr "Zeigt Formulare und Umfragen."
+
+msgid "Plays music and podcasts on this website."
+msgstr "Spielt Musik und Podcasts auf dieser Website ab."
+
+msgid "Germany, USA"
+msgstr "Deutschland, USA"
+
+msgid "United Kingdom"
+msgstr "Vereinigtes Königreich"
+
+msgid "Loads the icons of this website from an outside server."
+msgstr "Lädt die Symbole dieser Website von einem fremden Server."
+
+msgid "Shows profile pictures of people who comment."
+msgstr "Zeigt Profilbilder von Personen, die kommentieren."
+
+msgid "Shows a chat for your questions."
+msgstr "Zeigt einen Chat für Ihre Fragen."
+
+msgid "Home page"
+msgstr "Startseite"
+
+msgid "%s: a new outside service was found"
+msgstr "%s: Ein neuer externer Dienst wurde gefunden"
+
+msgid "These are not in the cookie banner yet. They load without asking the visitor:"
+msgstr "Diese Dienste stehen noch nicht im Cookie-Banner. Sie laden, ohne den Besucher zu fragen:"
+
+msgid "Not in the cookie banner yet: %s."
+msgstr "Noch nicht im Cookie-Banner: %s."
+
+msgid "Open Cookie Settings"
+msgstr "Cookie-Einstellungen öffnen"
+
+msgid "The website needs them to work. Always on."
+msgstr "Die Website braucht sie, um zu funktionieren. Immer an."
+
+msgid "Videos, maps and other content from outside."
+msgstr "Videos, Karten und andere externe Inhalte."
+
+msgid "Show us which pages are read, so that we can improve them."
+msgstr "Zeigt uns, welche Seiten gelesen werden, damit wir sie verbessern können."
+
+msgid "Show whether our adverts work."
+msgstr "Zeigt, ob unsere Anzeigen wirken."
+
+msgid "Your choice about cookies"
+msgstr "Ihre Wahl zu Cookies"
+
+msgid "Choose myself"
+msgstr "Selbst auswählen"
+
+msgid "Privacy"
+msgstr "Datenschutz"
+
+msgid "Legal pages"
+msgstr "Rechtliche Seiten"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "What may we use?"
+msgstr "Was dürfen wir verwenden?"
+
+msgid "Remembers your choice about cookies."
+msgstr "Merkt sich Ihre Wahl zu Cookies."
+
+msgid "Up to %d month (snn_consent)"
+msgid_plural "Up to %d months (snn_consent)"
+msgstr[0] "Bis zu %d Monat (snn_consent)"
+msgstr[1] "Bis zu %d Monate (snn_consent)"
+
+msgid "Provider"
+msgstr "Anbieter"
+
+msgid "Stored"
+msgstr "Gespeichert"
+
+msgid "Country"
+msgstr "Land"
+
+msgid "Privacy policy: %s"
+msgstr "Datenschutzerklärung: %s"
+
+msgid "statistics"
+msgstr "Statistik"
+
+msgid "content from outside"
+msgstr "externe Inhalte"
+
+msgid "advertising"
+msgstr "Werbung"
+
+msgid "others"
+msgstr "Weiteres"
+
+msgid "This website uses only cookies it needs to work."
+msgstr "Diese Website verwendet nur Cookies, die sie zum Funktionieren braucht."
+
+msgid "%1$s and %2$s"
+msgstr "%1$s und %2$s"
+
+msgid "We ask for your permission for %s."
+msgstr "Wir bitten um Ihre Einwilligung für %s."
+
+msgid "The providers then receive your IP address, some of them in the USA."
+msgstr "Die Anbieter erhalten dann Ihre IP-Adresse, einige davon in den USA."
+
+msgid "The providers then receive your IP address."
+msgstr "Die Anbieter erhalten dann Ihre IP-Adresse."
+
+msgid "You can change your choice at any time."
+msgstr "Sie können Ihre Wahl jederzeit ändern."
+
+msgid "If you open it, %s receives your IP address."
+msgstr "Wenn Sie den Inhalt öffnen, erhält %s Ihre IP-Adresse."
+
+msgid "Play video"
+msgstr "Video abspielen"
+
+msgid "Show map"
+msgstr "Karte anzeigen"
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgid "Show content"
+msgstr "Inhalt anzeigen"
+
+msgid "Always allow %s"
+msgstr "%s immer erlauben"
+
+msgid "Content from %s"
+msgstr "Inhalt von %s"
+
+msgid "A morning in the bakery"
+msgstr "Ein Morgen in der Bäckerei"
+
+msgid "Bread that takes its time"
+msgstr "Brot, das sich Zeit nimmt"
+
+msgid "Change my choice"
+msgstr "Meine Wahl ändern"
+
+msgid "What to show"
+msgstr "Was gezeigt wird"
+
+msgid "First view"
+msgstr "Erste Ansicht"
+
+msgid "Blocked video"
+msgstr "Blockiertes Video"
+
+msgid "Screen"
+msgstr "Bildschirm"
+
+msgid "Computer"
+msgstr "Computer"
+
+msgid "Phone"
+msgstr "Handy"
+
+msgid "Preview of the cookie banner"
+msgstr "Vorschau des Cookie-Banners"
+
+msgid "Buttons"
+msgstr "Schaltflächen"
+
+msgid "Text on buttons"
+msgstr "Text auf Schaltflächen"
+
+msgid "The text is hard to read on this background."
+msgstr "Der Text ist auf diesem Hintergrund schlecht lesbar."
+
+msgid "The text on the buttons is hard to read."
+msgstr "Der Text auf den Schaltflächen ist schlecht lesbar."
+
+msgid "Style"
+msgstr "Stil"
+
+msgid "Pick one and you are done. Every style is easy to read and works on phones."
+msgstr "Wählen Sie einen Stil, fertig. Jeder ist gut lesbar und passt auf Handys."
+
+msgid "Your own"
+msgstr "Eigener"
+
+msgid "Side"
+msgstr "Seite"
+
+msgid "Place"
+msgstr "Position"
+
+msgid "After the choice"
+msgstr "Nach der Wahl"
+
+msgid "Small button, left"
+msgstr "Kleine Schaltfläche, links"
+
+msgid "Small button, right"
+msgstr "Kleine Schaltfläche, rechts"
+
+msgid "Cookie icon, left"
+msgstr "Cookie-Symbol, links"
+
+msgid "Cookie icon, right"
+msgstr "Cookie-Symbol, rechts"
+
+msgid "Nothing"
+msgstr "Nichts"
+
+msgid "Visitors must be able to change their choice. Put a link with the class snn-cookie-change on your website, for example in the footer."
+msgstr "Besucher müssen ihre Wahl ändern können. Setzen Sie einen Link mit der Klasse snn-cookie-change auf Ihre Website, zum Beispiel in den Footer."
+
+msgid "Dim the page behind"
+msgstr "Seite dahinter abdunkeln"
+
+msgid "The imprint and the privacy policy are never dimmed, so they can be read first."
+msgstr "Impressum und Datenschutzerklärung werden nie abgedunkelt, damit man sie zuerst lesen kann."
+
+msgid "Cookie icon beside the title"
+msgstr "Cookie-Symbol neben dem Titel"
+
+msgid "Contrast %s, needed 4.5."
+msgstr "Kontrast %s, nötig sind 4,5."
+
+msgid "Width"
+msgstr "Breite"
+
+msgid "Corners"
+msgstr "Ecken"
+
+msgid "Corners of the buttons"
+msgstr "Ecken der Schaltflächen"
+
+msgid "Blur behind"
+msgstr "Unschärfe dahinter"
+
+msgid "Shadow"
+msgstr "Schatten"
+
+msgid "Strong"
+msgstr "Stark"
+
+msgid "Border"
+msgstr "Rahmen"
+
+msgid "Thin line"
+msgstr "Dünne Linie"
+
+msgid "Own CSS"
+msgstr "Eigenes CSS"
+
+msgid "The banner is .snn-cookie-banner, its buttons .snn-button, a blocked video .snn-frame-cover."
+msgstr "Der Banner ist .snn-cookie-banner, seine Schaltflächen .snn-button, ein blockiertes Video .snn-frame-cover."
+
+msgid "Automatic: %s"
+msgstr "Automatisch: %s"
+
+msgid "Automatic: none found"
+msgstr "Automatisch: keine gefunden"
+
+msgid "No link"
+msgstr "Kein Link"
+
+msgid "Leave a field empty and it fills itself, in the language of the page."
+msgstr "Lassen Sie ein Feld leer, dann füllt es sich selbst, in der Sprache der Seite."
+
+msgid "First text"
+msgstr "Erster Text"
+
+msgid "Written from your services: what you use, and who gets the data."
+msgstr "Aus Ihren Diensten geschrieben: was Sie verwenden und wer die Daten erhält."
+
+msgid "The authorities expect concrete purposes here. The automatic text names them and stays correct when services change."
+msgstr "Die Behörden erwarten hier konkrete Zwecke. Der automatische Text nennt sie und stimmt auch, wenn sich Dienste ändern."
+
+msgid "Always linked in the banner."
+msgstr "Immer im Banner verlinkt."
+
+msgid "Privacy policy"
+msgstr "Datenschutzerklärung"
+
+msgid "Other links or text"
+msgstr "Andere Links oder Text"
+
+msgid "Instead of the two links"
+msgstr "Anstelle der beiden Links"
+
+msgid "HTML is allowed."
+msgstr "HTML ist erlaubt."
+
+msgid "Choose"
+msgstr "Auswählen"
+
+msgid "Button after the choice"
+msgstr "Schaltfläche nach der Wahl"
+
+msgid "Blocked videos and maps"
+msgstr "Blockierte Videos und Karten"
+
+msgid "Text over blocked content"
+msgstr "Text über blockierten Inhalten"
+
+msgid "If you open it, YouTube receives your IP address."
+msgstr "Wenn Sie den Inhalt öffnen, erhält YouTube Ihre IP-Adresse."
+
+msgid "Left empty, it names the service."
+msgstr "Leer gelassen nennt er den Dienst."
+
+msgid "This looks like %s."
+msgstr "Das sieht nach %s aus."
+
+msgid "Fill in the ready details"
+msgstr "Fertige Angaben einsetzen"
+
+msgid "This looks different: %s"
+msgstr "Das sieht anders aus: %s"
+
+msgid "With the ID, the theme loads the service after a yes. Leave it empty if another plugin puts the code in: then its addresses wait."
+msgstr "Mit der ID lädt das Theme den Dienst nach einem Ja. Lassen Sie das Feld leer, wenn ein anderes Plugin den Code einsetzt: Dann warten seine Adressen."
+
+msgid "Better without a question: store the fonts on your server, under Global styles → Fonts. Then nobody outside is asked, and visitors always see the right font."
+msgstr "Besser ohne Frage: Speichern Sie die Schriften auf Ihrem Server, unter Globale Stile → Schriften. Dann wird kein fremder Server gefragt, und Besucher sehen immer die richtige Schrift."
+
+msgid "Better without a question: switch these pictures off under Security Settings."
+msgstr "Besser ohne Frage: Schalten Sie diese Bilder in den Sicherheitseinstellungen aus."
+
+msgid "Runs without asking. Only for what the website cannot do without."
+msgstr "Läuft, ohne zu fragen. Nur für das, was die Website unbedingt braucht."
+
+msgid "What it does"
+msgstr "Was er tut"
+
+msgid "Names and time, for example: _ga, 2 years"
+msgstr "Namen und Dauer, zum Beispiel: _ga, 2 Jahre"
+
+msgid "Privacy policy (address)"
+msgstr "Datenschutzerklärung (Adresse)"
+
+msgid "Addresses and code"
+msgstr "Adressen und Code"
+
+msgid "Waits already: %s"
+msgstr "Wartet bereits: %s"
+
+msgid "More addresses that wait for a yes, one a line"
+msgstr "Weitere Adressen, die auf ein Ja warten, eine pro Zeile"
+
+msgid "Addresses that wait for a yes, one a line"
+msgstr "Adressen, die auf ein Ja warten, eine pro Zeile"
+
+msgid "The beginning of an address is enough."
+msgstr "Der Anfang einer Adresse genügt."
+
+msgid "Code that runs after a yes"
+msgstr "Code, der nach einem Ja läuft"
+
+msgid "Place of the code"
+msgstr "Stelle des Codes"
+
+msgid "Start of the page"
+msgstr "Anfang der Seite"
+
+msgid "End of the page"
+msgstr "Ende der Seite"
+
+msgid "%d page could not be opened in a frame and was left out."
+msgid_plural "%d pages could not be opened in a frame and were left out."
+msgstr[0] "%d Seite ließ sich nicht im Rahmen öffnen und wurde ausgelassen."
+msgstr[1] "%d Seiten ließen sich nicht im Rahmen öffnen und wurden ausgelassen."
+
+msgid "on %s"
+msgstr "auf %s"
+
+msgid "on %d page"
+msgid_plural "on %d pages"
+msgstr[0] "auf %d Seite"
+msgstr[1] "auf %d Seiten"
+
+msgid "What your website loads from outside"
+msgstr "Was Ihre Website von außen lädt"
+
+msgid "Last check: %1$s, %2$d page."
+msgid_plural "Last check: %1$s, %2$d pages."
+msgstr[0] "Letzte Prüfung: %1$s, %2$d Seite."
+msgstr[1] "Letzte Prüfung: %1$s, %2$d Seiten."
+
+msgid "Your browser opens every page once and notes what comes from other servers. An ad blocker hides some of it."
+msgstr "Ihr Browser öffnet jede Seite einmal und notiert, was von anderen Servern kommt. Ein Werbeblocker verdeckt einen Teil davon."
+
+msgid "%1$d of %2$d: %3$s"
+msgstr "%1$d von %2$d: %3$s"
+
+msgid "Check again"
+msgstr "Erneut prüfen"
+
+msgid "Check all pages"
+msgstr "Alle Seiten prüfen"
+
+msgid "New"
+msgstr "Neu"
+
+msgid "unknown to us"
+msgstr "uns unbekannt"
+
+msgid "Add %s"
+msgstr "%s hinzufügen"
+
+msgid "Add all %d"
+msgstr "Alle %d hinzufügen"
+
+msgid "The service found is in the banner."
+msgid_plural "All %d services found are in the banner."
+msgstr[0] "Der gefundene Dienst steht im Banner."
+msgstr[1] "Alle %d gefundenen Dienste stehen im Banner."
+
+msgid "Nothing comes from other servers."
+msgstr "Nichts kommt von anderen Servern."
+
+msgid "Ignored (%d)"
+msgstr "Ignoriert (%d)"
+
+msgid "Show again"
+msgstr "Wieder anzeigen"
+
+msgid "In the banner (%d)"
+msgstr "Im Banner (%d)"
+
+msgid "New service"
+msgstr "Neuer Dienst"
+
+msgid "without ID: its addresses wait"
+msgstr "ohne ID: seine Adressen warten"
+
+msgid "details missing"
+msgstr "Angaben fehlen"
+
+msgid "No service yet. Check your pages above, or add one here."
+msgstr "Noch kein Dienst. Prüfen Sie oben Ihre Seiten oder fügen Sie hier einen hinzu."
+
+msgid "Search, for example Google"
+msgstr "Suchen, zum Beispiel Google"
+
+msgid "Search services"
+msgstr "Dienste suchen"
+
+msgid "Own service"
+msgstr "Eigener Dienst"
+
+msgid "Not among the ready ones. Take “Own service”."
+msgstr "Nicht unter den fertigen Diensten. Nehmen Sie „Eigener Dienst“."
+
+msgid "Texts of the ready services: %s. Have them checked once by a lawyer."
+msgstr "Texte der fertigen Dienste: %s. Lassen Sie sie einmal anwaltlich prüfen."
+
+msgid "Add a service"
+msgstr "Dienst hinzufügen"
+
+msgid "Copied."
+msgstr "Kopiert."
+
+msgid "Loaded. Look at the preview, then save."
+msgstr "Geladen. Sehen Sie sich die Vorschau an und speichern Sie dann."
+
+msgid "This file is not from the cookie banner."
+msgstr "Diese Datei stammt nicht vom Cookie-Banner."
+
+msgid "How long a choice counts"
+msgstr "Wie lange eine Wahl gilt"
+
+msgid "After a yes"
+msgstr "Nach einem Ja"
+
+msgid "After a no"
+msgstr "Nach einem Nein"
+
+msgid "A new service is asked about by itself. After a big change you can ask everybody again."
+msgstr "Nach einem neuen Dienst wird von selbst gefragt. Nach einer großen Änderung können Sie alle erneut fragen."
+
+msgid "Ask every visitor again, whatever they chose?"
+msgstr "Alle Besucher erneut fragen, egal was sie gewählt haben?"
+
+msgid "Everybody is asked again from now on."
+msgstr "Ab jetzt werden alle erneut gefragt."
+
+msgid "Ask everybody again"
+msgstr "Alle erneut fragen"
+
+msgid "Save first."
+msgstr "Zuerst speichern."
+
+msgid "Pass the answer on"
+msgstr "Antwort weitergeben"
+
+msgid "Plugins that use the WP Consent API hear the answer by themselves. WooCommerce is never touched."
+msgstr "Plugins mit der WP Consent API erfahren die Antwort von selbst. WooCommerce wird nie berührt."
+
+msgid "Google consent mode"
+msgstr "Google Consent Mode"
+
+msgid "Google hears “denied” until the visitor chooses, then the answer for Statistics and for Marketing."
+msgstr "Google erhält „abgelehnt“, bis der Besucher wählt, danach die Antwort für Statistik und Marketing."
+
+msgid "Microsoft Clarity consent mode"
+msgstr "Microsoft Clarity Consent Mode"
+
+msgid "Watch"
+msgstr "Beobachten"
+
+msgid "Look at ten pages every week"
+msgstr "Jede Woche zehn Seiten ansehen"
+
+msgid "A new outside service shows up on the dashboard."
+msgstr "Ein neuer externer Dienst erscheint im Dashboard."
+
+msgid "Also by mail"
+msgstr "Auch per E-Mail"
+
+msgid "Count accepted and denied per day"
+msgstr "Zustimmungen und Ablehnungen pro Tag zählen"
+
+msgid "Three numbers a day. No visitor, no IP address."
+msgstr "Drei Zahlen pro Tag. Kein Besucher, keine IP-Adresse."
+
+msgid "Logged-in people"
+msgstr "Angemeldete Personen"
+
+msgid "No banner for them"
+msgstr "Kein Banner für sie"
+
+msgid "No services for them"
+msgstr "Keine Dienste für sie"
+
+msgid "So your own visits are not counted."
+msgstr "So werden Ihre eigenen Besuche nicht gezählt."
+
+msgid "For your privacy policy"
+msgstr "Für Ihre Datenschutzerklärung"
+
+msgid "This prints all services with purpose, provider and storage time, always as in the banner."
+msgstr "Damit erscheinen alle Dienste mit Zweck, Anbieter und Speicherdauer, immer wie im Banner."
+
+msgid "Copy for a Text block"
+msgstr "Für einen Text-Block kopieren"
+
+msgid "Copy as shortcode"
+msgstr "Als Shortcode kopieren"
+
+msgid "Take it to the next website"
+msgstr "Auf die nächste Website mitnehmen"
+
+msgid "Services, texts and look in one file. IDs such as G-… are in it too."
+msgstr "Dienste, Texte und Aussehen in einer Datei. IDs wie G-… sind auch darin."
+
+msgid "Download"
+msgstr "Herunterladen"
+
+msgid "Load a file"
+msgstr "Datei laden"
+
+msgid "Accepted all"
+msgstr "Alles akzeptiert"
+
+msgid "Denied"
+msgstr "Abgelehnt"
+
+msgid "Chose some"
+msgstr "Einiges gewählt"
+
+msgid "The last 30 days"
+msgstr "Die letzten 30 Tage"
+
+msgid "%d answer. Visitors who did not answer are not counted."
+msgid_plural "%d answers. Visitors who did not answer are not counted."
+msgstr[0] "%d Antwort. Besucher ohne Antwort werden nicht gezählt."
+msgstr[1] "%d Antworten. Besucher ohne Antwort werden nicht gezählt."
+
+msgid "No answers yet."
+msgstr "Noch keine Antworten."
+
+msgid "Day by day"
+msgstr "Tag für Tag"
+
+msgid "Day"
+msgstr "Tag"
+
+msgid "What visitors saw"
+msgstr "Was Besucher gesehen haben"
+
+msgid "Every version of the banner with its date, in case somebody asks. No visitor is recorded."
+msgstr "Jede Fassung des Banners mit Datum, falls jemand nachfragt. Kein Besucher wird aufgezeichnet."
+
+msgid "Starts with the next save."
+msgstr "Beginnt mit dem nächsten Speichern."
+
+msgid "%d service"
+msgid_plural "%d services"
+msgstr[0] "%d Dienst"
+msgstr[1] "%d Dienste"
+
+msgid "banner off"
+msgstr "Banner aus"
+
+msgid "Services"
+msgstr "Dienste"
+
+msgid "Look"
+msgstr "Aussehen"
+
+msgid "Texts"
+msgstr "Texte"
+
+msgid "Options"
+msgstr "Optionen"
+
+msgid "Numbers and history"
+msgstr "Zahlen und Verlauf"
+
+msgid "Saved. Clear your page cache if you use one."
+msgstr "Gespeichert. Leeren Sie Ihren Seiten-Cache, falls Sie einen nutzen."
+
+msgid "The banner is off. Listed services load without asking."
+msgstr "Der Banner ist aus. Die Dienste in der Liste laden, ohne zu fragen."
+
+msgid "The banner is on. %d service found is not in it yet."
+msgid_plural "The banner is on. %d services found are not in it yet."
+msgstr[0] "Der Banner ist an. %d gefundener Dienst fehlt noch darin."
+msgstr[1] "Der Banner ist an. %d gefundene Dienste fehlen noch darin."
+
+msgid "The banner is on, and every service found is in it."
+msgstr "Der Banner ist an, und jeder gefundene Dienst steht darin."
+
+msgid "The banner is on. Check your pages to see what they load."
+msgstr "Der Banner ist an. Prüfen Sie Ihre Seiten, um zu sehen, was sie laden."
+
+msgid "Cookie banner"
+msgstr "Cookie-Banner"
+
+msgid "Not saved yet"
+msgstr "Noch nicht gespeichert"
+
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgid "Saving…"
+msgstr "Wird gespeichert …"
+
+msgid "and %d more: type more to narrow it down"
+msgstr "und %d weitere: Tippen Sie mehr, um einzugrenzen"
+
+msgid "Block"
+msgstr "Sperren"
+
+msgid "Open again"
+msgstr "Wieder öffnen"
+
+msgid "Wrong passwords are limited. %d address is blocked now."
+msgid_plural "Wrong passwords are limited. %d addresses are blocked now."
+msgstr[0] "Falsche Passwörter sind begrenzt. %d Adresse ist gerade gesperrt."
+msgstr[1] "Falsche Passwörter sind begrenzt. %d Adressen sind gerade gesperrt."
+
+msgid "Wrong passwords are limited."
+msgstr "Falsche Passwörter sind begrenzt."
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Passwords can be tried without end."
+msgstr "Passwörter lassen sich endlos ausprobieren."
+
+msgid "Turnstile checks logins and forms."
+msgstr "Turnstile prüft Anmeldungen und Formulare."
+
+msgid "A simple question checks logins and forms."
+msgstr "Eine einfache Frage prüft Anmeldungen und Formulare."
+
+msgid "Turnstile is chosen, but does nothing yet."
+msgstr "Turnstile ist gewählt, tut aber noch nichts."
+
+msgid "Nothing checks logins and forms for robots."
+msgstr "Nichts prüft Anmeldungen und Formulare auf Robots."
+
+msgid "User names are hidden."
+msgstr "Benutzernamen sind verborgen."
+
+msgid "Visitors can look up user names. That is half of a login."
+msgstr "Besucher können Benutzernamen nachsehen. Das ist die Hälfte einer Anmeldung."
+
+msgid "XML-RPC is closed."
+msgstr "XML-RPC ist geschlossen."
+
+msgid "XML-RPC is open. Robots use it to try passwords."
+msgstr "XML-RPC ist offen. Robots probieren darüber Passwörter aus."
+
+msgid "Theme and plugin files can be edited in the admin area."
+msgstr "Theme- und Plugin-Dateien lassen sich im Adminbereich ändern."
+
+msgid "The login is hidden at %s."
+msgstr "Die Anmeldung ist versteckt unter %s."
+
+msgid "The website does not use https. Passwords travel in readable form."
+msgstr "Die Website nutzt kein https. Passwörter werden lesbar übertragen."
+
+msgid "PHP errors are shown to visitors (WP_DEBUG_DISPLAY in wp-config.php)."
+msgstr "PHP-Fehler werden Besuchern angezeigt (WP_DEBUG_DISPLAY in wp-config.php)."
+
+msgid "There is a user called “admin”, the first name robots try."
+msgstr "Es gibt einen Benutzer „admin“, den ersten Namen, den Robots ausprobieren."
+
+msgid "Users"
+msgstr "Benutzer"
+
+msgid "%d update is waiting."
+msgid_plural "%d updates are waiting."
+msgstr[0] "%d Update steht aus."
+msgstr[1] "%d Updates stehen aus."
+
+msgid "Updates"
+msgstr "Updates"
+
+msgid "%d thing is open"
+msgid_plural "%d things are open"
+msgstr[0] "%d Punkt ist offen"
+msgstr[1] "%d Punkte sind offen"
+
+msgid "Nothing important is open"
+msgstr "Nichts Wichtiges ist offen"
+
+msgid "Good:"
+msgstr "Gut:"
+
+msgid "Open:"
+msgstr "Offen:"
+
+msgid "Hint:"
+msgstr "Hinweis:"
+
+msgid "Go there"
+msgstr "Dorthin"
+
+msgid "Switch on what is recommended"
+msgstr "Empfohlenes einschalten"
+
+msgid "Limit, user names, XML-RPC, file editing. Then save."
+msgstr "Begrenzung, Benutzernamen, XML-RPC, Dateien. Danach speichern."
+
+msgid "Login"
+msgstr "Anmeldung"
+
+msgid "Check against robots"
+msgstr "Prüfung gegen Robots"
+
+msgid "For login, registration, lost password and comments, also in WooCommerce."
+msgstr "Für Anmeldung, Registrierung, vergessenes Passwort und Kommentare, auch in WooCommerce."
+
+msgid "Visitors and robots"
+msgstr "Besucher und Robots"
+
+msgid "Hide user names"
+msgstr "Benutzernamen verbergen"
+
+msgid "Closes the user list, ?author=1, the author in link previews and in feeds. An author page your website links to still shows its author."
+msgstr "Schließt die Benutzerliste, ?author=1, den Autor in Linkvorschauen und in Feeds. Eine Autorenseite, auf die Ihre Website verlinkt, zeigt ihren Autor weiterhin."
+
+msgid "Close XML-RPC"
+msgstr "XML-RPC schließen"
+
+msgid "An old way in for apps. Jetpack needs it; the block editor and the REST API do not."
+msgstr "Ein alter Zugang für Apps. Jetpack braucht ihn, der Block-Editor und die REST-API nicht."
+
+msgid "Block file editing in the admin area"
+msgstr "Dateibearbeitung im Adminbereich sperren"
+
+msgid "Somebody who gets in cannot change theme and plugin files there."
+msgstr "Wer hineinkommt, kann dort keine Theme- und Plugin-Dateien ändern."
+
+msgid "Send security headers"
+msgstr "Sicherheits-Header senden"
+
+msgid "With them other websites cannot show yours in a frame, files are not misread, and camera and microphone stay off. Leave it off if your pages are embedded elsewhere."
+msgstr "Damit können andere Websites Ihre nicht in einem Rahmen zeigen, Dateien werden nicht falsch gelesen, Kamera und Mikrofon bleiben aus. Ausgeschaltet lassen, wenn Ihre Seiten anderswo eingebettet sind."
+
+msgid "Skip new default themes with updates"
+msgstr "Neue Standard-Themes bei Updates auslassen"
+
+msgid "Less to keep up to date."
+msgstr "Weniger, das aktuell gehalten werden muss."
+
+msgid "Privacy and speed"
+msgstr "Datenschutz und Tempo"
+
+msgid "Block pictures from Gravatar"
+msgstr "Bilder von Gravatar sperren"
+
+msgid "Gravatar (USA) would get the visitor’s IP address and a code made from the mail address."
+msgstr "Gravatar (USA) bekäme die IP-Adresse des Besuchers und einen Code aus der E-Mail-Adresse."
+
+msgid "Remove the emoji script"
+msgstr "Emoji-Skript entfernen"
+
+msgid "Browsers draw emojis themselves. One script less on every page."
+msgstr "Browser zeichnen Emojis selbst. Ein Skript weniger auf jeder Seite."
+
+msgid "Remove feed links from the page"
+msgstr "Feed-Links aus der Seite entfernen"
+
+msgid "The feeds themselves still work."
+msgstr "Die Feeds selbst funktionieren weiter."
+
+msgid "For experts: close single REST addresses (%d closed)"
+msgstr "Für Experten: einzelne REST-Adressen schließen (%d geschlossen)"
+
+msgid "Only for visitors; logged-in people keep their access. Forms, the shop and other plugins may need these addresses."
+msgstr "Nur für Besucher; angemeldete Personen behalten ihren Zugang. Formulare, der Shop und andere Plugins brauchen diese Adressen vielleicht."
+
+msgid "Search, for example wc/store"
+msgstr "Suchen, zum Beispiel wc/store"
+
+msgid "Enter a page of this website, such as /contact/."
+msgstr "Geben Sie eine Seite dieser Website ein, zum Beispiel /kontakt/."
+
+msgid "Enter an address for the login."
+msgstr "Geben Sie eine Adresse für die Anmeldung ein."
+
+msgid "WordPress sends visitors from this address to the login, so it hides nothing. Choose another one."
+msgstr "WordPress leitet von dieser Adresse zur Anmeldung weiter, sie versteckt also nichts. Wählen Sie eine andere."
+
+msgid "This could be the address of a language. Choose a longer one."
+msgstr "Das könnte die Adresse einer Sprache sein. Wählen Sie eine längere."
+
+msgid "/%s/ is already used on this website. The login address was not changed."
+msgstr "/%s/ wird auf dieser Website bereits verwendet. Die Anmeldeadresse wurde nicht geändert."
+
+msgid "Turnstile does not protect your forms yet."
+msgstr "Turnstile schützt Ihre Formulare noch nicht."
+
+msgid "Enter both keys."
+msgstr "Geben Sie beide Schlüssel ein."
+
+msgid "Cloudflare refuses the secret key. Copy it again, then press Test the keys."
+msgstr "Cloudflare lehnt den geheimen Schlüssel ab. Kopieren Sie ihn erneut und klicken Sie auf „Schlüssel testen“."
+
+msgid "Press Test the keys once. Until then nobody is refused, so wrong keys cannot lock you out."
+msgstr "Klicken Sie einmal auf „Schlüssel testen“. Bis dahin wird niemand abgewiesen, falsche Schlüssel sperren Sie also nicht aus."
+
+msgid "Enter both keys first."
+msgstr "Geben Sie zuerst beide Schlüssel ein."
+
+msgid "Asking Cloudflare…"
+msgstr "Cloudflare wird gefragt …"
+
+msgid "Cloudflare does not accept the site key for this address. Check the key, and that this domain is in the list of the widget."
+msgstr "Cloudflare akzeptiert den Website-Schlüssel für diese Adresse nicht. Prüfen Sie den Schlüssel und ob diese Domain in der Liste des Widgets steht."
+
+msgid "Cloudflare could not be loaded. Switch off your ad blocker for this page and try again."
+msgstr "Cloudflare konnte nicht geladen werden. Schalten Sie Ihren Werbeblocker für diese Seite aus und versuchen Sie es erneut."
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Cloudflare Turnstile (recommended)"
+msgstr "Cloudflare Turnstile (empfohlen)"
+
+msgid "Simple question (4 + 7)"
+msgstr "Einfache Frage (4 + 7)"
+
+msgid "Needs no service. It stops simple robots only; combine it with the limit below."
+msgstr "Braucht keinen Dienst. Hält nur einfache Robots auf; kombinieren Sie sie mit der Begrenzung darunter."
+
+msgid "Site key"
+msgstr "Website-Schlüssel"
+
+msgid "Secret key"
+msgstr "Geheimer Schlüssel"
+
+msgid "Saved. Enter a new one to replace it."
+msgstr "Gespeichert. Zum Ersetzen einen neuen eingeben."
+
+msgid "Colours"
+msgstr "Farben"
+
+msgid "As the visitor has set"
+msgstr "Wie beim Besucher eingestellt"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Compact"
+msgstr "Kompakt"
+
+msgid "Test the keys"
+msgstr "Schlüssel testen"
+
+msgid "Working. The forms are protected."
+msgstr "Funktioniert. Die Formulare sind geschützt."
+
+msgid "Make a widget at %s, add your domain and copy its two keys. Only pages with such a form contact Cloudflare; mention it in your privacy policy."
+msgstr "Legen Sie unter %s ein Widget an, tragen Sie Ihre Domain ein und kopieren Sie die beiden Schlüssel. Nur Seiten mit so einem Formular kontaktieren Cloudflare; erwähnen Sie es in Ihrer Datenschutzerklärung."
+
+msgid "Switched off by SNN_DISABLE_CAPTCHA in wp-config.php."
+msgstr "Ausgeschaltet durch SNN_DISABLE_CAPTCHA in wp-config.php."
+
+msgid "Locked out? Add this line to wp-config.php:"
+msgstr "Ausgesperrt? Fügen Sie diese Zeile in wp-config.php ein:"
+
+msgid "Limit wrong passwords"
+msgstr "Falsche Passwörter begrenzen"
+
+msgid "Stops an address after too many tries, in every login form."
+msgstr "Stoppt eine Adresse nach zu vielen Versuchen, in jedem Anmeldeformular."
+
+msgid "After %1$s wrong passwords, for %2$s hours"
+msgstr "Nach %1$s falschen Passwörtern, für %2$s Stunden"
+
+msgid "Wrong passwords"
+msgstr "Falsche Passwörter"
+
+msgid "Hours"
+msgstr "Stunden"
+
+msgid "Your address is seen as %s. Addresses are deleted when this time is over."
+msgstr "Ihre Adresse erscheint als %s. Adressen werden nach Ablauf dieser Zeit gelöscht."
+
+msgid "Blocked address"
+msgstr "Gesperrte Adresse"
+
+msgid "Last try"
+msgstr "Letzter Versuch"
+
+msgid "Free again in"
+msgstr "Wieder frei in"
+
+msgid "Unblock all"
+msgstr "Alle entsperren"
+
+msgid "%s ago"
+msgstr "vor %s"
+
+msgid "Unblock"
+msgstr "Entsperren"
+
+msgid "The first 100 of %d."
+msgstr "Die ersten 100 von %d."
+
+msgid "Nobody is blocked."
+msgstr "Niemand ist gesperrt."
+
+msgid "Hidden login address"
+msgstr "Versteckte Anmeldeadresse"
+
+msgid "The login moves to an address of your own. /wp-login.php and /wp-admin then lead visitors to the home page."
+msgstr "Die Anmeldung zieht auf eine eigene Adresse um. /wp-login.php und /wp-admin führen Besucher dann zur Startseite."
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Small letters, numbers and dashes. Choose something nobody guesses, and bookmark it."
+msgstr "Kleinbuchstaben, Zahlen und Bindestriche. Wählen Sie etwas, das niemand errät, und setzen Sie ein Lesezeichen."
+
+msgid "Your login is at %s"
+msgstr "Ihre Anmeldung: %s"
+
+msgid "People and logins"
+msgstr "Personen und Anmeldungen"
+
+msgid "Plugins, themes, WordPress"
+msgstr "Plugins, Themes, WordPress"
+
+msgid "Security"
+msgstr "Sicherheit"
+
+msgid "Categories and tags"
+msgstr "Kategorien und Schlagwörter"
+
+msgid "Database"
+msgstr "Datenbank"
+
+msgid "Nobody logged in"
+msgstr "Niemand angemeldet"
+
+msgid "Today"
+msgstr "Heute"
+
+msgid "Yesterday"
+msgstr "Gestern"
+
+msgid "%d times within ten minutes"
+msgstr "%d-mal innerhalb von zehn Minuten"
+
+msgid "Less"
+msgstr "Weniger"
+
+msgid "Entries"
+msgstr "Einträge"
+
+msgid "The log is empty."
+msgstr "Das Protokoll ist leer."
+
+msgid "Saved."
+msgstr "Gespeichert."
+
+msgid "The log is off. Nothing new is written."
+msgstr "Das Protokoll ist aus. Nichts Neues wird geschrieben."
+
+msgid "Person"
+msgstr "Person"
+
+msgid "Everybody"
+msgstr "Alle"
+
+msgid "Everything"
+msgstr "Alles"
+
+msgid "Only serious"
+msgstr "Nur Ernstes"
+
+msgid "All: %s"
+msgstr "Alle: %s"
+
+msgid "Any time"
+msgstr "Jederzeit"
+
+msgid "Last 7 days"
+msgstr "Letzte 7 Tage"
+
+msgid "Last 30 days"
+msgstr "Letzte 30 Tage"
+
+msgid "From … to …"
+msgstr "Von … bis …"
+
+msgid "%s entry"
+msgid_plural "%s entries"
+msgstr[0] "%s Eintrag"
+msgstr[1] "%s Einträge"
+
+msgid "Nothing has been written yet."
+msgstr "Noch nichts geschrieben."
+
+msgid "Show more (%s left)"
+msgstr "Mehr anzeigen (noch %s)"
+
+msgid "Write down what happens"
+msgstr "Aufschreiben, was passiert"
+
+msgid "Who did what, and when. No IP address and no browser is stored."
+msgstr "Wer was wann getan hat. Keine IP-Adresse und kein Browser wird gespeichert."
+
+msgid "Keep entries for"
+msgstr "Einträge aufbewahren für"
+
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d Tag"
+msgstr[1] "%d Tage"
+
+msgid "At most"
+msgstr "Höchstens"
+
+msgid "What is written down"
+msgstr "Was aufgeschrieben wird"
+
+msgid "The recommended choice shows after a break-in or a mistake what happened, without too many entries."
+msgstr "Die empfohlene Auswahl zeigt nach einem Einbruch oder Fehler, was passiert ist, ohne zu viele Einträge."
+
+msgid "Recommended is chosen"
+msgstr "Empfohlenes ist gewählt"
+
+msgid "Choose what is recommended"
+msgstr "Empfohlenes wählen"
+
+msgid "%1$d of %2$d"
+msgstr "%1$d von %2$d"
+
+msgid "Delete all entries? This cannot be undone."
+msgstr "Alle Einträge löschen? Das lässt sich nicht rückgängig machen."
+
+msgid "Empty the log"
+msgstr "Protokoll leeren"
+
+msgid "Who searches for “%s” goes straight to"
+msgstr "Wer „%s“ sucht, kommt direkt zu"
+
+msgid "Empty the field to show the normal results again."
+msgstr "Leeren Sie das Feld, um wieder die normalen Ergebnisse zu zeigen."
+
+msgid "searched %d time"
+msgid_plural "searched %d times"
+msgstr[0] "%d-mal gesucht"
+msgstr[1] "%d-mal gesucht"
+
+msgid "goes to %s"
+msgstr "führt zu %s"
+
+msgid "%d result"
+msgid_plural "%d results"
+msgstr[0] "%d Ergebnis"
+msgstr[1] "%d Ergebnisse"
+
+msgid "Make a page"
+msgstr "Seite anlegen"
+
+msgid "Send “%s” to a page"
+msgstr "„%s“ zu einer Seite leiten"
+
+msgid "Change"
+msgstr "Ändern"
+
+msgid "Send to a page…"
+msgstr "Zu einer Seite leiten …"
+
+msgid "Remove “%s”"
+msgstr "„%s“ entfernen"
+
+msgid "Count searches"
+msgstr "Suchen zählen"
+
+msgid "Only the word, how often, and how many results. Nothing about the visitor. Your own searches do not count."
+msgstr "Nur das Wort, wie oft und wie viele Ergebnisse. Nichts über den Besucher. Ihre eigenen Suchen zählen nicht."
+
+msgid "Nobody has searched yet."
+msgstr "Noch niemand hat gesucht."
+
+msgid "Switch it on to see what visitors look for."
+msgstr "Schalten Sie es ein, um zu sehen, was Besucher suchen."
+
+msgid "Search in the words"
+msgstr "In den Wörtern suchen"
+
+msgid "This month"
+msgstr "Dieser Monat"
+
+msgid "Last three months"
+msgstr "Letzte drei Monate"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Searched, but nothing found (%d)"
+msgstr "Gesucht, aber nichts gefunden (%d)"
+
+msgid "What visitors miss. Write a page about it, or send them to the one that fits."
+msgstr "Was Besuchern fehlt. Schreiben Sie eine Seite darüber oder leiten Sie sie zur passenden."
+
+msgid "Every search had a result."
+msgstr "Jede Suche hatte ein Ergebnis."
+
+msgid "What visitors look for (%d)"
+msgstr "Was Besucher suchen (%d)"
+
+msgid "Delete all words and their numbers? This cannot be undone."
+msgstr "Alle Wörter und ihre Zahlen löschen? Das lässt sich nicht rückgängig machen."
+
+msgid "Empty the list"
+msgstr "Liste leeren"

@@ -313,3 +313,24 @@ div.snn-tr-field { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text;
 	.snn-tr-act { text-align: left; }
 	.snn-tr-chart.has-numbers :is(th, td):nth-child(2) { display: none; }
 }
+
+/* The memory and the review */
+.snn-tr-row:is(.is-memory, .is-wait) { --mark: var(--a); }
+.snn-tr-row.is-ask { --mark: var(--warn); }
+.snn-tr-ask { margin: 6px 0 2px; padding: 6px 10px; background: #fcf9e8; border-left: 3px solid var(--warn); font-size: 12px; }
+.snn-tr-offers { flex-basis: 100%; margin: 0; }
+.snn-tr-offers li { display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 4px 0; font-size: 13px; }
+.snn-tr-offers b { flex: none; min-width: 38px; font-weight: 600; color: var(--a); font-variant-numeric: tabular-nums; }
+.snn-tr-offers span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.snn-tr-offers small { display: block; font-size: 12px; color: var(--soft); }
+.snn-tr-offers del { background: #fbe6e6; text-decoration: none; }
+.snn-tr-noting { display: flex; flex-basis: 100%; gap: 8px; }
+.snn-tr-noting input { flex: 1; min-width: 0; }
+.snn-tr-asked { align-items: center; }
+.snn-tr-waiting ul { margin: 0; }
+.snn-tr-waiting li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin: 0; padding: 9px 0; border-top: 1px solid var(--line); }
+.snn-tr-waiting li:first-child { border-top: 0; }
+.snn-tr-waiting li span { color: var(--soft); }
+.snn-tr-waiting p .button { margin-right: 8px; vertical-align: middle; }
+.snn-tr-memory { margin: 12px 0 0; color: var(--soft); }
+.snn-tr .snn-tr-ready.is-check { color: var(--warn-ink); }

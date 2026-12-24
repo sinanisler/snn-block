@@ -16818,3 +16818,899 @@ msgid "%d redirect now leads straight to its page."
 msgid_plural "%d redirects now lead straight to their pages."
 msgstr[0] ""
 msgstr[1] ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "What to show"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "First view"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Blocked video"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Computer"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Phone"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Preview of the cookie banner"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Buttons"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Text on buttons"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "The text is hard to read on this background."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "The text on the buttons is hard to read."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Pick one and you are done. Every style is easy to read and works on phones."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Your own"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Side"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Place"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "After the choice"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Small button, left"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Small button, right"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Cookie icon, left"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Cookie icon, right"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Visitors must be able to change their choice. Put a link with the class snn-cookie-change on your website, for example in the footer."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Dim the page behind"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "The imprint and the privacy policy are never dimmed, so they can be read first."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Cookie icon beside the title"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Fine-tune"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Contrast %s, needed 4.5."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Corners"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Corners of the buttons"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Blur behind"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Shadow"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Soft"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Strong"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Thin line"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Own CSS"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "The banner is .snn-cookie-banner, its buttons .snn-button, a blocked video .snn-frame-cover."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Automatic: %s"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Automatic: none found"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "No link"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Leave a field empty and it fills itself, in the language of the page."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "First text"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Written from your services: what you use, and who gets the data."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "The authorities expect concrete purposes here. The automatic text names them and stays correct when services change."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Legal pages"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Always linked in the banner."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Privacy policy"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Other links or text"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Instead of the two links"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "HTML is allowed."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Button after the choice"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Blocked videos and maps"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Text over blocked content"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "If you open it, YouTube receives your IP address."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Left empty, it names the service."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "This looks like %s."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Fill in the ready details"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "This looks different: %s"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "With the ID, the theme loads the service after a yes. Leave it empty if another plugin puts the code in: then its addresses wait."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Better without a question: store the fonts on your server, under Global styles → Fonts. Then nobody outside is asked, and visitors always see the right font."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Better without a question: switch these pictures off under Security Settings."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Runs without asking. Only for what the website cannot do without."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "What it does"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Provider"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Country"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Stored"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Names and time, for example: _ga, 2 years"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Privacy policy (address)"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Addresses and code"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Waits already: %s"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "More addresses that wait for a yes, one a line"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Addresses that wait for a yes, one a line"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "The beginning of an address is enough."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Code that runs after a yes"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Place of the code"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Start of the page"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "End of the page"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "on %s"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "What your website loads from outside"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Your browser opens every page once and notes what comes from other servers. An ad blocker hides some of it."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "%1$d of %2$d: %3$s"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Check again"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Check all pages"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "New"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "unknown to us"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Add %s"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Add all %d"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Nothing comes from other servers."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Ignored (%d)"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Show again"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "In the banner (%d)"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "New service"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "without ID: its addresses wait"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "details missing"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "No service yet. Check your pages above, or add one here."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Search, for example Google"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Search services"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Own service"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Not among the ready ones. Take “Own service”."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Texts of the ready services: %s. Have them checked once by a lawyer."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Add a service"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Copied."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Loaded. Look at the preview, then save."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "This file is not from the cookie banner."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "How long a choice counts"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "After a yes"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "After a no"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "A new service is asked about by itself. After a big change you can ask everybody again."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Ask every visitor again, whatever they chose?"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Everybody is asked again from now on."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Ask everybody again"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Save first."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Pass the answer on"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Plugins that use the WP Consent API hear the answer by themselves. WooCommerce is never touched."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Google consent mode"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Google hears “denied” until the visitor chooses, then the answer for Statistics and for Marketing."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Microsoft Clarity consent mode"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Watch"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Look at ten pages every week"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "A new outside service shows up on the dashboard."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Also by mail"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Count accepted and denied per day"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Three numbers a day. No visitor, no IP address."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Logged-in people"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "No banner for them"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "No services for them"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "So your own visits are not counted."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "For your privacy policy"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "This prints all services with purpose, provider and storage time, always as in the banner."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Copy for a Text block"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Copy as shortcode"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Take it to the next website"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Services, texts and look in one file. IDs such as G-… are in it too."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Download"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Load a file"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Accepted all"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Denied"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Chose some"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "The last 30 days"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "No answers yet."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Day by day"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Day"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "What visitors saw"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Every version of the banner with its date, in case somebody asks. No visitor is recorded."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Starts with the next save."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "banner off"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Services"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Look"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Texts"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Options"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Numbers and history"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Saved. Clear your page cache if you use one."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "The banner is off. Listed services load without asking."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "The banner is on, and every service found is in it."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "The banner is on. Check your pages to see what they load."
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Cookie banner"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Not saved yet"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Discard"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Saving…"
+msgstr ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "%d page could not be opened in a frame and was left out."
+msgid_plural "%d pages could not be opened in a frame and were left out."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "on %d page"
+msgid_plural "on %d pages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "Last check: %1$s, %2$d page."
+msgid_plural "Last check: %1$s, %2$d pages."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "The service found is in the banner."
+msgid_plural "All %d services found are in the banner."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "%d month"
+msgid_plural "%d months"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "%d answer. Visitors who did not answer are not counted."
+msgid_plural "%d answers. Visitors who did not answer are not counted."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "%d service"
+msgid_plural "%d services"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/cookie/assets/admin.js
+msgid "The banner is on. %d service found is not in it yet."
+msgid_plural "The banner is on. %d services found are not in it yet."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Today"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Yesterday"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "%d times within ten minutes"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Less"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Entries"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "The log is empty."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Saved."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "The log is off. Nothing new is written."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Person"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Everybody"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Everything"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Only serious"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "All: %s"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Any time"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Last 7 days"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Last 30 days"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "From … to …"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Nothing has been written yet."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Show more (%s left)"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Write down what happens"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Who did what, and when. No IP address and no browser is stored."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Keep entries for"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "At most"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "What is written down"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "The recommended choice shows after a break-in or a mistake what happened, without too many entries."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Recommended is chosen"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Choose what is recommended"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "%1$d of %2$d"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Delete all entries? This cannot be undone."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Empty the log"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Who searches for “%s” goes straight to"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Empty the field to show the normal results again."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "goes to %s"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Make a page"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Send “%s” to a page"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Send to a page…"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Remove “%s”"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Count searches"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Only the word, how often, and how many results. Nothing about the visitor. Your own searches do not count."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Nobody has searched yet."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Switch it on to see what visitors look for."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Search in the words"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "This month"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Last three months"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Searched, but nothing found (%d)"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "What visitors miss. Write a page about it, or send them to the one that fits."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Every search had a result."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "What visitors look for (%d)"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Delete all words and their numbers? This cannot be undone."
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "Empty the list"
+msgstr ""
+
+#: includes/features/logs/assets/admin.js
+msgid "%s entry"
+msgid_plural "%s entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/logs/assets/admin.js
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/logs/assets/admin.js
+msgid "searched %d time"
+msgid_plural "searched %d times"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/logs/assets/admin.js
+msgid "%d result"
+msgid_plural "%d results"
+msgstr[0] ""
+msgstr[1] ""

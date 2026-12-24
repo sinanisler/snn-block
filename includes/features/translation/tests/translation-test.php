@@ -5,6 +5,7 @@
  */
 
 require getenv( 'SNN_WP_LOAD' );
+add_filter( 'snn_translation_memory', '__return_false' ); // Test sentences stay out of it: review-test.php tests it.
 // Here single texts are published. The rule itself is tested in addresses-test.php.
 add_filter( 'snn_translation_publish_partial', '__return_true' );
 
@@ -330,10 +331,10 @@ $live = SNN_TR_Store::live( (string) $copy, 'de' );
 $ok( 'and is hidden when asked', ! isset( $live['mv2|content'] ) && isset( $live['mv9|content'] ) );
 $ok( 'components keep their ID in the editor', isset( WP_Block_Type_Registry::get_instance()->get_registered( 'snn/component' )->attributes['htmlId'] ) );
 $banner_before = get_option( SNN_OPTIONS );
-update_option( SNN_OPTIONS, array( 'snn_cookie_settings_enable_cookie_banner' => 'yes', 'snn_cookie_settings_banner_description' => '<p>We use <a href="/privacy/">cookies</a>.</p>', 'snn_cookie_settings_accept_button' => 'Accept', 'snn_cookie_settings_services' => array( array( 'name' => 'Maps', 'description' => 'Shows a map' ) ) ) );
+update_option( SNN_OPTIONS, array( 'snn_cookie_settings_enable_cookie_banner' => 'yes', 'snn_cookie_settings_banner_description' => '<p>We use <a href="/privacy/">cookies</a>.</p>', 'snn_cookie_settings_accept_button' => 'Yes please', 'snn_cookie_settings_services' => array( array( 'name' => 'Maps', 'description' => 'Shows a map', 'script' => '<script>1</script>' ) ) ) );
 $old_site = array( get_option( '_snn_tr_de_site' ), get_option( '_snn_trl_de_site' ), get_option( '_snn_trs_de_site' ) );
 foreach ( SNN_TR_Store::merged( 'site', 'de' ) as $k => $seg ) {
-	$to = array( 'Accept' => 'Annehmen', 'Shows a map' => 'Zeigt eine Karte', '<1>We use <2>cookies</2>.</1>' => '<1>Wir nutzen <2>Cookies</2>.</1>' )[ $seg['shown'] ] ?? null;
+	$to = array( 'Yes please' => 'Annehmen', 'Shows a map' => 'Zeigt eine Karte', '<1>We use <2>cookies</2>.</1>' => '<1>Wir nutzen <2>Cookies</2>.</1>' )[ $seg['shown'] ] ?? null;
 	null !== $to && SNN_TR_Store::save( 'site', 'de', $k, $to, $seg['hash'] );
 }
 SNN_TR_Store::publish( 'site', 'de' );
@@ -369,7 +370,7 @@ $ok( 'a header keeps its element and its shortcodes', 0 === strpos( trim( $html 
 $ok( 'a saved template', false !== strpos( get_block_template( get_stylesheet() . '//snn-test-template' )->content, 'Vorlagenworte' ) );
 $ok( 'and the post cache keeps the source', false !== strpos( get_post( $tpl )->post_content, 'Template text' ) );
 $banner = get_option( SNN_OPTIONS );
-$ok( 'cookie banner', 'Annehmen' === $banner['snn_cookie_settings_accept_button'] && 'Zeigt eine Karte' === $banner['snn_cookie_settings_services'][0]['description'] && '<p>Wir nutzen <a href="/privacy/">Cookies</a>.</p>' === $banner['snn_cookie_settings_banner_description'] );
+$ok( 'cookie banner', 'Annehmen' === $banner['texts']['accept'] && 'Zeigt eine Karte' === $banner['services'][0]['text'] && '<p>Wir nutzen <a href="/privacy/">Cookies</a>.</p>' === $banner['texts']['text'] );
 wp_update_post( array( 'ID' => $front, 'post_password' => 'x' ) );
 $ok( 'a protected title keeps its prefix', (bool) preg_match( '/.+: Titel vorne$/u', get_the_title( $front ) ) );
 if ( in_array( 'de_DE', get_available_languages(), true ) ) {

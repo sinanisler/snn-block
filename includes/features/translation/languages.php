@@ -59,6 +59,11 @@ class SNN_TR_Languages {
 			// For the AI: how readers are addressed ('' = as the AI finds right) and the owner's notes.
 			'address'   => in_array( $address, array( 'formal', 'informal' ), true ) ? $address : '',
 			'notes'     => mb_substr( $notes, 0, 2000 ),
+			// Sentences are remembered for other pages (on until it is switched off).
+			'memory'    => ! isset( $raw['memory'] ) || ! empty( $raw['memory'] ),
+			// A second person checks what translators write; where to write when a review is wanted.
+			'review'    => ! empty( $raw['review'] ),
+			'review_mail' => is_email( (string) ( $raw['review_mail'] ?? '' ) ) ? sanitize_email( $raw['review_mail'] ) : '',
 		);
 	}
 

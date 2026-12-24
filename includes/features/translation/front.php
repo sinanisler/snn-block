@@ -349,11 +349,14 @@ class SNN_TR_Front {
 
 	public static function preview_check() {
 		$nonce = isset( $_GET['snn_tr_preview'] ) ? sanitize_text_field( wp_unslash( $_GET['snn_tr_preview'] ) ) : '';
-		if ( $nonce && wp_verify_nonce( $nonce, 'snn_tr_preview' ) && current_user_can( 'edit_posts' ) ) {
+		if ( $nonce && wp_verify_nonce( $nonce, 'snn_tr_preview' ) && SNN_TR_Review::may() ) {
 			self::$preview = true;
 			nocache_headers();
 			add_filter( 'show_admin_bar', '__return_false' );
 			add_action( 'wp_footer', array( __CLASS__, 'preview_script' ), 99 );
+			add_action( 'wp_head', function () {
+				echo '<style>.snn-cookie-banner,.snn-cookie-overlay{display:none!important}</style>'; // Covers the texts one translates.
+			}, 99 );
 			add_filter( 'render_block_snn/component', array( __CLASS__, 'mark_instance' ), 10, 2 );
 		}
 	}

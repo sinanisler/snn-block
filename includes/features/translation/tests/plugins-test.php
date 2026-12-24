@@ -5,6 +5,7 @@
  */
 
 require getenv( 'SNN_WP_LOAD' );
+add_filter( 'snn_translation_memory', '__return_false' ); // Test sentences stay out of it: review-test.php tests it.
 add_filter( 'snn_translation_publish_partial', '__return_true' ); // One text of a page goes online here.
 
 $pass = 0;

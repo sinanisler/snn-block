@@ -1,6 +1,6 @@
 <?php
 /**
- * The part "Login and forms" of SNN Settings → Security Settings, and the cleaning of the option snn_security_options.
+ * The part "Login" of SNN Settings → Security Settings (../security-page.php), and the cleaning of the option snn_security_options.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -9,18 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class SNN_Login_Admin {
 
-	const SECTION = 'snn_security_login_section';
-
 	public static function init() {
-		add_action( 'admin_init', array( __CLASS__, 'fields' ), 5 );
 		add_action( 'admin_init', array( __CLASS__, 'migrate' ), 4 );
 		add_action( 'admin_notices', array( __CLASS__, 'notice' ) );
-	}
-
-	public static function fields() {
-		add_settings_section( self::SECTION, __( 'Login and forms', 'snn' ), '__return_null', 'snn-security' );
-		add_settings_field( 'captcha_type', __( 'Check against robots', 'snn' ), array( __CLASS__, 'captcha' ), 'snn-security', self::SECTION, array( 'label_for' => 'snn_captcha_type' ) );
-		add_settings_field( 'enable_limit_login', __( 'Limit wrong passwords', 'snn' ), array( __CLASS__, 'limit' ), 'snn-security', self::SECTION );
 	}
 
 	/** Older settings and lists. The old blocks may hold addresses of a proxy, so they are dropped. */
@@ -124,7 +115,6 @@ class SNN_Login_Admin {
 			<option value="turnstile" <?php selected( $type, 'turnstile' ); ?>><?php esc_html_e( 'Cloudflare Turnstile (recommended)', 'snn' ); ?></option>
 			<option value="math" <?php selected( $type, 'math' ); ?>><?php esc_html_e( 'Simple question (4 + 7)', 'snn' ); ?></option>
 		</select>
-		<p class="description"><?php esc_html_e( 'For login, registration, lost password and comments, also in WooCommerce.', 'snn' ); ?></p>
 		<p class="description" data-captcha="math"><?php esc_html_e( 'Needs no service. It stops simple robots only; combine it with the limit below.', 'snn' ); ?></p>
 		<div class="snn-login-group" data-captcha="turnstile">
 			<p><label for="snn_turnstile_site_key"><?php esc_html_e( 'Site key', 'snn' ); ?></label>
@@ -159,7 +149,7 @@ class SNN_Login_Admin {
 			return sprintf( '<input type="number" name="snn_security_options[%s]" value="%d" min="1" max="%d" aria-label="%s">', esc_attr( $key ), $value, $max, esc_attr( $label ) );
 		};
 		?>
-		<label id="snn-limit"><input type="checkbox" id="snn_enable_limit_login" name="snn_security_options[enable_limit_login]" value="1" <?php checked( ! empty( $o['enable_limit_login'] ) ); ?>><?php esc_html_e( 'Stop an address after too many wrong passwords', 'snn' ); ?></label>
+		<label class="snn-seo-switch"><input type="checkbox" class="snn-seo-toggle" id="snn_enable_limit_login" name="snn_security_options[enable_limit_login]" value="1" <?php checked( ! empty( $o['enable_limit_login'] ) ); ?>><span><b><?php esc_html_e( 'Limit wrong passwords', 'snn' ); ?></b><em><?php esc_html_e( 'Stops an address after too many tries, in every login form.', 'snn' ); ?></em></span></label>
 		<div class="snn-login-group" data-limit>
 			<p><?php
 				// phpcs:ignore WordPress.Security.EscapeOutput -- escaped in $number.
@@ -167,12 +157,15 @@ class SNN_Login_Admin {
 			?></p>
 			<p class="description"><?php
 				/* translators: %s: an IP address */
-				printf( esc_html__( 'Holds for every login form. Your address is seen as %s. Addresses are deleted when this time is over.', 'snn' ), '<code>' . esc_html( SNN_Login_Limit::client_ip() ) . '</code>' );
+				printf( esc_html__( 'Your address is seen as %s. Addresses are deleted when this time is over.', 'snn' ), '<code>' . esc_html( SNN_Login_Limit::client_ip() ) . '</code>' );
 			?></p>
 			<?php if ( $blocked ) : ?>
-				<table class="widefat striped snn-login-blocked"><thead><tr><th><?php esc_html_e( 'Blocked address', 'snn' ); ?></th><th><?php esc_html_e( 'Wrong passwords', 'snn' ); ?></th><th><?php esc_html_e( 'Free again in', 'snn' ); ?></th><th><a href="<?php echo esc_url( $url ); ?>"><?php esc_html_e( 'Unblock all', 'snn' ); ?></a></th></tr></thead><tbody>
+				<table class="snn-login-blocked"><thead><tr><th><?php esc_html_e( 'Blocked address', 'snn' ); ?></th><th><?php esc_html_e( 'Wrong passwords', 'snn' ); ?></th><th><?php esc_html_e( 'Last try', 'snn' ); ?></th><th><?php esc_html_e( 'Free again in', 'snn' ); ?></th><th><a href="<?php echo esc_url( $url ); ?>"><?php esc_html_e( 'Unblock all', 'snn' ); ?></a></th></tr></thead><tbody>
 				<?php foreach ( array_slice( $blocked, 0, 100, true ) as $id => $row ) : ?>
-					<tr><td><code><?php echo esc_html( $id ); ?></code></td><td><?php echo (int) $row['n']; ?></td><td><?php echo esc_html( human_time_diff( time(), $row['b'] ) ); ?></td><td><a href="<?php echo esc_url( add_query_arg( 'address', rawurlencode( $id ), $url ) ); ?>"><?php esc_html_e( 'Unblock', 'snn' ); ?></a></td></tr>
+					<tr><td><code><?php echo esc_html( $id ); ?></code></td><td><?php echo (int) $row['n']; ?></td><td><?php
+						/* translators: %s: a time such as "3 hours" */
+						echo esc_html( sprintf( __( '%s ago', 'snn' ), human_time_diff( $row['t'] ) ) );
+					?></td><td><?php echo esc_html( human_time_diff( time(), $row['b'] ) ); ?></td><td><a href="<?php echo esc_url( add_query_arg( 'address', rawurlencode( $id ), $url ) ); ?>"><?php esc_html_e( 'Unblock', 'snn' ); ?></a></td></tr>
 				<?php endforeach; ?>
 				</tbody></table>
 				<?php if ( count( $blocked ) > 100 ) : ?>
@@ -181,6 +174,27 @@ class SNN_Login_Admin {
 			<?php elseif ( SNN_Login_Limit::on() ) : ?>
 				<p><?php esc_html_e( 'Nobody is blocked.', 'snn' ); ?></p>
 			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/** The hidden login address (../login-url-security.php). */
+	public static function address() {
+		$on   = snn_custom_login_is_enabled();
+		$slug = snn_custom_login_get_slug();
+		$home = trailingslashit( home_url() );
+		?>
+		<label class="snn-seo-switch"><input type="checkbox" class="snn-seo-toggle" id="snn_enable_custom_login_url" name="snn_security_options[enable_custom_login_url]" value="1" <?php checked( $on ); ?>><span><b><?php esc_html_e( 'Hidden login address', 'snn' ); ?></b><em><?php esc_html_e( 'The login moves to an address of your own. /wp-login.php and /wp-admin then lead visitors to the home page.', 'snn' ); ?></em></span></label>
+		<div class="snn-login-group" id="snn_custom_login_slug_wrap" data-address>
+			<p class="snn-sec-slug"><label for="snn_custom_login_slug"><?php esc_html_e( 'Address', 'snn' ); ?></label><span><?php echo esc_html( $home ); ?></span><input type="text" id="snn_custom_login_slug" name="snn_security_options[custom_login_slug]" value="<?php echo esc_attr( $slug ); ?>" placeholder="snn" autocomplete="off" spellcheck="false"></p>
+			<p class="snn-seo-soft"><?php esc_html_e( 'Small letters, numbers and dashes. Choose something nobody guesses, and bookmark it.', 'snn' ); ?></p>
+			<?php if ( $on ) : ?>
+				<p><?php
+					/* translators: %s: link */
+					printf( esc_html__( 'Your login is at %s', 'snn' ), '<a href="' . esc_url( $home . $slug . '/' ) . '" target="_blank" rel="noopener">' . esc_html( $home . $slug . '/' ) . '</a>' );
+				?></p>
+			<?php endif; ?>
+			<p class="snn-seo-soft"><?php esc_html_e( 'Locked out? Add this line to wp-config.php:', 'snn' ); ?> <code>define( 'SNN_DISABLE_CUSTOM_LOGIN', true );</code></p>
 		</div>
 		<?php
 	}

@@ -11,9 +11,9 @@ $ok   = function ( $label, $cond, $show = null ) use ( &$pass, &$fail ) {
 	echo ( $cond ? 'PASS ' : 'FAIL ' ) . $label . ( $cond ? '' : ' => ' . wp_json_encode( $show, JSON_UNESCAPED_SLASHES ) ) . "\n";
 };
 $listed = array(
-	array( 'k' => 'fonts', 'url' => 'https://fonts.googleapis.com/css2' ),
-	array( 'k' => 'meta', 'url' => 'https://www.facebook.com/tr' ),
-	array( 'k' => 'cdn', 'url' => 'https://cdn.example.org/' ),
+	array( 'k' => 'fonts', 'urls' => array( 'https://fonts.googleapis.com/css2' ) ),
+	array( 'k' => 'meta', 'urls' => array( 'https://www.facebook.com/tr' ) ),
+	array( 'k' => 'cdn', 'urls' => array( 'https://cdn.example.org/' ) ),
 );
 $off = fn( $html ) => SNN_Cookie_Consent::switch_off( $html, $listed );
 $h   = $off( '<link rel="stylesheet" id="f" href="https://fonts.googleapis.com/css2?family=Lato&amp;display=swap" media="all">' );

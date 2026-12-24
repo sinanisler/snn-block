@@ -68,7 +68,7 @@ class SNN_TR_Bar {
 
 	public static function bar( WP_Admin_Bar $bar ) {
 		$targets = SNN_TR_Languages::targets();
-		if ( ! $targets || ! current_user_can( 'edit_posts' ) ) {
+		if ( ! $targets || ! SNN_TR_Review::may() ) {
 			return;
 		}
 		$admin   = is_admin();
@@ -136,7 +136,7 @@ class SNN_TR_Bar {
 	}
 
 	public static function style() {
-		if ( ! is_admin_bar_showing() || ! SNN_TR_Languages::targets() || ! current_user_can( 'edit_posts' ) ) {
+		if ( ! is_admin_bar_showing() || ! SNN_TR_Languages::targets() || ! SNN_TR_Review::may() ) {
 			return;
 		}
 		wp_add_inline_style(

@@ -1,29 +1,12 @@
 <?php
+/** No editor for theme and plugin files in the admin area. The switch is on SNN Settings → Security Settings (security-page.php). */
 
-function snn_disable_file_edit() {
-    $options = get_option('snn_security_options');
-    if (isset($options['disable_file_edit'])) {
-        define('DISALLOW_FILE_EDIT', true);
-    }
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
-add_action('init', 'snn_disable_file_edit');
 
-function snn_disable_file_edit_setting_field() {
-    add_settings_field(
-        'disable_file_edit',
-        __('Disable File Editing', 'snn'),
-        'snn_disable_file_edit_callback',
-        'snn-security',
-        'snn_security_main_section'
-    );
-}
-add_action('admin_init', 'snn_disable_file_edit_setting_field');
-
-function snn_disable_file_edit_callback() {
-    $options = get_option('snn_security_options');
-    ?>
-    <input type="checkbox" name="snn_security_options[disable_file_edit]" value="1" <?php checked(isset($options['disable_file_edit']), 1); ?>>
-    <p><?php esc_html_e('Enabling this setting will disable file editing from the WordPress dashboard.', 'snn'); ?></p>
-    <?php
-}
-?>
+add_action( 'init', function () {
+	if ( snn_security_on( 'disable_file_edit' ) && ! defined( 'DISALLOW_FILE_EDIT' ) ) {
+		define( 'DISALLOW_FILE_EDIT', true );
+	}
+} );
