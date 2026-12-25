@@ -857,27 +857,6 @@ class SNN_Settings_Areas {
 				'about'   => 'default: the language the website is written in. languages: codes of ' . implode( ', ', array_keys( SNN_TR_Languages::catalog() ) ) . '. look of the switcher: codes, names or menu. address: formal, informal or empty.',
 			) );
 		}
-		if ( class_exists( 'SNN_Static_Deploy_Options' ) ) {
-			$open = fn( $s ) => array_diff_key( $s, array( 'basic_auth_pass' => 1 ) );
-			SNN_Settings::add( 'static-deploy', array(
-				'label'   => __( 'Static Deploy', 'snn' ),
-				'page'    => 'snn-static-deploy',
-				'options' => array( SNN_Static_Deploy_Options::OPTION ),
-				'load'    => fn() => $open( SNN_Static_Deploy_Options::get_all() ),
-				'clean'   => fn( $s ) => $open( SNN_Static_Deploy_Options::sanitize( $s, SNN_Static_Deploy_Options::get_all() ) ),
-				'store'   => function ( $s ) {
-					$now                  = SNN_Static_Deploy_Options::get_all();
-					$same                 = $now['origin_url'] === $s['origin_url'] && $now['basic_auth_user'] === $s['basic_auth_user'];
-					$s['basic_auth_pass'] = $same ? $now['basic_auth_pass'] : '';
-					update_option( SNN_Static_Deploy_Options::OPTION, $s, false );
-				},
-				'warn'    => fn( $now, $to ) => '' !== SNN_Static_Deploy_Options::get( 'basic_auth_pass' ) && ( $now['origin_url'] !== $to['origin_url'] || $now['basic_auth_user'] !== $to['basic_auth_user'] ) ? array( __( 'The address or its user changes: enter the password again on Static Deploy.', 'snn' ) ) : array(),
-				'keys'    => fn() => array( 'basic_auth_pass' => '' !== SNN_Static_Deploy_Options::get( 'basic_auth_pass' ) ),
-				'locked'  => array( '~^(origin_url|basic_auth_user)$~' => 'This says where a password goes. A person sets it on Static Deploy.', '~^(local_dir|clear_local_dir|additional_files)$~' => 'This reaches into the folders of the server. A person sets it on Static Deploy.' ),
-				'local'   => array( 'origin_url', 'local_dir', 'clear_local_dir', 'additional_files', 'custom_404_page', 'basic_auth_user' ),
-				'about'   => 'destination_type: relative, absolute or offline. delivery_method: zip or local. Text lists have one entry a line. The export itself is started on the page.',
-			) );
-		}
 		if ( function_exists( 'snn_register_integrations_settings' ) ) {
 			SNN_Settings::add( 'integrations', array(
 				'label'   => __( 'Integrations', 'snn' ),

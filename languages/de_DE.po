@@ -16034,9 +16034,6 @@ msgstr "Modell"
 msgid "Assistants"
 msgstr "Assistenten"
 
-msgid "Export as a static website"
-msgstr "Als statische Website exportieren"
-
 msgid "Search settings, for example Turnstile or sitemap"
 msgstr "Einstellungen suchen, zum Beispiel Turnstile oder Sitemap"
 
@@ -16162,12 +16159,6 @@ msgstr "Besucher erreichen diese Sprachen nicht mehr: %s. Die Übersetzungen ble
 
 msgid "The language the website is written in changes. Existing translations then belong to another source."
 msgstr "Die Sprache, in der die Website geschrieben ist, ändert sich. Vorhandene Übersetzungen gehören dann zu einer anderen Quelle."
-
-msgid "Static Deploy"
-msgstr "Static Deploy"
-
-msgid "The address or its user changes: enter the password again on Static Deploy."
-msgstr "Die Adresse oder ihr Benutzer ändert sich: Tragen Sie das Passwort unter Static Deploy neu ein."
 
 msgid "Integrations"
 msgstr "Integrationen"

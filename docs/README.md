@@ -2,7 +2,7 @@
 
 **What is open and what comes next: [roadmap.md](roadmap.md).**
 
-Feature docs: [design-history.md](design-history.md) (earlier versions of the design), [components.md](components.md) (reusable components with client inputs), [static-deploy.md](static-deploy.md), [translation.md](translation.md), [seo.md](seo.md), [redirects.md](redirects.md), [cookies.md](cookies.md), [mail.md](mail.md), [login.md](login.md), [logs.md](logs.md), [post-types.md](post-types.md), [custom-fields.md](custom-fields.md), [settings-history.md](settings-history.md), [admin-design.md](admin-design.md), [mcp.md](mcp.md).
+Feature docs: [design-history.md](design-history.md) (earlier versions of the design), [components.md](components.md) (reusable components with client inputs), [translation.md](translation.md), [seo.md](seo.md), [redirects.md](redirects.md), [cookies.md](cookies.md), [mail.md](mail.md), [login.md](login.md), [logs.md](logs.md), [post-types.md](post-types.md), [custom-fields.md](custom-fields.md), [settings-history.md](settings-history.md), [admin-design.md](admin-design.md), [mcp.md](mcp.md).
 
 Research notes and test results for the SNN Block theme.
 

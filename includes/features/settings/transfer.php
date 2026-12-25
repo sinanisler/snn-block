@@ -48,7 +48,7 @@ class SNN_Settings_Start {
 			__( 'Content and search', 'snn' )   => array( 'snn-custom-post-types', 'snn-custom-fields', 'snn-translation', 'snn-seo-settings', 'snn-301-redirects', 'snn-search-logs' ),
 			__( 'Security and privacy', 'snn' ) => array( 'snn-security', 'snn-role-management', 'snn-cookie-settings', 'snn-activity-log' ),
 			__( 'Mail and services', 'snn' )    => array( 'snn-smtp-settings', 'snn-mail-logs', 'snn-integrations' ),
-			__( 'AI and code', 'snn' )          => array( 'snn-ai-settings', 'snn-ai-agent-settings', 'snn-mcp-settings', 'snn-custom-codes-snippets', 'snn-static-deploy' ),
+			__( 'AI and code', 'snn' )          => array( 'snn-ai-settings', 'snn-ai-agent-settings', 'snn-mcp-settings', 'snn-custom-codes-snippets' ),
 		);
 	}
 
@@ -134,7 +134,6 @@ class SNN_Settings_Start {
 			'snn-ai-agent-settings'     => array( 'Chat', 'System Prompt' ),
 			'snn-mcp-settings'          => array( 'Claude', 'ChatGPT', 'Token', __( 'Assistants', 'snn' ) ),
 			'snn-custom-codes-snippets' => array( 'PHP', 'CSS', 'JavaScript', 'HTML', 'functions.php' ),
-			'snn-static-deploy'         => array( 'HTML', 'ZIP', __( 'Export as a static website', 'snn' ) ),
 		);
 		return $all[ $page ] ?? array();
 	}

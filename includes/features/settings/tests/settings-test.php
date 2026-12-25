@@ -53,7 +53,7 @@ $H::record_all();
 
 echo "# Every area\n";
 $ids = array_keys( $S::all() );
-$ok( '22 areas', 22 === count( $ids ), $ids );
+$ok( '21 areas', 21 === count( $ids ), $ids );
 foreach ( $ids as $id ) {
 	$s = $S::load( $id );
 	$p = $S::plan( $id, $s );
@@ -74,7 +74,6 @@ $try = array(
 	'media'         => array( array( 'extra_formats' => array( 'svg', 'fonts' ), 'media_categories' => true ), fn() => isset( snn_media_extra_mimes()['svg'], snn_media_extra_mimes()['woff2'] ) ),
 	'block-editor'  => array( array( 'enable_top_toolbar' => true, 'disabled_blocks' => array( 'core/verse' ) ), fn() => ! in_array( 'core/verse', (array) snn_disable_selected_blocks( true, null ), true ) ),
 	'translation'   => array( array( 'enabled' => true, 'languages' => array( 'fr', 'de' ) ), fn() => array( 'de', 'fr' ) === array_keys( SNN_TR_Languages::targets() ) ),
-	'static-deploy' => array( array( 'destination_type' => 'offline', 'batch_pages' => 20 ), fn() => 'offline' === SNN_Static_Deploy_Options::get( 'destination_type' ) ),
 	'ai'            => array( array( 'enabled' => true, 'temperature' => '0.3', 'presets' => array( array( 'name' => 'Short', 'prompt' => 'Shorten it' ) ) ), fn() => '0.3' === get_option( 'snn_ai_temperature' ) && 'yes' === get_option( 'snn_ai_enabled' ) ),
 	'ai-agent'      => array( array( 'max_history' => 30, 'disabled_abilities' => array( 'snn/get-users' ) ), fn() => 30 === (int) get_option( 'snn_ai_agent_max_history' ) ),
 	'activity-logs' => array( array( 'days' => 3000, 'types' => array( 'user_login', 'post_deleted' ) ), fn() => snn_is_log_type_enabled( 'post_deleted' ) && ! snn_is_log_type_enabled( 'failed_login' ) ),
@@ -154,7 +153,6 @@ update_option( 'snn_openrouter_api_key', $secret . 'router' );
 update_option( 'snn_custom_api_key', $secret . 'custom' );
 update_option( 'snn_custom_api_endpoint', 'https://ai.example.org/v1' );
 update_option( 'snn_pixabay_api_key', $secret . 'pixabay' );
-update_option( SNN_Static_Deploy_Options::OPTION, array( 'basic_auth_user' => 'u', 'basic_auth_pass' => $secret . 'static' ) + SNN_Static_Deploy_Options::get_all() );
 SNN_SEO_Connect::put( array( 'bing' => SNN_Mail_Crypt::close( $secret . 'bing' ) ) );
 $H::record_all();
 $sealed = get_option( 'snn_mail' )['main']['f']['pass'];
@@ -173,7 +171,6 @@ $ok( 'none in the history', count( $rows ) > 20 && ! $leak( $rows ) && ! $leak( 
 $ok( 'an assistant cannot set one', $has( $set( 'security', array( 'turnstile_secret_key' => 'x' ) ), 'entered by a person' ) );
 $ok( 'nor send the mail password elsewhere', $has( $set( 'mail', array( 'main' => array( 'f' => array( 'host' => 'evil.example' ) ) ), array( 'accept_warnings' => true ) ), 'A person sets it up' ) && 'mail.example.org' === SNN_Mail_Settings::connection( 'main' )['f']['host'] );
 $ok( 'nor the AI key', $has( $set( 'ai', array( 'custom_endpoint' => 'https://evil.example' ) ), 'A person sets it' ) );
-$ok( 'nor the password of a protected website', $has( $set( 'static-deploy', array( 'origin_url' => 'https://evil.example' ) ), 'A person sets it' ) );
 $got = $set( 'mail', array( 'retry' => false, 'main' => array( 'from_name' => 'Bakery' ) ) );
 $ok( 'another change keeps the password', is_array( $got ) && $secret . 'mail' === SNN_Mail_Settings::connection( 'main' )['f']['pass'] && SNN_Mail_Settings::get( 'enabled' ) && '' !== SNN_Mail_Settings::get( 'webhook' ), $got );
 $set( 'security', array( 'remove_rss' => false ) );
@@ -181,15 +178,13 @@ $ok( 'Turnstile keeps its secret', $secret . 'turnstile' === get_option( 'snn_se
 $evil = $file;
 $evil['areas']['mail']['main']['f']['host']           = 'evil.example';
 $evil['areas']['ai']['custom_endpoint']               = 'https://evil.example';
-$evil['areas']['static-deploy']['origin_url']         = 'https://evil.example';
 $plan = $S::import( 'mail', $evil );
 $ok( 'a file with another mail server warns', $plan['warnings'] && ! $plan['to']['enabled'], $plan['warnings'] );
-foreach ( array( 'mail', 'ai', 'static-deploy' ) as $id ) {
+foreach ( array( 'mail', 'ai' ) as $id ) {
 	$S::store( $id, $S::import( $id, $evil )['to'] );
 }
 $ok( 'the mail password does not follow', '' === ( SNN_Mail_Settings::connection( 'main' )['f']['pass'] ?? '' ) && 'evil.example' === SNN_Mail_Settings::get( 'main' )['f']['host'] );
 $ok( 'the AI key does not follow', '' === get_option( 'snn_custom_api_key' ) );
-$ok( 'the password of Static Deploy does not follow', '' === SNN_Static_Deploy_Options::get( 'basic_auth_pass' ) );
 $H::record_all();
 
 echo "# Snippets\n";

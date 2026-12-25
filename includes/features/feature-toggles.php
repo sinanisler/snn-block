@@ -137,10 +137,6 @@ function snn_get_features() {
             'label'    => __( 'Translation', 'snn' ),
             'dashicon' => 'dashicons-translation',
         ),
-        'snn-static-deploy' => array(
-            'label'    => __( 'Static Deploy', 'snn' ),
-            'dashicon' => 'dashicons-download',
-        ),
     );
 
     return $features;
