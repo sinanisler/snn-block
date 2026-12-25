@@ -77,10 +77,33 @@ class SNN_Settings {
 		return $now;
 	}
 
+	/** The first path where a list or object stands instead of a value, or the other way round; '' when there is none. */
+	private static function misfit( $now, $want, $path = '' ) {
+		foreach ( is_array( $now ) && is_array( $want ) ? $want : array() as $k => $v ) {
+			if ( ! isset( $now[ $k ] ) || null === $v ) {
+				continue;
+			}
+			$at = '' === $path ? (string) $k : $path . '.' . $k;
+			if ( is_array( $now[ $k ] ) !== is_array( $v ) ) {
+				return $at;
+			}
+			$in = self::is_map( $now[ $k ] ) ? self::misfit( $now[ $k ], $v, $at ) : '';
+			if ( '' !== $in ) {
+				return $in;
+			}
+		}
+		return '';
+	}
+
 	/** What saving $want would do: array( to, changes, warnings ), or an error. Saves nothing. */
 	public static function plan( $id, array $want ) {
 		$a   = self::$areas[ $id ];
 		$now = self::load( $id );
+		$bad = self::misfit( $now, $want );
+		if ( '' !== $bad ) {
+			/* translators: %s: name of a setting */
+			return new WP_Error( 'snn_settings', sprintf( __( 'The value of %s has the wrong form.', 'snn' ), $bad ), array( 'status' => 400 ) );
+		}
 		$to  = call_user_func( $a['clean'], $want );
 		if ( is_wp_error( $to ) ) {
 			return $to;
@@ -231,7 +254,8 @@ class SNN_Settings {
 			return $path . ': ' . ( $plus || $minus ? implode( ', ', array_merge( $plus, $minus ) ) : __( 'Order changed', 'snn' ) );
 		}
 		// Older pages keep a switch as 0 or 1.
-		$flag = fn( $v ) => null === $v || is_bool( $v ) || 0 === $v || 1 === $v;
+		$old  = preg_match( '/(^|\.)(enable|enqueue|redirect_media|media_categories|force_|lenis_(autoRaf|smoothWheel|syncTouch|infinite|overscroll)$)/', $c['path'] );
+		$flag = fn( $v ) => null === $v || is_bool( $v ) || ( $old && ( 0 === $v || 1 === $v ) );
 		if ( ( null !== $a || null !== $b ) && $flag( $a ) && $flag( $b ) ) {
 			return $path . ': ' . ( $b ? __( 'on', 'snn' ) : __( 'off', 'snn' ) );
 		}
@@ -272,7 +296,11 @@ class SNN_Settings {
 		return $all;
 	}
 
-	/** What importing one area of a file would do: a plan, or an error. Nothing is removed: the file is laid over what is there. */
+	private static function whole( array $s ) {
+		return array_map( fn( $v ) => is_array( $v ) ? self::whole( $v ) : $v, array_filter( $s, fn( $v ) => null !== $v ) );
+	}
+
+	/** What importing one area of a file would do: a plan, or an error. Rows that are only here stay; settings the file has are taken from it. */
 	public static function import( $id, array $file ) {
 		$a = self::get( $id );
 		$s = $file['areas'][ $id ] ?? null;
@@ -288,6 +316,7 @@ class SNN_Settings {
 			}
 		}
 		$now  = self::load( $id );
+		$s    = self::whole( $s ); // null would remove something.
 		$s    = isset( $a['import'] ) ? call_user_func( $a['import'], $s, $now ) : $s;
 		$plan = self::plan( $id, self::merge( $now, $s ) );
 		if ( ! is_wp_error( $plan ) ) {

@@ -41,6 +41,23 @@ class SNN_Settings_Areas {
 		return new WP_Error( 'snn_settings', $text, array( 'status' => 400 ) );
 	}
 
+	/** Two lists of rows as one: what is only here stays, the same row (by name) comes from the file and keeps its $id. */
+	private static function together( array $here, $file, callable $name, $id = '' ) {
+		$at = array();
+		foreach ( $here as $i => $row ) {
+			$at[ $name( $row ) ] = $i;
+		}
+		foreach ( array_filter( (array) $file, 'is_array' ) as $row ) {
+			$i = $at[ $name( $row ) ] ?? null;
+			if ( null === $i ) {
+				$here[] = $row;
+			} else {
+				$here[ $i ] = ( '' !== $id && isset( $here[ $i ][ $id ] ) ? array( $id => $here[ $i ][ $id ] ) : array() ) + $row;
+			}
+		}
+		return array_values( $here );
+	}
+
 	private static function scalar( $v ) {
 		return is_scalar( $v ) ? (string) $v : '';
 	}
@@ -118,7 +135,9 @@ class SNN_Settings_Areas {
 			'warn'    => function ( $now, $to ) {
 				$new = array_diff( $to['bar']['no_admin'], $now['bar']['no_admin'] );
 				/* translators: %s: names of roles */
-				return $new ? array( sprintf( __( 'These roles can no longer open the admin area: %s.', 'snn' ), implode( ', ', $new ) ) ) : array();
+				$out  = $new ? array( sprintf( __( 'These roles can no longer open the admin area: %s.', 'snn' ), implode( ', ', $new ) ) ) : array();
+				$text = $to['dash']['text'];
+				return $text !== $now['dash']['text'] && wp_kses_post( $text ) !== $text ? array_merge( $out, array( __( 'The text on the dashboard holds code that runs for everybody who opens it.', 'snn' ) ) ) : $out;
 			},
 			'local'   => array( 'brand.logo', 'login.image' ),
 			'about'   => 'brand, menu (size in pixels; tree is the order: {k: key, s: [keys of its submenu]}; items: names, icons and who does not see an entry: hide: {role: hide or block}), bar, login page, dash (dashboard). title is the name of the menu SNN Settings.',
@@ -188,7 +207,9 @@ class SNN_Settings_Areas {
 			'load'    => fn() => $shape( (array) get_option( 'snn_security_options', array() ) ) + array( 'login_redirect' => (string) get_option( 'ls_login_redirect_url', '' ) ),
 			'clean'   => function ( $s ) use ( $shape ) {
 				$in = $shape( $s );
-				if ( $in['enable_custom_login_url'] ) {
+				$now = (array) get_option( 'snn_security_options', array() );
+				// The address of now is not judged here: the cleaning of the page says what becomes of it.
+				if ( $in['enable_custom_login_url'] && ( empty( $now['enable_custom_login_url'] ) || ( $now['custom_login_slug'] ?? '' ) !== $in['custom_login_slug'] ) ) {
 					$why = snn_custom_login_problem( $in['custom_login_slug'] );
 					if ( '' !== $why ) {
 						return self::bad( 'custom_login_slug: ' . $why );
@@ -272,7 +293,12 @@ class SNN_Settings_Areas {
 				}
 				$out['rules'] = array();
 				$home         = home_url( '/' );
+				$now          = SNN_Settings::load( 'redirects' )['rules'];
 				foreach ( (array) ( $s['rules'] ?? array() ) as $from => $r ) {
+					if ( isset( $now[ $from ] ) && $now[ $from ] === $r ) {
+						$out['rules'][ $from ] = $r; // Untouched: also one of an older version that would not be taken today.
+						continue;
+					}
 					$key = self::from( $from );
 					if ( '' === $key || ! is_array( $r ) || array_diff( array_keys( $r ), array( 'to', 'code' ) ) ) {
 						return self::bad( 'rules.' . $from . ': {"to": "/new/", "code": 301}, with the old address as the key.' );
@@ -444,7 +470,12 @@ class SNN_Settings_Areas {
 			},
 			'clean'   => function ( $s ) {
 				$out = array();
+				$now = SNN_Settings::load( 'roles' )['roles'];
 				foreach ( (array) ( $s['roles'] ?? array() ) as $slug => $r ) {
+					if ( isset( $now[ $slug ] ) && $now[ $slug ] === $r ) {
+						$out[ $slug ] = $r; // Untouched: plugins spell roles and rights in their own way.
+						continue;
+					}
 					if ( 'administrator' === $slug ) {
 						return self::bad( __( 'The Administrator role cannot be modified here.', 'snn' ) );
 					}
@@ -456,7 +487,8 @@ class SNN_Settings_Areas {
 					if ( '' === $name ) {
 						return self::bad( 'roles.' . $slug . ': ' . __( 'Role ID and Display Name are required.', 'snn' ) );
 					}
-					$caps = array_filter( array_map( 'sanitize_key', array_filter( (array) ( $r['caps'] ?? array() ), 'is_string' ) ) );
+					$has  = $now[ $slug ]['caps'] ?? array();
+					$caps = array_filter( array_map( fn( $c ) => in_array( $c, $has, true ) ? $c : sanitize_key( $c ), array_filter( (array) ( $r['caps'] ?? array() ), 'is_string' ) ) );
 					// As on the page: everybody but a WordPress role without it can read.
 					if ( ! snn_is_core_role( $slug ) || ! empty( $old['capabilities']['read'] ) ) {
 						$caps[] = 'read';
@@ -516,6 +548,11 @@ class SNN_Settings_Areas {
 						/* translators: 1: name of a role, 2: names of rights */
 						$out[] = sprintf( __( '%1$s gets strong rights: %2$s.', 'snn' ), $r['name'], implode( ', ', $new ) );
 					}
+					$gone = array_diff( $now['roles'][ $slug ]['caps'] ?? array(), $r['caps'] );
+					if ( $gone ) {
+						/* translators: 1: name of a role, 2: names of rights */
+						$out[] = sprintf( __( '%1$s loses rights: %2$s.', 'snn' ), $r['name'], implode( ', ', array_slice( $gone, 0, 12 ) ) . ( count( $gone ) > 12 ? ' …' : '' ) );
+					}
 				}
 				return $out;
 			},
@@ -559,6 +596,8 @@ class SNN_Settings_Areas {
 				return $out;
 			},
 			'local'   => array( 'imprint', 'privacy' ),
+			// The same service: the file wins, under the number it has here, so visitors are only asked again when they have to be.
+			'import'  => fn( $s, $now ) => isset( $s['services'] ) ? array( 'services' => self::together( $now['services'], $s['services'], fn( $r ) => ! empty( $r['ready'] ) ? 'ready ' . self::scalar( $r['ready'] ) : 'own ' . self::scalar( $r['name'] ?? '' ), 'id' ) ) + $s : $s,
 			'loose'   => '~^services\.\d+\.(id|name|text|provider|country|storage|policy|code)$~',
 			'about'   => 'on, texts (empty: the standard text), services (the whole list: {ready: name of a ready service, ref: {its account}} or {name, kind, urls, code, text, provider, country, storage, policy}; send the id of an existing one), look, yes and no (months a choice is kept). kind: ' . implode( ', ', array_keys( SNN_Cookie_Settings::kinds() ) ) . '. ready: ' . implode( ', ', array_keys( SNN_Cookie_Services::all() ) ) . '.',
 		) );
@@ -691,11 +730,14 @@ class SNN_Settings_Areas {
 				$out    = array();
 				$titles = array();
 				foreach ( $now['snippets'] as $key => $r ) {
-					$titles[ $r['title'] ] = $key;
+					$titles[ $r['title'] ][] = $key;
 				}
 				$n = 0;
 				foreach ( (array) ( $s['snippets'] ?? array() ) as $key => $r ) {
-					$out[ $titles[ $r['title'] ?? '' ] ?? ( snn_snippet_is_legacy( $key ) ? $key : 'new-' . ++$n ) ] = $r;
+					// Several of the same name are taken one after another.
+					$title      = self::scalar( $r['title'] ?? '' );
+					$mine       = empty( $titles[ $title ] ) ? '' : array_shift( $titles[ $title ] );
+					$out[ '' !== $mine ? $mine : ( snn_snippet_is_legacy( $key ) ? $key : 'new-' . ++$n ) ] = $r;
 				}
 				return array( 'snippets' => $out );
 			},
@@ -728,8 +770,9 @@ class SNN_Settings_Areas {
 				'load'    => fn() => snn_sanitize_interactions_settings( (array) snn_get_interactions_settings() ),
 				'clean'   => function ( $s ) use ( $pick ) {
 					$out = snn_sanitize_interactions_settings( $s );
+					$now = SNN_Settings::load( 'interactions' );
 					foreach ( $pick as $k => $of ) {
-						if ( ! in_array( $out[ $k ], explode( '|', $of ), true ) ) {
+						if ( $out[ $k ] !== $now[ $k ] && ! in_array( $out[ $k ], explode( '|', $of ), true ) ) {
 							return self::bad( $k . ': ' . str_replace( '|', ', ', $of ) );
 						}
 					}
@@ -747,7 +790,7 @@ class SNN_Settings_Areas {
 				'page'    => 'snn-media-settings',
 				'options' => array( 'snn_media_settings' ),
 				'load'    => fn() => snn_sanitize_media_settings( (array) get_option( 'snn_media_settings', array() ) ),
-				'clean'   => fn( $s ) => snn_sanitize_media_settings( $s ),
+				'clean'   => fn( $s ) => snn_sanitize_media_settings( array( 'extra_formats' => array_filter( (array) ( $s['extra_formats'] ?? array() ), 'is_string' ) ) + $s ),
 				'store'   => function ( $s ) {
 					update_option( 'snn_media_settings', $s );
 				},
@@ -799,7 +842,7 @@ class SNN_Settings_Areas {
 				'page'    => defined( 'SNN_TR_Admin::PAGE' ) ? SNN_TR_Admin::PAGE : 'snn-translation',
 				'options' => array( SNN_TR_Languages::OPTION ),
 				'load'    => fn() => SNN_TR_Languages::settings(),
-				'clean'   => fn( $s ) => SNN_TR_Languages::sanitize( $s ),
+				'clean'   => fn( $s ) => SNN_TR_Languages::sanitize( array( 'languages' => array_filter( (array) ( $s['languages'] ?? array() ), 'is_string' ) ) + $s ),
 				'store'   => function ( $s ) {
 					update_option( SNN_TR_Languages::OPTION, $s );
 				},
@@ -881,9 +924,15 @@ class SNN_Settings_Areas {
 					return $out + array( 'presets' => array_values( array_filter( (array) get_option( 'snn_ai_action_presets', array() ), 'is_array' ) ) );
 				},
 				'clean'   => function ( $s ) {
+					$now = SNN_Settings::load( 'ai' );
 					$out = array( 'enabled' => self::bool( $s['enabled'] ?? false ) );
 					foreach ( self::AI as $k => list( , $standard, $of ) ) {
 						$v = trim( self::scalar( $s[ $k ] ?? $standard ) );
+						$v = '' === $v && null !== $of ? $standard : $v;
+						if ( $v === $now[ $k ] ) {
+							$out[ $k ] = $v; // Older values stay, also when they would not be taken today.
+							continue;
+						}
 						if ( is_array( $of ) && ( ! is_numeric( $v ) || $v < $of[0] || $v > $of[1] ) ) {
 							return self::bad( $k . ': ' . $of[0] . ' – ' . $of[1] );
 						}
@@ -914,6 +963,7 @@ class SNN_Settings_Areas {
 				'warn'    => fn( $now, $to ) => $now['custom_endpoint'] !== $to['custom_endpoint'] && self::has( 'snn_custom_api_key' ) ? array( __( 'The address of the AI changes: its key is removed. Enter the one that belongs to it on AI Settings.', 'snn' ) ) : array(),
 				'keys'    => fn() => array( 'openrouter' => self::has( 'snn_openrouter_api_key' ), 'custom' => self::has( 'snn_custom_api_key' ) ),
 				'locked'  => array( '~^custom_endpoint$~' => 'The address says where the key goes. A person sets it on AI Settings.' ),
+				'import'  => fn( $s, $now ) => isset( $s['presets'] ) ? array( 'presets' => self::together( $now['presets'], $s['presets'], fn( $p ) => (string) ( $p['name'] ?? '' ) ) ) + $s : $s,
 				'about'   => 'provider: openrouter or custom. presets: the whole list of {name, prompt}.',
 			) );
 		}
@@ -953,7 +1003,7 @@ class SNN_Settings_Areas {
 	}
 
 	private static function logs() {
-		if ( class_exists( 'SNN_Activity' ) ) {
+		if ( class_exists( 'SNN_Activity' ) && snn_feature_enabled( 'snn-activity-log' ) ) { // Search Logs loads the class too.
 			$types = array_merge( ...array_values( array_map( 'array_keys', snn_get_logging_options() ) ) );
 			SNN_Settings::add( 'activity-logs', array(
 				'label'   => __( 'Activity Logs', 'snn' ),
@@ -981,7 +1031,7 @@ class SNN_Settings_Areas {
 				'about'   => 'days and most: how long and how many entries stay. types: the whole list of ' . implode( ', ', $types ) . '.',
 			) );
 		}
-		if ( class_exists( 'SNN_Searches' ) ) {
+		if ( class_exists( 'SNN_Searches' ) && snn_feature_enabled( 'snn-search-logs' ) ) {
 			SNN_Settings::add( 'search-logs', array(
 				'label'   => __( 'Search Logs', 'snn' ),
 				'page'    => SNN_Searches::PAGE,

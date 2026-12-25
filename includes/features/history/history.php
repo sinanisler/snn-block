@@ -71,7 +71,7 @@ class SNN_Settings_History {
 	}
 
 	public static function has( $area ) {
-		return isset( self::$areas[ $area ] ) && current_user_can( self::$areas[ $area ]['cap'] ?? 'manage_options' );
+		return isset( self::$areas[ $area ] ) && current_user_can( 'manage_options' ) && current_user_can( self::$areas[ $area ]['cap'] ?? 'manage_options' );
 	}
 
 	/** Changes of an area in words. */

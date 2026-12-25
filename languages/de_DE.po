@@ -16215,3 +16215,15 @@ msgstr "Importiert: %s."
 
 msgid "Settings (every page of SNN Settings: security, redirects, mail, roles, cookies, SEO, admin design, snippets and more; never keys or passwords)"
 msgstr "Einstellungen (jede Seite der SNN Settings: Sicherheit, Weiterleitungen, E-Mail, Rollen, Cookies, SEO, Admin Design, Snippets und mehr; nie Schlüssel oder Passwörter)"
+
+msgid "Settings in the file replace the ones here. Redirects, snippets, roles, cookie services and AI presets that are only here stay. Each change can be undone with History on its page."
+msgstr "Einstellungen aus der Datei ersetzen die hiesigen. Weiterleitungen, Snippets, Rollen, Cookie-Dienste und KI-Vorlagen, die es nur hier gibt, bleiben. Jede Änderung lässt sich mit „Verlauf“ auf ihrer Seite rückgängig machen."
+
+msgid "%1$s loses rights: %2$s."
+msgstr "%1$s verliert Rechte: %2$s."
+
+msgid "The text on the dashboard holds code that runs for everybody who opens it."
+msgstr "Der Text auf dem Dashboard enthält Code, der bei jedem läuft, der es öffnet."
+
+msgid "The value of %s has the wrong form."
+msgstr "Der Wert von %s hat die falsche Form."

@@ -244,7 +244,8 @@ class SNN_Mail_Settings {
 			}
 			$out[ $k ] = $mail;
 		}
-		if ( '' === $out['from_email'] ) {
+		// Taken over from an older version without a sender: it stays as it is until somebody opens the page.
+		if ( '' === $out['from_email'] && ! ( self::$loose && '' === $now['from_email'] && $now['provider'] === $id ) ) {
 			return $bad( __( 'Enter the sender address.', 'snn' ) );
 		}
 		$out['from_name']   = sanitize_text_field( $in['from_name'] ?? '' );

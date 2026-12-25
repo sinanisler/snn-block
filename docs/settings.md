@@ -20,10 +20,12 @@
 
 ## Export and import
 
-One JSON file (`format: snn-settings`). An import is laid over what is there and deletes nothing. From another website, pictures, pages and folders are left out (`local`); snippets are matched by title; roles limited to certain pages are left out. Global styles have an export of their own.
+One JSON file (`format: snn-settings`). What the file has replaces the setting here; redirects, snippets, roles, post types, cookie services and AI presets that are only here stay (a new list of rows needs an `import` callback for that). From another website, pictures, pages and folders are left out (`local`); snippets are matched by title; roles limited to certain pages are left out. Global styles have an export of their own.
 
 ## A new settings page
 
 Add an area in `areas.php` with `SNN_Settings::add()` (the keys are described there), its search words in `SNN_Settings_Start::finds()` and its group in `groups()`. History button, MCP, export and import then work by themselves.
 
-Tests, scratch site with WooCommerce only: `tests/settings-test.php`; all: `.build/settings/run.sh <x-temp> <shots dir>` as a job, alone.
+Values of older versions that today's checks would refuse stay as they are when something else is changed: a `clean` compares with `SNN_Settings::load()`.
+
+Tests, scratch site with WooCommerce only: `tests/settings-test.php`; all: `.build/settings/run.sh <x-temp> <shots dir>` as a job, alone. Second look: `.build/settings/review.sh` (older data, imports, junk) and `off.sh` (every feature switched off).

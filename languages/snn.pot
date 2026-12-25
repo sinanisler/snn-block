@@ -19532,3 +19532,7 @@ msgid "%d change"
 msgid_plural "%d changes"
 msgstr[0] ""
 msgstr[1] ""
+
+#: includes/features/settings/start.js
+msgid "Settings in the file replace the ones here. Redirects, snippets, roles, cookie services and AI presets that are only here stay. Each change can be undone with History on its page."
+msgstr ""
