@@ -15290,3 +15290,639 @@ msgstr "Diese Zeile wurde nicht geändert."
 
 msgid "The name is missing."
 msgstr "Der Name fehlt."
+
+msgid "Events"
+msgstr "Veranstaltungen"
+
+msgid "Event Types"
+msgstr "Veranstaltungsarten"
+
+msgid "Event Type"
+msgstr "Veranstaltungsart"
+
+msgid "Concert"
+msgstr "Konzert"
+
+msgid "Workshop"
+msgstr "Workshop"
+
+msgid "Talk"
+msgstr "Vortrag"
+
+msgid "Start"
+msgstr "Beginn"
+
+msgid "End"
+msgstr "Ende"
+
+msgid "Price"
+msgstr "Preis"
+
+msgid "Ticket link"
+msgstr "Ticket-Link"
+
+msgid "Team"
+msgstr "Team"
+
+msgid "Team Member"
+msgstr "Teammitglied"
+
+msgid "Departments"
+msgstr "Abteilungen"
+
+msgid "Department"
+msgstr "Abteilung"
+
+msgid "Management"
+msgstr "Geschäftsführung"
+
+msgid "Sales"
+msgstr "Vertrieb"
+
+msgid "Support"
+msgstr "Support"
+
+msgid "Job title"
+msgstr "Position im Unternehmen"
+
+msgid "Social links"
+msgstr "Social-Media-Links"
+
+msgid "Projects"
+msgstr "Projekte"
+
+msgid "Project"
+msgstr "Projekt"
+
+msgid "Service"
+msgstr "Leistung"
+
+msgid "Web design"
+msgstr "Webdesign"
+
+msgid "Branding"
+msgstr "Branding"
+
+msgid "Photography"
+msgstr "Fotografie"
+
+msgid "Client"
+msgstr "Kunde"
+
+msgid "Year"
+msgstr "Jahr"
+
+msgid "Testimonials"
+msgstr "Kundenstimmen"
+
+msgid "Testimonial"
+msgstr "Kundenstimme"
+
+msgid "Company"
+msgstr "Firma"
+
+msgid "Position"
+msgstr "Position"
+
+msgid "Stars"
+msgstr "Sterne"
+
+msgid "Plural Label is required."
+msgstr "Das Plural-Label fehlt."
+
+msgid "Singular Label is required."
+msgstr "Das Singular-Label fehlt."
+
+msgid "/%1$s/ is already used by “%2$s”."
+msgstr "/%1$s/ wird schon von „%2$s“ verwendet."
+
+msgid "Select at least one post type."
+msgstr "Wählen Sie mindestens einen Post Type."
+
+msgid "There is no post type “%s”."
+msgstr "Es gibt keinen Post Type „%s“."
+
+msgid "The posts cannot be converted to this post type."
+msgstr "Die Beiträge lassen sich nicht in diesen Post Type umwandeln."
+
+msgid "New %s"
+msgstr "%s neu"
+
+msgid "View %s"
+msgstr "%s ansehen"
+
+msgid "No %s found."
+msgstr "Keine %s gefunden."
+
+msgid "No %s found in Trash."
+msgstr "Keine %s im Papierkorb gefunden."
+
+msgid "Parent %s:"
+msgstr "Übergeordnet (%s):"
+
+msgid "All %s"
+msgstr "Alle %s"
+
+msgid "%s list"
+msgstr "Liste: %s"
+
+msgid "%s published."
+msgstr "%s veröffentlicht."
+
+msgid "%s updated."
+msgstr "%s aktualisiert."
+
+msgid "Parent %s"
+msgstr "Übergeordnet (%s)"
+
+msgid "Update %s"
+msgstr "%s aktualisieren"
+
+msgid "New %s Name"
+msgstr "Neuer Name (%s)"
+
+msgid "← Go to %s"
+msgstr "← Zu %s"
+
+msgid "Post Types & Taxonomies"
+msgstr "Post Types & Taxonomien"
+
+msgid "Add New"
+msgstr "Neu hinzufügen"
+
+msgid "The post types were changed elsewhere since you opened this page. Reload it and make your changes again."
+msgstr "Die Post Types wurden inzwischen an anderer Stelle geändert. Laden Sie die Seite neu und nehmen Sie Ihre Änderungen noch einmal vor."
+
+msgid "Single: %s"
+msgstr "Einzelansicht: %s"
+
+msgid "Archive: %s"
+msgstr "Archiv: %s"
+
+msgid "Field Groups"
+msgstr "Feldgruppen"
+
+msgid "Plural Label"
+msgstr "Plural-Label"
+
+msgid "Singular Label"
+msgstr "Singular-Label"
+
+msgid "Slug"
+msgstr "Slug"
+
+msgid "Rewrite Slug"
+msgstr "Rewrite-Slug"
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Supports"
+msgstr "Supports"
+
+msgid "Fields"
+msgstr "Felder"
+
+msgid "Settings changed"
+msgstr "Einstellungen geändert"
+
+msgid "Order changed"
+msgstr "Reihenfolge geändert"
+
+msgid "%s added"
+msgstr "%s hinzugefügt"
+
+msgid "%s deleted"
+msgstr "%s gelöscht"
+
+msgid "on"
+msgstr "an"
+
+msgid "off"
+msgstr "aus"
+
+msgid "changed"
+msgstr "geändert"
+
+msgid "Slug is required."
+msgstr "Der Slug fehlt."
+
+msgid "“%1$s” is too long. The limit is %2$d characters."
+msgstr "„%1$s“ ist zu lang. Erlaubt sind %2$d Zeichen."
+
+msgid "“%s” is already used by WordPress or a plugin. Choose another slug."
+msgstr "„%s“ wird schon von WordPress oder einem Plugin verwendet. Wählen Sie einen anderen Slug."
+
+msgid "This version no longer exists."
+msgstr "Diese Version gibt es nicht mehr."
+
+msgid "History"
+msgstr "Verlauf"
+
+msgid "(no label)"
+msgstr "(ohne Label)"
+
+msgid "Title field. The permalink is made from it."
+msgstr "Titelfeld. Daraus entsteht der Permalink."
+
+msgid "Content editor. The block editor also needs Show in REST."
+msgstr "Inhalts-Editor. Der Block-Editor braucht außerdem Show in REST."
+
+msgid "Featured image."
+msgstr "Beitragsbild."
+
+msgid "Manual excerpt field."
+msgstr "Feld für einen eigenen Auszug."
+
+msgid "Author selection and author column."
+msgstr "Auswahl und Spalte für den Autor."
+
+msgid "Comments and the discussion settings."
+msgstr "Kommentare und die Diskussionseinstellungen."
+
+msgid "Editorial notes on blocks inside the block editor. Not visible to visitors. Needs Editor."
+msgstr "Redaktionelle Notizen an Blöcken im Block-Editor. Für Besucher nicht sichtbar. Braucht Editor."
+
+msgid "Stores earlier versions of each post."
+msgstr "Speichert frühere Versionen jedes Beitrags."
+
+msgid "Post meta in the editor and the REST API."
+msgstr "Post-Meta im Editor und in der REST-API."
+
+msgid "Order (menu_order), and Parent if Hierarchical is on."
+msgstr "Reihenfolge (menu_order), und Übergeordnet, wenn Hierarchical an ist."
+
+msgid "Public"
+msgstr "Public"
+
+msgid "Single URLs, archive and search on the front end. Off: private, only usable in your own loops."
+msgstr "Einzel-URLs, Archiv und Suche im Frontend. Aus: privat, nur in eigenen Loops nutzbar."
+
+msgid "Archive at the rewrite slug, uses the archive-{slug} template. Needs Public."
+msgstr "Archiv unter dem Rewrite-Slug, nutzt das Template archive-{slug}. Braucht Public."
+
+msgid "Parent and child posts, like Pages. The Parent field needs Page Attributes."
+msgstr "Über- und untergeordnete Beiträge wie bei Seiten. Das Feld Übergeordnet braucht die Seiten-Attribute."
+
+msgid "Admin screens to list and edit posts."
+msgstr "Admin-Seiten zum Auflisten und Bearbeiten."
+
+msgid "Own entry in the admin menu. Needs Show UI."
+msgstr "Eigener Eintrag im Admin-Menü. Braucht Show UI."
+
+msgid "Posts can be selected in navigation menus."
+msgstr "Beiträge lassen sich in Navigationsmenüs auswählen."
+
+msgid "REST API endpoint. Off: the classic editor opens instead of the block editor."
+msgstr "REST-API-Endpunkt. Aus: Statt des Block-Editors öffnet sich der klassische Editor."
+
+msgid "Sortable Order column (menu_order) in the post list. An SNN option, not a register_post_type argument."
+msgstr "Sortierbare Spalte Reihenfolge (menu_order) in der Beitragsliste. Eine SNN-Option, kein Argument von register_post_type."
+
+msgid "On: like categories, with parent terms and checkboxes. Off: like tags, typed in freely."
+msgstr "An: wie Kategorien, mit übergeordneten Begriffen und Häkchen. Aus: wie Schlagwörter, frei eingetippt."
+
+msgid "Term archives on the front end."
+msgstr "Archive der Begriffe im Frontend."
+
+msgid "Show Admin Column"
+msgstr "Show Admin Column"
+
+msgid "Column with the terms in the post list."
+msgstr "Spalte mit den Begriffen in der Beitragsliste."
+
+msgid "REST API endpoint. Needed for the term panel in the block editor."
+msgstr "REST-API-Endpunkt. Nötig für die Begriffe im Block-Editor."
+
+msgid "Rewrite Slug is required."
+msgstr "Der Rewrite-Slug fehlt."
+
+msgid "unsaved"
+msgstr "nicht gespeichert"
+
+msgid "inactive"
+msgstr "inaktiv"
+
+msgid "private"
+msgstr "privat"
+
+msgid "error"
+msgstr "Fehler"
+
+msgid "%s: Active"
+msgstr "%s: Aktiv"
+
+msgid "Add Taxonomy"
+msgstr "Taxonomie hinzufügen"
+
+msgid "View Posts"
+msgstr "Beiträge ansehen"
+
+msgid "Manage Terms"
+msgstr "Begriffe verwalten"
+
+msgid "Delete…"
+msgstr "Löschen …"
+
+msgid "Actions for %s"
+msgstr "Aktionen für %s"
+
+msgid "Move %s, arrow keys up and down"
+msgstr "%s verschieben, Pfeiltasten hoch und runter"
+
+msgid "Drag to sort, or use the arrow keys"
+msgstr "Zum Sortieren ziehen oder Pfeiltasten nutzen"
+
+msgid "also: %s"
+msgstr "auch: %s"
+
+msgid "1 taxonomy"
+msgstr "1 Taxonomie"
+
+msgid "Search post types, taxonomies, slugs"
+msgstr "Post Types, Taxonomien, Slugs suchen"
+
+msgid "No results."
+msgstr "Keine Treffer."
+
+msgid "No custom post types yet."
+msgstr "Noch keine eigenen Post Types."
+
+msgid "Empty Post Type"
+msgstr "Leerer Post Type"
+
+msgid "No preset"
+msgstr "Keine Vorlage"
+
+msgid "Built-in and plugins"
+msgstr "WordPress und Plugins"
+
+msgid "URLs change, 301 redirect from /%s/"
+msgstr "URLs ändern sich, 301-Weiterleitung von /%s/"
+
+msgid "URLs change. /%s/ will answer “not found”"
+msgstr "URLs ändern sich. /%s/ antwortet dann mit „nicht gefunden“"
+
+msgid "Admin menu, list and archive title. Used for: All Events, Search Events, No Events found."
+msgstr "Admin-Menü, Titel von Liste und Archiv. Verwendet für: Alle Projekte, Keine Projekte gefunden."
+
+msgid "Admin menu, column and panel title."
+msgstr "Admin-Menü, Titel von Spalte und Bereich."
+
+msgid "One post. Used for: Add Event, Edit Event, View Event."
+msgstr "Ein Beitrag. Verwendet für: Projekt hinzufügen, Projekt bearbeiten, Projekt ansehen."
+
+msgid "One term. Used for: Add Service, Edit Service, Parent Service."
+msgstr "Ein Begriff. Verwendet für: Leistung hinzufügen, Leistung bearbeiten."
+
+msgid "Post type key for register_post_type(), up to 20 characters. If you change it, posts, taxonomies and field groups are migrated."
+msgstr "Schlüssel für register_post_type(), bis 20 Zeichen. Bei einer Änderung ziehen Beiträge, Taxonomien und Feldgruppen mit um."
+
+msgid "Taxonomy key for register_taxonomy(), up to 32 characters. If you change it, terms and field groups are migrated."
+msgstr "Schlüssel für register_taxonomy(), bis 32 Zeichen. Bei einer Änderung ziehen Begriffe und Feldgruppen mit um."
+
+msgid "URL base: %s. Independent of the slug."
+msgstr "URL-Basis: %s. Unabhängig vom Slug."
+
+msgid "Registered by WordPress. Labels and arguments are read-only. Taxonomies and field groups can be attached."
+msgstr "Von WordPress registriert. Labels und Argumente sind nicht änderbar. Taxonomien und Feldgruppen lassen sich zuordnen."
+
+msgid "Registered by a plugin. Labels and arguments are read-only. Taxonomies and field groups can be attached."
+msgstr "Von einem Plugin registriert. Labels und Argumente sind nicht änderbar. Taxonomien und Feldgruppen lassen sich zuordnen."
+
+msgid "Hierarchical is on, but without Page Attributes there is no Parent field."
+msgstr "Hierarchical ist an, aber ohne die Seiten-Attribute fehlt das Feld Übergeordnet."
+
+msgid "Show Order needs Page Attributes to edit the order."
+msgstr "Show Order braucht die Seiten-Attribute, um die Reihenfolge zu ändern."
+
+msgid "Without Show in REST the classic editor opens. SNN blocks are not available."
+msgstr "Ohne Show in REST öffnet sich der klassische Editor. SNN-Blöcke gibt es dort nicht."
+
+msgid "Select dashicon, now %s"
+msgstr "Dashicon wählen, jetzt %s"
+
+msgid "The page “%1$s” already uses /%2$s/. The archive would override it."
+msgstr "Die Seite „%1$s“ verwendet /%2$s/ schon. Das Archiv würde sie überdecken."
+
+msgid "Disable archive"
+msgstr "Archiv ausschalten"
+
+msgid "Arguments"
+msgstr "Argumente"
+
+msgid "Template"
+msgstr "Template"
+
+msgid "not created, uses %s"
+msgstr "nicht angelegt, nutzt %s"
+
+msgid "Create"
+msgstr "Anlegen"
+
+msgid "after saving"
+msgstr "nach dem Speichern"
+
+msgid "Relations"
+msgstr "Verknüpfungen"
+
+msgid "Attach an existing taxonomy"
+msgstr "Vorhandene Taxonomie zuordnen"
+
+msgid "Attach…"
+msgstr "Zuordnen …"
+
+msgid "Registered by WordPress or a plugin. Read-only."
+msgstr "Von WordPress oder einem Plugin registriert. Nicht änderbar."
+
+msgid "(not registered)"
+msgstr "(nicht registriert)"
+
+msgid "Add Terms"
+msgstr "Begriffe hinzufügen"
+
+msgid "Separated by commas. Created when you save. Sorting, parents and deleting: Manage Terms."
+msgstr "Mit Kommas getrennt. Werden beim Speichern angelegt. Sortieren, Unterordnen und Löschen: Begriffe verwalten."
+
+msgid "Concert, Workshop, Talk"
+msgstr "Konzert, Workshop, Vortrag"
+
+msgid "Taxonomy"
+msgstr "Taxonomie"
+
+msgid "For existing post types"
+msgstr "Für vorhandene Post Types"
+
+msgid "Presets"
+msgstr "Vorlagen"
+
+msgid "Slug already registered"
+msgstr "Slug schon registriert"
+
+msgid "Regions"
+msgstr "Regionen"
+
+msgid "Recipes"
+msgstr "Rezepte"
+
+msgid "Region"
+msgstr "Region"
+
+msgid "Recipe"
+msgstr "Rezept"
+
+msgid "The page “%1$s” already uses /%2$s/. Has Archive starts off."
+msgstr "Die Seite „%1$s“ verwendet /%2$s/ schon. Has Archive startet ausgeschaltet."
+
+msgid "Included"
+msgstr "Enthalten"
+
+msgid "Taxonomy: %s"
+msgstr "Taxonomie: %s"
+
+msgid "Field Group: %s"
+msgstr "Feldgruppe: %s"
+
+msgid "Add Post Type"
+msgstr "Post Type hinzufügen"
+
+msgid "Delete %s?"
+msgstr "%s löschen?"
+
+msgid "It is empty. Nothing else is affected."
+msgstr "Es ist leer. Sonst ist nichts betroffen."
+
+msgid "Deactivate only"
+msgstr "Nur deaktivieren"
+
+msgid "Not registered, but settings and posts are kept"
+msgstr "Nicht registriert, aber Einstellungen und Beiträge bleiben"
+
+msgid "Convert posts to another post type"
+msgstr "Beiträge in einen anderen Post Type umwandeln"
+
+msgid "Content and post meta are kept"
+msgstr "Inhalt und Post-Meta bleiben erhalten"
+
+msgid "Target post type"
+msgstr "Ziel-Post-Type"
+
+msgid "Delete the post type, keep posts in the database"
+msgstr "Post Type löschen, Beiträge in der Datenbank lassen"
+
+msgid "Posts are back when “%s” is registered again"
+msgstr "Die Beiträge sind wieder da, sobald „%s“ wieder registriert ist"
+
+msgid "Posts are not affected. %1$s stay in the database and are back when “%2$s” is registered again."
+msgstr "Beiträge sind nicht betroffen. %1$s bleiben in der Datenbank und sind wieder da, sobald „%2$s“ wieder registriert ist."
+
+msgid "Deactivate"
+msgstr "Deaktivieren"
+
+msgid "Dashicons"
+msgstr "Dashicons"
+
+msgid "Reload"
+msgstr "Neu laden"
+
+msgid "Errors in: %s"
+msgstr "Fehler in: %s"
+
+msgid "Unsaved changes"
+msgstr "Nicht gespeicherte Änderungen"
+
+msgid "All changes saved"
+msgstr "Alles gespeichert"
+
+msgid "Not saved. Please fix the error first."
+msgstr "Nicht gespeichert. Bitte zuerst den Fehler beheben."
+
+msgid "Saved. Permalinks updated."
+msgstr "Gespeichert. Permalinks erneuert."
+
+msgid "Nothing was saved. Please try again."
+msgstr "Es wurde nichts gespeichert. Bitte noch einmal versuchen."
+
+msgid "%s added, not saved yet."
+msgstr "%s hinzugefügt, noch nicht gespeichert."
+
+msgid "%s deactivated, not saved yet."
+msgstr "%s deaktiviert, noch nicht gespeichert."
+
+msgid "%s deleted, not saved yet."
+msgstr "%s gelöscht, noch nicht gespeichert."
+
+msgid "Changes discarded."
+msgstr "Änderungen verworfen."
+
+msgid "Save your changes first."
+msgstr "Speichern Sie zuerst Ihre Änderungen."
+
+msgid "Before the first recorded change"
+msgstr "Vor der ersten aufgezeichneten Änderung"
+
+msgid "Assistant: %s"
+msgstr "Assistent: %s"
+
+msgid "Restore the version of %s"
+msgstr "Version vom %s wiederherstellen"
+
+msgid "This would change now"
+msgstr "Das würde sich jetzt ändern"
+
+msgid "Nothing. These settings are the same today."
+msgstr "Nichts. Diese Einstellungen sind heute dieselben."
+
+msgid "Restoring can be undone: the version of now stays in the history."
+msgstr "Das lässt sich rückgängig machen: Die jetzige Version bleibt im Verlauf."
+
+msgid "Current"
+msgstr "Aktuell"
+
+msgid "restored"
+msgstr "wiederhergestellt"
+
+msgid "Restore…"
+msgstr "Wiederherstellen …"
+
+msgid "No changes recorded yet. From now on every saved change is kept here, the last 100."
+msgstr "Noch keine Änderungen aufgezeichnet. Ab jetzt bleibt hier jede gespeicherte Änderung, die letzten 100."
+
+msgid "Show changes of all three: post types, taxonomies, field groups"
+msgstr "Änderungen von allen dreien zeigen: Post Types, Taxonomien, Feldgruppen"
+
+msgid "Version restored."
+msgstr "Version wiederhergestellt."
+
+msgid "Site (name, icon, start page, post types, taxonomies, field groups; information on theme, plugins, users)"
+msgstr "Website (Name, Icon, Startseite, Post Types, Taxonomien, Feldgruppen; Informationen zu Theme, Plugins, Benutzern)"
+
+msgid "%1$s has %2$d post. It stays in the database, but nobody can reach it."
+msgid_plural "%1$s has %2$d posts. They stay in the database, but nobody can reach them."
+msgstr[0] "%1$s hat %2$d Beitrag. Er bleibt in der Datenbank, ist aber nicht erreichbar."
+msgstr[1] "%1$s hat %2$d Beiträge. Sie bleiben in der Datenbank, sind aber nicht erreichbar."
+
+msgid "%d term"
+msgid_plural "%d terms"
+msgstr[0] "%d Begriff"
+msgstr[1] "%d Begriffe"
+
+msgid "%1$d post will be migrated from “%2$s”"
+msgid_plural "%1$d posts will be migrated from “%2$s”"
+msgstr[0] "%1$d Beitrag zieht von „%2$s“ um"
+msgstr[1] "%1$d Beiträge ziehen von „%2$s“ um"
+
+msgid "%1$d term will be migrated from “%2$s”"
+msgid_plural "%1$d terms will be migrated from “%2$s”"
+msgstr[0] "%1$d Begriff zieht von „%2$s“ um"
+msgstr[1] "%1$d Begriffe ziehen von „%2$s“ um"
+
+msgid "%d post uses this post type"
+msgid_plural "%d posts use this post type"
+msgstr[0] "%d Beitrag nutzt diesen Post Type"
+msgstr[1] "%d Beiträge nutzen diesen Post Type"
+
+msgid "%1$s inactive. %2$d post stays in the database."
+msgid_plural "%1$s inactive. %2$d posts stay in the database."
+msgstr[0] "%1$s inaktiv. %2$d Beitrag bleibt in der Datenbank."
+msgstr[1] "%1$s inaktiv. %2$d Beiträge bleiben in der Datenbank."

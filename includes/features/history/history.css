@@ -1,0 +1,24 @@
+/* The history of settings: button "History" and its window. */
+.snn-hist { width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 60px); padding: 0; border: 1px solid #8c8f94; background: #fff; color: #1e1e1e; font-size: 13px; overscroll-behavior: contain; }
+.snn-hist::backdrop { background: rgba(0, 0, 0, .5); }
+.snn-hist[open] { display: flex; flex-direction: column; }
+.snn-hist .sh-t { display: flex; gap: 10px; align-items: center; padding: 12px 18px; border-bottom: 1px solid #dcdcde; }
+.snn-hist h2 { flex: 1; font-size: 16px; margin: 0; }
+.snn-hist h3 { font-size: 14px; margin: 16px 0 4px; }
+.snn-hist .sh-t button { border: 0; background: none; width: 32px; height: 32px; padding: 0; cursor: pointer; }
+.snn-hist .sh-b { overflow: auto; padding: 4px 18px 12px; }
+.snn-hist .sh-v { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #dcdcde; }
+.snn-hist .sh-v:last-child { border: 0; }
+.snn-hist .sh-v > div { min-width: 0; }
+.snn-hist .sh-v span { border: 1px solid #dcdcde; background: #f6f7f7; padding: 0 6px; margin: 0 4px 0 6px; font-size: 11px; }
+.snn-hist .sh-v .button { flex: none; }
+.snn-hist small { color: #5f656b; font-size: 12px; }
+.snn-hist ul { margin: 6px 0 0; padding-left: 18px; list-style: disc; }
+.snn-hist li { margin: 0 0 3px; overflow-wrap: anywhere; }
+.snn-hist fieldset { border: 0; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.snn-hist legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.snn-hist .sh-wa, .snn-hist .sh-err { border-left: 4px solid #dba617; background: #fcf9e8; padding: 8px 12px; margin: 10px 0; }
+.snn-hist .sh-err { border-color: #b32d2e; background: #fcf0f1; margin: 10px 18px 0; }
+.snn-hist .sh-f { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid #dcdcde; }
+.snn-hist .sh-f:empty { display: none; }
+@media (max-width: 600px) { .snn-hist .sh-v { flex-direction: column; } }

@@ -1,7 +1,7 @@
 <?php
 /**
  * Short names of post types and taxonomies: which ones may be used, and what has to move along when one changes.
- * Used by post-types-settings.php and taxonomy-settings.php.
+ * Used by content-model.php and the settings history.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -22,19 +22,19 @@ const SNN_RESERVED_NAMES = array( 'post', 'posts', 'page', 'pages', 'attachment'
  */
 function snn_name_problem( $slug, $max, array $taken, array $own, $exists ) {
 	if ( '' === $slug ) {
-		return __( 'The short name is missing.', 'snn' );
+		return __( 'Slug is required.', 'snn' );
 	}
 	if ( strlen( $slug ) > $max ) {
-		/* translators: 1: short name, 2: number of letters */
-		return sprintf( __( '“%1$s” is too long. The limit is %2$d letters.', 'snn' ), $slug, $max );
+		/* translators: 1: slug, 2: number of characters */
+		return sprintf( __( '“%1$s” is too long. The limit is %2$d characters.', 'snn' ), $slug, $max );
 	}
 	if ( in_array( $slug, $taken, true ) ) {
-		/* translators: %s: short name */
+		/* translators: %s: slug */
 		return sprintf( __( '“%s” is used twice.', 'snn' ), $slug );
 	}
 	if ( in_array( $slug, SNN_RESERVED_NAMES, true ) || ( $exists( $slug ) && ! in_array( $slug, $own, true ) ) ) {
-		/* translators: %s: short name */
-		return sprintf( __( '“%s” is already used by WordPress or a plugin. Choose another short name.', 'snn' ), $slug );
+		/* translators: %s: slug */
+		return sprintf( __( '“%s” is already used by WordPress or a plugin. Choose another slug.', 'snn' ), $slug );
 	}
 	return '';
 }
@@ -42,6 +42,7 @@ function snn_name_problem( $slug, $max, array $taken, array $own, $exists ) {
 /** A post type got a new short name: its entries, its taxonomies and its field groups move along. */
 function snn_rename_post_type( $from, $to ) {
 	global $wpdb;
+	SNN_Settings_History::move( 'content', array( 'type', $from, $to ) );
 	$wpdb->update( $wpdb->posts, array( 'post_type' => $to ), array( 'post_type' => $from ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$swap = fn( $list ) => array_map( fn( $x ) => $x === $from ? $to : $x, (array) $list );
 	$tax  = get_option( 'snn_taxonomies', array() );
@@ -69,6 +70,7 @@ function snn_rename_post_type( $from, $to ) {
 /** A taxonomy got a new short name: its terms and field groups move along. */
 function snn_rename_taxonomy( $from, $to ) {
 	global $wpdb;
+	SNN_Settings_History::move( 'content', array( 'tax', $from, $to ) );
 	$wpdb->update( $wpdb->term_taxonomy, array( 'taxonomy' => $to ), array( 'taxonomy' => $from ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$groups = get_option( 'snn_field_groups' );
 	if ( is_array( $groups ) ) {
@@ -81,12 +83,4 @@ function snn_rename_taxonomy( $from, $to ) {
 	}
 	delete_option( $from . '_children' );
 	wp_cache_flush();
-}
-
-/** The message after saving: what was not taken over, and why. */
-function snn_names_notice( array $problems, $done ) {
-	echo '<div class="notice notice-success"><p>' . esc_html( $done ) . '</p></div>';
-	foreach ( $problems as $text ) {
-		echo '<div class="notice notice-error"><p>' . esc_html( $text ) . ' ' . esc_html__( 'This row was not changed.', 'snn' ) . '</p></div>';
-	}
 }

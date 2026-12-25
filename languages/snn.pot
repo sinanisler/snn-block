@@ -18920,3 +18920,581 @@ msgid "%1$d entry, %2$d px high, %3$d px wide."
 msgid_plural "%1$d entries, %2$d px high, %3$d px wide."
 msgstr[0] ""
 msgstr[1] ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "(no label)"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Title field. The permalink is made from it."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Content editor. The block editor also needs Show in REST."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Featured image."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Manual excerpt field."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Author selection and author column."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Comments and the discussion settings."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Editorial notes on blocks inside the block editor. Not visible to visitors. Needs Editor."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Stores earlier versions of each post."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Post meta in the editor and the REST API."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Order (menu_order), and Parent if Hierarchical is on."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Public"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Single URLs, archive and search on the front end. Off: private, only usable in your own loops."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Archive at the rewrite slug, uses the archive-{slug} template. Needs Public."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Parent and child posts, like Pages. The Parent field needs Page Attributes."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Admin screens to list and edit posts."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Own entry in the admin menu. Needs Show UI."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Posts can be selected in navigation menus."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "REST API endpoint. Off: the classic editor opens instead of the block editor."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Sortable Order column (menu_order) in the post list. An SNN option, not a register_post_type argument."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "On: like categories, with parent terms and checkboxes. Off: like tags, typed in freely."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Term archives on the front end."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Show Admin Column"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Column with the terms in the post list."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "REST API endpoint. Needed for the term panel in the block editor."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Plural Label is required."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Singular Label is required."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Slug is required."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "“%s” is already used by WordPress or a plugin. Choose another slug."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "“%s” is used twice."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "“%1$s” is too long. The limit is %2$d characters."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Rewrite Slug is required."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "/%1$s/ is already used by “%2$s”."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Select at least one post type."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "unsaved"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "inactive"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "private"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "error"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "%s: Active"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Add Taxonomy"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "View Posts"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Manage Terms"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Delete…"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Actions for %s"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Move %s, arrow keys up and down"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Drag to sort, or use the arrow keys"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "also: %s"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "1 taxonomy"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Search post types, taxonomies, slugs"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Slug"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Field Groups"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "No results."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "No custom post types yet."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Empty Post Type"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "No preset"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Built-in and plugins"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "URLs change, 301 redirect from /%s/"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "URLs change. /%s/ will answer “not found”"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Plural Label"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Admin menu, list and archive title. Used for: All Events, Search Events, No Events found."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Admin menu, column and panel title."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Singular Label"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "One post. Used for: Add Event, Edit Event, View Event."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "One term. Used for: Add Service, Edit Service, Parent Service."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Post type key for register_post_type(), up to 20 characters. If you change it, posts, taxonomies and field groups are migrated."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Taxonomy key for register_taxonomy(), up to 32 characters. If you change it, terms and field groups are migrated."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Rewrite Slug"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "URL base: %s. Independent of the slug."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Registered by WordPress. Labels and arguments are read-only. Taxonomies and field groups can be attached."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Registered by a plugin. Labels and arguments are read-only. Taxonomies and field groups can be attached."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Hierarchical is on, but without Page Attributes there is no Parent field."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Show Order needs Page Attributes to edit the order."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Without Show in REST the classic editor opens. SNN blocks are not available."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Select dashicon, now %s"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "The page “%1$s” already uses /%2$s/. The archive would override it."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Disable archive"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Supports"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Arguments"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "not created, uses %s"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "after saving"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Relations"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Attach an existing taxonomy"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Attach…"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Add New"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Registered by WordPress or a plugin. Read-only."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "(not registered)"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Add Terms"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Separated by commas. Created when you save. Sorting, parents and deleting: Manage Terms."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Concert, Workshop, Talk"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "For existing post types"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Slug already registered"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Regions"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Recipes"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Region"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Recipe"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "The page “%1$s” already uses /%2$s/. Has Archive starts off."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Included"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Taxonomy: %s"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Field Group: %s"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Add Post Type"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Delete %s?"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "It is empty. Nothing else is affected."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Deactivate only"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Not registered, but settings and posts are kept"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Convert posts to another post type"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Content and post meta are kept"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Target post type"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Delete the post type, keep posts in the database"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Posts are back when “%s” is registered again"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Posts are not affected. %1$s stay in the database and are back when “%2$s” is registered again."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Deactivate"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Dashicons"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Reload"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Errors in: %s"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Unsaved changes"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "All changes saved"
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Not saved. Please fix the error first."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Saved. Permalinks updated."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Nothing was saved. Please try again."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "%s added, not saved yet."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "%s deactivated, not saved yet."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "%s deleted, not saved yet."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Changes discarded."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "Save your changes first."
+msgstr ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "%d term"
+msgid_plural "%d terms"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "%1$d post will be migrated from “%2$s”"
+msgid_plural "%1$d posts will be migrated from “%2$s”"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "%1$d term will be migrated from “%2$s”"
+msgid_plural "%1$d terms will be migrated from “%2$s”"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "%d post uses this post type"
+msgid_plural "%d posts use this post type"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/content-model/assets/admin.js
+msgid "%1$s inactive. %2$d post stays in the database."
+msgid_plural "%1$s inactive. %2$d posts stay in the database."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/history/history.js
+msgid "Before the first recorded change"
+msgstr ""
+
+#: includes/features/history/history.js
+msgid "Assistant: %s"
+msgstr ""
+
+#: includes/features/history/history.js
+msgid "Restore the version of %s"
+msgstr ""
+
+#: includes/features/history/history.js
+msgid "History"
+msgstr ""
+
+#: includes/features/history/history.js
+msgid "This would change now"
+msgstr ""
+
+#: includes/features/history/history.js
+msgid "Nothing. These settings are the same today."
+msgstr ""
+
+#: includes/features/history/history.js
+msgid "Restoring can be undone: the version of now stays in the history."
+msgstr ""
+
+#: includes/features/history/history.js
+msgid "Current"
+msgstr ""
+
+#: includes/features/history/history.js
+msgid "restored"
+msgstr ""
+
+#: includes/features/history/history.js
+msgid "Restore…"
+msgstr ""
+
+#: includes/features/history/history.js
+msgid "No changes recorded yet. From now on every saved change is kept here, the last 100."
+msgstr ""
+
+#: includes/features/history/history.js
+msgid "Show changes of all three: post types, taxonomies, field groups"
+msgstr ""
+
+#: includes/features/history/history.js
+msgid "Version restored."
+msgstr ""

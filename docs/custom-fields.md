@@ -15,6 +15,7 @@ Types: text, long text, formatted text, number, email, link, one choice, several
 - Dates are stored as `2027-02-20`, numbers with a point: both can be sorted and filtered.
 - Values are part of the revisions.
 - Deleting a field or group never deletes content.
+- **History** has the earlier versions, with restore ([settings-history.md](settings-history.md)).
 
 ## Tags
 

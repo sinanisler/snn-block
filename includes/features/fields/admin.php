@@ -15,7 +15,9 @@ class SNN_Fields_Admin {
 	public static function init() {
 		add_action( 'admin_menu', function () {
 			add_submenu_page( 'snn-settings', __( 'Custom Fields', 'snn' ), __( 'Custom Fields', 'snn' ), 'manage_options', self::PAGE, function () {
-				echo '<div class="wrap" id="snn-cf"><h1>' . esc_html__( 'Custom Fields', 'snn' ) . '</h1></div>';
+				echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__( 'Custom Fields', 'snn' ) . '</h1>';
+				SNN_Settings_History::button( 'content', array( 'field_groups' ) );
+				echo '<div id="snn-cf"></div></div>';
 			} );
 		} );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
@@ -32,6 +34,7 @@ class SNN_Fields_Admin {
 		wp_enqueue_style( 'snn-fields-admin', $url . 'admin.css', array( 'dashicons' ), (string) filemtime( __DIR__ . '/assets/admin.css' ) );
 		wp_enqueue_script( 'snn-fields-admin', $url . 'admin.js', array( 'wp-i18n', 'wp-api-fetch' ), (string) filemtime( __DIR__ . '/assets/admin.js' ), true );
 		wp_set_script_translations( 'snn-fields-admin', 'snn', SNN_PATH . 'languages' );
+		SNN_Settings_History::assets( SNN_Content_History::labels() );
 		$formats = array( 'date' => SNN_Fields::formats( 'date' ), 'time' => SNN_Fields::formats( 'time' ), 'datetime' => SNN_Fields::formats( 'datetime' ) );
 		wp_add_inline_script( 'snn-fields-admin', 'window.snnFieldsData = ' . wp_json_encode( self::state() + array(
 			'types'    => self::types(),
@@ -146,6 +149,11 @@ class SNN_Fields_Admin {
 				$new = array( 'name' => sanitize_text_field( (string) ( $t['name'] ?? $slug ) ), 'slug' => $slug );
 				foreach ( 'post_types' === $part ? array( 'private', 'show_in_menu', 'show_ui', 'show_in_nav_menus', 'show_order', 'has_archive', 'show_in_rest', 'hierarchical' ) : array( 'hierarchical', 'add_columns' ) as $k ) {
 					$new[ $k ] = empty( $t[ $k ] ) ? 0 : 1;
+				}
+				foreach ( array( 'singular', 'rewrite', 'active', 'public', 'show_in_rest' ) as $k ) { // Only files of newer versions have them.
+					if ( isset( $t[ $k ] ) && is_scalar( $t[ $k ] ) && ! isset( $new[ $k ] ) ) {
+						$new[ $k ] = in_array( $k, array( 'singular', 'rewrite' ), true ) ? sanitize_text_field( (string) $t[ $k ] ) : (int) (bool) $t[ $k ];
+					}
 				}
 				if ( 'post_types' === $part ) {
 					$new['dashicon'] = sanitize_html_class( (string) ( $t['dashicon'] ?? '' ), 'dashicons-admin-page' );

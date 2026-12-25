@@ -161,7 +161,10 @@ Research and order: `settings-next-report-2026-12-25/`. Plan and prototype of th
 
 - [x] Nine faults repaired: Draft Revision kept no backslashes and damaged blocks, renamed post types and taxonomies lost their entries, names WordPress uses, last administrator, allowlist, JSON uploads, forms of people without the admin area.
 - [x] Admin Design ([admin-design.md](admin-design.md)), owner's idea: brand, menu (size, width, order, names, icons, roles), top bar, login, dashboard with every box. Login Settings and Dashboard Settings are gone; "Editing" has the rest. Report: `admin-design-report-2026-12-25/`.
-- [ ] Post Types and Taxonomies as one page, with ready starts and MCP tools.
+- [x] Post Types & Taxonomies as one page ([post-types.md](post-types.md)), with presets and MCP tools. Report: `post-types-report-2026-12-25/`.
+- [x] [Settings history](settings-history.md) with restore for post types, taxonomies and field groups.
+- [ ] **Every SNN Settings feature works over MCP** (owner, 25 Dec): read and change, with the code and checks of its page. Checked 25 Dec, still without tools for their settings: Admin Design, Editing, Security, Redirects, SMTP Mail, Mail Logs, Role Manager, Cookie Settings, Accessibility, AI Settings, AI Agent, Interactions, Search Logs, Activity Logs, Media Settings, Code Snippets, Block Editor, Integrations, Translation, Static Deploy; SEO has tools for pages, not for its settings.
+- [ ] **History for the other important settings** (owner, 25 Dec), because assistants can change them: code snippets, redirects, SEO, security, mail, roles, Admin Design, cookies. Keys and passwords stay out.
 - [ ] Shared base: start page with groups, search and state; export and import of all settings; keys in one place; MCP with its own switch.
 - [ ] Later points of Admin Design: favourites, a "More" group, an order for each role, pulling the menu wider with the mouse.
 

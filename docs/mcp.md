@@ -31,7 +31,7 @@ How a request travels, step by step (interactive): https://prototype.sinan.im/sn
 | `snn-update-site-settings` | Site name, tagline, icon, start page and blog page (group Site) |
 | `snn-upload-media` | A file from an address or base64 |
 
-All other abilities (posts, terms, SEO, media list) are found with `mcp-adapter-discover-abilities`.
+Post types, taxonomies, custom fields and the settings history ([post-types.md](post-types.md), [settings-history.md](settings-history.md)), and all other abilities (posts, terms, SEO, media list) are found with `mcp-adapter-discover-abilities`.
 
 ## A block as an object
 

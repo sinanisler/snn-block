@@ -258,10 +258,10 @@ function snn_native_start_here() {
 			'6. Give every section a name, use one h1, real headings in order, and alt texts. Set tablet and mobile where a grid or a large size needs it.',
 			'7. Parts used on many pages: a component (snn/create-component). Header, footer and templates: topic templates.',
 			'8. If no setting fits: css on the block or class. If no block fits (a form, a video, an embed): the code block, as the last choice.',
-			'Content with a fixed shape (events, people, products of your own): custom fields. snn/get-fields shows them and how to use them in blocks, snn/save-field-group makes them, snn/set-field-values fills them in.',
+			'Content with a fixed shape (events, people, products of your own): a post type with its taxonomy (snn/get-content-types, snn/save-post-type, snn/save-taxonomy) and custom fields. snn/get-fields shows them and how to use them in blocks, snn/save-field-group makes them, snn/set-field-values fills them in.',
 			'Links inside the site: {site_url}/about/ (right in a subfolder too). Start page, blog page, site name, tagline and icon: snn/update-site-settings. To trash a page: snn/update-post-metadata with status trash.',
 			'A write that has a mistake saves nothing and lists every problem. dry_run: true checks without saving. Each page write returns undo_revision for snn/undo-page. Each design write (classes, global styles, fonts) returns undo_version for snn/restore-design.',
-			'Classes and global styles change the whole site. Before a big change, name the design with snn/name-design. snn/design-history lists earlier versions.',
+			'Classes and global styles change the whole site. Before a big change, name the design with snn/name-design. snn/design-history lists earlier versions. Post types, taxonomies and field groups have a history of their own: snn/settings-history and snn/restore-settings.',
 		),
 		'node'  => array(
 			'block' => 'section', 'name' => 'Hero', 'classes' => array( 'hero' ), 'set' => array( 'padding' => '96px 24px' ), 'mobile' => array( 'padding' => '48px 20px' ),

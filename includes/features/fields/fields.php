@@ -237,8 +237,9 @@ class SNN_Fields {
 	}
 
 	/** Gives the values of a field its new name, or the parts of its rows theirs. A value that is there already stays. */
-	private static function move_values( array $places, $from, $to, array $subs ) {
+	public static function move_values( array $places, $from, $to, array $subs ) {
 		global $wpdb;
+		SNN_Settings_History::move( 'content', array( 'field', $from, $to, $places, $subs ) );
 		$in    = fn( $list ) => implode( ',', array_map( fn( $x ) => $wpdb->prepare( '%s', $x ), $list ) );
 		$found = array();
 		if ( $places['types'] ) {

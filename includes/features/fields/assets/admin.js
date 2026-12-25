@@ -26,6 +26,9 @@
 	const NOTE = 'snn-cf-note';
 	const S = { tab: 'groups', groups: clone( D.groups ), saved: clone( D.groups ), undo: D.undo, sel: 0, open: null, add: null, gset: false, note: null, errors: {}, search: '', back: null, imp: null, exp: null, content: false, busy: false };
 	S.groups.length || ( S.sel = -1 );
+	// The page of the post types links to one group.
+	const asked = S.groups.findIndex( ( g ) => g.id === new URLSearchParams( window.location.search ).get( 'group' ) );
+	if ( asked > -1 ) S.sel = asked;
 	const dirty = () => JSON.stringify( S.groups ) !== JSON.stringify( S.saved );
 	const G = () => S.groups[ S.sel ];
 	const parts = ( p ) => String( p ).split( '.' );

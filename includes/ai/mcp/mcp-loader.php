@@ -65,12 +65,12 @@ function snn_mcp_ability_groups() {
             ),
         ),
         'site'     => array(
-            'label'     => __( 'Site (name, icon, start page; information on theme, plugins, users)', 'snn' ),
-            'abilities' => array(
-                'snn/update-site-settings', 'snn/save-field-group', 'snn/get-site-info', 'snn/active-theme-info', 'snn/installed-plugin-list-and-infos', 'snn/get-users',
+            'label'     => __( 'Site (name, icon, start page, post types, taxonomies, field groups; information on theme, plugins, users)', 'snn' ),
+            'abilities' => array_merge( $native['site'], array(
+                'snn/get-site-info', 'snn/active-theme-info', 'snn/installed-plugin-list-and-infos', 'snn/get-users',
                 // WordPress's own: without this they would ignore the switches.
                 'core/get-site-info', 'core/get-user-info', 'core/get-environment-info', 'core/settings-get', 'core/users-query',
-            ),
+            ) ),
         ),
         'stock-images' => array(
             'label'     => __( 'Stock photos (Pixabay search and import)', 'snn' ),

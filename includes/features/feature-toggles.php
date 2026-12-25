@@ -62,16 +62,12 @@ function snn_get_features() {
             'dashicon' => 'dashicons-shield',
         ),
         'snn-custom-post-types' => array(
-            'label'    => __( 'Post Types', 'snn' ),
+            'label'    => __( 'Post Types & Taxonomies', 'snn' ),
             'dashicon' => 'dashicons-admin-post',
         ),
         'snn-custom-fields' => array(
             'label'    => __( 'Custom Fields', 'snn' ),
             'dashicon' => 'dashicons-admin-page',
-        ),
-        'snn-taxonomies' => array(
-            'label'    => __( 'Taxonomies', 'snn' ),
-            'dashicon' => 'dashicons-category',
         ),
         'snn-seo-settings' => array(
             'label'    => __( 'SEO', 'snn' ),

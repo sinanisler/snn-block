@@ -45,7 +45,7 @@ function snn_native_save_field_group( array $input ) {
 		}
 		array_splice( $groups, $at, 1 );
 		$done = SNN_Fields::save_groups( $groups );
-		return is_wp_error( $done ) ? $done : array( 'deleted' => $id, 'note' => 'The values stay in the database.' );
+		return is_wp_error( $done ) ? $done : array( 'deleted' => $id, 'note' => 'The values stay in the database.', 'undo_version' => SNN_Settings_History::record( 'content' ) );
 	}
 	// Nothing is dropped without a word: an unknown type or place is a mistake.
 	$types = array_keys( snn_native_field_types() );
@@ -104,7 +104,7 @@ function snn_native_save_field_group( array $input ) {
 		return $bad ? new WP_Error( 'snn_fields', implode( ' ', $bad ), array( 'status' => 400 ) ) : array( 'ok' => true, 'saved' => false );
 	}
 	$done = SNN_Fields::save_groups( $groups );
-	return is_wp_error( $done ) ? $done : array( 'group' => SNN_Fields::groups()[ $at ] );
+	return is_wp_error( $done ) ? $done : array( 'group' => SNN_Fields::groups()[ $at ], 'undo_version' => SNN_Settings_History::record( 'content' ) );
 }
 
 /** Where the values are: array( kind, id, sub ), or an error. */
