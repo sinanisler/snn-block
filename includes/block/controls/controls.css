@@ -2985,3 +2985,8 @@
 	color: var(--wp-admin-theme-color, #3858e9);
 	box-shadow: 0 0 0 1.5px var(--wp-admin-theme-color, #3858e9);
 }
+
+/* Dynamic data: a date in ready formats, under its tag. */
+.snn-pop-formats { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 8px; }
+.snn-pop-formats button { border: 1px solid #dcdcde; background: #fff; color: inherit; font-size: 12px; line-height: 1.4; padding: 4px 7px; cursor: pointer; }
+.snn-pop-formats button:hover { border-color: var(--wp-admin-theme-color, #3858e9); color: var(--wp-admin-theme-color, #3858e9); }

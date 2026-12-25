@@ -95,6 +95,12 @@ class SNN_TR_Store {
 					}
 				);
 			}
+			SNN_TR_Fields::page_texts( function ( $key, $type, $value, $label ) use ( &$site ) {
+				if ( SNN_TR_Text::has_words( $value ) ) {
+					$site[ $key ] = array( 'type' => $type, 'value' => $value, 'label' => $label, 'group' => __( 'Options pages', 'snn' ) );
+				}
+				return null;
+			} );
 			return $site;
 		}
 		if ( 'strings' === $doc ) {

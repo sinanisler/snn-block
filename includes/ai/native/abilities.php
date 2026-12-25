@@ -15,6 +15,9 @@
  *   snn/design-history   read    earlier versions of the design, and what is different in one
  *   snn/restore-design   write   an earlier version back, or a part of it
  *   snn/name-design      write   name the design as it is now, so it stays
+ *   snn/get-fields       read    the custom field groups, the types and how to show them
+ *   snn/save-field-group write   make, change or delete a group (admins)
+ *   snn/get-field-values, snn/set-field-values  read, write  of a post, term, user or the options pages
  *   snn/update-site-settings  write  site name, tagline, icon, start page and blog page
  *
  */
@@ -27,13 +30,17 @@ require_once __DIR__ . '/class-snn-native-check.php';
 require_once __DIR__ . '/class-snn-native-tree.php';
 require_once __DIR__ . '/class-snn-native-page.php';
 require_once __DIR__ . '/guide.php';
+if ( class_exists( 'SNN_Fields' ) ) {
+	require_once __DIR__ . '/fields.php';
+}
 
 /** The abilities of this file, by group of the MCP settings. */
 function snn_native_ability_names() {
+	$fields = class_exists( 'SNN_Fields' );
 	return array(
-		'content' => array( 'snn/start-here', 'snn/get-page', 'snn/build-page', 'snn/edit-page', 'snn/undo-page', 'snn/upload-media' ),
+		'content' => array_merge( $fields ? array( 'snn/get-fields', 'snn/get-field-values', 'snn/set-field-values' ) : array(), array( 'snn/start-here', 'snn/get-page', 'snn/build-page', 'snn/edit-page', 'snn/undo-page', 'snn/upload-media' ) ),
 		'design'  => array( 'snn/get-classes', 'snn/save-classes', 'snn/list-templates', 'snn/open-template', 'snn/design-history', 'snn/restore-design', 'snn/name-design' ),
-		'site'    => array( 'snn/update-site-settings' ),
+		'site'    => array_merge( array( 'snn/update-site-settings' ), $fields ? array( 'snn/save-field-group' ) : array() ),
 	);
 }
 
@@ -73,6 +80,14 @@ function snn_register_native_abilities() {
 			)
 		);
 	};
+
+	if ( class_exists( 'SNN_Fields' ) ) {
+		$where = array( 'post_id' => array( 'type' => 'integer' ), 'term_id' => array( 'type' => 'integer' ), 'user_id' => array( 'type' => 'integer' ), 'options' => array( 'type' => 'boolean', 'description' => 'true for the options pages.' ) );
+		$add( 'snn/get-fields', __( 'Get Custom Fields', 'snn' ), __( 'The custom field groups of this site, the field types with the form of their values, and how to show, loop through and sort by a field.', 'snn' ), array(), array(), 'snn_native_get_fields', $edit, true );
+		$add( 'snn/save-field-group', __( 'Save Field Group', 'snn' ), __( 'Make or change a group of custom fields. With the id of a group only the keys you send change; fields is always the whole list. Without id a new group. Call snn/get-fields first.', 'snn' ), array( 'group' => array( 'type' => 'object', 'description' => '{id?, title, icon (dashicon name), position: below or side, places: {types: [post types], taxes: [taxonomies], users: bool, options: bool}, fields: [{label, name, type, help, required, width (percent), showIf: {field, op: is, not, filled or empty, value}, and the settings of the type}]}. To rename a field and keep its values send was: the old name.' ), 'delete' => array( 'type' => 'boolean', 'description' => 'Delete the group with group.id. Only when the user says so.' ), 'dry_run' => $guards['dry_run'] ), array( 'group' ), 'snn_native_save_field_group', fn() => current_user_can( 'manage_options' ), false );
+		$add( 'snn/get-field-values', __( 'Get Field Values', 'snn' ), __( 'The values of the custom fields of a post, term, user or the options pages.', 'snn' ), $where, array(), 'snn_native_field_values', $edit, true );
+		$add( 'snn/set-field-values', __( 'Set Field Values', 'snn' ), __( 'Fill in custom fields by name. Only the names you send change; an empty text removes a value. A wrong value is named with the right form, and nothing is saved.', 'snn' ), $where + array( 'values' => array( 'type' => 'object', 'description' => '{"start": "2027-02-20", "program": [{"time": "18:00", "item": "Doors open"}]}' ) ), array( 'values' ), 'snn_native_set_field_values', $edit, false, true );
+	}
 
 	$add( 'snn/start-here', __( 'Start here', 'snn' ), __( 'Call this first. How to build with the blocks of this site, the list of blocks, and what the site has: colors, variables, fonts, classes, components and screen sizes.', 'snn' ), array(), array(), 'snn_native_start_here', $edit, true );
 

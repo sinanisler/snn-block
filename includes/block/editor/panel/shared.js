@@ -63,8 +63,11 @@
 	// below is only the fallback for a page without definitions.
 	const QUERY_FALLBACK = {
 		enabled: false,
+		source: '',
+		field: '',
 		postType: 'post',
 		orderBy: 'date',
+		orderField: '',
 		order: 'DESC',
 		perPage: '10',
 		offset: '0',

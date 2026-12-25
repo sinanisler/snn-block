@@ -13,17 +13,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 class SNN_TR_Fields {
 
 	/** Kinds of custom fields people read as sentences. Choices (select, radio) are values that code may compare. */
-	const KINDS = array( 'text' => 'text', 'double_text' => 'text', 'textarea' => 'text', 'double_textarea' => 'text', 'rich_text' => 'html', 'basic_rich_text' => 'html' );
+	const KINDS = array( 'text' => 'text', 'textarea' => 'text', 'rich' => 'html', 'link' => 'link', 'rows' => 'rows' );
 
 	/** meta key => array( kind, label ) of a post. */
 	private static function custom( WP_Post $post ) {
 		static $cache = array();
 		if ( ! isset( $cache[ $post->ID ] ) ) {
 			$out = array();
-			foreach ( (array) get_option( 'snn_custom_fields', array() ) as $f ) {
-				if ( ! empty( $f['name'] ) && isset( self::KINDS[ $f['type'] ?? '' ] ) && in_array( $post->post_type, (array) ( $f['post_type'] ?? array() ), true ) ) {
-					$out[ $f['name'] ] = array( self::KINDS[ $f['type'] ], ! empty( $f['label'] ) ? $f['label'] : $f['name'] );
-				}
+			foreach ( class_exists( 'SNN_Fields' ) ? SNN_Fields::groups_for( 'post', $post->post_type ) : array() as $g ) {
+				$out += self::texts( $g['fields'] );
 			}
 			$out += self::acf( $post );
 			foreach ( (array) apply_filters( 'snn_translation_fields', array(), $post ) as $key => $kind ) {
@@ -32,6 +30,30 @@ class SNN_TR_Fields {
 			$cache[ $post->ID ] = $out;
 		}
 		return $cache[ $post->ID ];
+	}
+
+	/** The fields of a group that hold texts: name => array( kind, label, parts of a row ). */
+	private static function texts( array $fields ) {
+		$out = array();
+		foreach ( $fields as $f ) {
+			if ( isset( self::KINDS[ $f['type'] ] ) ) {
+				$out[ $f['name'] ] = array( self::KINDS[ $f['type'] ], $f['label'], 'rows' === $f['type'] ? self::texts( $f['fields'] ) : array() );
+			}
+		}
+		return $out;
+	}
+
+	/** The texts of an options page's fields, with the translation of the whole site. */
+	public static function page_texts( callable $fn, $only = '' ) {
+		$value = null;
+		foreach ( class_exists( 'SNN_Fields' ) ? SNN_Fields::groups_for( 'option' ) : array() as $g ) {
+			foreach ( self::texts( $g['fields'] ) as $name => $f ) {
+				if ( '' === $only || $only === $name ) {
+					$value = self::walk( 'option:' . $name, $f[0], get_option( 'snn_opt_' . $name, '' ), $g['title'] . ' · ' . $f[1], $fn, $f[2] );
+				}
+			}
+		}
+		return $value;
 	}
 
 	/** Advanced Custom Fields: its texts by the names they are saved under (a field in a group: group_field, in a repeater: rows_0_field). */
@@ -70,10 +92,24 @@ class SNN_TR_Fields {
 	}
 
 	/** Calls $fn( key, type, value, label ) for each text of a field's value; returns the value with its answers. */
-	private static function walk( $key, $kind, $value, $label, callable $fn ) {
-		if ( is_array( $value ) ) { // A repeater, or a field of two.
+	private static function walk( $key, $kind, $value, $label, callable $fn, array $parts = array() ) {
+		if ( 'link' === $kind ) {
+			if ( is_array( $value ) && ! empty( $value['text'] ) ) {
+				$value['text'] = self::walk( $key . '.text', 'text', $value['text'], $label, $fn );
+			}
+			return $value;
+		}
+		if ( is_array( $value ) ) {
 			foreach ( $value as $i => $one ) {
-				$value[ $i ] = self::walk( $key . '.' . $i, $kind, $one, $label, $fn );
+				if ( 'rows' === $kind && is_array( $one ) && isset( $one['_id'] ) ) { // By the ID of the row: its translation stays with it when rows are sorted.
+					foreach ( $parts as $name => $f ) {
+						if ( isset( $one[ $name ] ) ) {
+							$value[ $i ][ $name ] = self::walk( $key . '.' . $one['_id'] . '.' . $name, $f[0], $one[ $name ], $label . ' · ' . $f[1], $fn );
+						}
+					}
+				} else { // A list of the older version, or of another plugin.
+					$value[ $i ] = self::walk( $key . '.' . $i, 'rows' === $kind ? ( reset( $parts )[0] ?? 'text' ) : $kind, $one, $label, $fn );
+				}
 			}
 			return $value;
 		}
@@ -94,7 +130,7 @@ class SNN_TR_Fields {
 			self::walk( 'field:' . $name, $f[0], get_post_meta( $post->ID, $name, true ), $f[1], function ( $key, $type, $value, $label ) use ( $add, $group ) {
 				$add( $key, $type, $value, $label, $group );
 				return null;
-			} );
+			}, $f[2] ?? array() );
 		}
 		if ( 'product' !== $post->post_type ) {
 			return;
@@ -124,6 +160,13 @@ class SNN_TR_Fields {
 
 	public static function front() {
 		add_filter( 'get_post_metadata', array( __CLASS__, 'meta' ), 11, 4 );
+		add_filter( 'snn_fields_option', function ( $value, $name ) {
+			$map = SNN_TR_Front::map( 'site' );
+			return ! $map || '' === $value ? $value : ( self::page_texts( function ( $k, $type, $text ) use ( $map ) {
+				$to = $map[ $k ] ?? '';
+				return '' === $to ? null : ( 'rich' === $type ? SNN_TR_Text::join( $to, $text ) : $to );
+			}, $name ) ?? $value );
+		}, 10, 2 );
 		add_filter( 'woocommerce_attribute_label', array( __CLASS__, 'attribute' ), 11, 3 );
 		add_filter( 'woocommerce_variation_option_name', array( __CLASS__, 'option' ), 10, 4 );
 		add_filter( 'woocommerce_display_product_attributes', array( __CLASS__, 'table' ), 10, 2 );
@@ -152,7 +195,7 @@ class SNN_TR_Fields {
 		$new  = self::walk( 'field:' . $key, $f[0], $raw, $f[1], function ( $k, $type, $text ) use ( $map ) {
 			$to = $map[ $k ] ?? '';
 			return '' === $to ? null : ( 'rich' === $type ? SNN_TR_Text::join( $to, $text ) : $to );
-		} );
+		}, $f[2] ?? array() );
 		// WordPress takes the first of a list as the single value.
 		return $new === $raw ? $value : array( $new );
 	}

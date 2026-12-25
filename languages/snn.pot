@@ -17714,3 +17714,751 @@ msgid "%d result"
 msgid_plural "%d results"
 msgstr[0] ""
 msgstr[1] ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/query-fields.js
+msgid "Repeat for each"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "A post of the query, or one row, picture or related post of a custom field."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/query-fields.js includes/features/fields/assets/admin.js
+msgid "Field"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "The custom field whose entries are shown one by one."
+msgstr ""
+
+#: includes/block/controls/tooltips.js includes/block/editor/panel/query-fields.js
+msgid "Field to sort by"
+msgstr ""
+
+#: includes/block/controls/tooltips.js
+msgid "Dates and numbers sort correctly. Posts without a value are left out."
+msgstr ""
+
+#: includes/block/editor/panel/query-fields.js
+msgid "Entry of a field"
+msgstr ""
+
+#: includes/block/editor/panel/query-fields.js
+msgid "Inside the loop use:"
+msgstr ""
+
+#: includes/block/editor/panel/query-fields.js
+msgid "Inside the loop use the tags of a post, such as {post_title} and {post_url}."
+msgstr ""
+
+#: includes/block/editor/panel/query-fields.js
+msgid "Make a field of the type Rows, Gallery or Related posts under SNN Settings → Custom Fields."
+msgstr ""
+
+#: includes/block/editor/panel/query-fields.js includes/features/fields/assets/form.js
+msgid "Please choose"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Choice"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Connections"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "One line"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Long text"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Several lines"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Formatted text"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Bold, italic, links, lists"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Price, seats, size"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Checked address"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "One choice"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "List or buttons"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Several choices"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Checkboxes"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "One checkbox"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Can be sorted and filtered"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Hours and minutes"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Date with time"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Both in one field"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "One picture"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Gallery"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Several pictures"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "File"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "PDF, audio, video"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Address, text, new tab"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Related posts"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Connects posts with posts"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Address and map point"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Repeats a set of fields"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Heading and text"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Explains, stores nothing"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "May stay empty"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Users"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Options page"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Heading"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Choices, one per line"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "\"Ticket\" is enough. Write \"paid : Ticket\" to store another value than you show."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Drop-down list"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Radio buttons"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Show as"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "As in the WordPress settings"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Own format"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Only how it looks. It is always stored so that it can be sorted."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Unit"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Which posts"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Text of the button"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js includes/features/fields/assets/form.js
+msgid "Add row"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Rule"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "is"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "is not"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "is filled in"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "is empty"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Name in tags"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Content that is saved already moves along to the new name."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Content that does not fit the new type is not shown any more."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Help text"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Full"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Three quarters"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Half"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "One third"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "One quarter"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Required to publish. Drafts can always be saved."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Column in the list of posts, with Quick Edit"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Show only if"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Always shown"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Off"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js includes/features/fields/assets/form.js
+msgid "required"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "depends on %s"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "No label yet"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Move %s with the arrow keys"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Drag, or use the arrow keys"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "for the Query loop"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Copy the tag"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Move %s up"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Duplicate"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Fields in one row"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Add field"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Add field to the row"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Choose a type"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "What do you want to store?"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Save changes"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Everything is saved"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Change icon"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Group name"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Place in the editor"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Below the content"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "In the sidebar"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Show on"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Own options page"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "The options page is an entry of its own in the admin menu, with this name and icon. Editors fill it in; only admins change the fields."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Duplicate group"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Export group"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Delete group"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Store more than a title and a text"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "An event has a date and a place, a person a job and a photo. Make a group of fields, and they appear in the editor and in your blocks."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Make the first group"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Import a file"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Search groups and fields"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Field groups"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "No name yet"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "nowhere yet"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Add group"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Shown on %s"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Not shown anywhere yet. Choose a place in the group settings."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Group settings"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "No fields yet. Add the first one."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Nothing found. The names are English, for example \"calendar\" or \"cart\"."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "\"%1$s\" (%2$s) has no matching type here and is left out."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Second"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "\"%s\" had two parts without names. They are called \"First\" and \"Second\" now; you can rename them."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "\"%s\" (flexible content) is left out. Blocks and components do this job here."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "\"%s\" had several conditions. Only the first one is kept."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "\"%1$s\" had the rule \"%2$s\". It does not exist here, so please check where the group is shown."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "This file cannot be read. It is not a JSON file, or it is cut off. Nothing was changed."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "There are no custom fields in this file. Files of SNN Block, SNN-BRX and Advanced Custom Fields can be read. Nothing was changed."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "\"%s\" does not exist on this website yet. The fields appear there as soon as you make it."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Check before importing"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "File from %s. Nothing is saved yet."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Also made on this website: %s"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Also take over the content of options pages. It replaces what is there now."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Please note"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "New: %s. Your own fields stay."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "All fields are here already."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Disappears from the editor: %s. The content stays in the database."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "This group exists already"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "New group"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Add what is missing"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Replace the group"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Keep both"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Leave out"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Field groups as one file, for another website or as a backup. Post types and taxonomies made in SNN Settings come along when the fields need them."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Which groups"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Also the content of options pages. Usually off, because it belongs to one website."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "You have changes that are not saved. The file holds the saved state."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Download file"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "There are no groups yet."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Files of SNN Block, SNN-BRX and Advanced Custom Fields. You see everything before it is saved."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Please save or discard your changes first."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Choose a file"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "or drop it here"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Undo the last import"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Brings back the groups from before it. Later changes to groups are lost."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Import / Export"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Undo"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "That did not work. Please try again."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "%s copy"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "\"%s\" is removed. Its content stays in the database."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Copied"
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "The group \"%s\" is removed. Its content stays in the database."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "Nothing was imported. \"Keep both\" or \"Leave out\" helps when names are taken."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "The field groups from before the import are back."
+msgstr ""
+
+#: includes/features/fields/assets/admin.js
+msgid "%d field"
+msgid_plural "%d fields"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/fields/assets/admin.js
+msgid "%d group imported. \"Undo the last import\" is under Import / Export."
+msgid_plural "%d groups imported. \"Undo the last import\" is under Import / Export."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/fields/assets/form.js
+msgid "Move %s forward"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Remove %s"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Clear"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Choose a color"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Replace"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Choose image"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Choose file"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Add images"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Text of the link"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "New tab"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Street, city"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Find on the map"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Drag the point to the exact place."
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "The address is looked up at OpenStreetMap when you press the button."
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Nothing chosen yet."
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Search %s"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "row %d"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Please type an address first."
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Looking…"
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "This address was not found. Try it with the city only, then drag the point."
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "OpenStreetMap does not answer. Please try again later."
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Nothing more found."
+msgstr ""
+
+#: includes/features/fields/assets/form.js
+msgid "Please fill in: %s"
+msgstr ""

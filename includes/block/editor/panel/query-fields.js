@@ -45,6 +45,7 @@
 		return (
 			q.enabled &&
 			( q.postType !== 'post' ||
+				q.source === 'field' ||
 				q.orderBy !== 'date' ||
 				q.order !== 'DESC' ||
 				q.perPage !== '10' ||
@@ -59,7 +60,49 @@
 		);
 	}
 
+	/** The fields a loop can run through (SNN Settings → Custom Fields), and those posts can be sorted by. */
+	const FIELD_LOOPS = ( data.dynamic && data.dynamic.loops ) || [];
+	const SORT_FIELDS = ( ( data.dynamic && data.dynamic.tags ) || [] ).filter( ( t ) => t.group.indexOf( 'fields_' ) === 0 && t.key.indexOf( 'cf_' ) === 0 ).map( ( t ) => ( { value: t.key.slice( 3 ), label: t.label } ) );
+
+	/** Repeat for each: a post, or an entry of a field. */
+	function SourceRow( { q, setQ } ) {
+		return h(
+			Row,
+			{ label: __( 'Repeat for each', 'snn' ), changed: q.source === 'field', tip: 'querySource' },
+			h( Select, {
+				label: __( 'Repeat for each', 'snn' ),
+				value: q.source || '',
+				tip: 'querySource',
+				options: [ { value: '', label: __( 'Post', 'snn' ) }, { value: 'field', label: __( 'Entry of a field', 'snn' ) } ],
+				onChange: ( v ) => setQ( v ? { source: v, field: q.field || ( FIELD_LOOPS[ 0 ] || {} ).value || '' } : { source: '', field: '' } ),
+			} )
+		);
+	}
+
 	function QueryFields( { q, setQ } ) {
+		if ( q.source === 'field' ) {
+			const now = FIELD_LOOPS.find( ( f ) => f.value === q.field );
+			const options = now || ! q.field ? FIELD_LOOPS : FIELD_LOOPS.concat( [ { value: q.field, label: q.field } ] );
+			return h(
+				Fragment,
+				null,
+				h( SourceRow, { q, setQ } ),
+				h(
+					Row,
+					{ label: __( 'Field', 'snn' ), changed: true, tip: 'queryField' },
+					h( Select, { label: __( 'Field', 'snn' ), value: q.field, tip: 'queryField', options: options.map( ( f ) => ( { value: f.value, label: f.label } ) ), onChange: ( v ) => setQ( { field: v } ) } )
+				),
+				h(
+					'p',
+					{ className: 'snn-hint' },
+					now && now.inner.length
+						? [ __( 'Inside the loop use:', 'snn' ) + ' ', ...now.inner.flatMap( ( t, i ) => [ i ? ', ' : '', h( 'code', { key: t[ 0 ] }, '{' + t[ 0 ] + '}' ) ] ) ]
+						: now && now.type === 'related'
+						? __( 'Inside the loop use the tags of a post, such as {post_title} and {post_url}.', 'snn' )
+						: __( 'Make a field of the type Rows, Gallery or Related posts under SNN Settings → Custom Fields.', 'snn' )
+				)
+			);
+		}
 		const metaRows = Array.isArray( q.metaQuery ) ? q.metaQuery : [];
 		const TAXONOMY_OPTIONS = [ { value: '', label: __( 'None', 'snn' ) } ].concat( data.taxonomies || [] );
 		const writeMeta = ( rows ) => setQ( { metaQuery: rows } );
@@ -69,6 +112,7 @@
 		return h(
 			Fragment,
 			null,
+			FIELD_LOOPS.length ? h( SourceRow, { q, setQ } ) : null,
 			h(
 				Row,
 				{ label: __( 'Post type', 'snn' ), changed: q.postType !== 'post', tip: 'postType' },
@@ -91,6 +135,19 @@
 					onChange: ( v ) => setQ( { orderBy: v } ),
 				} )
 			),
+			q.orderBy === 'field'
+				? h(
+						Row,
+						{ label: __( 'Field', 'snn' ), changed: !! q.orderField, tip: 'orderField' },
+						h( Select, {
+							label: __( 'Field to sort by', 'snn' ),
+							value: q.orderField || '',
+							tip: 'orderField',
+							options: [ { value: '', label: __( 'Please choose', 'snn' ) } ].concat( SORT_FIELDS, q.orderField && ! SORT_FIELDS.some( ( f ) => f.value === q.orderField ) ? [ { value: q.orderField, label: q.orderField } ] : [] ),
+							onChange: ( v ) => setQ( { orderField: v } ),
+						} )
+				  )
+				: null,
 			h(
 				Row,
 				{ label: __( 'Order', 'snn' ), changed: q.order !== 'DESC', tip: 'queryOrder' },

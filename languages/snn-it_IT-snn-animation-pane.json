@@ -1,1 +1,1 @@
-{"domain":"messages","locale_data":{"messages":{"":{"domain":"messages","lang":"it_IT","plural-forms":"nplurals=2; plural=(n != 1);"},"Timeline":["Timeline"],"Duration":["Durata"],"Stagger":["Scaglionamento"],"From":["Da"],"To":["A"]}}}
+{"domain":"messages","locale_data":{"messages":{"":{"domain":"messages","lang":"it_IT","plural-forms":"nplurals=2; plural=(n != 1);"},"Desktop":["Desktop"],"Scroll":["Scorrimento"],"Timeline":["Timeline"],"Duration":["Durata"],"Stagger":["Scaglionamento"],"Remove":["Rimuovi"],"From":["Da"],"To":["A"],"Pin":["Fissa"]}}}

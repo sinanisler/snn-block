@@ -451,10 +451,9 @@
 						{ key: group },
 						h( 'div', { className: 'snn-pop-group' }, dynamic.groups[ group ] ),
 						items.map( ( t ) =>
-							h(
+							h( Fragment, { key: t.key }, h(
 								'button',
 								{
-									key: t.key,
 										'data-snn-tip-name': t.label,
 										'data-snn-tip-text': t.hint || __( 'Inserts this tag at the cursor.', 'snn' ),
 									type: 'button',
@@ -467,6 +466,9 @@
 								h( 'span', { className: 'snn-pop-label' }, t.label ),
 								h( 'code', null, '{' + t.key + '}' ),
 								t.hint ? h( 'span', { className: 'snn-pop-hint' }, t.hint ) : null
+							),
+							// A date in ready formats, or another part of the value.
+							t.formats && t.formats.length ? h( 'div', { className: 'snn-pop-formats' }, t.formats.map( ( f ) => h( 'button', { key: f[ 0 ], type: 'button', title: '{' + f[ 0 ] + '}', onClick: () => { onPick( '{' + f[ 0 ] + '}' ); onClose(); } }, f[ 1 ] ) ) ) : null
 							)
 						)
 					);

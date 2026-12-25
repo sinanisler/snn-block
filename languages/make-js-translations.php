@@ -41,6 +41,8 @@ $scripts = array(
 	'snn-list-view-badges'     => 'includes/block/editor/list-view-badges.js',
 	'snn-page-title-switch'    => 'includes/block/editor/page-title-switch.js',
 	'snn-redirects'            => 'includes/features/redirects/assets/admin.js',
+	'snn-fields-admin'         => 'includes/features/fields/assets/admin.js',
+	'snn-fields-form'          => 'includes/features/fields/assets/form.js',
 	'snn-cookies'              => 'includes/features/cookie/assets/admin.js',
 	'snn-logs'                 => 'includes/features/logs/assets/admin.js',
 );

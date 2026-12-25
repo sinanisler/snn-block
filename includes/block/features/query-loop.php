@@ -10,6 +10,9 @@
  * Terms: one taxonomy, with term IDs to include and to exclude (tax_query). Meta query: rows of key,
  * compare, value and type, joined by AND or OR (meta_query). Both only filter posts.
  *
+ * Source: "field" runs through an entry of a custom field instead of posts: rows, a gallery or related posts
+ * (SNN_Fields::loop()). The other settings are for posts and are not used then.
+ *
  * Not in this version: the Terms and Users query types (a loop over terms or users), the query
  * editor (PHP), query merge, and pagination. They are planned.
  */
@@ -30,6 +33,7 @@ class SNN_Query_Loop {
 		'ID'            => 'ID',
 		'comment_count' => 'comment_count',
 		'name'          => 'name',
+		'field'         => 'meta_value',
 	);
 
 	/** The compare operators a meta row may use, and the value types. */
@@ -41,8 +45,11 @@ class SNN_Query_Loop {
 	public static function defaults() {
 		return array(
 			'enabled'        => false,
+			'source'         => '',
+			'field'          => '',
 			'postType'       => 'post',
 			'orderBy'        => 'date',
+			'orderField'     => '',
 			'order'          => 'DESC',
 			'perPage'        => '10',
 			'offset'         => '0',
@@ -75,6 +82,9 @@ class SNN_Query_Loop {
 		$out['postType']   = self::allowed_post_type( $post_type ) ? $post_type : 'post';
 		$order_by          = $input['orderBy'] ?? 'date';
 		$out['orderBy']    = is_string( $order_by ) && array_key_exists( $order_by, self::ORDER_BY ) ? $order_by : 'date';
+		$out['orderField'] = isset( $input['orderField'] ) && is_string( $input['orderField'] ) ? preg_replace( '/[^A-Za-z0-9_-]/', '', $input['orderField'] ) : '';
+		$out['source']     = 'field' === ( $input['source'] ?? '' ) ? 'field' : '';
+		$out['field']      = isset( $input['field'] ) && is_string( $input['field'] ) && preg_match( '/^(post|option|term|author|back):[a-z0-9_-]+$/', $input['field'] ) ? $input['field'] : '';
 		$order             = isset( $input['order'] ) && is_string( $input['order'] ) ? strtoupper( $input['order'] ) : 'DESC';
 		$out['order']      = 'ASC' === $order ? 'ASC' : 'DESC';
 
@@ -161,15 +171,23 @@ class SNN_Query_Loop {
 			array( 'value' => 'ID', 'label' => __( 'ID', 'snn' ) ),
 			array( 'value' => 'comment_count', 'label' => __( 'Comment count', 'snn' ) ),
 			array( 'value' => 'name', 'label' => __( 'Slug', 'snn' ) ),
+			array( 'value' => 'field', 'label' => __( 'Custom field', 'snn' ) ),
 		);
 	}
 
 	/**
 	 * The posts a loop shows, in order, and the total the query found.
 	 *
-	 * @return array{posts: WP_Post[], found: int}
+	 * @return array{posts: WP_Post[], found: int}, or rows in place of posts for a field with rows or pictures.
 	 */
 	public static function posts( array $query, array $ctx = array() ) {
+		if ( 'field' === ( $query['source'] ?? '' ) ) {
+			if ( ! class_exists( 'SNN_Fields' ) ) {
+				return array( 'posts' => array(), 'found' => 0 );
+			}
+			$ctx = SNN_Dynamic_Data::context( $ctx );
+			return SNN_Fields::loop( $query['field'] ?? '', $ctx['post_id'], $ctx['term'] );
+		}
 		if ( ! empty( $query['isMain'] ) ) {
 			global $wp_query;
 			if ( ! $wp_query instanceof WP_Query ) {
@@ -215,6 +233,18 @@ class SNN_Query_Loop {
 			'order'               => 'ASC' === ( $query['order'] ?? 'DESC' ) ? 'ASC' : 'DESC',
 			'ignore_sticky_posts' => ! empty( $query['ignoreSticky'] ),
 		);
+
+		// By a custom field: posts without a value are left out. Numbers are compared as numbers.
+		if ( 'field' === $order_by ) {
+			$key = (string) ( $query['orderField'] ?? '' );
+			if ( '' === $key ) {
+				$args['orderby'] = 'date';
+			} else {
+				$field            = class_exists( 'SNN_Fields' ) ? SNN_Fields::find( 'post', $key, $post_type ) : null;
+				$args['meta_key'] = $key;
+				$args['orderby']  = $field && 'number' === $field['type'] ? 'meta_value_num' : 'meta_value';
+			}
+		}
 
 		$parent = $text( $query['parent'] ?? '' );
 		if ( ctype_digit( $parent ) && (int) $parent > 0 ) {

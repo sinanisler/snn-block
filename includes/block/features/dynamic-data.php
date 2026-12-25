@@ -235,6 +235,8 @@ class SNN_Dynamic_Data {
 			'wp_user_meta'            => array( 'user', __( 'User meta', 'snn' ), __( 'add the meta key after a colon', 'snn' ) ),
 			// Custom fields
 			'cf_'                 => array( 'custom', __( 'Custom field of this post', 'snn' ), __( 'type the field name after cf_, for example cf_price', 'snn' ) ),
+			'option'              => array( 'custom', __( 'Field of an options page', 'snn' ), __( 'add the field name after a colon', 'snn' ) ),
+			'row'                 => array( 'query', __( 'Field of the row a loop shows', 'snn' ), __( 'add the field name after a colon; for pictures url, alt or caption', 'snn' ) ),
 			'post_meta'           => array( 'custom', __( 'Post meta', 'snn' ), __( 'add the meta key after a colon', 'snn' ) ),
 			// Misc
 			'search_term'         => array( 'misc', __( 'Search term', 'snn' ) ),
@@ -262,9 +264,12 @@ class SNN_Dynamic_Data {
 				'hint'  => $tag[2] ?? '',
 			);
 		}
+		// The site's own fields come first, by their labels.
+		$own = class_exists( 'SNN_Fields' ) ? SNN_Fields::for_editor() : array( 'groups' => array(), 'tags' => array(), 'loops' => array() );
 		return array(
-			'groups' => self::groups(),
-			'tags'   => $tags,
+			'groups' => $own['groups'] + self::groups(),
+			'tags'   => array_merge( $own['tags'], $tags ),
+			'loops'  => $own['loops'],
 		);
 	}
 
@@ -427,6 +432,10 @@ class SNN_Dynamic_Data {
 				return null;
 			}
 			$key = substr( $tag, 3 );
+			$own = self::field( 'post', $key . ( '' !== $arg ? ':' . $arg : '' ), $post ? $post->ID : 0, $post ? $post->post_type : '' );
+			if ( $own ) {
+				return $own;
+			}
 			return self::t( $post && self::meta_allowed( $key, 'post' ) ? self::scalar( get_post_meta( $post->ID, $key, true ) ) : '' );
 		}
 
@@ -612,6 +621,10 @@ class SNN_Dynamic_Data {
 					'author_meta'        => 'meta',
 				);
 				$author = self::author_user( $post );
+				$own    = 'author_meta' === $tag && $author ? self::field( 'user', $arg, $author->ID ) : null;
+				if ( $own ) {
+					return $own;
+				}
 				if ( 'author_name' === $tag && 'link' === $arg && $author ) {
 					return self::h( '<a href="' . esc_url( get_author_posts_url( $author->ID, $author->user_nicename ) ) . '" rel="author">' . esc_html( $author->display_name ) . '</a>' );
 				}
@@ -642,11 +655,18 @@ class SNN_Dynamic_Data {
 				return self::t( in_array( $arg, self::BLOGINFO, true ) ? get_bloginfo( $arg, 'display' ) : '' );
 			case 'post_meta':
 				// {get_post_meta:price}, the core spelling of {cf_price}.
-				return self::t( $post && '' !== $arg && self::meta_allowed( $arg, 'post' ) ? self::scalar( get_post_meta( $post->ID, $arg, true ) ) : '' );
+				$own = $post ? self::field( 'post', $arg, $post->ID, $post->post_type ) : null;
+				return $own ? $own : self::t( $post && '' !== $arg && self::meta_allowed( $arg, 'post' ) ? self::scalar( get_post_meta( $post->ID, $arg, true ) ) : '' );
 			case 'privacy_policy_url':
 				return self::t( get_privacy_policy_url() );
 			case 'theme_url':
 				return self::t( get_stylesheet_directory_uri() );
+			case 'option':
+			case 'get_options_fields': // The name in SNN-BRX.
+				// Only fields of options pages, never another setting of WordPress.
+				return self::field( 'option', $arg ) ?? self::t( '' );
+			case 'row':
+				return class_exists( 'SNN_Fields' ) ? SNN_Fields::row_tag( $arg ) : self::t( '' );
 			case 'site_option':
 				return self::t( in_array( $arg, self::allowed_options(), true ) ? self::scalar( get_option( $arg ) ) : '' );
 
@@ -724,7 +744,8 @@ class SNN_Dynamic_Data {
 			case 'term_description':
 				return self::h( $term ? wp_kses_post( $term->description ) : '' );
 			case 'term_meta':
-				return self::t( $term && '' !== $arg && self::meta_allowed( $arg, 'term' ) ? self::scalar( get_term_meta( $term->term_id, $arg, true ) ) : '' );
+				$own = $term ? self::field( 'term', $arg, $term->term_id, $term->taxonomy ) : null;
+				return $own ? $own : self::t( $term && '' !== $arg && self::meta_allowed( $arg, 'term' ) ? self::scalar( get_term_meta( $term->term_id, $arg, true ) ) : '' );
 
 			// Date
 			case 'current_date':
@@ -825,6 +846,11 @@ class SNN_Dynamic_Data {
 			'snn/dynamic_data/allowed_options',
 			array( 'blogname', 'blogdescription', 'home', 'siteurl', 'date_format', 'time_format', 'timezone_string', 'start_of_week', 'posts_per_page', 'WPLANG' )
 		);
+	}
+
+	/** A field of SNN Settings → Custom Fields, shown by its type; null when there is none of that name. */
+	private static function field( $kind, $rest, $id = 0, $sub = '' ) {
+		return class_exists( 'SNN_Fields' ) && '' !== $rest ? SNN_Fields::tag( $kind, $rest, $id, $sub ) : null;
 	}
 
 	/** A value that is a string or number. Arrays and objects read as empty. */

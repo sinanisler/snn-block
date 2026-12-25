@@ -557,7 +557,7 @@ class SNN_Native_Tree {
 					}
 				}
 				if ( ! empty( $a['query']['enabled'] ) ) {
-					$has[] = 'loop: ' . ( $a['query']['postType'] ?? 'post' );
+					$has[] = 'loop: ' . ( 'field' === ( $a['query']['source'] ?? '' ) ? 'field ' . $a['query']['field'] : ( $a['query']['postType'] ?? 'post' ) );
 				}
 				if ( $has ) {
 					$line .= ' {' . implode( ', ', $has ) . '}';

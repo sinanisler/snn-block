@@ -1775,6 +1775,10 @@
 
 	/** The query's badge text on the canvas: its title, its post type and its count. */
 	function badgeText( q ) {
+		if ( q.source === 'field' ) {
+			const loop = ( ( ( snn.data.controls || {} ).dynamic || {} ).loops || [] ).find( ( f ) => f.value === q.field );
+			return __( 'Query loop', 'snn' ) + ' · ' + ( loop ? loop.label.split( ' · ' )[ 0 ] : q.field );
+		}
 		const type = POST_TYPE_OPTIONS.find( ( o ) => o.value === q.postType );
 		return __( 'Query loop', 'snn' ) + ' · ' + ( type ? type.label : q.postType ) + ' · ' + ( q.perPage || '10' );
 	}

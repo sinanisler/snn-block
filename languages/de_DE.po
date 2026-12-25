@@ -14225,3 +14225,646 @@ msgstr "Alle Wörter und ihre Zahlen löschen? Das lässt sich nicht rückgängi
 
 msgid "Empty the list"
 msgstr "Liste leeren"
+
+msgid "Nothing arrived. Please try again."
+msgstr "Es ist nichts angekommen. Bitte versuchen Sie es noch einmal."
+
+msgid "Choice"
+msgstr "Auswahl"
+
+msgid "Date and time"
+msgstr "Datum und Uhrzeit"
+
+msgid "Connections"
+msgstr "Verbindungen"
+
+msgid "Structure"
+msgstr "Aufbau"
+
+msgid "One line"
+msgstr "Eine Zeile"
+
+msgid "Long text"
+msgstr "Langer Text"
+
+msgid "Several lines"
+msgstr "Mehrere Zeilen"
+
+msgid "Formatted text"
+msgstr "Formatierter Text"
+
+msgid "Bold, italic, links, lists"
+msgstr "Fett, kursiv, Links, Listen"
+
+msgid "Price, seats, size"
+msgstr "Preis, Plätze, Größe"
+
+msgid "Checked address"
+msgstr "Geprüfte Adresse"
+
+msgid "One choice"
+msgstr "Eine Auswahl"
+
+msgid "List or buttons"
+msgstr "Liste oder Optionsfelder"
+
+msgid "Several choices"
+msgstr "Mehrere Auswahlen"
+
+msgid "Checkboxes"
+msgstr "Kontrollkästchen"
+
+msgid "On or off"
+msgstr "An oder aus"
+
+msgid "One checkbox"
+msgstr "Ein Kontrollkästchen"
+
+msgid "Can be sorted and filtered"
+msgstr "Lässt sich sortieren und filtern"
+
+msgid "Hours and minutes"
+msgstr "Stunden und Minuten"
+
+msgid "Date with time"
+msgstr "Datum mit Uhrzeit"
+
+msgid "Both in one field"
+msgstr "Beides in einem Feld"
+
+msgid "One picture"
+msgstr "Ein Bild"
+
+msgid "Gallery"
+msgstr "Galerie"
+
+msgid "Several pictures"
+msgstr "Mehrere Bilder"
+
+msgid "File"
+msgstr "Datei"
+
+msgid "PDF, audio, video"
+msgstr "PDF, Audio, Video"
+
+msgid "Address, text, new tab"
+msgstr "Adresse, Text, neuer Tab"
+
+msgid "Related posts"
+msgstr "Verknüpfte Beiträge"
+
+msgid "Connects posts with posts"
+msgstr "Verbindet Beiträge miteinander"
+
+msgid "Address and map point"
+msgstr "Adresse und Punkt auf der Karte"
+
+msgid "Rows"
+msgstr "Zeilen"
+
+msgid "Repeats a set of fields"
+msgstr "Wiederholt mehrere Felder"
+
+msgid "Heading and text"
+msgstr "Überschrift und Text"
+
+msgid "Explains, stores nothing"
+msgstr "Erklärt, speichert nichts"
+
+msgid "May stay empty"
+msgstr "Darf leer bleiben"
+
+msgid "%d field"
+msgid_plural "%d fields"
+msgstr[0] "%d Feld"
+msgstr[1] "%d Felder"
+
+msgid "Options page"
+msgstr "Optionsseite"
+
+msgid "Heading"
+msgstr "Überschrift"
+
+msgid "Choices, one per line"
+msgstr "Auswahl, je Zeile ein Eintrag"
+
+msgid "\"Ticket\" is enough. Write \"paid : Ticket\" to store another value than you show."
+msgstr "„Ticket“ genügt. Schreiben Sie „paid : Ticket“, um einen anderen Wert zu speichern, als Sie zeigen."
+
+msgid "Drop-down list"
+msgstr "Auswahlliste"
+
+msgid "Radio buttons"
+msgstr "Optionsfelder"
+
+msgid "Show as"
+msgstr "Anzeigen als"
+
+msgid "As in the WordPress settings"
+msgstr "Wie in den WordPress-Einstellungen"
+
+msgid "Own format"
+msgstr "Eigenes Format"
+
+msgid "Only how it looks. It is always stored so that it can be sorted."
+msgstr "Nur die Darstellung. Gespeichert wird immer so, dass sich sortieren lässt."
+
+msgid "Unit"
+msgstr "Einheit"
+
+msgid "Which posts"
+msgstr "Welche Beiträge"
+
+msgid "Add row"
+msgstr "Zeile hinzufügen"
+
+msgid "Rule"
+msgstr "Regel"
+
+msgid "is"
+msgstr "ist"
+
+msgid "is not"
+msgstr "ist nicht"
+
+msgid "is filled in"
+msgstr "ist ausgefüllt"
+
+msgid "is empty"
+msgstr "ist leer"
+
+msgid "Name in tags"
+msgstr "Name in Platzhaltern"
+
+msgid "Content that is saved already moves along to the new name."
+msgstr "Bereits gespeicherte Inhalte ziehen auf den neuen Namen um."
+
+msgid "Content that does not fit the new type is not shown any more."
+msgstr "Inhalte, die nicht zum neuen Typ passen, werden nicht mehr angezeigt."
+
+msgid "Help text"
+msgstr "Hilfetext"
+
+msgid "Full"
+msgstr "Ganz"
+
+msgid "Three quarters"
+msgstr "Drei Viertel"
+
+msgid "Half"
+msgstr "Halb"
+
+msgid "One third"
+msgstr "Ein Drittel"
+
+msgid "One quarter"
+msgstr "Ein Viertel"
+
+msgid "Required to publish. Drafts can always be saved."
+msgstr "Pflichtfeld beim Veröffentlichen. Entwürfe lassen sich immer speichern."
+
+msgid "Column in the list of posts, with Quick Edit"
+msgstr "Spalte in der Beitragsliste, mit QuickEdit"
+
+msgid "Show only if"
+msgstr "Nur anzeigen, wenn"
+
+msgid "Field"
+msgstr "Feld"
+
+msgid "Always shown"
+msgstr "Immer anzeigen"
+
+msgid "On"
+msgstr "An"
+
+msgid "Value"
+msgstr "Wert"
+
+msgid "required"
+msgstr "Pflichtfeld"
+
+msgid "depends on %s"
+msgstr "hängt ab von: %s"
+
+msgid "No label yet"
+msgstr "Noch keine Beschriftung"
+
+msgid "Move %s with the arrow keys"
+msgstr "%s mit den Pfeiltasten verschieben"
+
+msgid "Drag, or use the arrow keys"
+msgstr "Ziehen oder die Pfeiltasten benutzen"
+
+msgid "for the Query loop"
+msgstr "für die Query-Schleife"
+
+msgid "Copy the tag"
+msgstr "Platzhalter kopieren"
+
+msgid "Move %s up"
+msgstr "%s nach oben"
+
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+msgid "Fields in one row"
+msgstr "Felder einer Zeile"
+
+msgid "Add field"
+msgstr "Feld hinzufügen"
+
+msgid "Add field to the row"
+msgstr "Feld zur Zeile hinzufügen"
+
+msgid "Choose a type"
+msgstr "Typ wählen"
+
+msgid "What do you want to store?"
+msgstr "Was möchten Sie speichern?"
+
+msgid "Save changes"
+msgstr "Änderungen speichern"
+
+msgid "Everything is saved"
+msgstr "Alles ist gespeichert"
+
+msgid "Change icon"
+msgstr "Symbol ändern"
+
+msgid "Group name"
+msgstr "Name der Gruppe"
+
+msgid "Place in the editor"
+msgstr "Platz im Editor"
+
+msgid "Below the content"
+msgstr "Unter dem Inhalt"
+
+msgid "In the sidebar"
+msgstr "In der Seitenleiste"
+
+msgid "Show on"
+msgstr "Anzeigen bei"
+
+msgid "Own options page"
+msgstr "Eigene Optionsseite"
+
+msgid "The options page is an entry of its own in the admin menu, with this name and icon. Editors fill it in; only admins change the fields."
+msgstr "Die Optionsseite ist ein eigener Punkt im Admin-Menü, mit diesem Namen und Symbol. Redakteure füllen sie aus; nur Administratoren ändern die Felder."
+
+msgid "Duplicate group"
+msgstr "Gruppe duplizieren"
+
+msgid "Export group"
+msgstr "Gruppe exportieren"
+
+msgid "Delete group"
+msgstr "Gruppe löschen"
+
+msgid "Store more than a title and a text"
+msgstr "Mehr speichern als Titel und Text"
+
+msgid "An event has a date and a place, a person a job and a photo. Make a group of fields, and they appear in the editor and in your blocks."
+msgstr "Eine Veranstaltung hat Datum und Ort, eine Person Beruf und Foto. Legen Sie eine Gruppe von Feldern an, und sie erscheinen im Editor und in Ihren Blöcken."
+
+msgid "Make the first group"
+msgstr "Erste Gruppe anlegen"
+
+msgid "Import a file"
+msgstr "Datei importieren"
+
+msgid "Search groups and fields"
+msgstr "Gruppen und Felder suchen"
+
+msgid "Field groups"
+msgstr "Feldgruppen"
+
+msgid "No name yet"
+msgstr "Noch kein Name"
+
+msgid "nowhere yet"
+msgstr "noch nirgends"
+
+msgid "Add group"
+msgstr "Gruppe hinzufügen"
+
+msgid "Shown on %s"
+msgstr "Angezeigt bei: %s"
+
+msgid "Not shown anywhere yet. Choose a place in the group settings."
+msgstr "Wird noch nirgends angezeigt. Wählen Sie in den Gruppeneinstellungen einen Ort."
+
+msgid "Group settings"
+msgstr "Gruppeneinstellungen"
+
+msgid "No fields yet. Add the first one."
+msgstr "Noch keine Felder. Fügen Sie das erste hinzu."
+
+msgid "Choose an icon"
+msgstr "Symbol wählen"
+
+msgid "Nothing found. The names are English, for example \"calendar\" or \"cart\"."
+msgstr "Nichts gefunden. Die Namen sind englisch, zum Beispiel „calendar“ oder „cart“."
+
+msgid "Search icons"
+msgstr "Symbole suchen"
+
+msgid "\"%1$s\" (%2$s) has no matching type here and is left out."
+msgstr "Für „%1$s“ (%2$s) gibt es hier keinen passenden Typ. Das Feld wird ausgelassen."
+
+msgid "First"
+msgstr "Erstes"
+
+msgid "Second"
+msgstr "Zweites"
+
+msgid "\"%s\" had two parts without names. They are called \"First\" and \"Second\" now; you can rename them."
+msgstr "„%s“ hatte zwei Teile ohne Namen. Sie heißen jetzt „Erstes“ und „Zweites“; Sie können sie umbenennen."
+
+msgid "\"%s\" (flexible content) is left out. Blocks and components do this job here."
+msgstr "„%s“ (flexible Inhalte) wird ausgelassen. Dafür gibt es hier Blöcke und Komponenten."
+
+msgid "\"%s\" had several conditions. Only the first one is kept."
+msgstr "„%s“ hatte mehrere Bedingungen. Nur die erste bleibt erhalten."
+
+msgid "\"%1$s\" had the rule \"%2$s\". It does not exist here, so please check where the group is shown."
+msgstr "„%1$s“ hatte die Regel „%2$s“. Die gibt es hier nicht. Bitte prüfen Sie, wo die Gruppe angezeigt wird."
+
+msgid "This file cannot be read. It is not a JSON file, or it is cut off. Nothing was changed."
+msgstr "Diese Datei lässt sich nicht lesen. Sie ist keine JSON-Datei oder unvollständig. Es wurde nichts geändert."
+
+msgid "There are no custom fields in this file. Files of SNN Block, SNN-BRX and Advanced Custom Fields can be read. Nothing was changed."
+msgstr "In dieser Datei sind keine individuellen Felder. Gelesen werden Dateien von SNN Block, SNN-BRX und Advanced Custom Fields. Es wurde nichts geändert."
+
+msgid "\"%s\" does not exist on this website yet. The fields appear there as soon as you make it."
+msgstr "„%s“ gibt es auf dieser Website noch nicht. Die Felder erscheinen dort, sobald Sie es anlegen."
+
+msgid "Check before importing"
+msgstr "Vor dem Import prüfen"
+
+msgid "File from %s. Nothing is saved yet."
+msgstr "Datei von %s. Es ist noch nichts gespeichert."
+
+msgid "Also made on this website: %s"
+msgstr "Wird auf dieser Website mit angelegt: %s"
+
+msgid "Also take over the content of options pages. It replaces what is there now."
+msgstr "Auch die Inhalte der Optionsseiten übernehmen. Sie ersetzen, was jetzt dort steht."
+
+msgid "Please note"
+msgstr "Bitte beachten"
+
+msgid "New: %s. Your own fields stay."
+msgstr "Neu: %s. Ihre eigenen Felder bleiben."
+
+msgid "All fields are here already."
+msgstr "Alle Felder sind schon da."
+
+msgid "Disappears from the editor: %s. The content stays in the database."
+msgstr "Verschwindet aus dem Editor: %s. Der Inhalt bleibt in der Datenbank."
+
+msgid "This group exists already"
+msgstr "Diese Gruppe gibt es schon"
+
+msgid "New group"
+msgstr "Neue Gruppe"
+
+msgid "Add what is missing"
+msgstr "Fehlendes ergänzen"
+
+msgid "Replace the group"
+msgstr "Gruppe ersetzen"
+
+msgid "Keep both"
+msgstr "Beide behalten"
+
+msgid "Leave out"
+msgstr "Auslassen"
+
+msgid "Field groups as one file, for another website or as a backup. Post types and taxonomies made in SNN Settings come along when the fields need them."
+msgstr "Feldgruppen als eine Datei, für eine andere Website oder als Sicherung. Inhaltstypen und Taxonomien aus den SNN-Einstellungen kommen mit, wenn die Felder sie brauchen."
+
+msgid "Which groups"
+msgstr "Welche Gruppen"
+
+msgid "Also the content of options pages. Usually off, because it belongs to one website."
+msgstr "Auch die Inhalte der Optionsseiten. Meist aus, weil sie zu einer bestimmten Website gehören."
+
+msgid "You have changes that are not saved. The file holds the saved state."
+msgstr "Sie haben ungespeicherte Änderungen. Die Datei enthält den gespeicherten Stand."
+
+msgid "Download file"
+msgstr "Datei herunterladen"
+
+msgid "There are no groups yet."
+msgstr "Es gibt noch keine Gruppen."
+
+msgid "Files of SNN Block, SNN-BRX and Advanced Custom Fields. You see everything before it is saved."
+msgstr "Dateien von SNN Block, SNN-BRX und Advanced Custom Fields. Sie sehen alles, bevor es gespeichert wird."
+
+msgid "Please save or discard your changes first."
+msgstr "Bitte speichern oder verwerfen Sie zuerst Ihre Änderungen."
+
+msgid "Choose a file"
+msgstr "Datei wählen"
+
+msgid "or drop it here"
+msgstr "oder hier ablegen"
+
+msgid "Undo the last import"
+msgstr "Letzten Import rückgängig machen"
+
+msgid "Brings back the groups from before it. Later changes to groups are lost."
+msgstr "Stellt die Gruppen von davor wieder her. Spätere Änderungen an Gruppen gehen verloren."
+
+msgid "Import / Export"
+msgstr "Import / Export"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "That did not work. Please try again."
+msgstr "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
+
+msgid "%s copy"
+msgstr "%s Kopie"
+
+msgid "\"%s\" is removed. Its content stays in the database."
+msgstr "„%s“ ist entfernt. Der Inhalt bleibt in der Datenbank."
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "The group \"%s\" is removed. Its content stays in the database."
+msgstr "Die Gruppe „%s“ ist entfernt. Der Inhalt bleibt in der Datenbank."
+
+msgid "%d group imported. \"Undo the last import\" is under Import / Export."
+msgid_plural "%d groups imported. \"Undo the last import\" is under Import / Export."
+msgstr[0] "%d Gruppe importiert. „Letzten Import rückgängig machen“ steht unter Import / Export."
+msgstr[1] "%d Gruppen importiert. „Letzten Import rückgängig machen“ steht unter Import / Export."
+
+msgid "Nothing was imported. \"Keep both\" or \"Leave out\" helps when names are taken."
+msgstr "Es wurde nichts importiert. „Beide behalten“ oder „Auslassen“ hilft, wenn Namen vergeben sind."
+
+msgid "The field groups from before the import are back."
+msgstr "Die Feldgruppen von vor dem Import sind wieder da."
+
+msgid "Move %s forward"
+msgstr "%s nach vorn"
+
+msgid "Remove %s"
+msgstr "%s entfernen"
+
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "Please choose"
+msgstr "Bitte wählen"
+
+msgid "Choose a color"
+msgstr "Farbe wählen"
+
+msgid "Replace"
+msgstr "Ersetzen"
+
+msgid "Choose image"
+msgstr "Bild wählen"
+
+msgid "Choose file"
+msgstr "Datei wählen"
+
+msgid "Add images"
+msgstr "Bilder hinzufügen"
+
+msgid "Text of the link"
+msgstr "Text des Links"
+
+msgid "New tab"
+msgstr "Neuer Tab"
+
+msgid "Street, city"
+msgstr "Straße, Ort"
+
+msgid "Find on the map"
+msgstr "Auf der Karte suchen"
+
+msgid "Drag the point to the exact place."
+msgstr "Ziehen Sie den Punkt an die genaue Stelle."
+
+msgid "The address is looked up at OpenStreetMap when you press the button."
+msgstr "Die Adresse wird bei OpenStreetMap gesucht, wenn Sie die Schaltfläche drücken."
+
+msgid "Nothing chosen yet."
+msgstr "Noch nichts gewählt."
+
+msgid "Search %s"
+msgstr "%s suchen"
+
+msgid "row %d"
+msgstr "Zeile %d"
+
+msgid "Please type an address first."
+msgstr "Bitte geben Sie zuerst eine Adresse ein."
+
+msgid "Looking…"
+msgstr "Suche läuft …"
+
+msgid "This address was not found. Try it with the city only, then drag the point."
+msgstr "Diese Adresse wurde nicht gefunden. Versuchen Sie es nur mit dem Ort und ziehen Sie dann den Punkt."
+
+msgid "OpenStreetMap does not answer. Please try again later."
+msgstr "OpenStreetMap antwortet nicht. Bitte versuchen Sie es später noch einmal."
+
+msgid "Nothing more found."
+msgstr "Nichts Weiteres gefunden."
+
+msgid "Please fill in: %s"
+msgstr "Bitte ausfüllen: %s"
+
+msgid "Give the field a label."
+msgstr "Geben Sie dem Feld eine Beschriftung."
+
+msgid "Use small letters, numbers and _ for the name."
+msgstr "Verwenden Sie für den Namen Kleinbuchstaben, Ziffern und _."
+
+msgid "The name \"%s\" is used twice in this group."
+msgstr "Der Name „%s“ kommt in dieser Gruppe zweimal vor."
+
+msgid "WordPress needs this name for itself."
+msgstr "Diesen Namen braucht WordPress selbst."
+
+msgid "\"%1$s\" already has a field with the name \"%2$s\" in the same place."
+msgstr "„%1$s“ hat am selben Ort schon ein Feld mit dem Namen „%2$s“."
+
+msgid "Give the group a name."
+msgstr "Geben Sie der Gruppe einen Namen."
+
+msgid "Image address"
+msgstr "Bildadresse"
+
+msgid "Alternative text"
+msgstr "Alternativtext"
+
+msgid "Caption"
+msgstr "Beschriftung"
+
+msgid "options page"
+msgstr "Optionsseite"
+
+msgid "category"
+msgstr "Kategorie"
+
+msgid "%1$s that chose this one (%2$s)"
+msgstr "%1$s, die diesen Eintrag gewählt haben (%2$s)"
+
+msgid "With unit"
+msgstr "Mit Einheit"
+
+msgid "Repeat for each"
+msgstr "Wiederholen für"
+
+msgid "Post"
+msgstr "Beitrag"
+
+msgid "Entry of a field"
+msgstr "Eintrag eines Feldes"
+
+msgid "Inside the loop use:"
+msgstr "In der Schleife verwenden Sie:"
+
+msgid "Inside the loop use the tags of a post, such as {post_title} and {post_url}."
+msgstr "In der Schleife verwenden Sie die Platzhalter eines Beitrags, etwa {post_title} und {post_url}."
+
+msgid "Make a field of the type Rows, Gallery or Related posts under SNN Settings → Custom Fields."
+msgstr "Legen Sie unter SNN-Einstellungen → Individuelle Felder ein Feld vom Typ Zeilen, Galerie oder Verknüpfte Beiträge an."
+
+msgid "Field to sort by"
+msgstr "Feld zum Sortieren"
+
+msgid "A post of the query, or one row, picture or related post of a custom field."
+msgstr "Ein Beitrag der Abfrage oder eine Zeile, ein Bild oder ein verknüpfter Beitrag eines individuellen Feldes."
+
+msgid "The custom field whose entries are shown one by one."
+msgstr "Das individuelle Feld, dessen Einträge nacheinander gezeigt werden."
+
+msgid "Dates and numbers sort correctly. Posts without a value are left out."
+msgstr "Daten und Zahlen werden richtig sortiert. Beiträge ohne Wert fehlen."
+
+msgid "Custom field"
+msgstr "Individuelles Feld"
+
+msgid "Custom field of this post"
+msgstr "Individuelles Feld dieses Beitrags"
+
+msgid "Field of an options page"
+msgstr "Feld einer Optionsseite"
+
+msgid "Field of the row a loop shows"
+msgstr "Feld der Zeile, die eine Schleife zeigt"
+
+msgid "Custom fields"
+msgstr "Individuelle Felder"
+
+msgid "Options pages"
+msgstr "Optionsseiten"

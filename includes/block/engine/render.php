@@ -73,7 +73,23 @@ class SNN_Block_Render {
 	 */
 	public static function loop_items( array $a, $block, array $ctx, array $found, $limit = 0 ) {
 		$items = array();
-		foreach ( $found['posts'] as $index => $post ) {
+		// Rows and pictures of a custom field: the post stays the one around the loop.
+		foreach ( $found['rows'] ?? array() as $index => $row ) {
+			if ( $limit && $index >= $limit ) {
+				break;
+			}
+			$loop_ctx = array_merge( $ctx, array( SNN_Blocks::CONTEXT_INDEX => $index, SNN_Blocks::CONTEXT_COUNT => $found['found'] ) );
+			$items[]  = (string) SNN_Fields::with_row(
+				$row,
+				function () use ( $a, $block, $loop_ctx ) {
+					if ( ! SNN_Block_Tools::passes( $a['conditions'], self::dynamic_context( $loop_ctx ) ) ) {
+						return '';
+					}
+					return self::element( $a, $block->name, $loop_ctx, self::inner( $block, $a, $loop_ctx, $loop_ctx ) );
+				}
+			);
+		}
+		foreach ( $found['posts'] ?? array() as $index => $post ) {
 			if ( $limit && $index >= $limit ) {
 				break;
 			}
