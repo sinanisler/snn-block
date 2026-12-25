@@ -3,6 +3,12 @@
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
+require_once __DIR__ . '/content-names.php';
+
+/** Every post type people work with, private ones too: name => label. */
+function snn_taxonomy_types() {
+    return get_post_types( array( 'public' => true ), 'objects' ) + get_post_types( array( 'show_ui' => true, '_builtin' => false ), 'objects' );
+}
 
 add_action( 'admin_menu', 'snn_add_taxonomy_submenu' );
 
@@ -24,58 +30,55 @@ function snn_render_taxonomies_page() {
     }
 
     if ( isset( $_POST['snn_taxonomies_nonce'] ) && wp_verify_nonce( $_POST['snn_taxonomies_nonce'], 'snn_save_taxonomies' ) ) {
-        if ( ! isset( $_POST['taxonomies'] ) || ! is_array( $_POST['taxonomies'] ) || empty( $_POST['taxonomies'] ) ) {
-            update_option( 'snn_taxonomies', array() );
-            echo '<div class="updated"><p>' . esc_html__( 'Taxonomies saved successfully.', 'snn' ) . '</p></div>';
-        } else {
-            $taxonomies = array();
-            $slugs_seen = array();
+        $before   = array_column( (array) get_option( 'snn_taxonomies', array() ), null, 'slug' );
+        $list     = array();
+        $renames  = array();
+        $problems = array();
 
-            // Ensure we iterate over ALL submitted taxonomies, regardless of index gaps
-            // array_values() re-indexes the array sequentially, fixing deletion/reordering issues
-            $submitted_taxonomies = array_values( $_POST['taxonomies'] );
-
-            foreach ( $submitted_taxonomies as $taxonomy ) {
-                // Validate required fields
-                if ( empty( $taxonomy['name'] ) || empty( $taxonomy['slug'] ) ) {
-                    continue; // Skip invalid entries
-                }
-
-                // Default to 'post' if no post types are selected (better UX - don't waste user's work)
-                if ( ! isset( $taxonomy['post_types'] ) || ! is_array( $taxonomy['post_types'] ) || empty( $taxonomy['post_types'] ) ) {
-                    $taxonomy['post_types'] = array( 'post' );
-                }
-
-                $sanitized_slug = sanitize_title( $taxonomy['slug'] );
-
-                // Check for duplicate slugs
-                if ( in_array( $sanitized_slug, $slugs_seen ) ) {
-                    continue; // Skip duplicate slugs
-                }
-
-                $slugs_seen[] = $sanitized_slug;
-
-                $taxonomies[] = array(
-                    'name'         => sanitize_text_field( $taxonomy['name'] ),
-                    'slug'         => $sanitized_slug,
-                    'hierarchical' => isset( $taxonomy['hierarchical'] ) ? 1 : 0,
-                    'post_types'   => array_map( 'sanitize_text_field', $taxonomy['post_types'] ),
-                    'add_columns'  => isset( $taxonomy['add_columns'] ) ? 1 : 0,
-                );
+        foreach ( isset( $_POST['taxonomies'] ) && is_array( $_POST['taxonomies'] ) ? wp_unslash( $_POST['taxonomies'] ) : array() as $row ) {
+            $name = sanitize_text_field( $row['name'] ?? '' );
+            $slug = sanitize_title( $row['slug'] ?? '' );
+            $was  = sanitize_title( $row['was'] ?? '' );
+            if ( '' === $name && '' === $slug ) {
+                continue;
             }
-
-            update_option( 'snn_taxonomies', $taxonomies );
-
-            echo '<div class="updated"><p>' . esc_html__( 'Taxonomies saved successfully.', 'snn' ) . '</p></div>';
+            $problem = '' === $name ? __( 'The name is missing.', 'snn' ) : snn_name_problem( $slug, 32, array_column( $list, 'slug' ), array_keys( $before ), 'taxonomy_exists' );
+            if ( $problem ) {
+                $problems[] = $problem;
+                if ( isset( $before[ $was ] ) && ! in_array( $was, array_column( $list, 'slug' ), true ) ) {
+                    $list[] = $before[ $was ];
+                }
+                continue;
+            }
+            // Without a choice it belongs to posts. Types that are switched off now keep their place.
+            $types  = array_map( 'sanitize_key', (array) ( $row['post_types'] ?? array() ) );
+            $types  = array_merge( $types, array_filter( (array) ( $before[ $was ]['post_types'] ?? array() ), fn( $type ) => ! post_type_exists( $type ) ) );
+            $list[] = array(
+                'name'         => $name,
+                'slug'         => $slug,
+                'hierarchical' => isset( $row['hierarchical'] ) ? 1 : 0,
+                'post_types'   => $types ? array_values( array_unique( $types ) ) : array( 'post' ),
+                'add_columns'  => isset( $row['add_columns'] ) ? 1 : 0,
+            );
+            if ( $was && $was !== $slug && isset( $before[ $was ] ) ) {
+                $renames[ $was ] = $slug;
+            }
         }
-    }
 
+        foreach ( $renames as $was => $slug ) {
+            if ( ! in_array( $was, array_column( $list, 'slug' ), true ) ) {
+                snn_rename_taxonomy( $was, $slug );
+            }
+        }
+        update_option( 'snn_taxonomies', $list );
+        snn_names_notice( $problems, __( 'Taxonomies saved successfully.', 'snn' ) );
+    }
 
     // Retrieve existing taxonomies
     $taxonomies = get_option( 'snn_taxonomies', array() );
 
     // Retrieve all registered post types for association
-    $registered_post_types = get_post_types( array( 'public' => true ), 'objects' );
+    $registered_post_types = snn_taxonomy_types();
     ?>
     <div class="wrap">
     <h1><?php esc_html_e( 'Manage Taxonomies', 'snn' ); ?></h1>
@@ -85,6 +88,7 @@ function snn_render_taxonomies_page() {
                 <p><?php esc_html_e( 'Define custom taxonomies with name, slug, hierarchical setting, and associated post types:', 'snn' ); ?></p>
                 <?php foreach ( $taxonomies as $index => $taxonomy ) : ?>
                     <div class="taxonomy-row" data-index="<?php echo esc_attr( $index ); ?>">
+                        <input type="hidden" name="taxonomies[<?php echo esc_attr( $index ); ?>][was]" value="<?php echo esc_attr( $taxonomy['slug'] ); ?>">
                         <div class="buttons">
                             <button type="button" class="move-up" title="<?php esc_attr_e( 'Move Up', 'snn' ); ?>">▲</button>
                             <button type="button" class="move-down" title="<?php esc_attr_e( 'Move Down', 'snn' ); ?>">▼</button>
@@ -206,7 +210,7 @@ function snn_render_taxonomies_page() {
                         <label><?php esc_html_e( 'Link Post Types', 'snn' ); ?></label><br>
                         <select name="taxonomies[${newIndex}][post_types][]" multiple>
                             <?php
-                            foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $post_type ) :
+                            foreach ( snn_taxonomy_types() as $post_type ) :
                                 ?>
                                 <option value="<?php echo esc_attr( $post_type->name ); ?>"><?php echo esc_html( $post_type->label ); ?></option>
                             <?php endforeach; ?>

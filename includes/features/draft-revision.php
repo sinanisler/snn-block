@@ -147,7 +147,8 @@ class SNN_Draft_Revision {
         );
 
         // Insert the new post
-        $new_post_id = wp_insert_post($new_post_data, true);
+        // WordPress takes one level of backslashes off again. Blocks need theirs (\u003c, \u0022).
+        $new_post_id = wp_insert_post(wp_slash($new_post_data), true);
 
         if (is_wp_error($new_post_id)) {
             return $new_post_id;
@@ -166,7 +167,7 @@ class SNN_Draft_Revision {
                 foreach ($meta_values as $meta_value) {
                     // Maybe unserialize
                     $meta_value = maybe_unserialize($meta_value);
-                    add_post_meta($new_post_id, $meta_key, $meta_value);
+                    add_post_meta($new_post_id, $meta_key, wp_slash($meta_value));
                 }
             }
         }
@@ -293,7 +294,7 @@ class SNN_Draft_Revision {
         );
 
         // Update the post
-        $result = wp_update_post($update_data, true);
+        $result = wp_update_post(wp_slash($update_data), true);
 
         if (is_wp_error($result)) {
             return $result;
@@ -331,7 +332,7 @@ class SNN_Draft_Revision {
                 foreach ($meta_values as $meta_value) {
                     // Maybe unserialize
                     $meta_value = maybe_unserialize($meta_value);
-                    add_post_meta($original_post->ID, $meta_key, $meta_value);
+                    add_post_meta($original_post->ID, $meta_key, wp_slash($meta_value));
                 }
             }
         }

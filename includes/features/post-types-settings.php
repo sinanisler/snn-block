@@ -2,6 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
+require_once __DIR__ . '/content-names.php';
 
 add_action( 'admin_menu', 'snn_add_custom_post_types_submenu' );
 
@@ -45,46 +46,51 @@ function snn_render_custom_post_types_page() {
     );
 
     if ( isset( $_POST['snn_custom_post_types_nonce'] ) && wp_verify_nonce( $_POST['snn_custom_post_types_nonce'], 'snn_save_custom_post_types' ) ) {
-        if ( isset( $_POST['custom_post_types'] ) && is_array( $_POST['custom_post_types'] ) ) {
-            $custom_post_types = array();
+        $before   = array_column( (array) get_option( 'snn_custom_post_types', array() ), null, 'slug' );
+        $list     = array();
+        $renames  = array();
+        $problems = array();
 
-            foreach ( $_POST['custom_post_types'] as $post_type ) {
-                if ( ! empty( $post_type['name'] ) && ! empty( $post_type['slug'] ) ) {
-                    $supports = isset( $post_type['supports'] ) && is_array( $post_type['supports'] ) ? array_keys( $post_type['supports'] ) : array_keys( $available_supports );
-                    $supports = array_intersect( array_keys( $available_supports ), $supports );
-
-                    $show_in_menu      = isset( $post_type['show_in_menu'] ) ? 1 : 0;
-                    $show_ui           = isset( $post_type['show_ui'] ) ? 1 : 0;
-                    $show_in_nav_menus = isset( $post_type['show_in_nav_menus'] ) ? 1 : 0;
-                    $show_order        = isset( $post_type['show_order'] ) ? 1 : 0;
-                    $has_archive       = isset( $post_type['has_archive'] ) ? 1 : 0;
-                    $show_in_rest      = isset( $post_type['show_in_rest'] ) ? 1 : 0;
-                    $hierarchical      = isset( $post_type['hierarchical'] ) ? 1 : 0;
-                    $private           = isset( $post_type['private'] ) ? 1 : 0;
-
-                    $custom_post_types[] = array(
-                        'name'               => sanitize_text_field( $post_type['name'] ),
-                        'slug'               => substr( sanitize_title( $post_type['slug'] ), 0, 20 ),
-                        'private'            => $private,
-                        'dashicon'           => sanitize_text_field( $post_type['dashicon'] ),
-                        'supports'           => $supports,
-                        'show_in_menu'       => $show_in_menu,
-                        'show_ui'            => $show_ui,
-                        'show_in_nav_menus'  => $show_in_nav_menus,
-                        'show_order'         => $show_order,
-                        'has_archive'        => $has_archive,
-                        'show_in_rest'       => $show_in_rest,
-                        'hierarchical'       => $hierarchical,
-                    );
-                }
+        foreach ( isset( $_POST['custom_post_types'] ) && is_array( $_POST['custom_post_types'] ) ? wp_unslash( $_POST['custom_post_types'] ) : array() as $row ) {
+            $name = sanitize_text_field( $row['name'] ?? '' );
+            $slug = sanitize_title( $row['slug'] ?? '' );
+            $was  = sanitize_title( $row['was'] ?? '' );
+            if ( '' === $name && '' === $slug ) {
+                continue;
             }
-
-            update_option( 'snn_custom_post_types', $custom_post_types );
-            echo '<div class="updated"><p>' . __( 'Custom Post Types saved successfully.', 'snn' ) . '</p></div>';
-        } else {
-            update_option( 'snn_custom_post_types', array() );
-            echo '<div class="updated"><p>' . __( 'Custom Post Types saved successfully.', 'snn' ) . '</p></div>';
+            $problem = '' === $name ? __( 'The name is missing.', 'snn' ) : snn_name_problem( $slug, 20, array_column( $list, 'slug' ), array_keys( $before ), 'post_type_exists' );
+            if ( $problem ) {
+                $problems[] = $problem;
+                if ( isset( $before[ $was ] ) && ! in_array( $was, array_column( $list, 'slug' ), true ) ) {
+                    $list[] = $before[ $was ];
+                }
+                continue;
+            }
+            $supports = isset( $row['supports'] ) && is_array( $row['supports'] ) ? array_keys( $row['supports'] ) : array_keys( $available_supports );
+            $new      = array(
+                'name'     => $name,
+                'slug'     => $slug,
+                'private'  => isset( $row['private'] ) ? 1 : 0,
+                'dashicon' => sanitize_text_field( $row['dashicon'] ?? '' ),
+                'supports' => array_values( array_intersect( array_keys( $available_supports ), $supports ) ),
+            );
+            foreach ( array_keys( $additional_options ) as $key ) {
+                $new[ $key ] = isset( $row[ $key ] ) ? 1 : 0;
+            }
+            $list[] = $new;
+            if ( $was && $was !== $slug && isset( $before[ $was ] ) ) {
+                $renames[ $was ] = $slug;
+            }
         }
+
+        // Entries move along with a new short name, unless another row still has the old one.
+        foreach ( $renames as $was => $slug ) {
+            if ( ! in_array( $was, array_column( $list, 'slug' ), true ) ) {
+                snn_rename_post_type( $was, $slug );
+            }
+        }
+        update_option( 'snn_custom_post_types', $list );
+        snn_names_notice( $problems, __( 'Custom Post Types saved successfully.', 'snn' ) );
     }
 
     $custom_post_types = get_option( 'snn_custom_post_types', array() );
@@ -117,6 +123,7 @@ function snn_render_custom_post_types_page() {
                 <p><?php echo esc_html__( 'Define custom post types with name, slug (max 20 chars), visibility, dashicon, and supported features:', 'snn' ); ?></p>
                 <?php foreach ( $custom_post_types as $index => $post_type ) : ?>
                     <div class="custom-post-type-row" data-index="<?php echo esc_attr( $index ); ?>">
+                        <input type="hidden" name="custom_post_types[<?php echo esc_attr( $index ); ?>][was]" value="<?php echo esc_attr( $post_type['slug'] ); ?>">
                         <div class="buttons">
                             <button type="button" class="move-up" title="<?php echo esc_attr__( 'Move Up', 'snn' ); ?>">▲</button>
                             <button type="button" class="move-down" title="<?php echo esc_attr__( 'Move Down', 'snn' ); ?>">▼</button>

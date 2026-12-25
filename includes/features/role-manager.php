@@ -263,7 +263,8 @@ function snn_filter_page_edit_capability($required_caps, $cap, $user_id, $args) 
     if ($has_restricted_role_with_edit_cap) {
         $user_allowed_page_ids = array_unique(array_map('absint', $user_allowed_page_ids));
 
-        if (in_array($post_id, $user_allowed_page_ids, true)) {
+        // What somebody made himself stays his: otherwise a new page or picture could not even be saved a second time.
+        if (in_array($post_id, $user_allowed_page_ids, true) || (int) $post->post_author === (int) $user_id) {
             if (user_can($user_id, $primitive_cap)) {
                  return [$primitive_cap];
              } else {
@@ -329,7 +330,8 @@ function snn_filter_admin_page_list($query) {
     }
 
     if ($user_is_restricted_by_plugin) {
-        $user_allowed_page_ids = array_unique(array_map('absint', $user_allowed_page_ids));
+        $own = get_posts(['post_type' => $post_type, 'author' => $user_id, 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'suppress_filters' => true]);
+        $user_allowed_page_ids = array_unique(array_map('absint', array_merge($user_allowed_page_ids, $own)));
         if (empty($user_allowed_page_ids)) {
             $query->set('post__in', [0]);
         } else {
