@@ -22,6 +22,8 @@
 	const NOT_IN_ROWS = [ 'rows', 'note', 'gallery', 'map' ], LOOPS = [ 'rows', 'gallery', 'related' ], LISTED = [ 'text', 'textarea', 'number', 'choice', 'date', 'email' ], TIMED = [ 'date', 'time', 'datetime' ];
 	const firstFormat = ( t ) => Object.keys( D.formats[ t ] || {} )[ 0 ] || '';
 
+	// A new post type changes the menu: the page loads again, and the message has to survive that.
+	const NOTE = 'snn-cf-note';
 	const S = { tab: 'groups', groups: clone( D.groups ), saved: clone( D.groups ), undo: D.undo, sel: 0, open: null, add: null, gset: false, note: null, errors: {}, search: '', back: null, imp: null, exp: null, content: false, busy: false };
 	S.groups.length || ( S.sel = -1 );
 	const dirty = () => JSON.stringify( S.groups ) !== JSON.stringify( S.saved );
@@ -30,7 +32,7 @@
 	const listOf = ( p ) => ( parts( p ).length > 1 ? G().fields[ parts( p )[ 0 ] ].fields : G().fields );
 	const last = ( p ) => +parts( p ).pop();
 	const at = ( p ) => listOf( p )[ last( p ) ];
-	const say = ( text, kind, undo ) => { S.note = { text, kind: kind || 'good', undo }; };
+	const say = ( text, kind, undo ) => { S.note = { text, kind: kind || 'good', undo }; if ( S.again ) { try { sessionStorage.setItem( NOTE, JSON.stringify( S.note ) ); } catch ( x ) {} window.location.reload(); } };
 	const icon = ( n ) => `<span class="dashicons dashicons-${ e( n ) }" aria-hidden="true"></span>`;
 	const opt = ( v, l, cur ) => `<option value="${ e( v ) }"${ String( v ) === String( cur ) ? ' selected' : '' }>${ e( l ) }</option>`;
 	const nFields = ( n ) => sprintf( /* translators: %d: number of fields */ _n( '%d field', '%d fields', n, 'snn' ), n );
@@ -251,7 +253,7 @@
 		S.busy = true; S.note = null; draw();
 		return wp.apiFetch( { path: '/snn/v1/fields', method: 'POST', data } ).finally( () => { S.busy = false; } );
 	}
-	function take( r ) { S.saved = clone( r.groups ); S.groups = clone( r.groups ); S.undo = r.undo; S.errors = {}; S.exp = null; if ( S.sel >= S.groups.length || S.sel < 0 ) S.sel = S.groups.length ? 0 : -1; if ( r.reload ) { S.saved = S.groups; window.location.reload(); } }
+	function take( r ) { S.saved = clone( r.groups ); S.groups = clone( r.groups ); S.undo = r.undo; S.errors = {}; S.exp = null; if ( S.sel >= S.groups.length || S.sel < 0 ) S.sel = S.groups.length ? 0 : -1; if ( r.reload ) { S.saved = S.groups; S.again = true; } }
 	const failed = ( x ) => { say( x.message || __( 'That did not work. Please try again.', 'snn' ), 'bad' ); const bad = x.data && x.data.problems; if ( bad ) { S.errors = bad; const k = Object.keys( bad )[ 0 ]; const p = k.split( '.' ); S.tab = 'groups'; S.sel = +p.shift(); S.search = ''; if ( p.length ) S.open = p.join( '.' ); else S.gset = true; } draw(); const m = $( '.bad' ); if ( m ) m.scrollIntoView( { block: 'center' } ); };
 
 	const ACT = {
@@ -322,5 +324,6 @@
 	root.addEventListener( 'drop', ( ev ) => { if ( drag === null && ev.target.closest( '.drop' ) ) { ev.preventDefault(); const f = ev.dataTransfer.files[ 0 ]; if ( f ) f.text().then( startImport ); return; } const l = over( ev ); if ( l ) { ev.preventDefault(); const from = drag; drag = null; move( from, l.dataset.drag ); draw( `[data-key="${ l.dataset.drag }"]` ); } } );
 	root.addEventListener( 'dragend', () => { drag = null; clear(); } );
 	window.addEventListener( 'beforeunload', ( ev ) => { if ( dirty() ) ev.preventDefault(); } );
+	try { S.note = JSON.parse( sessionStorage.getItem( NOTE ) ); sessionStorage.removeItem( NOTE ); } catch ( x ) {}
 	draw();
 } )();
