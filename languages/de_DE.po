@@ -1451,7 +1451,7 @@ msgstr "Füge deine zuvor exportierten Voreinstellungen in den Textbereich unten
 #: includes/ai/ai-settings.php:860 includes/features/301-redirect.php:334
 #: includes/features/301-redirect.php:346
 msgid "Import"
-msgstr "Ungültige Medien-ID oder Term-ID"
+msgstr "Importieren"
 
 #: includes/ai/ai-settings.php:951
 msgid "Save AI Settings"
@@ -1558,7 +1558,7 @@ msgstr "Erweitertes Bild"
 #: includes/elements/marquee-slider-carousel.php:30
 #: includes/elements/polkadot-effect.php:22
 msgid "Image"
-msgstr "Ungültige Farbdaten"
+msgstr "Bild"
 
 #: includes/elements/advanced-image.php:30
 msgid "Blur"
@@ -1581,15 +1581,15 @@ msgstr "Graustufen"
 #: includes/elements/advanced-image.php:62
 #: includes/elements/gsap-multi-element-register.php:310
 msgid "Hue Rotate"
-msgstr "Importieren"
+msgstr "Farbton drehen"
 
 #: includes/elements/advanced-image.php:70
 msgid "Invert"
-msgstr "Antwort hinterlassen"
+msgstr "Invertieren"
 
 #: includes/elements/advanced-image.php:78
 msgid "Opacity"
-msgstr "Deckkraft (Opacity)"
+msgstr "Deckkraft"
 
 #: includes/elements/advanced-image.php:86
 msgid "Saturate"
@@ -1636,7 +1636,7 @@ msgstr "SVG-Höhe"
 #: includes/elements/animated-heading.php:128
 #: includes/elements/lottie-animation.php:41
 msgid "Loop Animation"
-msgstr "Mail-Protokolle"
+msgstr "Animation wiederholen"
 
 #: includes/elements/animated-heading.php:136
 #: includes/elements/gsap-animations.php:209
@@ -1745,7 +1745,7 @@ msgstr "Animierter Text"
 
 #: includes/elements/animated-vfx-text.php:29
 msgid "Lorem ipsum dolor sinan amet animated text"
-msgstr "Haupteinstellungen"
+msgstr "Lorem ipsum dolor sinan amet animated text"
 
 #: includes/elements/animated-vfx-text.php:35
 msgid "Animation Effect"
@@ -2145,7 +2145,7 @@ msgstr "Antwort-Titel"
 #: includes/elements/comment-form.php:63
 #: includes/elements/comment-form.php:64
 msgid "Leave a Reply"
-msgstr "Lichtgeschwindigkeit rein rechts"
+msgstr "Antwort hinterlassen"
 
 #: includes/elements/comment-form.php:70
 msgid "Enable rating"
@@ -2291,7 +2291,7 @@ msgstr "Bild vergleichen"
 
 #: includes/elements/compare-image.php:28
 msgid "Left Image"
-msgstr "Liken"
+msgstr "Linkes Bild"
 
 #: includes/elements/compare-image.php:35
 msgid "Right Image"
@@ -2299,7 +2299,7 @@ msgstr "Rechtes Bild"
 
 #: includes/elements/compare-image.php:42
 msgid "Left Label"
-msgstr "Like-Schaltfläche (nur eingeloggte Benutzer)"
+msgstr "Linke Beschriftung"
 
 #: includes/elements/compare-image.php:44
 msgid "Original"
@@ -2388,7 +2388,7 @@ msgstr "Desktop"
 
 #: includes/elements/conditions.php:141
 msgid "Mobile"
-msgstr "Mobil (Mobile)"
+msgstr "Mobil"
 
 #: includes/elements/conditions.php:142
 msgid "Windows"
@@ -2396,7 +2396,7 @@ msgstr "Windows"
 
 #: includes/elements/conditions.php:143
 msgid "macOS"
-msgstr "Benutzerdefinierte Beitragstypen verwalten"
+msgstr "macOS"
 
 #: includes/elements/conditions.php:144
 msgid "iOS"
@@ -2540,7 +2540,7 @@ msgstr "Scroll-Zoom aktivieren"
 
 #: includes/elements/custom-maps.php:38
 msgid "Latitude"
-msgstr "Rechtstext oder Links"
+msgstr "Breitengrad"
 
 #: includes/elements/custom-maps.php:46
 msgid "Longitude"
@@ -2553,7 +2553,7 @@ msgstr "Pop-up-Text"
 #: includes/elements/custom-maps.php:67
 #: includes/elements/image-hotspot.php:142
 msgid "Icon Size (px)"
-msgstr "Weiterleitungen importieren"
+msgstr "Icon-Größe (px)"
 
 #: includes/elements/custom-maps.php:82
 #: includes/elements/image-hotspot.php:151
@@ -2767,7 +2767,7 @@ msgstr "Klappbox-Animation"
 
 #: includes/elements/flip-box.php:56
 msgid "Left to Right (Flip)"
-msgstr "Beitrags-Revisionen begrenzen (pro Beitrag)"
+msgstr "Von links nach rechts (Umklappen)"
 
 #: includes/elements/flip-box.php:57
 msgid "Right to Left (Flip)"
@@ -2791,7 +2791,7 @@ msgstr "Spin Flip"
 
 #: includes/elements/flip-box.php:62
 msgid "Left to Right Slide"
-msgstr "Linie"
+msgstr "Von links nach rechts gleiten"
 
 #: includes/elements/flip-box.php:63
 msgid "Right to Left Slide"
@@ -2828,7 +2828,7 @@ msgstr "Taxonomie (Optional)"
 #: includes/features/role-manager.php:527
 #: includes/features/smtp-settings.php:150
 msgid "None"
-msgstr "Keine (None)"
+msgstr "Keine"
 
 #: includes/elements/frontend-post-form.php:56
 msgid "Post status"
@@ -2981,7 +2981,7 @@ msgstr "Oben"
 #: includes/features/accessibility-settings.php:334
 #: includes/features/cookie-banner.php:1004
 msgid "Left"
-msgstr "Lichtgeschwindigkeit raus rechts"
+msgstr "Links"
 
 #: includes/elements/gallery-and-thumbnails.php:38
 #: includes/elements/image-hotspot.php:104
@@ -3114,7 +3114,7 @@ msgstr "Benutzerdefinierte CSS-Eigenschaften für den Endzustand eingeben (ohne 
 
 #: includes/elements/gsap-animations.php:170
 msgid "Loop / yoyo"
-msgstr "Mail-Protokoll"
+msgstr "Schleife / Hin und Her (yoyo)"
 
 #: includes/elements/gsap-animations.php:173
 #: includes/elements/gsap-animations.php:186
@@ -3585,19 +3585,19 @@ msgstr "Blob-Morphing raus (Legacy)"
 
 #: includes/elements/gsap-multi-element-register.php:148
 msgid "Light Speed In Right"
-msgstr "Beitragstypen verlinken"
+msgstr "Lichtgeschwindigkeit rein rechts"
 
 #: includes/elements/gsap-multi-element-register.php:149
 msgid "Light Speed Out Right"
-msgstr "Lichtgeschwindigkeit rechts außen"
+msgstr "Lichtgeschwindigkeit raus rechts"
 
 #: includes/elements/gsap-multi-element-register.php:150
 msgid "Light Speed In Left"
-msgstr "Link"
+msgstr "Lichtgeschwindigkeit rein links"
 
 #: includes/elements/gsap-multi-element-register.php:151
 msgid "Light Speed Out Left"
-msgstr "Revision laden & speichern"
+msgstr "Lichtgeschwindigkeit raus links"
 
 #: includes/elements/gsap-multi-element-register.php:154
 msgid "Roll In"
@@ -3609,11 +3609,11 @@ msgstr "Rollen raus"
 
 #: includes/elements/gsap-multi-element-register.php:156
 msgid "Hinge"
-msgstr "Icon-Größe (px)"
+msgstr "Scharnier"
 
 #: includes/elements/gsap-multi-element-register.php:157
 msgid "Jack In The Box"
-msgstr "Linke Bezeichnung"
+msgstr "Springteufel"
 
 #: includes/elements/gsap-multi-element-register.php:158
 msgid "Drop In"
@@ -3733,7 +3733,7 @@ msgstr "Wobbeln"
 
 #: includes/elements/gsap-multi-element-register.php:197
 msgid "Jello"
-msgstr "Abstand links (px)"
+msgstr "Wackelpudding"
 
 #: includes/elements/gsap-multi-element-register.php:198
 msgid "Heart Beat"
@@ -4344,7 +4344,7 @@ msgstr "Scroll Falsch"
 #: includes/elements/gsap-multi-element-register.php:475
 #: includes/elements/gsap-text-animations.php:198
 msgid "Loop True"
-msgstr "Mail SMTP-Einstellungen"
+msgstr "Schleife an"
 
 #: includes/elements/gsap-multi-element-register.php:476
 #: includes/elements/gsap-text-animations.php:199
@@ -4942,7 +4942,7 @@ msgstr "Schließen"
 
 #: includes/elements/like-button.php:28
 msgid "Like Button (Logged User Only)"
-msgstr "Wird geladen..."
+msgstr "Like-Schaltfläche (nur eingeloggte Benutzer)"
 
 #: includes/elements/like-button.php:35
 msgid "Button Icon"
@@ -4950,7 +4950,7 @@ msgstr "Schaltflächen-Icon"
 
 #: includes/elements/like-button.php:42
 msgid "Liked Icon"
-msgstr "Protokoll-Limit"
+msgstr "Geliked-Icon"
 
 #: includes/elements/like-button.php:49
 msgid "Show Like Count"
@@ -4988,7 +4988,7 @@ msgstr "Zum Ent-Liken klicken"
 
 #: includes/elements/lottie-animation.php:23
 msgid "Lottie JSON File"
-msgstr "Elemente im Bricks Editor breit machen"
+msgstr "Lottie JSON-Datei"
 
 #: includes/elements/lottie-animation.php:32
 msgid "Or External JSON URL"
@@ -5048,7 +5048,7 @@ msgstr "Scroll Trigger Marker anzeigen"
 
 #: includes/elements/lottie-animation.php:190
 msgid "Link"
-msgstr "Längengrad (Longitude)"
+msgstr "Link"
 
 #: includes/elements/lottie-animation.php:193
 msgid "http://yoursite.com"
@@ -5395,7 +5395,7 @@ msgstr "URL"
 #: includes/features/custom-field-settings.php:145
 #: includes/features/custom-field-settings.php:409
 msgid "Number"
-msgstr "Zahl (Number)"
+msgstr "Zahl"
 
 #: includes/elements/profile-settings.php:96
 msgid "Checkbox (Boolean)"
@@ -5555,7 +5555,7 @@ msgstr "post_status"
 
 #: includes/elements/query.php:56
 msgid "Publish"
-msgstr "Veröffentlicht"
+msgstr "Veröffentlichen"
 
 #: includes/elements/query.php:57
 #: includes/features/media-image-opt.php:1505
@@ -6126,7 +6126,7 @@ msgstr "Nur Textauswahl & Aktionen innerhalb dieser Elemente zulassen. Verwende 
 #: includes/elements/text-action-social-share.php:44
 #: includes/elements/video-player.php:75
 msgid "Label"
-msgstr "Von links nach rechts (Umklappen)"
+msgstr "Beschriftung"
 
 #: includes/elements/text-action-social-share.php:56
 msgid "Action Link (use {text}, {url}, {image})"
@@ -6487,7 +6487,7 @@ msgstr "Weitergeleitete URL"
 #: includes/features/activity-logs.php:1755
 #: includes/features/search-loggins.php:223
 msgid "IP Address"
-msgstr "Links"
+msgstr "IP-Adresse"
 
 #: includes/features/301-redirect.php:531
 #: includes/features/404-logging.php:266
@@ -6616,7 +6616,7 @@ msgstr "Schaltflächen-Ausrichtung"
 
 #: includes/features/accessibility-settings.php:111
 msgid "Left Spacing (px)"
-msgstr "Geliebt-Icon"
+msgstr "Abstand links (px)"
 
 #: includes/features/accessibility-settings.php:118
 msgid "Bottom Spacing (px)"
@@ -7490,7 +7490,7 @@ msgstr "Beschreibung des Cookie-Banners"
 
 #: includes/features/cookie-banner.php:364
 msgid "Legal Text or Links"
-msgstr "Linienfarbe"
+msgstr "Rechtstext oder Links"
 
 #: includes/features/cookie-banner.php:379
 msgid "Enable Legal Text/Links"
@@ -7805,7 +7805,7 @@ msgstr "Position des Cookie-Banners"
 #: includes/features/cookie-banner.php:1005
 #: includes/features/cookie-banner.php:1016
 msgid "Middle"
-msgstr "Mitte (Middle)"
+msgstr "Mitte"
 
 #: includes/features/cookie-banner.php:1008
 msgid "Select the horizontal position of the cookie banner on your website."
@@ -8109,7 +8109,7 @@ msgstr "Einige Snippets konnten nicht gespeichert werden. Bitte überprüfe die 
 
 #: includes/features/custom-code-snippets.php:1521
 msgid "Manage Code Snippets"
-msgstr "Kartenstil"
+msgstr "Code-Snippets verwalten"
 
 #: includes/features/custom-code-snippets.php:1526
 msgid "Execution Disabled by Constant:"
@@ -8173,7 +8173,7 @@ msgstr "Tab/Snippet"
 
 #: includes/features/custom-code-snippets.php:1613
 msgid "Line"
-msgstr "Anpassungen der Login-Seite"
+msgstr "Linie"
 
 #: includes/features/custom-code-snippets.php:1614
 msgid "Function/Context"
@@ -8268,7 +8268,7 @@ msgstr "Vergleichen"
 
 #: includes/features/custom-code-snippets.php:1793
 msgid "Load Revision & Save"
-msgstr "Schleife / Hin und Her (yoyo)"
+msgstr "Revision laden & speichern"
 
 #: includes/features/custom-code-snippets.php:1803
 msgid "Clear All Revisions for this Snippet"
@@ -8453,7 +8453,7 @@ msgstr "Uhrzeit"
 #: includes/features/custom-field-settings.php:154
 #: includes/features/custom-field-settings.php:418
 msgid "Color"
-msgstr "Farbe (Color)"
+msgstr "Farbe"
 
 #: includes/features/custom-field-settings.php:157
 #: includes/features/custom-field-settings.php:421
@@ -8765,16 +8765,16 @@ msgstr "Bricks Builder Editor Einstellungen"
 #: includes/features/editor-settings-bricks.php:157
 #: includes/features/editor-settings-bricks.php:48
 msgid "Hide Elements Icons on Bricks Editor"
-msgstr "Farbton drehen (Hue Rotate)"
+msgstr "Element-Icons im Bricks Editor ausblenden"
 
 #: includes/features/editor-settings-bricks.php:56
 msgid "Make Elements Compact But Keep Icons on Bricks Editor"
-msgstr "Kartenmitte Längengrad"
+msgstr "Elemente im Bricks Editor kompakt, Icons behalten"
 
 #: includes/features/editor-settings-bricks.php:179
 #: includes/features/editor-settings-bricks.php:64
 msgid "Make Elements Wide on Bricks Editor"
-msgstr "Kartenhöhe (px)"
+msgstr "Elemente im Bricks Editor breit machen"
 
 #: includes/features/editor-settings-bricks.php:72
 msgid "Enable SNN-BRX Panel. Image Optimizer, Clamp Generator and old Global Colors"
@@ -8803,7 +8803,7 @@ msgstr "Fügt am unteren Rand des Bricks Builders einen schwebenden CodeMirror-C
 
 #: includes/features/editor-settings-bricks.php:168
 msgid "Make Elements Compact But Keep Icons"
-msgstr "Kartenmitte Breitengrad"
+msgstr "Elemente kompakt, Icons behalten"
 
 #: includes/features/editor-settings-bricks.php:277
 msgid "Enable URL Coming Soon Bypass"
@@ -8845,7 +8845,7 @@ msgstr "X"
 #: includes/features/media-image-opt.php:2527
 #: includes/features/media-image-opt.php:30
 msgid "Image Optimization"
-msgstr "Ungültige Protokoll-ID"
+msgstr "Bildoptimierung"
 
 #: includes/features/editor-settings-panel-bricks.php:235
 msgid "Clamp Generator"
@@ -8936,7 +8936,7 @@ msgstr "Nicht autorisiert"
 
 #: includes/features/editor-settings-panel-color-sync.php:419
 msgid "Invalid nonce"
-msgstr "Bezeichnung (Label)"
+msgstr "Sicherheitsprüfung fehlgeschlagen"
 
 #: includes/features/editor-settings-panel-color-sync.php:423
 msgid "No colors data provided"
@@ -8944,7 +8944,7 @@ msgstr "Keine Farbdaten bereitgestellt"
 
 #: includes/features/editor-settings-panel-color-sync.php:428
 msgid "Invalid colors data"
-msgstr "IP-Adresse"
+msgstr "Ungültige Farbdaten"
 
 #: includes/features/editor-settings-panel-color-sync.php:432
 msgid "Settings saved"
@@ -9388,7 +9388,7 @@ msgstr "Dieses Bild verwenden"
 
 #: includes/features/login-logo-change-url-change.php:73
 msgid "https://yourwebsite.com"
-msgstr "Bildoptimierung"
+msgstr "https://ihre-website.de"
 
 #: includes/features/login-logo-change-url-change.php:74
 msgid "Enter the URL where the logo should link on the login page."
@@ -9429,7 +9429,7 @@ msgstr "Login-Einstellungen"
 
 #: includes/features/login-settings.php:33
 msgid "Login Page Customizations"
-msgstr "Lottie JSON-Datei"
+msgstr "Anpassungen der Login-Seite"
 
 #: includes/features/login-settings.php:40
 msgid "Redirect Setting"
@@ -9473,7 +9473,7 @@ msgstr "Du kannst HTML-Tags in diesem Text verwenden."
 
 #: includes/features/login-settings.php:138
 msgid "https://example.com/redirect-path"
-msgstr "Verwende bei Bedarf define( ‘SNN_CODE_DISABLE’, true ); in functions.php oder wp-config.php, um die Code-Snippets-Funktion vorübergehend zu deaktivieren."
+msgstr "https://example.com/redirect-path"
 
 #: includes/features/login-settings.php:139
 msgid "Enter the full URL where users should be redirected after logging in. Leave blank to disable custom redirect."
@@ -9992,15 +9992,15 @@ msgstr ""
 #: includes/features/mail-logging.php:182
 #: includes/features/settings-page.php:40
 msgid "Mail Logs"
-msgstr "Taxonomien verwalten"
+msgstr "Mail-Protokolle"
 
 #: includes/features/mail-logging.php:34
 msgid "Invalid log ID"
-msgstr "Jack In The Box"
+msgstr "Ungültige Protokoll-ID"
 
 #: includes/features/mail-logging.php:141
 msgid "Mail Log"
-msgstr "Rollen verwalten"
+msgstr "Mail-Protokoll"
 
 #: includes/features/mail-logging.php:188
 msgid "Enable Mail Logging"
@@ -10791,7 +10791,7 @@ msgstr "Ungültige Term-ID"
 
 #: includes/features/media-settings.php:717
 msgid "Invalid media ID or term ID"
-msgstr "Wackeln (Jello)"
+msgstr "Ungültige Medien-ID oder Term-ID"
 
 #: includes/features/other-settings.php:7
 #: includes/features/other-settings.php:8
@@ -10806,7 +10806,7 @@ msgstr "Andere Einstellungen"
 
 #: includes/features/other-settings.php:48
 msgid "Limit Post Revisions (Per Post)"
-msgstr "URL des Login-Logo-Bildes"
+msgstr "Beitrags-Revisionen begrenzen (pro Beitrag)"
 
 #: includes/features/other-settings.php:56
 msgid "Move Bricks Menu to End"
@@ -11023,7 +11023,7 @@ msgstr "In REST anzeigen"
 #: includes/features/taxonomy-settings.php:114
 #: includes/features/taxonomy-settings.php:216
 msgid "Hierarchical"
-msgstr "Icon-Farbe"
+msgstr "Hierarchisch"
 
 #: includes/features/post-types-settings.php:83
 #: includes/features/post-types-settings.php:86
@@ -11032,7 +11032,7 @@ msgstr "Benutzerdefinierte Beitragstypen erfolgreich gespeichert."
 
 #: includes/features/post-types-settings.php:113
 msgid "Manage Custom Post Types"
-msgstr "Marker Wahr"
+msgstr "Benutzerdefinierte Beitragstypen verwalten"
 
 #: includes/features/post-types-settings.php:117
 msgid "Define custom post types with name, slug (max 20 chars), visibility, dashicon, and supported features:"
@@ -11219,7 +11219,7 @@ msgstr "Sekundäres Menü"
 
 #: includes/features/role-manager.php:380
 msgid "Manage Roles"
-msgstr "Matrix-Regen"
+msgstr "Rollen verwalten"
 
 #: includes/features/role-manager.php:385
 #: includes/features/role-manager.php:574
@@ -11413,7 +11413,7 @@ msgstr "Nach bestimmten Beiträgen, Seiten oder anderen öffentlichen Beitragsty
 
 #: includes/features/role-manager.php:636
 msgid "Invalid role specified, you do not have permission to edit it, or you attempted to edit the Administrator role."
-msgstr "Breitengrad (Latitude)"
+msgstr "Ungültige Rolle, oder Sie dürfen sie nicht bearbeiten. Die Administratorrolle lässt sich nicht ändern."
 
 #: includes/features/role-manager.php:684
 #, php-format
@@ -11481,7 +11481,7 @@ msgstr "Top 100 Suchanfragen"
 
 #: includes/features/search-loggins.php:285
 msgid "Count"
-msgstr "Anzahl (Count)"
+msgstr "Anzahl"
 
 #: includes/features/search-loggins.php:310
 msgid "No searches found."
@@ -11511,7 +11511,7 @@ msgstr "Alle gesperrten IP-Adressen zurücksetzen"
 
 #: includes/features/security-page.php:95
 msgid "Main Settings"
-msgstr "Obligatorische Funktion"
+msgstr "Haupteinstellungen"
 
 #: includes/features/security-page.php:102
 msgid "Captcha Protection"
@@ -12266,7 +12266,7 @@ msgstr "Taxonomien erfolgreich gespeichert."
 
 #: includes/features/taxonomy-settings.php:81
 msgid "Manage Taxonomies"
-msgstr "Max. Tage zur Aufbewahrung von Protokollen"
+msgstr "Taxonomien verwalten"
 
 #: includes/features/taxonomy-settings.php:85
 msgid "Define custom taxonomies with name, slug, hierarchical setting, and associated post types:"
@@ -12285,7 +12285,7 @@ msgstr "Taxonomie-Name"
 #: includes/features/taxonomy-settings.php:103
 #: includes/features/taxonomy-settings.php:206
 msgid "Link Post Types"
-msgstr "Schleife (Loop)"
+msgstr "Beitragstypen verknüpfen"
 
 #: includes/features/taxonomy-settings.php:121
 #: includes/features/taxonomy-settings.php:222
@@ -12388,7 +12388,7 @@ msgid "Cookie settings"
 msgstr "Cookie-Einstellungen"
 
 msgid "Text of the button"
-msgstr "Text des Buttons"
+msgstr "Text der Schaltfläche"
 
 msgid "Not shown on pages that have your own link with the class .snn-cookie-change."
 msgstr "Erscheint nicht auf Seiten mit einem eigenen Link mit der Klasse .snn-cookie-change."
@@ -13260,7 +13260,7 @@ msgid "Side"
 msgstr "Seite"
 
 msgid "Place"
-msgstr "Position"
+msgstr "Ort"
 
 msgid "After the choice"
 msgstr "Nach der Wahl"
@@ -14595,7 +14595,7 @@ msgid "This file cannot be read. It is not a JSON file, or it is cut off. Nothin
 msgstr "Diese Datei lässt sich nicht lesen. Sie ist keine JSON-Datei oder unvollständig. Es wurde nichts geändert."
 
 msgid "There are no custom fields in this file. Files of SNN Block, SNN-BRX and Advanced Custom Fields can be read. Nothing was changed."
-msgstr "In dieser Datei sind keine individuellen Felder. Gelesen werden Dateien von SNN Block, SNN-BRX und Advanced Custom Fields. Es wurde nichts geändert."
+msgstr "In dieser Datei sind keine benutzerdefinierten Felder. Gelesen werden Dateien von SNN Block, SNN-BRX und Advanced Custom Fields. Es wurde nichts geändert."
 
 msgid "\"%s\" does not exist on this website yet. The fields appear there as soon as you make it."
 msgstr "„%s“ gibt es auf dieser Website noch nicht. Die Felder erscheinen dort, sobald Sie es anlegen."
@@ -14837,25 +14837,25 @@ msgid "Inside the loop use the tags of a post, such as {post_title} and {post_ur
 msgstr "In der Schleife verwenden Sie die Platzhalter eines Beitrags, etwa {post_title} und {post_url}."
 
 msgid "Make a field of the type Rows, Gallery or Related posts under SNN Settings → Custom Fields."
-msgstr "Legen Sie unter SNN-Einstellungen → Individuelle Felder ein Feld vom Typ Zeilen, Galerie oder Verknüpfte Beiträge an."
+msgstr "Legen Sie unter SNN-Einstellungen → Benutzerdefinierte Felder ein Feld vom Typ Zeilen, Galerie oder Verknüpfte Beiträge an."
 
 msgid "Field to sort by"
 msgstr "Feld zum Sortieren"
 
 msgid "A post of the query, or one row, picture or related post of a custom field."
-msgstr "Ein Beitrag der Abfrage oder eine Zeile, ein Bild oder ein verknüpfter Beitrag eines individuellen Feldes."
+msgstr "Ein Beitrag der Abfrage oder eine Zeile, ein Bild oder ein verknüpfter Beitrag eines benutzerdefinierten Feldes."
 
 msgid "The custom field whose entries are shown one by one."
-msgstr "Das individuelle Feld, dessen Einträge nacheinander gezeigt werden."
+msgstr "Das benutzerdefinierte Feld, dessen Einträge nacheinander gezeigt werden."
 
 msgid "Dates and numbers sort correctly. Posts without a value are left out."
 msgstr "Daten und Zahlen werden richtig sortiert. Beiträge ohne Wert fehlen."
 
 msgid "Custom field"
-msgstr "Individuelles Feld"
+msgstr "Benutzerdefiniertes Feld"
 
 msgid "Custom field of this post"
-msgstr "Individuelles Feld dieses Beitrags"
+msgstr "Benutzerdefiniertes Feld dieses Beitrags"
 
 msgid "Field of an options page"
 msgstr "Feld einer Optionsseite"
@@ -14864,7 +14864,7 @@ msgid "Field of the row a loop shows"
 msgstr "Feld der Zeile, die eine Schleife zeigt"
 
 msgid "Custom fields"
-msgstr "Individuelle Felder"
+msgstr "Benutzerdefinierte Felder"
 
 msgid "Options pages"
 msgstr "Optionsseiten"
