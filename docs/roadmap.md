@@ -143,12 +143,13 @@ All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-
 - [ ] The chat inside the editor uses the native tools too (it still has its own commands).
 - [ ] Every new block comes with its MCP note and test.
 
-## Phase 1.95 — Custom fields (researched 25 Dec 2026, waits for the owner)
+## Phase 1.95 — Custom fields (decided 25 Dec 2026, build waits for the owner's OK on the prototype)
 
-Report with faults, wishes from snn-brx, mockup and proposal: `custom-fields-research-2026-12-25/`. No code changed yet.
+Research: `custom-fields-research-2026-12-25/`. Plan and clickable prototype: `custom-fields-plan-2026-12-25/`. Owner, 25 Dec 2026: rows with several fields (one level), fields before the Menu and Form blocks, repairs in snn-brx too, import and export.
 
-- [ ] Owner decides: rows with several fields (one level), steps 1 to 3 before the new blocks, which repairs go to snn-brx.
-- [ ] Proposed: (1) eight faults, (2) settings page by group, (3) tags and loops for the fields, (4) gallery, related posts, link, required, help text, show only if, (5) MCP tools.
+- [ ] Owner's OK on the prototype.
+- [ ] 1 Foundation, 2 settings page with import and export (own files, snn-brx, ACF), 3 editor, 4 tags and loops in blocks, 5 translation (rows with fixed IDs), MCP, German, 6 snn-brx repairs.
+- [ ] Later, if wanted: CSV import of content, content of ACF websites.
 
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
 
