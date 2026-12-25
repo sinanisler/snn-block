@@ -26,7 +26,8 @@ function snn_settings_page_callback() {
             <?php
             // Only the features that are currently switched on get a button.
             foreach (snn_get_features() as $slug => $item) {
-                if (!snn_feature_enabled($slug)) {
+                // This page itself needs no button.
+                if ('snn-settings' === $slug || !snn_feature_enabled($slug)) {
                     continue;
                 }
 
@@ -46,8 +47,7 @@ function snn_settings_page_callback() {
             <p style="line-height:24px !important;">
                 <?php _e('This theme is designed to give you the tools and solutions for', 'snn'); ?>
                 <a href="https://wordpress.org/" target="_blank"><?php _e('WordPress', 'snn'); ?></a>.
-                <?php _e('Post Types, Custom Fields, Taxonomies, SMTP Mail Setting, Custom Login Design,
-                Math Chaptcha for Login/Register, Security Features, 404 Logs, 301 Redirects and some Block Editor Features.
+                <?php _e('Admin Design, Post Types, Custom Fields, Taxonomies, SEO, Translation, SMTP Mail, Security, Redirects and more.
                 Everything is straightforward and ready to use.', 'snn'); ?>
                 <br><br>
                 <?php _e('Enjoy building your site.', 'snn'); ?><br><br>
@@ -59,10 +59,6 @@ function snn_settings_page_callback() {
 
             <form method="post" action="options.php">
                 <?php settings_fields('snn_settings_group'); ?>
-
-                <h3><?php _e('White Label Name', 'snn'); ?></h3>
-                <input type="text" name="snn_menu_title" value="<?php echo esc_attr($dynamic_title); ?>" class="regular-text">
-                <p class="description"><?php _e('You can rename SNN Settings title.', 'snn'); ?></p>
 
                 <h3><?php _e('Features', 'snn'); ?></h3>
                 <p class="description">
@@ -261,7 +257,6 @@ function snn_settings_page_callback() {
 }
 
 function snn_register_settings() {
-    register_setting('snn_settings_group', 'snn_menu_title');
     register_setting('snn_settings_group', 'snn_disabled_features', array(
         'type'              => 'array',
         'sanitize_callback' => 'snn_sanitize_disabled_features',

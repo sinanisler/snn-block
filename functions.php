@@ -23,13 +23,12 @@ if ( snn_feature_enabled('snn-translation') )            require_once SNN_PATH .
 // Main Features and Settings
 require_once SNN_PATH . 'includes/features/settings-page.php';
 
+if ( snn_feature_enabled('snn-admin-design') )           require_once SNN_PATH . 'includes/features/admin-design/admin-design.php';
 if ( snn_feature_enabled('snn-other-settings') )         require_once SNN_PATH . 'includes/features/other-settings.php';
 if ( snn_feature_enabled('snn-security') )               require_once SNN_PATH . 'includes/features/security-page.php';
 if ( snn_feature_enabled('snn-custom-post-types') )      require_once SNN_PATH . 'includes/features/post-types-settings.php';
 if ( snn_feature_enabled('snn-custom-fields') )          require_once SNN_PATH . 'includes/features/fields/fields.php';
 if ( snn_feature_enabled('snn-taxonomies') )             require_once SNN_PATH . 'includes/features/taxonomy-settings.php';
-if ( snn_feature_enabled('snn-login-settings') )         require_once SNN_PATH . 'includes/features/login-settings.php';
-if ( snn_feature_enabled('snn-login-settings') )         require_once SNN_PATH . 'includes/features/login-logo-change-url-change.php';
 require_once SNN_PATH . 'includes/features/enqueue-scripts.php';
 if ( snn_feature_enabled('snn-media-settings') )         require_once SNN_PATH . 'includes/features/file-size-column-media.php';
 if ( snn_feature_enabled('snn-search-logs') )            require_once SNN_PATH . 'includes/features/search-loggins.php';

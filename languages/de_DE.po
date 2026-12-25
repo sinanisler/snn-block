@@ -14868,3 +14868,425 @@ msgstr "Benutzerdefinierte Felder"
 
 msgid "Options pages"
 msgstr "Optionsseiten"
+
+msgid "Admin Design"
+msgstr "Admin-Design"
+
+msgid "WordPress logo"
+msgstr "WordPress-Logo"
+
+msgid "Name of the website"
+msgstr "Name der Website"
+
+msgid "Welcome to WordPress"
+msgstr "Willkommen bei WordPress"
+
+msgid "Own content"
+msgstr "Eigener Inhalt"
+
+msgid "This page is closed for your role."
+msgstr "Diese Seite ist für Ihre Rolle gesperrt."
+
+msgid "To the dashboard"
+msgstr "Zum Dashboard"
+
+msgid "Standard"
+msgstr "Standard"
+
+msgid "Choose picture"
+msgstr "Bild wählen"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Dashboard"
+msgstr "Dashboard"
+
+msgid "Order and names"
+msgstr "Reihenfolge und Namen"
+
+msgid "Top bar"
+msgstr "Obere Leiste"
+
+msgid "Roles"
+msgstr "Rollen"
+
+msgid "WordPress standard"
+msgstr "WordPress-Standard"
+
+msgid "Set once. The menu, the login page and the dashboard use it."
+msgstr "Einmal festlegen. Menü, Anmeldeseite und Dashboard verwenden es."
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "Show above the menu too"
+msgstr "Auch über dem Menü zeigen"
+
+msgid "Menu and top bar"
+msgstr "Menü und obere Leiste"
+
+msgid "Submenu"
+msgstr "Untermenü"
+
+msgid "Active entry and buttons"
+msgstr "Aktiver Eintrag und Schaltflächen"
+
+msgid "Text turns black or white by itself, so it stays readable."
+msgstr "Die Schrift wird von selbst schwarz oder weiß und bleibt so lesbar."
+
+msgid "Footer in the admin area"
+msgstr "Fußzeile im Admin-Bereich"
+
+msgid "Name of the SNN Settings"
+msgstr "Name der SNN-Einstellungen"
+
+msgid "Take “WordPress” and its version out of titles and footer"
+msgstr "„WordPress“ und die Version aus Titeln und Fußzeile nehmen"
+
+msgid "Open, with names"
+msgstr "Offen, mit Namen"
+
+msgid "Icons only"
+msgstr "Nur Symbole"
+
+msgid "Submenus"
+msgstr "Untermenüs"
+
+msgid "Open only where you are"
+msgstr "Nur dort offen, wo man gerade ist"
+
+msgid "All open"
+msgstr "Alle offen"
+
+msgid "Closed"
+msgstr "Geschlossen"
+
+msgid "Titles above the groups"
+msgstr "Titel über den Gruppen"
+
+msgid "Counters, such as new comments"
+msgstr "Zähler, etwa für neue Kommentare"
+
+msgid "Phones keep the normal sizes: low entries are hard to tap."
+msgstr "Handys behalten die normalen Größen: Niedrige Einträge sind schwer zu treffen."
+
+msgid "Drag the dots, or use the arrows. The eye hides an entry for the role chosen above. The three dots open everything else."
+msgstr "Ziehen Sie an den Punkten oder nutzen Sie die Pfeile. Das Auge blendet einen Eintrag für die oben gewählte Rolle aus. Die drei Punkte öffnen alles Weitere."
+
+msgid "Add link"
+msgstr "Link hinzufügen"
+
+msgid "Add divider"
+msgstr "Trennlinie hinzufügen"
+
+msgid "If the menu ever goes wrong, this address shows you the plain one for an hour:"
+msgstr "Falls mit dem Menü etwas schiefgeht, zeigt Ihnen diese Adresse eine Stunde lang das normale:"
+
+msgid "What everybody sees at the top, in the admin area and on the website."
+msgstr "Was alle oben sehen, im Admin-Bereich und auf der Website."
+
+msgid "Own links"
+msgstr "Eigene Links"
+
+msgid "On the website"
+msgstr "Auf der Website"
+
+msgid "Button to hide the bar (also Ctrl+I)"
+msgstr "Schaltfläche zum Ausblenden der Leiste (auch Strg+I)"
+
+msgid "The whole admin menu as a drop-down, for administrators"
+msgstr "Das ganze Admin-Menü zum Aufklappen, für Administratoren"
+
+msgid "Forms of the website still work for people without the admin area."
+msgstr "Formulare der Website funktionieren auch für Personen ohne Admin-Bereich."
+
+msgid "Role"
+msgstr "Rolle"
+
+msgid "Top bar on the website"
+msgstr "Obere Leiste auf der Website"
+
+msgid "Admin area"
+msgstr "Admin-Bereich"
+
+msgid "Form in the middle"
+msgstr "Formular in der Mitte"
+
+msgid "Form left, picture right"
+msgstr "Formular links, Bild rechts"
+
+msgid "Form right, picture left"
+msgstr "Formular rechts, Bild links"
+
+msgid "Background picture"
+msgstr "Hintergrundbild"
+
+msgid "Background color"
+msgstr "Hintergrundfarbe"
+
+msgid "Text under the form"
+msgstr "Text unter dem Formular"
+
+msgid "The logo leads to"
+msgstr "Das Logo führt zu"
+
+msgid "Link back to the website"
+msgstr "Link zurück zur Website"
+
+msgid "Choice of language"
+msgstr "Sprachauswahl"
+
+msgid "Logo and button color come from Brand."
+msgstr "Logo und Farbe der Schaltfläche kommen aus „Marke“."
+
+msgid "Robots check, login limit, hidden address and redirect: Security"
+msgstr "Roboterprüfung, Anmeldelimit, versteckte Adresse und Weiterleitung: Sicherheit"
+
+msgid "Good to see you, {first_name}"
+msgstr "Schön, dass Sie da sind, {first_name}"
+
+msgid "{first_name} becomes the name of the person."
+msgstr "Aus {first_name} wird der Name der Person."
+
+msgid "Large buttons"
+msgstr "Große Schaltflächen"
+
+msgid "Add button"
+msgstr "Schaltfläche hinzufügen"
+
+msgid "Boxes"
+msgstr "Boxen"
+
+msgid "Formatted text, pictures, HTML and shortcodes. {first_name} and {homepage_url} work here too."
+msgstr "Formatierter Text, Bilder, HTML und Shortcodes. {first_name} und {homepage_url} funktionieren auch hier."
+
+msgid "Who sees it"
+msgstr "Wer es sieht"
+
+msgid "Preview of the menu"
+msgstr "Vorschau des Menüs"
+
+msgid "See the preview"
+msgstr "Zur Vorschau"
+
+msgid "Menu width"
+msgstr "Menübreite"
+
+msgid "Entry height"
+msgstr "Höhe der Einträge"
+
+msgid "Text size"
+msgstr "Schriftgröße"
+
+msgid "Icon size"
+msgstr "Symbolgröße"
+
+msgid "Space left"
+msgstr "Abstand links"
+
+msgid "Submenu height"
+msgstr "Höhe im Untermenü"
+
+msgid "Space between groups"
+msgstr "Abstand zwischen Gruppen"
+
+msgid "Roomy"
+msgstr "Großzügig"
+
+msgid "%s in pixels"
+msgstr "%s in Pixeln"
+
+msgid "A divider stays in the main menu."
+msgstr "Eine Trennlinie bleibt im Hauptmenü."
+
+msgid "An entry with its own submenu stays in the main menu."
+msgstr "Ein Eintrag mit eigenem Untermenü bleibt im Hauptmenü."
+
+msgid "Drag"
+msgstr "Ziehen"
+
+msgid "Icon of %s"
+msgstr "Symbol von %s"
+
+msgid "Divider, title if you like"
+msgstr "Trennlinie, auf Wunsch mit Titel"
+
+msgid "Title of the divider"
+msgstr "Titel der Trennlinie"
+
+msgid "Name of %s"
+msgstr "Name von %s"
+
+msgid "divider"
+msgstr "Trennlinie"
+
+msgid "new"
+msgstr "neu"
+
+msgid "This role has no right for it"
+msgstr "Diese Rolle hat kein Recht dafür"
+
+msgid "Always there for administrators"
+msgstr "Für Administratoren immer da"
+
+msgid "Hide"
+msgstr "Ausblenden"
+
+msgid "More"
+msgstr "Mehr"
+
+msgid "Close the page too"
+msgstr "Auch die Seite sperren"
+
+msgid "Open in a new tab"
+msgstr "In neuem Tab öffnen"
+
+msgid "Main menu"
+msgstr "Hauptmenü"
+
+msgid "Under %s"
+msgstr "Unter %s"
+
+msgid "Back to “%s” and its icon"
+msgstr "Zurück zu „%s“ und seinem Symbol"
+
+msgid "A click on the main entry opens the first one below it."
+msgstr "Ein Klick auf den Haupteintrag öffnet den ersten darunter."
+
+msgid "Nothing ticked: everybody."
+msgstr "Nichts angekreuzt: alle."
+
+msgid "Leads to"
+msgstr "Führt zu"
+
+msgid "Own address"
+msgstr "Eigene Adresse"
+
+msgid "All boxes"
+msgstr "Alle Boxen"
+
+msgid "No boxes"
+msgstr "Keine Boxen"
+
+msgid "Every box is off, also those of plugins you install later."
+msgstr "Alle Boxen sind aus, auch die von später installierten Plugins."
+
+msgid "Everything WordPress and your plugins show."
+msgstr "Alles, was WordPress und Ihre Plugins zeigen."
+
+msgid "Nobody"
+msgstr "Niemand"
+
+msgid "Some roles"
+msgstr "Einige Rollen"
+
+msgid "Show boxes of plugins I install later"
+msgstr "Boxen später installierter Plugins zeigen"
+
+msgid "Click an entry on the left to see its submenu."
+msgstr "Klicken Sie links auf einen Eintrag, um sein Untermenü zu sehen."
+
+msgid "Thank you for creating with WordPress."
+msgstr "Danke für dein Vertrauen in WordPress."
+
+msgid "Your login page"
+msgstr "Ihre Anmeldeseite"
+
+msgid "Your login page."
+msgstr "Ihre Anmeldeseite."
+
+msgid "Fits a laptop screen without scrolling."
+msgstr "Passt ohne Scrollen auf einen Laptop."
+
+msgid "Needs scrolling on a laptop screen."
+msgstr "Auf einem Laptop muss man scrollen."
+
+msgid "This part is back to WordPress standard. It counts when you save."
+msgstr "Dieser Teil steht wieder auf WordPress-Standard. Er gilt, sobald Sie speichern."
+
+msgid "New link"
+msgstr "Neuer Link"
+
+msgid "Back to the settings"
+msgstr "Zurück zu den Einstellungen"
+
+msgid "You see the plain admin area for an hour. Your design is still there for everybody else."
+msgstr "Sie sehen eine Stunde lang den normalen Admin-Bereich. Für alle anderen ist Ihr Design weiterhin da."
+
+msgid "Switch the design on again"
+msgstr "Design wieder einschalten"
+
+msgid "%1$d entry, %2$d px high, %3$d px wide."
+msgid_plural "%1$d entries, %2$d px high, %3$d px wide."
+msgstr[0] "%1$d Eintrag, %2$d px hoch, %3$d px breit."
+msgstr[1] "%1$d Einträge, %2$d px hoch, %3$d px breit."
+
+msgid "Editing"
+msgstr "Bearbeiten"
+
+msgid "Versions"
+msgstr "Versionen"
+
+msgid "Versions to keep for each page"
+msgstr "Versionen je Seite"
+
+msgid "Empty: all of them, as in WordPress."
+msgstr "Leer: alle, wie in WordPress."
+
+msgid "Prepare changes in a copy"
+msgstr "Änderungen in einer Kopie vorbereiten"
+
+msgid "Adds “Create Revision” to the lists. You change the copy in peace; “Sync with Original” then puts it on the live page."
+msgstr "Ergänzt die Listen um „Create Revision“. Sie ändern in Ruhe die Kopie; „Sync with Original“ bringt sie dann auf die Live-Seite."
+
+msgid "Only for logged-in people"
+msgstr "Nur für angemeldete Personen"
+
+msgid "No comments at all"
+msgstr "Gar keine Kommentare"
+
+msgid "No product reviews either"
+msgstr "Auch keine Produktbewertungen"
+
+msgid "Without this, reviews stay when comments are off."
+msgstr "Sonst bleiben Bewertungen, wenn Kommentare aus sind."
+
+msgid "Lists"
+msgstr "Listen"
+
+msgid "Show pictures in the lists"
+msgstr "Bilder in den Listen zeigen"
+
+msgid "A column with the featured image of each post and page."
+msgstr "Eine Spalte mit dem Beitragsbild jeder Seite und jedes Beitrags."
+
+msgid "Dashboard, top bar and roles are now in %s."
+msgstr "Dashboard, obere Leiste und Rollen sind jetzt in %s."
+
+msgid "After logging in"
+msgstr "Nach der Anmeldung"
+
+msgid "An address on this website. People who opened a link to a certain page still get there. Leave empty for the dashboard."
+msgstr "Eine Adresse auf dieser Website. Wer einen Link zu einer bestimmten Seite geöffnet hat, kommt weiterhin dorthin. Leer lassen für das Dashboard."
+
+msgid "Logo, colours and picture of the login page: Admin Design"
+msgstr "Logo, Farben und Bild der Anmeldeseite: Admin-Design"
+
+msgid "The short name is missing."
+msgstr "Der Kurzname fehlt."
+
+msgid "“%1$s” is too long. The limit is %2$d letters."
+msgstr "„%1$s“ ist zu lang. Erlaubt sind %2$d Zeichen."
+
+msgid "“%s” is used twice."
+msgstr "„%s“ wird zweimal verwendet."
+
+msgid "“%s” is already used by WordPress or a plugin. Choose another short name."
+msgstr "„%s“ wird schon von WordPress oder einem Plugin verwendet. Wählen Sie einen anderen Kurznamen."
+
+msgid "This row was not changed."
+msgstr "Diese Zeile wurde nicht geändert."
+
+msgid "The name is missing."
+msgstr "Der Name fehlt."

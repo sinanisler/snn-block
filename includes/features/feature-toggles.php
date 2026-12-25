@@ -49,9 +49,13 @@ function snn_get_features() {
             'dashicon' => 'dashicons-admin-home',
             'always'   => true,
         ),
+        'snn-admin-design' => array(
+            'label'    => __( 'Admin Design', 'snn' ),
+            'dashicon' => 'dashicons-art',
+        ),
         'snn-other-settings' => array(
-            'label'    => __( 'Dashboard Settings', 'snn' ),
-            'dashicon' => 'dashicons-dashboard',
+            'label'    => __( 'Editing', 'snn' ),
+            'dashicon' => 'dashicons-edit',
         ),
         'snn-security' => array(
             'label'    => __( 'Security Settings', 'snn' ),
@@ -72,10 +76,6 @@ function snn_get_features() {
         'snn-seo-settings' => array(
             'label'    => __( 'SEO', 'snn' ),
             'dashicon' => 'dashicons-search',
-        ),
-        'snn-login-settings' => array(
-            'label'    => __( 'Login Settings', 'snn' ),
-            'dashicon' => 'dashicons-admin-users',
         ),
         'snn-301-redirects' => array(
             'label'    => __( 'Redirects', 'snn' ),

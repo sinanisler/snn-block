@@ -155,6 +155,16 @@ Docs: [custom-fields.md](custom-fields.md). Report: `custom-fields-report-2026-1
 - [ ] Later (owner agreed): CSV import of content as its own step; content of ACF websites with the first real move.
 - [ ] Try on a real iPhone (tested with Safari's engine only).
 
+## Phase 1.96 — Settings before the blocks (25 Dec 2026)
+
+Research and order: `settings-next-report-2026-12-25/`. Plan and prototype of the new page: `admin-design-plan-2026-12-25/`.
+
+- [x] Nine faults repaired: Draft Revision kept no backslashes and damaged blocks, renamed post types and taxonomies lost their entries, names WordPress uses, last administrator, allowlist, JSON uploads, forms of people without the admin area.
+- [x] Admin Design ([admin-design.md](admin-design.md)), owner's idea: brand, menu (size, width, order, names, icons, roles), top bar, login, dashboard with every box. Login Settings and Dashboard Settings are gone; "Editing" has the rest. Report: `admin-design-report-2026-12-25/`.
+- [ ] Post Types and Taxonomies as one page, with ready starts and MCP tools.
+- [ ] Shared base: start page with groups, search and state; export and import of all settings; keys in one place; MCP with its own switch.
+- [ ] Later points of Admin Design: favourites, a "More" group, an order for each role, pulling the menu wider with the mouse.
+
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
 
 Unlocks real headers, footers, blog posts, landing pages, and drawers:

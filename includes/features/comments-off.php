@@ -1,6 +1,6 @@
 <?php
 /**
- * SNN Settings → Dashboard Settings → "Disable Comments Completely": nobody can comment anywhere (form, REST, XML-RPC,
+ * SNN Settings → Editing → "No comments at all": nobody can comment anywhere (form, REST, XML-RPC,
  * pingbacks), and comments are shown nowhere. Nothing is deleted: they are back when the switch is off.
  *
  * WooCommerce stores product reviews as comments. They stay, unless "Disable product reviews too" is on.

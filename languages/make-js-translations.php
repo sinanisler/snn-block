@@ -42,6 +42,7 @@ $scripts = array(
 	'snn-page-title-switch'    => 'includes/block/editor/page-title-switch.js',
 	'snn-redirects'            => 'includes/features/redirects/assets/admin.js',
 	'snn-fields-admin'         => 'includes/features/fields/assets/admin.js',
+	'snn-admin-design'         => 'includes/features/admin-design/assets/admin.js',
 	'snn-fields-form'          => 'includes/features/fields/assets/form.js',
 	'snn-cookies'              => 'includes/features/cookie/assets/admin.js',
 	'snn-logs'                 => 'includes/features/logs/assets/admin.js',

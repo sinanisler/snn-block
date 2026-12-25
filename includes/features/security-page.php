@@ -13,7 +13,7 @@ function snn_security_on( $name ) {
 	return is_array( $o ) && ! empty( $o[ $name ] );
 }
 
-foreach ( array( 'login/login', 'disable-xmlrpc', 'disable-wp-json-if-not-logged-in', 'disable-file-editing', 'remove-rss', 'remove-wp-version', 'disable-bundled-theme-install', 'security-headers', 'login-url-security' ) as $snn_file ) {
+foreach ( array( 'login/login', 'login/redirect', 'disable-xmlrpc', 'disable-wp-json-if-not-logged-in', 'disable-file-editing', 'remove-rss', 'remove-wp-version', 'disable-bundled-theme-install', 'security-headers', 'login-url-security' ) as $snn_file ) {
 	require_once SNN_PATH . 'includes/features/' . $snn_file . '.php';
 }
 unset( $snn_file );
@@ -153,6 +153,10 @@ class SNN_Security_Page {
 				<section class="snn-seo-card" id="snn-limit"><?php SNN_Login_Admin::limit(); ?></section>
 				<?php if ( function_exists( 'snn_custom_login_is_enabled' ) ) : ?>
 					<section class="snn-seo-card"><?php SNN_Login_Admin::address(); ?></section>
+				<?php endif; ?>
+				<section class="snn-seo-card"><?php snn_login_redirect_field(); ?></section>
+				<?php if ( snn_feature_enabled( 'snn-admin-design' ) ) : ?>
+					<p class="snn-seo-soft"><a href="<?php echo esc_url( admin_url( 'admin.php?page=snn-admin-design#login' ) ); ?>"><?php esc_html_e( 'Logo, colours and picture of the login page: Admin Design', 'snn' ); ?></a></p>
 				<?php endif; ?>
 				<h2 class="snn-sec-group"><?php esc_html_e( 'Visitors and robots', 'snn' ); ?></h2>
 				<section class="snn-seo-card">

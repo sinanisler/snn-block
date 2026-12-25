@@ -18462,3 +18462,461 @@ msgstr ""
 #: includes/features/fields/assets/form.js
 msgid "Please fill in: %s"
 msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Standard"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Choose picture"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Brand"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Menu"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Login"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Dashboard"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Order and names"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Top bar"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Roles"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "WordPress standard"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Set once. The menu, the login page and the dashboard use it."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Logo"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Show above the menu too"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Menu and top bar"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Submenu"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Active entry and buttons"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Text turns black or white by itself, so it stays readable."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Footer in the admin area"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Name of the SNN Settings"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Take “WordPress” and its version out of titles and footer"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Open, with names"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Icons only"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Submenus"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Open only where you are"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "All open"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Closed"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Titles above the groups"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Counters, such as new comments"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Phones keep the normal sizes: low entries are hard to tap."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Drag the dots, or use the arrows. The eye hides an entry for the role chosen above. The three dots open everything else."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Add link"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Add divider"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "If the menu ever goes wrong, this address shows you the plain one for an hour:"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "What everybody sees at the top, in the admin area and on the website."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Own links"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "On the website"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Button to hide the bar (also Ctrl+I)"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "The whole admin menu as a drop-down, for administrators"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Forms of the website still work for people without the admin area."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Role"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Top bar on the website"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Admin area"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Form in the middle"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Form left, picture right"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Form right, picture left"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Background picture"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Background color"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Text under the form"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "The logo leads to"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Link back to the website"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Choice of language"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Logo and button color come from Brand."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Robots check, login limit, hidden address and redirect: Security"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Good to see you, {first_name}"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "{first_name} becomes the name of the person."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Large buttons"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Add button"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Boxes"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Own content"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Formatted text, pictures, HTML and shortcodes. {first_name} and {homepage_url} work here too."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Who sees it"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Preview of the menu"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "See the preview"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Menu width"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Entry height"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Text size"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Space left"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Submenu height"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Space between groups"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Compact"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Roomy"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "%s in pixels"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "A divider stays in the main menu."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "An entry with its own submenu stays in the main menu."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Drag"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Icon of %s"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Divider, title if you like"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Title of the divider"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Name of %s"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "divider"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "new"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "This role has no right for it"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Always there for administrators"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Show"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Hide"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Close the page too"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Address"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Open in a new tab"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Main menu"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Under %s"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Back to “%s” and its icon"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "A click on the main entry opens the first one below it."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Nothing ticked: everybody."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Leads to"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Own address"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "All boxes"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "No boxes"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Every box is off, also those of plugins you install later."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Everything WordPress and your plugins show."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Nobody"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Some roles"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Show boxes of plugins I install later"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Click an entry on the left to see its submenu."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Thank you for creating with WordPress."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Your login page"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Your login page."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Fits a laptop screen without scrolling."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Needs scrolling on a laptop screen."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "This part is back to WordPress standard. It counts when you save."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "New link"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Back to the settings"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "You see the plain admin area for an hour. Your design is still there for everybody else."
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "Switch the design on again"
+msgstr ""
+
+#: includes/features/admin-design/assets/admin.js
+msgid "%1$d entry, %2$d px high, %3$d px wide."
+msgid_plural "%1$d entries, %2$d px high, %3$d px wide."
+msgstr[0] ""
+msgstr[1] ""
