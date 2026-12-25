@@ -15926,3 +15926,292 @@ msgid "%1$s inactive. %2$d post stays in the database."
 msgid_plural "%1$s inactive. %2$d posts stay in the database."
 msgstr[0] "%1$s inaktiv. %2$d Beitrag bleibt in der Datenbank."
 msgstr[1] "%1$s inaktiv. %2$d Beiträge bleiben in der Datenbank."
+
+msgid "Look and editing"
+msgstr "Aussehen und Bearbeitung"
+
+msgid "Content and search"
+msgstr "Inhalte und Suche"
+
+msgid "Security and privacy"
+msgstr "Sicherheit und Datenschutz"
+
+msgid "Mail and services"
+msgstr "E-Mail und Dienste"
+
+msgid "AI and code"
+msgstr "KI und Code"
+
+msgid "%d redirect"
+msgid_plural "%d redirects"
+msgstr[0] "%d Weiterleitung"
+msgstr[1] "%d Weiterleitungen"
+
+msgid "%d own post type"
+msgid_plural "%d own post types"
+msgstr[0] "%d eigener Post Type"
+msgstr[1] "%d eigene Post Types"
+
+msgid "%d field group"
+msgid_plural "%d field groups"
+msgstr[0] "%d Feldgruppe"
+msgstr[1] "%d Feldgruppen"
+
+msgid "%d snippet runs"
+msgid_plural "%d snippets run"
+msgstr[0] "%d Snippet läuft"
+msgstr[1] "%d Snippets laufen"
+
+msgid "%d role"
+msgid_plural "%d roles"
+msgstr[0] "%d Rolle"
+msgstr[1] "%d Rollen"
+
+msgid "%d more language"
+msgid_plural "%d more languages"
+msgstr[0] "%d weitere Sprache"
+msgstr[1] "%d weitere Sprachen"
+
+msgid "%d key saved"
+msgid_plural "%d keys saved"
+msgstr[0] "%d Schlüssel gespeichert"
+msgstr[1] "%d Schlüssel gespeichert"
+
+msgid "Login page"
+msgstr "Anmeldeseite"
+
+msgid "Footer"
+msgstr "Fußzeile"
+
+msgid "Extra Upload Formats"
+msgstr "Zusätzliche Upload-Formate"
+
+msgid "Force Optimized Uploads"
+msgstr "Optimierte Uploads erzwingen"
+
+msgid "Languages"
+msgstr "Sprachen"
+
+msgid "Language switcher"
+msgstr "Sprachumschalter"
+
+msgid "Review"
+msgstr "Prüfung"
+
+msgid "Titles and descriptions"
+msgstr "Titel und Beschreibungen"
+
+msgid "Breadcrumbs"
+msgstr "Breadcrumbs"
+
+msgid "Not found"
+msgstr "Nicht gefunden"
+
+msgid "What visitors search for"
+msgstr "Wonach Besucher suchen"
+
+msgid "Redirect after login"
+msgstr "Weiterleitung nach der Anmeldung"
+
+msgid "Who changed what"
+msgstr "Wer was geändert hat"
+
+msgid "Sender address"
+msgstr "Absenderadresse"
+
+msgid "Mail template"
+msgstr "E-Mail-Vorlage"
+
+msgid "Sent mails"
+msgstr "Gesendete E-Mails"
+
+msgid "API key"
+msgstr "API-Schlüssel"
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "Assistants"
+msgstr "Assistenten"
+
+msgid "Export as a static website"
+msgstr "Als statische Website exportieren"
+
+msgid "Search settings, for example Turnstile or sitemap"
+msgstr "Einstellungen suchen, zum Beispiel Turnstile oder Sitemap"
+
+msgid "Search settings"
+msgstr "Einstellungen suchen"
+
+msgid "Export and import"
+msgstr "Export und Import"
+
+msgid "All settings as one file, as a copy or for another website. Keys, passwords, logs and the permissions of assistants are never in it. Colours and fonts have their own export in Global styles."
+msgstr "Alle Einstellungen als eine Datei, als Kopie oder für eine andere Website. Schlüssel, Passwörter, Protokolle und die Rechte von Assistenten sind nie darin. Farben und Schriften haben ihren eigenen Export in den Global Styles."
+
+msgid "Export…"
+msgstr "Exportieren …"
+
+msgid "Import…"
+msgstr "Importieren …"
+
+msgid "Features"
+msgstr "Funktionen"
+
+msgid "%d is switched off"
+msgid_plural "%d are switched off"
+msgstr[0] "%d ist ausgeschaltet"
+msgstr[1] "%d sind ausgeschaltet"
+
+msgid "All are on"
+msgstr "Alle sind an"
+
+msgid "A feature that is off is not loaded at all, and its page disappears. Its settings stay."
+msgstr "Eine ausgeschaltete Funktion wird gar nicht geladen, und ihre Seite verschwindet. Ihre Einstellungen bleiben."
+
+msgid "This is not a settings file of SNN Settings."
+msgstr "Das ist keine Einstellungsdatei der SNN Settings."
+
+msgid "This file comes from a newer version of the theme. Update the theme here first."
+msgstr "Diese Datei stammt aus einer neueren Version des Themes. Aktualisieren Sie zuerst das Theme hier."
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Sender name"
+msgstr "Absendername"
+
+msgid "Features switched off"
+msgstr "Ausgeschaltete Funktionen"
+
+msgid "and %d more change"
+msgid_plural "and %d more changes"
+msgstr[0] "und %d weitere Änderung"
+msgstr[1] "und %d weitere Änderungen"
+
+msgid "These settings are not in the file, or their feature is switched off here."
+msgstr "Diese Einstellungen sind nicht in der Datei, oder ihre Funktion ist hier ausgeschaltet."
+
+msgid "Pictures, pages and folders of the other website are left out. Choose them here."
+msgstr "Bilder, Seiten und Ordner der anderen Website werden ausgelassen. Wählen Sie sie hier aus."
+
+msgid "Post types, taxonomies and fields"
+msgstr "Post Types, Taxonomien und Felder"
+
+msgid "These roles can no longer open the admin area: %s."
+msgstr "Diese Rollen kommen nicht mehr in den Adminbereich: %s."
+
+msgid "The login moves to %s. Write the address down."
+msgstr "Die Anmeldung zieht um nach %s. Notieren Sie die Adresse."
+
+msgid "Turnstile needs both keys. Enter them on Security Settings; until then it does nothing."
+msgstr "Turnstile braucht beide Schlüssel. Tragen Sie sie in den Sicherheitseinstellungen ein; bis dahin tut es nichts."
+
+msgid "SEO"
+msgstr "SEO"
+
+msgid "SEO is switched off: titles, descriptions and the sitemap of the theme disappear."
+msgstr "SEO wird ausgeschaltet: Titel, Beschreibungen und die Sitemap des Themes verschwinden."
+
+msgid "Search engines are told to leave these out: %s."
+msgstr "Suchmaschinen sollen diese auslassen: %s."
+
+msgid "SMTP Mail"
+msgstr "SMTP-Mail"
+
+msgid "The template needs the tag {content}: there the text of each mail goes."
+msgstr "Die Vorlage braucht den Platzhalter {content}: Dort steht der Text jeder E-Mail."
+
+msgid "The mail connection becomes another one. Its password is not part of this: enter it on SMTP Mail. Until then WordPress sends without it."
+msgstr "Die E-Mail-Verbindung wird eine andere. Ihr Passwort ist nicht dabei: Tragen Sie es unter SMTP-Mail ein. Bis dahin sendet WordPress ohne sie."
+
+msgid "The role %1$s disappears. %2$d person has it and loses every right."
+msgid_plural "The role %1$s disappears. %2$d people have it and lose every right."
+msgstr[0] "Die Rolle %1$s verschwindet. %2$d Person hat sie und verliert alle Rechte."
+msgstr[1] "Die Rolle %1$s verschwindet. %2$d Personen haben sie und verlieren alle Rechte."
+
+msgid "%1$s gets strong rights: %2$s."
+msgstr "%1$s bekommt starke Rechte: %2$s."
+
+msgid "The cookie banner is switched off: visitors are no longer asked."
+msgstr "Das Cookie-Banner wird ausgeschaltet: Besucher werden nicht mehr gefragt."
+
+msgid "This brings code of its own that runs for visitors after they agree."
+msgstr "Das bringt eigenen Code mit, der nach der Zustimmung bei Besuchern läuft."
+
+msgid "Your account may not save code."
+msgstr "Ihr Konto darf keinen Code speichern."
+
+msgid "“%s” holds PHP and is switched off. Switch it on under Code Snippets: there it is tested first."
+msgstr "„%s“ enthält PHP und wird ausgeschaltet. Schalten Sie es unter Code Snippets ein: Dort wird es zuerst getestet."
+
+msgid "The code of “%s” runs on the website at once."
+msgstr "Der Code von „%s“ läuft sofort auf der Website."
+
+msgid "Code Snippets stay switched off as a whole. Switch them on there."
+msgstr "Die Code Snippets bleiben insgesamt ausgeschaltet. Schalten Sie sie dort ein."
+
+msgid "Administrators may then upload files that can be harmful: %s."
+msgstr "Administratoren dürfen dann Dateien hochladen, die schädlich sein können: %s."
+
+msgid "Translation"
+msgstr "Übersetzung"
+
+msgid "Visitors can no longer reach these languages: %s. The translations stay."
+msgstr "Besucher erreichen diese Sprachen nicht mehr: %s. Die Übersetzungen bleiben."
+
+msgid "The language the website is written in changes. Existing translations then belong to another source."
+msgstr "Die Sprache, in der die Website geschrieben ist, ändert sich. Vorhandene Übersetzungen gehören dann zu einer anderen Quelle."
+
+msgid "Static Deploy"
+msgstr "Static Deploy"
+
+msgid "The address or its user changes: enter the password again on Static Deploy."
+msgstr "Die Adresse oder ihr Benutzer ändert sich: Tragen Sie das Passwort unter Static Deploy neu ein."
+
+msgid "Integrations"
+msgstr "Integrationen"
+
+msgid "These features stop working: %s. Their settings stay."
+msgstr "Diese Funktionen hören auf zu arbeiten: %s. Ihre Einstellungen bleiben."
+
+msgid "The address of the AI changes: its key is removed. Enter the one that belongs to it on AI Settings."
+msgstr "Die Adresse der KI ändert sich: Ihr Schlüssel wird entfernt. Tragen Sie den passenden in den KI-Einstellungen ein."
+
+msgid "Days"
+msgstr "Tage"
+
+msgid "Nothing is written to the activity log any more."
+msgstr "Ins Aktivitätsprotokoll wird nichts mehr geschrieben."
+
+msgid "Older entries of the activity log are deleted for good."
+msgstr "Ältere Einträge des Aktivitätsprotokolls werden endgültig gelöscht."
+
+msgid "What goes into the file"
+msgstr "Was in die Datei kommt"
+
+msgid "The file is ready. Treat it as confidential: it shows how your website is protected."
+msgstr "Die Datei ist fertig. Behandeln Sie sie vertraulich: Sie zeigt, wie Ihre Website geschützt ist."
+
+msgid "Settings from %s"
+msgstr "Einstellungen von %s"
+
+msgid "The file is laid over what is here. Nothing is deleted, and each change can be undone with History on its page."
+msgstr "Die Datei wird über das Vorhandene gelegt. Nichts wird gelöscht, und jede Änderung lässt sich mit „Verlauf“ auf ihrer Seite rückgängig machen."
+
+msgid "%d change"
+msgid_plural "%d changes"
+msgstr[0] "%d Änderung"
+msgstr[1] "%d Änderungen"
+
+msgid "What would change"
+msgstr "Was sich ändern würde"
+
+msgid "Already the same: %s."
+msgstr "Schon gleich: %s."
+
+msgid "Imported: %s."
+msgstr "Importiert: %s."
+
+msgid "Settings (every page of SNN Settings: security, redirects, mail, roles, cookies, SEO, admin design, snippets and more; never keys or passwords)"
+msgstr "Einstellungen (jede Seite der SNN Settings: Sicherheit, Weiterleitungen, E-Mail, Rollen, Cookies, SEO, Admin Design, Snippets und mehr; nie Schlüssel oder Passwörter)"

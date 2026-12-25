@@ -1,0 +1,44 @@
+/* The start page of SNN Settings: what it adds to the shared look (seo/assets/admin.css). */
+#snn-start { max-width: 1100px; }
+#snn-start .snn-seo-card { border-radius: 0; }
+.st-search { position: relative; margin: 16px 0 6px; }
+.st-search .dashicons { position: absolute; left: 12px; top: 12px; color: var(--soft); pointer-events: none; }
+#snn-start .st-search input { width: 100%; min-height: 44px; margin: 0; padding: 0 14px 0 42px; border: 1px solid #949494; border-radius: 0; font-size: 15px; }
+.st-group h2 { margin: 26px 0 8px; font-size: 14px; }
+.st-group ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; margin: 0; }
+.st-group li { margin: 0; }
+.st-group a { display: flex; gap: 12px; align-items: flex-start; height: 100%; min-height: 62px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); color: #1e1e1e; text-decoration: none; }
+.st-group a:hover { border-color: var(--a); }
+.st-group a:hover b { color: var(--a); }
+.st-group .dashicons { color: var(--a); margin-top: 1px; }
+.st-n { min-width: 0; }
+.st-n b { display: block; font-size: 14px; line-height: 1.4; }
+.st-n em { display: block; font-style: normal; color: var(--soft); }
+.st-n i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: #a7aaad; }
+.st-n i.good { background: #00a32a; }
+.st-n i.bad { background: #d63638; }
+.st-n small { display: block; margin-top: 3px; color: var(--a); font-size: 12px; }
+#snn-start > .snn-seo-card { margin-top: 30px; }
+#snn-start > .snn-seo-card + .snn-seo-card { margin-top: 14px; }
+.st-buttons { margin: 14px 0 0; }
+#st-file:focus-visible { outline: none; }
+.st-buttons:has(#st-file:focus-visible) label { outline: 2px solid var(--a); outline-offset: 1px; }
+#st-panel:not(:empty) { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+#st-panel h3 { margin: 0 0 4px; font-size: 14px; }
+.st-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; border: 0; margin: 0; padding: 0; }
+.st-pick legend { margin-bottom: 10px; padding: 0; font-weight: 600; }
+.st-area { padding: 12px 0; border-top: 1px solid #f0f0f1; }
+.st-area details { margin: 6px 0 0 26px; }
+.st-area summary, #st-features summary { cursor: pointer; }
+.st-area ul { margin: 6px 0 0; padding-left: 18px; list-style: disc; }
+.st-area li { margin: 0 0 3px; overflow-wrap: anywhere; }
+.st-warn, .st-err, .st-ok { margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #dba617; background: #fcf9e8; }
+.st-area .st-warn { margin-left: 26px; }
+.st-err { border-color: #b32d2e; background: #fcf0f1; }
+.st-ok { border-color: #00a32a; background: #edfaef; }
+#st-features summary b { font-size: 15px; }
+.st-toggles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 16px; margin-top: 14px; }
+#st-features .submit { margin: 0; padding: 18px 0 0; }
+.st-group a:has(em:empty) { align-items: center; }
+.st-group a:has(em:empty) .dashicons { margin-top: 0; }
+.st-buttons { display: flex; flex-wrap: wrap; gap: 8px; }

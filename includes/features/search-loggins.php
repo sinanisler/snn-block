@@ -72,7 +72,7 @@ class SNN_Searches {
 		return max( (int) get_term_meta( $term->term_id, 'searches', true ), (int) $term->count );
 	}
 
-	private static function key( $word ) {
+	public static function key( $word ) {
 		return mb_strtolower( trim( preg_replace( '/\s+/u', ' ', (string) $word ) ), 'UTF-8' );
 	}
 

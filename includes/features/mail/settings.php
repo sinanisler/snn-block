@@ -146,8 +146,30 @@ class SNN_Mail_Settings {
 		return $s;
 	}
 
-	/** Checks and stores what the screen sent. An empty secret means: keep the one there is. */
+	/** Set while an older version or a file is put in place: a password that does not belong to it is left out, not kept. */
+	private static $loose = false;
+
 	public static function save( array $in ) {
+		$next = self::check( $in );
+		if ( is_wp_error( $next ) ) {
+			return $next;
+		}
+		update_option( self::OPTION, $next );
+		self::flush();
+		SNN_Mail_Send::forget_faults();
+		return true;
+	}
+
+	/** The settings of an older version or a file, made valid. Another server never gets the password of this one. */
+	public static function check_loose( array $in ) {
+		self::$loose = true;
+		$next        = self::check( $in );
+		self::$loose = false;
+		return $next;
+	}
+
+	/** Checks what the screen sent. An empty secret means: keep the one there is. Returns what to store, or an error. */
+	private static function check( array $in ) {
 		$now  = self::get();
 		$next = $now;
 		foreach ( array( 'enabled', 'retry', 'log' ) as $flag ) {
@@ -177,10 +199,32 @@ class SNN_Mail_Settings {
 				$next[ $slot ] = $done;
 			}
 		}
-		update_option( self::OPTION, $next );
-		self::flush();
-		SNN_Mail_Send::forget_faults();
-		return true;
+		if ( self::$loose && $next['enabled'] && self::lacks( $next['main'] ) ) {
+			$next['enabled'] = false;
+		}
+		return $next;
+	}
+
+	/** Is a password or key missing that this connection needs? */
+	private static function lacks( array $c ) {
+		foreach ( SNN_Mail_Providers::get( $c['provider'] )['fields'] ?? array() as $id => $field ) {
+			if ( ! empty( $field['secret'] ) && ( empty( $field['optional'] ) || '' !== (string) ( $c['f']['user'] ?? '' ) ) && '' === (string) ( $c['f'][ $id ] ?? '' ) && '' === self::constant_for( 'main' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The fields of a connection that are no secret: they say where the password goes. */
+	public static function open_fields( array $c ) {
+		$fields = SNN_Mail_Providers::get( $c['provider'] )['fields'] ?? array();
+		$out    = array();
+		foreach ( $fields as $id => $field ) {
+			if ( empty( $field['secret'] ) ) {
+				$out[ $id ] = (string) ( $c['f'][ $id ] ?? $field['default'] ?? '' );
+			}
+		}
+		return $out;
 	}
 
 	private static function clean( array $in, array $now, $slot, $needed ) {
@@ -210,6 +254,10 @@ class SNN_Mail_Settings {
 			// A password may hold any character. Only line breaks and control characters are taken out.
 			$value = trim( (string) preg_replace( '/[\x00-\x1F\x7F]/', '', (string) ( $in['f'][ $f ] ?? '' ) ), empty( $field['secret'] ) || 'smtp' !== $id ? ' ' : '' );
 			if ( ! empty( $field['secret'] ) ) {
+				if ( self::$loose ) {
+					$out['f'][ $f ] = $now['provider'] === $id && self::open_fields( $now ) === self::open_fields( array( 'provider' => $id, 'f' => (array) ( $in['f'] ?? array() ) ) ) ? (string) ( $now['f'][ $f ] ?? '' ) : '';
+					continue;
+				}
 				if ( '' === $value && ! empty( $in['clear'] ) && ! empty( $field['optional'] ) ) {
 					$out['f'][ $f ] = '';
 					continue;

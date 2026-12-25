@@ -116,17 +116,34 @@ function snn_native_save_taxonomy( array $input ) {
 	return $bad ? $bad : snn_native_model_save( 'taxes', $in, array( 'dry_run' => ! empty( $input['dry_run'] ) ) );
 }
 
+/** The area a history tool is asked for, or an error. */
+function snn_native_history_area( array $input, $kind ) {
+	$area = (string) ( $input['area'] ?? 'content' );
+	if ( ! SNN_Settings_History::has( $area ) ) {
+		return new WP_Error( 'snn_history', 'Unknown area. Known: content, ' . implode( ', ', array_keys( array_filter( SNN_Settings::all(), fn( $a ) => $a['history'] ) ) ) . '.', array( 'status' => 404 ) );
+	}
+	return 'content' === $area || snn_native_settings_allowed( $kind ) ? $area : new WP_Error( 'snn_history', 'This is switched off on the MCP page of the website, group Settings.', array( 'status' => 403 ) );
+}
+
 function snn_native_settings_history( array $input ) {
-	$say   = fn( $list ) => array_map( array( 'SNN_Content_History', 'text' ), $list );
+	$area = snn_native_history_area( $input, 'read' );
+	if ( is_wp_error( $area ) ) {
+		return $area;
+	}
+	$say   = fn( $list ) => SNN_Settings_History::say( $area, $list );
 	$parts = (array) ( $input['parts'] ?? array() );
 	if ( ! empty( $input['version'] ) ) {
-		$plan = SNN_Settings_History::preview( 'content', (int) $input['version'], $parts );
-		return is_wp_error( $plan ) ? $plan : array( 'version' => (int) $input['version'], 'restore_would_change' => $say( $plan['changes'] ), 'warnings' => $plan['warnings'] );
+		$plan = SNN_Settings_History::preview( $area, (int) $input['version'], $parts );
+		return is_wp_error( $plan ) ? $plan : array( 'area' => $area, 'version' => (int) $input['version'], 'restore_would_change' => $say( $plan['changes'] ), 'warnings' => $plan['warnings'] );
 	}
-	return array( 'versions' => array_map( fn( $v ) => array( 'changes' => $say( $v['changes'] ) ) + $v, SNN_Settings_History::versions( 'content', max( 1, min( 100, (int) ( $input['limit'] ?? 20 ) ) ) ) ) );
+	return array( 'area' => $area, 'versions' => array_map( fn( $v ) => array( 'changes' => $say( $v['changes'] ) ) + $v, SNN_Settings_History::versions( $area, max( 1, min( 100, (int) ( $input['limit'] ?? 20 ) ) ) ) ) );
 }
 
 function snn_native_restore_settings( array $input ) {
+	$area = snn_native_history_area( $input, 'write' );
+	if ( is_wp_error( $area ) ) {
+		return $area;
+	}
 	$look = snn_native_settings_history( array( 'version' => (int) ( $input['version'] ?? 0 ) ?: -1 ) + $input );
 	if ( is_wp_error( $look ) || ! empty( $input['dry_run'] ) ) {
 		return is_wp_error( $look ) ? $look : $look + array( 'saved' => false );
@@ -134,6 +151,6 @@ function snn_native_restore_settings( array $input ) {
 	if ( $look['warnings'] && empty( $input['accept_warnings'] ) ) {
 		return new WP_Error( 'snn_history', implode( ' ', $look['warnings'] ) . ' Nothing was changed. Ask the user, then send accept_warnings: true.', array( 'status' => 409 ) );
 	}
-	$undo = SNN_Settings_History::restore( 'content', (int) $input['version'], (array) ( $input['parts'] ?? array() ) );
-	return is_wp_error( $undo ) ? $undo : array( 'restored' => (int) $input['version'], 'changed' => $look['restore_would_change'], 'undo_version' => $undo );
+	$undo = SNN_Settings_History::restore( $area, (int) $input['version'], (array) ( $input['parts'] ?? array() ) );
+	return is_wp_error( $undo ) ? $undo : array( 'area' => $area, 'restored' => (int) $input['version'], 'changed' => $look['restore_would_change'], 'undo_version' => $undo );
 }

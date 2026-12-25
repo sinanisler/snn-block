@@ -19498,3 +19498,37 @@ msgstr ""
 #: includes/features/history/history.js
 msgid "Version restored."
 msgstr ""
+
+#: includes/features/settings/start.js
+msgid "What goes into the file"
+msgstr ""
+
+#: includes/features/settings/start.js
+msgid "The file is ready. Treat it as confidential: it shows how your website is protected."
+msgstr ""
+
+#: includes/features/settings/start.js
+msgid "Settings from %s"
+msgstr ""
+
+#: includes/features/settings/start.js
+msgid "The file is laid over what is here. Nothing is deleted, and each change can be undone with History on its page."
+msgstr ""
+
+#: includes/features/settings/start.js
+msgid "What would change"
+msgstr ""
+
+#: includes/features/settings/start.js
+msgid "Already the same: %s."
+msgstr ""
+
+#: includes/features/settings/start.js
+msgid "Imported: %s."
+msgstr ""
+
+#: includes/features/settings/start.js
+msgid "%d change"
+msgid_plural "%d changes"
+msgstr[0] ""
+msgstr[1] ""

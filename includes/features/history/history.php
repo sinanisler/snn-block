@@ -6,6 +6,9 @@
  * Whoever changes one of them (the page, an import, an AI over MCP, WP-CLI) makes a version: a full copy, the last MAX are
  * kept, in a table of its own. Changes outside the options (posts that got another post type, field values under another
  * name) are written down as moves, so a restore takes them back too.
+ *
+ * An area of the registry (../settings/) has load() and plan() instead: its state is what load() says, without keys and
+ * passwords, and it is written through the cleaning of its page. Its rows may be posts (redirects, snippets): touch().
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -26,6 +29,7 @@ class SNN_Settings_History {
 
 	public static function init() {
 		add_action( 'shutdown', array( __CLASS__, 'record_all' ), 5 );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'on_page' ) );
 		add_action( 'rest_api_init', function () {
 			register_rest_route( 'snn/v1', '/settings-history', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'route' ), 'permission_callback' => fn() => current_user_can( 'manage_options' ) ) );
 		} );
@@ -33,6 +37,19 @@ class SNN_Settings_History {
 
 	public static function add( $area, array $set ) {
 		self::$areas[ $area ] = $set;
+		if ( isset( $set['load'] ) ) {
+			// Before the change, as the state is read as a whole.
+			foreach ( $set['options'] as $option ) {
+				add_filter( 'pre_update_option_' . $option, function ( $value ) use ( $area ) {
+					self::touch( $area );
+					return $value;
+				}, 1 );
+			}
+			$mine = fn( $name ) => in_array( $name, $set['options'], true ) && self::touch( $area );
+			add_action( 'add_option', $mine );
+			add_action( 'delete_option', $mine );
+			return;
+		}
 		foreach ( $set['options'] as $option ) {
 			$touch = function ( $old ) use ( $area, $option ) {
 				if ( ! array_key_exists( $option, self::$before[ $area ] ?? array() ) ) {
@@ -43,6 +60,23 @@ class SNN_Settings_History {
 			add_action( 'add_option_' . $option, fn() => $touch( null ) );
 			add_action( 'delete_option', fn( $name ) => $name === $option && $touch( get_option( $option, null ) ) );
 		}
+	}
+
+	/** Something of this area is about to change: remembers what is there. */
+	public static function touch( $area ) {
+		if ( isset( self::$areas[ $area ] ) && ! array_key_exists( $area, self::$before ) ) {
+			self::$before[ $area ] = array(); // Reading may itself save something older.
+			self::$before[ $area ] = call_user_func( self::$areas[ $area ]['load'] );
+		}
+	}
+
+	public static function has( $area ) {
+		return isset( self::$areas[ $area ] ) && current_user_can( self::$areas[ $area ]['cap'] ?? 'manage_options' );
+	}
+
+	/** Changes of an area in words. */
+	public static function say( $area, array $changes ) {
+		return array_map( fn( $c ) => call_user_func( self::$areas[ $area ]['text'], $c ), $changes );
 	}
 
 	/** Writes down a change outside the options. */
@@ -83,6 +117,9 @@ class SNN_Settings_History {
 
 	/** The options of an area: part => value, null when the option is not there. */
 	public static function state( $area, array $with = array() ) {
+		if ( isset( self::$areas[ $area ]['load'] ) ) {
+			return $with ? $with : call_user_func( self::$areas[ $area ]['load'] );
+		}
 		$out = array();
 		foreach ( self::$areas[ $area ]['options'] as $part => $option ) {
 			$out[ $part ] = array_key_exists( $option, $with ) ? $with[ $option ] : get_option( $option, null );
@@ -129,6 +166,10 @@ class SNN_Settings_History {
 		$moves  = self::$moves[ $area ] ?? array();
 		unset( self::$before[ $area ], self::$moves[ $area ] );
 		if ( self::hash( $before ) === self::hash( $after ) ) {
+			return 0;
+		}
+		// 16 and 16.0, or the same in another order.
+		if ( isset( self::$areas[ $area ]['load'] ) && ! call_user_func( self::$areas[ $area ]['diff'], $before, $after ) ) {
 			return 0;
 		}
 		self::ready();
@@ -210,6 +251,9 @@ class SNN_Settings_History {
 		}
 		list( $state, $moves ) = $version;
 		$set   = self::$areas[ $area ];
+		if ( isset( $set['plan'] ) ) {
+			return call_user_func( $set['plan'], $state );
+		}
 		$parts = self::parts( $area, $parts );
 		$now   = self::state( $area );
 		$to    = call_user_func( $set['fit'], $state, $moves, $parts );
@@ -232,7 +276,14 @@ class SNN_Settings_History {
 		if ( ! $plan['changes'] ) {
 			return 0;
 		}
-		$set   = self::$areas[ $area ];
+		$set = self::$areas[ $area ];
+		if ( isset( $set['plan'] ) ) {
+			self::$restoring = (int) $id;
+			$done            = SNN_Settings::store( $area, $plan['to'] );
+			$undo            = self::record( $area );
+			self::$restoring = 0;
+			return is_wp_error( $done ) ? $done : $undo;
+		}
 		$parts = self::parts( $area, $parts );
 		$now   = self::state( $area );
 		self::$restoring = (int) $id;
@@ -251,7 +302,7 @@ class SNN_Settings_History {
 
 	public static function route( WP_REST_Request $r ) {
 		$area = sanitize_key( $r['area'] );
-		if ( ! isset( self::$areas[ $area ] ) ) {
+		if ( ! self::has( $area ) ) {
 			return new WP_Error( 'snn_history', 'Unknown.', array( 'status' => 400 ) );
 		}
 		$parts = array_map( 'sanitize_key', (array) $r['parts'] );
@@ -270,6 +321,17 @@ class SNN_Settings_History {
 	/** The button beside the title of a settings page, and what it needs. */
 	public static function button( $area, array $parts ) {
 		echo ' <button type="button" class="page-title-action" id="snn-history" data-area="' . esc_attr( $area ) . '" data-parts="' . esc_attr( implode( ' ', $parts ) ) . '">' . esc_html__( 'History', 'snn' ) . '</button><hr class="wp-header-end">';
+	}
+
+	/** The button on the page of an area of the registry: history.js puts it beside the title. */
+	public static function on_page() {
+		$page = (string) ( $_GET['page'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification
+		foreach ( '' === $page ? array() : SNN_Settings::all() as $id => $a ) {
+			if ( $a['history'] && in_array( $page, (array) $a['page'], true ) && self::has( $id ) ) {
+				self::assets( array( 'settings' => $a['label'] ) );
+				wp_add_inline_script( 'snn-settings-history', 'window.snnHistoryArea = ' . wp_json_encode( $id ) . ';', 'before' );
+			}
+		}
 	}
 
 	public static function assets( array $labels ) {

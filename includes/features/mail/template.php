@@ -31,7 +31,7 @@ class SNN_Mail_Template {
 		);
 	}
 
-	private static function clean( array $in ) {
+	public static function clean( array $in ) {
 		$s = self::get();
 		if ( isset( $in['enabled'] ) ) {
 			$s['enabled'] = rest_sanitize_boolean( $in['enabled'] );

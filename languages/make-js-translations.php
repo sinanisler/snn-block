@@ -44,6 +44,7 @@ $scripts = array(
 	'snn-fields-admin'         => 'includes/features/fields/assets/admin.js',
 	'snn-content-model'        => 'includes/features/content-model/assets/admin.js',
 	'snn-settings-history'     => 'includes/features/history/history.js',
+	'snn-start'                => 'includes/features/settings/start.js',
 	'snn-admin-design'         => 'includes/features/admin-design/assets/admin.js',
 	'snn-fields-form'          => 'includes/features/fields/assets/form.js',
 	'snn-cookies'              => 'includes/features/cookie/assets/admin.js',

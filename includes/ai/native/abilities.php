@@ -21,6 +21,7 @@
  *   snn/get-content-types  read  the post types and taxonomies
  *   snn/save-post-type, snn/save-taxonomy  write  make, change or switch off one (admins)
  *   snn/settings-history, snn/restore-settings  read, write  earlier versions of post types, taxonomies and field groups
+ *   snn/get-settings, snn/save-settings  read, write  every settings page (admins; group Settings)
  *   snn/update-site-settings  write  site name, tagline, icon, start page and blog page
  *
  */
@@ -37,9 +38,8 @@ if ( class_exists( 'SNN_Fields' ) ) {
 	require_once __DIR__ . '/fields.php';
 }
 
-if ( snn_feature_enabled( 'snn-custom-post-types' ) || class_exists( 'SNN_Fields' ) ) {
-	require_once __DIR__ . '/content-model.php';
-}
+require_once __DIR__ . '/content-model.php';
+require_once __DIR__ . '/settings.php';
 
 /** The abilities of this file, by group of the MCP settings. */
 function snn_native_ability_names() {
@@ -48,7 +48,8 @@ function snn_native_ability_names() {
 	return array(
 		'content' => array_merge( $fields ? array( 'snn/get-fields', 'snn/get-field-values', 'snn/set-field-values' ) : array(), $model ? array( 'snn/get-content-types' ) : array(), array( 'snn/start-here', 'snn/get-page', 'snn/build-page', 'snn/edit-page', 'snn/undo-page', 'snn/upload-media' ) ),
 		'design'  => array( 'snn/get-classes', 'snn/save-classes', 'snn/list-templates', 'snn/open-template', 'snn/design-history', 'snn/restore-design', 'snn/name-design' ),
-		'site'    => array_merge( array( 'snn/update-site-settings' ), $fields ? array( 'snn/save-field-group' ) : array(), $model ? array( 'snn/save-post-type', 'snn/save-taxonomy' ) : array(), $model || $fields ? array( 'snn/settings-history', 'snn/restore-settings' ) : array() ),
+		'site'    => array_merge( array( 'snn/update-site-settings' ), $fields ? array( 'snn/save-field-group' ) : array(), $model ? array( 'snn/save-post-type', 'snn/save-taxonomy' ) : array(), array( 'snn/settings-history', 'snn/restore-settings' ) ),
+		'settings' => array( 'snn/get-settings', 'snn/save-settings' ),
 	);
 }
 
@@ -104,11 +105,12 @@ function snn_register_native_abilities() {
 		$add( 'snn/save-post-type', __( 'Save Post Type', 'snn' ), __( 'Make or change a custom post type. With the slug of an existing one only the keys you send change. Answers with undo_version. Call snn/get-content-types first.', 'snn' ), array( 'post_type' => array( 'type' => 'object', 'properties' => array( 'slug' => array( 'type' => 'string', 'description' => 'Up to 20 characters. New one: made from singular when missing.' ), 'new_slug' => array( 'type' => 'string', 'description' => 'Rename: posts, taxonomies and field groups move along. Only when the user says so.' ), 'plural' => array( 'type' => 'string' ), 'singular' => array( 'type' => 'string' ), 'icon' => array( 'type' => 'string', 'description' => 'Dashicon name.' ), 'rewrite' => array( 'type' => 'string', 'description' => 'Base of the addresses. New one: made from plural when missing.' ), 'active' => array( 'type' => 'boolean', 'description' => 'false switches it off and keeps its posts.' ), 'supports' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'The whole list: ' . implode( ', ', SNN_Content_Model::SUPPORTS ) . '.' ), 'args' => $args( array_keys( SNN_Content_Model::TYPE_ARGS ) ) ) ), 'preset' => array( 'type' => 'string', 'enum' => array_keys( SNN_Content_Model::presets() ), 'description' => 'For a new one: starts with these names, taxonomy and fields. What you send in post_type wins.' ), 'dry_run' => $guards['dry_run'] ), array( 'post_type' ), 'snn_native_save_post_type', $admin, false );
 		$add( 'snn/save-taxonomy', __( 'Save Taxonomy', 'snn' ), __( 'Make or change a custom taxonomy, for own post types or those of WordPress and plugins. With the slug of an existing one only the keys you send change. Answers with undo_version.', 'snn' ), array( 'taxonomy' => array( 'type' => 'object', 'properties' => array( 'slug' => array( 'type' => 'string', 'description' => 'Up to 32 characters.' ), 'new_slug' => array( 'type' => 'string', 'description' => 'Rename: terms and field groups move along. Only when the user says so.' ), 'plural' => array( 'type' => 'string' ), 'singular' => array( 'type' => 'string' ), 'rewrite' => array( 'type' => 'string' ), 'active' => array( 'type' => 'boolean' ), 'post_types' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'The whole list of slugs.' ), 'terms' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Names of terms to add. Nothing is removed.' ), 'args' => $args( array_keys( SNN_Content_Model::TAX_ARGS ) ) ) ), 'dry_run' => $guards['dry_run'] ), array( 'taxonomy' ), 'snn_native_save_taxonomy', $admin, false );
 	}
-	if ( function_exists( 'snn_native_settings_history' ) ) {
-		$which = array( 'type' => 'array', 'items' => array( 'type' => 'string', 'enum' => array( 'post_types', 'taxonomies', 'field_groups' ) ), 'description' => 'Only these parts. Without it all.' );
-		$add( 'snn/settings-history', __( 'Settings History', 'snn' ), __( 'Earlier versions of the post types, taxonomies and field groups: when, who, what changed. With version: what a restore would change now.', 'snn' ), array( 'version' => array( 'type' => 'integer' ), 'parts' => $which, 'limit' => array( 'type' => 'integer', 'default' => 20 ) ), array(), 'snn_native_settings_history', $admin, true );
-		$add( 'snn/restore-settings', __( 'Restore Settings', 'snn' ), __( 'Puts an earlier version of the post types, taxonomies and field groups back, whole or some parts. To undo a change, use its undo_version. Answers with an undo_version of its own.', 'snn' ), array( 'version' => array( 'type' => 'integer' ), 'parts' => $which, 'accept_warnings' => array( 'type' => 'boolean', 'default' => false, 'description' => 'Go on although posts get out of reach. Only when the user says so.' ), 'dry_run' => $guards['dry_run'] ), array( 'version' ), 'snn_native_restore_settings', $admin, false );
-	}
+	$which = array( 'type' => 'array', 'items' => array( 'type' => 'string', 'enum' => array( 'post_types', 'taxonomies', 'field_groups' ) ), 'description' => 'Only for the area content: only these parts. Without it all.' );
+	$area  = array( 'type' => 'string', 'default' => 'content', 'description' => 'content: post types, taxonomies and field groups. Or an area of snn/get-settings.' );
+	$add( 'snn/settings-history', __( 'Settings History', 'snn' ), __( 'Earlier versions of settings: when, who, what changed. With version: what a restore would change now.', 'snn' ), array( 'area' => $area, 'version' => array( 'type' => 'integer' ), 'parts' => $which, 'limit' => array( 'type' => 'integer', 'default' => 20 ) ), array(), 'snn_native_settings_history', $admin, true );
+	$add( 'snn/restore-settings', __( 'Restore Settings', 'snn' ), __( 'Puts an earlier version of settings back. To undo a change, use its undo_version with the same area. Answers with an undo_version of its own.', 'snn' ), array( 'area' => $area, 'version' => array( 'type' => 'integer' ), 'parts' => $which, 'accept_warnings' => array( 'type' => 'boolean', 'default' => false, 'description' => 'Go on although it warns. Only when the user says so.' ), 'dry_run' => $guards['dry_run'] ), array( 'version' ), 'snn_native_restore_settings', $admin, false );
+	$add( 'snn/get-settings', __( 'Get Settings', 'snn' ), __( 'The settings pages of the theme: security, redirects, mail, roles, cookies, SEO, admin design, code snippets, languages and more. Without area the list of areas; with area its settings. Keys and passwords are never shown, only whether they are saved.', 'snn' ), array( 'area' => array( 'type' => 'string' ), 'find' => array( 'type' => 'string', 'description' => 'Only redirects, snippets or roles that contain this.' ) ), array(), 'snn_native_get_settings', $admin, true );
+	$add( 'snn/save-settings', __( 'Save Settings', 'snn' ), __( 'Changes settings of one area. Only the keys you send change: objects are merged, lists are replaced, null removes a row. A wrong value is named and nothing is saved. Read the area first with snn/get-settings. Answers with undo_version for snn/restore-settings.', 'snn' ), array( 'area' => array( 'type' => 'string' ), 'settings' => array( 'type' => 'object', 'description' => '{"disable_xmlrpc": true}, or for redirects {"rules": {"/old/": {"to": "/new/", "code": 301}}}' ), 'accept_warnings' => array( 'type' => 'boolean', 'default' => false, 'description' => 'Go on although it warns. Only when the user says so.' ), 'dry_run' => $guards['dry_run'] ), array( 'area', 'settings' ), 'snn_native_save_settings', $admin, false );
 
 	$add( 'snn/start-here', __( 'Start here', 'snn' ), __( 'Call this first. How to build with the blocks of this site, the list of blocks, and what the site has: colors, variables, fonts, classes, components and screen sizes.', 'snn' ), array(), array(), 'snn_native_start_here', $edit, true );
 

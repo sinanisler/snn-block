@@ -112,3 +112,8 @@ if ( snn_feature_enabled('snn-block-editor-settings') ) require_once SNN_PATH . 
 if ( snn_feature_enabled('snn-media-settings') )        require_once SNN_PATH . 'includes/features/media-image-opt.php';
 if ( snn_feature_enabled('snn-integrations') )          require_once SNN_PATH . 'includes/features/integrations.php';
 require_once SNN_PATH . 'includes/features/wp-admin-dashboard-widgets.php';
+
+// Every settings page in one form, for MCP, history, export and import. After all features: it reads what they brought.
+require_once SNN_PATH . 'includes/features/settings/settings.php';
+require_once SNN_PATH . 'includes/features/settings/areas.php';
+require_once SNN_PATH . 'includes/features/settings/transfer.php';

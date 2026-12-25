@@ -261,7 +261,8 @@ function snn_native_start_here() {
 			'Content with a fixed shape (events, people, products of your own): a post type with its taxonomy (snn/get-content-types, snn/save-post-type, snn/save-taxonomy) and custom fields. snn/get-fields shows them and how to use them in blocks, snn/save-field-group makes them, snn/set-field-values fills them in.',
 			'Links inside the site: {site_url}/about/ (right in a subfolder too). Start page, blog page, site name, tagline and icon: snn/update-site-settings. To trash a page: snn/update-post-metadata with status trash.',
 			'A write that has a mistake saves nothing and lists every problem. dry_run: true checks without saving. Each page write returns undo_revision for snn/undo-page. Each design write (classes, global styles, fonts) returns undo_version for snn/restore-design.',
-			'Classes and global styles change the whole site. Before a big change, name the design with snn/name-design. snn/design-history lists earlier versions. Post types, taxonomies and field groups have a history of their own: snn/settings-history and snn/restore-settings.',
+			'Classes and global styles change the whole site. Before a big change, name the design with snn/name-design. snn/design-history lists earlier versions. Settings have a history too: snn/settings-history and snn/restore-settings.',
+			'Settings of the website (security, redirects, mail, roles, cookies, SEO, admin design, snippets, languages …): snn/get-settings lists the areas, snn/save-settings changes one. Keys and passwords are entered by a person: give the address of the page, never ask for them in the chat. When a change answers with a warning, tell the user what it says before you accept it.',
 		),
 		'node'  => array(
 			'block' => 'section', 'name' => 'Hero', 'classes' => array( 'hero' ), 'set' => array( 'padding' => '96px 24px' ), 'mobile' => array( 'padding' => '48px 20px' ),

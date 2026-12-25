@@ -22,3 +22,4 @@
 .snn-hist .sh-f { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid #dcdcde; }
 .snn-hist .sh-f:empty { display: none; }
 @media (max-width: 600px) { .snn-hist .sh-v { flex-direction: column; } }
+.wrap h1:has(+ #snn-history) { display: inline-block; margin-right: 6px; }

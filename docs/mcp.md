@@ -29,6 +29,8 @@ How a request travels, step by step (interactive): https://prototype.sinan.im/sn
 | `snn-list-components`, `snn-create-component`, `snn-update-component` | Components |
 | `snn-list-templates`, `snn-open-template` | Templates, header, footer |
 | `snn-update-site-settings` | Site name, tagline, icon, start page and blog page (group Site) |
+| `snn-get-settings`, `snn-save-settings` | Every page of SNN Settings, never keys or passwords (group Settings, [settings.md](settings.md)) |
+| `snn-settings-history`, `snn-restore-settings` | Earlier versions of settings, by `area` |
 | `snn-upload-media` | A file from an address or base64 |
 
 Post types, taxonomies, custom fields and the settings history ([post-types.md](post-types.md), [settings-history.md](settings-history.md)), and all other abilities (posts, terms, SEO, media list) are found with `mcp-adapter-discover-abilities`.

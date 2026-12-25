@@ -72,6 +72,10 @@ function snn_mcp_ability_groups() {
                 'core/get-site-info', 'core/get-user-info', 'core/get-environment-info', 'core/settings-get', 'core/users-query',
             ) ),
         ),
+        'settings' => array(
+            'label'     => __( 'Settings (every page of SNN Settings: security, redirects, mail, roles, cookies, SEO, admin design, snippets and more; never keys or passwords)', 'snn' ),
+            'abilities' => $native['settings'],
+        ),
         'stock-images' => array(
             'label'     => __( 'Stock photos (Pixabay search and import)', 'snn' ),
             'abilities' => array( 'snn/pixabay-image' ),

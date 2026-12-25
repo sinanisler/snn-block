@@ -1,6 +1,6 @@
 # SNN Block: roadmap and future notes
 
-The one list of what is open. Updated 24 Dec 2026. Details of finished work are in the research files and reports.
+The one list of what is open. Updated 25 Dec 2026. Details of finished work are in the research files and reports.
 Background for this list, with screenshots next to Bricks: https://prototype.sinan.im/snn-block/next-phase-report-2026-12-17/index.html
 Full codebase audit & dependency order report (20 Dec 2026): https://prototype.sinan.im/snn-block/development-order-report-2026-12-20/index.html
 
@@ -163,9 +163,10 @@ Research and order: `settings-next-report-2026-12-25/`. Plan and prototype of th
 - [x] Admin Design ([admin-design.md](admin-design.md)), owner's idea: brand, menu (size, width, order, names, icons, roles), top bar, login, dashboard with every box. Login Settings and Dashboard Settings are gone; "Editing" has the rest. Report: `admin-design-report-2026-12-25/`.
 - [x] Post Types & Taxonomies as one page ([post-types.md](post-types.md)), with presets and MCP tools. Report: `post-types-report-2026-12-25/`.
 - [x] [Settings history](settings-history.md) with restore for post types, taxonomies and field groups.
-- [ ] **Every SNN Settings feature works over MCP** (owner, 25 Dec): read and change, with the code and checks of its page. Checked 25 Dec, still without tools for their settings: Admin Design, Editing, Security, Redirects, SMTP Mail, Mail Logs, Role Manager, Cookie Settings, Accessibility, AI Settings, AI Agent, Interactions, Search Logs, Activity Logs, Media Settings, Code Snippets, Block Editor, Integrations, Translation, Static Deploy; SEO has tools for pages, not for its settings.
-- [ ] **History for the other important settings** (owner, 25 Dec), because assistants can change them: code snippets, redirects, SEO, security, mail, roles, Admin Design, cookies. Keys and passwords stay out.
-- [ ] Shared base: start page with groups, search and state; export and import of all settings; keys in one place; MCP with its own switch.
+- [x] **Every SNN Settings feature works over MCP** ([settings.md](settings.md)): two tools for all pages, group Settings with its own switch. Keys and passwords stay with people; features on and off, and the MCP switches, too. Report: `settings-report-2026-12-25/`.
+- [x] **History for every settings page**, with restore: snippets, redirects, SEO, security, mail, roles, Admin Design, cookies and all others.
+- [x] Start page with groups, search and the state of each page; export and import of all settings with a preview.
+- [ ] Left of the shared base: keys in one place; MCP with its own switch (it still belongs to "AI Agent and Chat").
 - [ ] Later points of Admin Design: favourites, a "More" group, an order for each role, pulling the menu wider with the mouse.
 
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
