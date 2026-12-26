@@ -50,13 +50,21 @@ class SNN_Text_Block extends SNN_Block {
 		);
 	}
 
+	/** Tags that print whole paragraphs and blocks. A p cannot hold them (the browser closes it), so the element is a div. */
+	const BLOCK_TAGS = '/\{(the_content|post_content|wp_list_comments|post_comments|(the_)?archive_description|term_description|cookie_list)\b/';
+
+	public static function element( array $a, array $dyn ) {
+		$text = '' !== ( $a['dynamicSource'] ?? '' ) ? $a['dynamicSource'] : $a['content'];
+		return 'p' === $a['tagName'] && preg_match( self::BLOCK_TAGS, $text ) ? array( 'tag' => 'div' ) : array();
+	}
+
 	/**
 	 * The text: the rich text the editor saved, with only the formats wp_kses_post allows (bold, italic, links and so
-	 * on). Tags such as {post_title} are filled in when the page is shown (dynamic-data.php, html mode).
+	 * on). Tags such as {the_title} are filled in when the page is shown, as WordPress prints them (dynamic-data.php).
 	 */
 	public static function render( array $a, array $dyn ) {
 		$text = '' !== ( $a['dynamicSource'] ?? '' ) ? $a['dynamicSource'] : $a['content'];
-		$html = wp_kses_post( SNN_Dynamic_Data::render( $text, $dyn, 'html' ) );
+		$html = SNN_Dynamic_Data::html( $text, $dyn );
 		// Link to: with a tag other than a, the text is wrapped in a link inside the element.
 		if ( 'a' !== ( $a['tagName'] ?? '' ) && '' !== ( $a['linkUrl'] ?? '' ) ) {
 			$link = SNN_Block_Link::element_attrs( $a, $dyn );

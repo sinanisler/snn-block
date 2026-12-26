@@ -8,6 +8,7 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 ## Decisions (owner)
 
+- 26 Dec 2026: **trust WordPress in the dynamic tags.** What a WordPress function prints, its tag prints as it is; no second filter ([dynamic-tags.md](dynamic-tags.md), `dynamic-tags-report-2026-12-26/`). Tags and their labels are named after the function ("The content").
 - 25 Dec 2026: cookie banner: the legal check of the service texts and the test with real trackers are the job of the client or agency using the theme. Not our open topics; do not list them again.
 - 24 Dec 2026: **the MCP builds natively** with our blocks, classes and settings, close to the block code, with the freedom of any HTML page. There is no HTML conversion any more.
 - 24 Dec 2026: **the old HTML-to-blocks system is removed** (owner, html-removal-report-2026-12-24/). Do not build one again. Still old: the AI chat in the editor and wp-admin writes block HTML with its own instructions. **Late phase (owner, 24 Dec 2026): it gets a full rework, UI included, after the new blocks. Not before; remind him then.**
@@ -201,7 +202,7 @@ Test shop: WooCommerce 11.4.1 and 11 sample products on `snn-block` and `bricks-
 
 Now that all blocks exist, build templates and starter sites cleanly once using `snn/*` blocks only:
 - [x] **Site Editor templates**, brought forward by the owner on 26 Dec 2026 ([templates.md](templates.md), `templates-report-2026-12-26/`): `index` (blog), `archive`, `single`, `page`, `page-with-title`, header and footer; `search` and `404` have them too. Real pictures and posts in the Site Editor.
-- [ ] Left of the templates: the Menu block in the header; `shop` and `product` of our own (WooCommerce's are used, without side space); a comment form for posts; the skip link has no target on WooCommerce's templates; the owner decides whether the Content block is offered in the Site Editor.
+- [ ] Left of the templates: the Menu block in the header; `shop` and `product` of our own (WooCommerce's are used, without side space); a comment form for posts; the skip link has no target on WooCommerce's templates (the Content block in the Site Editor's inserter is no longer needed: `{the_content}` prints the same).
 - [ ] **Template conditions**: server-side `{$type}_template_hierarchy` + `render_block_data` template-part swapping (approach proven 7 Dec) + template condition UI.
 - [ ] **Landmarks**: `header` and `footer` are done (26 Dec 2026); `nav` comes with the Menu block.
 - [ ] **Starter sites & pattern library**: `blog`, `editorial`, `shop` starter sites + reusable SNN patterns.

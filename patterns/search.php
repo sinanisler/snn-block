@@ -13,8 +13,8 @@ echo snn_pattern_page(
 	. snn_pattern_block( 'text', array( 'content' => esc_html__( 'Try other or fewer words.', 'snn' ), 'conditions' => snn_pattern_if( '{results_count}', '==', '0' ) ) )
 	. snn_pattern_block( 'search', array( 'width' => '100%', 'gap' => '8px' ) )
 	. snn_pattern_block( 'div', array( 'tagName' => 'article', 'display' => 'flex', 'flexDirection' => 'column', 'gap' => '6px', 'width' => '100%', 'query' => array( 'enabled' => true, 'isMain' => true ) ),
-		snn_pattern_block( 'text', array( 'tagName' => 'h2', 'content' => '{post_title:link}' ) )
-		. snn_pattern_block( 'text', array( 'content' => '{post_excerpt:30}' ) )
+		snn_pattern_block( 'text', array( 'tagName' => 'h2', 'content' => '{the_title:link}' ) )
+		. snn_pattern_block( 'text', array( 'content' => '{the_excerpt:30}' ) )
 	)
-	. snn_pattern_block( 'text', array( 'tagName' => 'div', 'content' => '{pagination}', 'conditions' => snn_pattern_if( '{total_pages}', '>', '1' ) ) )
+	. snn_pattern_block( 'text', array( 'tagName' => 'div', 'content' => '{paginate_links}', 'conditions' => snn_pattern_if( '{total_pages}', '>', '1' ) ) )
 );

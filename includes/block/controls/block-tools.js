@@ -413,7 +413,7 @@
 							: h( TextField, {
 									label: __( 'Dynamic data', 'snn' ), tip: 'conditionField',
 									value: c.dynamic || '',
-									placeholder: '{post_title}',
+									placeholder: '{the_title}',
 									onChange: ( v ) => onPatch( { dynamic: v } ),
 							  } )
 				  )

@@ -132,7 +132,7 @@
 				h(
 					Row,
 					{ bindKey: 'imageDynamic', label: __( 'Dynamic data', 'snn' ), changed: ch( 'imageDynamic' ) },
-					h( TextField, { value: a.imageDynamic || '', label: __( 'Dynamic data', 'snn' ), placeholder: '{featured_image}', onChange: ( v ) => set( { imageDynamic: v } ) } )
+					h( TextField, { value: a.imageDynamic || '', label: __( 'Dynamic data', 'snn' ), placeholder: '{the_post_thumbnail_url}', onChange: ( v ) => set( { imageDynamic: v } ) } )
 				),
 				h(
 					Row,

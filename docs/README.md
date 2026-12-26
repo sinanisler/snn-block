@@ -27,3 +27,5 @@ One folder per design test. Each folder has three views: the design HTML, the fr
 3. Add a row to the table above and a line to the findings file.
 
 Templates, header and footer: [templates.md](templates.md).
+
+Dynamic tags and what they filter: [dynamic-tags.md](dynamic-tags.md).

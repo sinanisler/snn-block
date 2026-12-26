@@ -614,7 +614,7 @@ class SNN_Fields {
 		}
 		switch ( $f['type'] ) {
 			case 'rich':
-				return array( wpautop( $v ), true );
+				return array( wpautop( wp_kses_post( $v ) ), true );
 			case 'textarea':
 				return array( nl2br( wp_kses_post( $v ) ), true );
 			case 'number':
@@ -647,7 +647,7 @@ class SNN_Fields {
 				return array( in_array( $arg, array( 'lat', 'lng' ), true ) ? $v[ $arg ] : $v['address'], false );
 			case 'related':
 				$posts = self::visible( $v );
-				return array( 'count' === $arg ? (string) count( $posts ) : implode( ', ', array_map( 'get_the_title', $posts ) ), false );
+				return array( 'count' === $arg ? (string) count( $posts ) : implode( ', ', array_map( 'get_the_title', $posts ) ), 'count' !== $arg );
 			case 'gallery':
 			case 'rows':
 				return array( 'count' === $arg ? (string) count( $v ) : '', false );

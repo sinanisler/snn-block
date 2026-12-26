@@ -19,7 +19,7 @@ function snn_native_topics() {
 		'conditions'   => 'show a block only when something is true',
 		'interactions' => 'click, hover, scroll and other triggers, and what they do',
 		'animations'   => 'GSAP animations with scroll trigger',
-		'dynamic'      => 'tags such as {post_title}, filled in when the page is shown',
+		'dynamic'      => 'tags such as {the_title}, filled in when the page is shown',
 		'icons'        => 'the icon libraries; send search to find a name',
 		'templates'    => 'headers, footers and templates: how to make them',
 	);
@@ -73,7 +73,7 @@ function snn_native_block_detail( $name ) {
 	$out['own'] = (object) $own;
 	$out['also'] = 'Every block takes the style settings (topic styles), cssClasses, customCss (%root% is the block), customAttributes [{"name":"data-x","value":"1"}], conditions, interactions, gsapTweens and query.';
 	$notes = array(
-		'snn/image'   => 'width, height and objectFit set the box. To fill the box with the picture set stretch: true (with objectFit: cover), or use pictureAspectRatio. imageId for the library, imageDynamic for {featured_image:large}, imageCustomUrl for an address. A picture needs altText or altDecorative: true.',
+		'snn/image'   => 'width, height and objectFit set the box. To fill the box with the picture set stretch: true (with objectFit: cover), or use pictureAspectRatio. imageId for the library, imageDynamic for {the_post_thumbnail_url:large}, imageCustomUrl for an address. A picture needs altText or altDecorative: true.',
 		'snn/text'    => 'content takes strong, em, a, br, span and more. Headings and paragraphs keep the margins of the browser; in a box with gap set margin: "0". A list: div with tag ul, and text with tag li.',
 		'snn/button'  => 'With linkUrl it is a link. Without, use tag button and interactions. An icon is centred beside the text with a small space (alignItems, iconGap); iconPosition left or right.',
 		'snn/section' => 'Full width. Put the padding here and a container inside.',
@@ -147,10 +147,10 @@ function snn_native_topic( $topic, $search = '' ) {
 						array(
 							'block'    => 'div',
 							'tag'      => 'a',
-							'set'      => array( 'linkUrl' => '{post_url}', 'query' => array( 'postType' => 'post', 'perPage' => '6' ) ),
+							'set'      => array( 'linkUrl' => '{the_permalink}', 'query' => array( 'postType' => 'post', 'perPage' => '6' ) ),
 							'children' => array(
-								array( 'block' => 'image', 'set' => array( 'imageDynamic' => '{featured_image:large}', 'altText' => '{featured_image_alt}' ) ),
-								array( 'block' => 'text', 'tag' => 'h3', 'text' => '{post_title}' ),
+								array( 'block' => 'image', 'set' => array( 'imageDynamic' => '{the_post_thumbnail_url:large}', 'altText' => '{featured_image_alt}' ) ),
+								array( 'block' => 'text', 'tag' => 'h3', 'text' => '{the_title}' ),
 							),
 						),
 					),

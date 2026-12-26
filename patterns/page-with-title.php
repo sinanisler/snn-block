@@ -6,4 +6,4 @@
  */
 
 // phpcs:ignore WordPress.Security.EscapeOutput -- block markup, its texts escaped as block attributes.
-echo snn_pattern_page( snn_pattern_block( 'text', array( 'tagName' => 'h1', 'content' => '{post_title}' ) ) . snn_pattern_content() );
+echo snn_pattern_page( snn_pattern_block( 'text', array( 'tagName' => 'h1', 'content' => '{the_title}' ) ) . snn_pattern_content() );

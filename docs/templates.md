@@ -17,8 +17,7 @@ Built 26 Dec 2026. Files in `templates/` and `parts/`; their blocks come from `p
 
 - "Core blocks off" only removes them from the inserter. They stay registered, so a template that has one still works.
 - Title, date, terms, picture, excerpt, previous and next, archive title and page links are dynamic tags in our own Text and Image blocks (owner, 7 Dec 2026: no blocks of our own for them).
-- The content is the exception: `core/post-content`. The tag `{post_content}` goes through `wp_kses_post`, which removes forms and embeds, and it cannot be edited in place when the editor shows the template. Do not replace it by the tag.
-- It is not in the inserter while core blocks are off, so it cannot be added again after it was deleted (Undo, or Reset of the template, brings it back). Open: the owner decides whether the Site Editor offers it.
+- The content is `core/post-content` in our own templates for one reason: it can be edited in place when the editor shows the template. On the website the tag `{the_content}` in a Text block prints the same, forms, embeds and scripts included (26 Dec 2026), so it can be used anywhere, also when the Content block was deleted.
 
 ## In the Site Editor
 

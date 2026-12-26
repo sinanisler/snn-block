@@ -16240,3 +16240,51 @@ msgstr "Kopfzeile"
 msgctxt "Template part name"
 msgid "Footer"
 msgstr "Fußzeile"
+
+msgid "The title"
+msgstr "Der Titel"
+
+msgid "The ID"
+msgstr "Die ID"
+
+msgid "The permalink"
+msgstr "Der Permalink"
+
+msgid "The date"
+msgstr "Das Datum"
+
+msgid "The modified date"
+msgstr "Das Änderungsdatum"
+
+msgid "The time"
+msgstr "Die Uhrzeit"
+
+msgid "The content"
+msgstr "Der Inhalt"
+
+msgid "The excerpt"
+msgstr "Der Textauszug"
+
+msgid "The post thumbnail URL"
+msgstr "Die URL des Beitragsbilds"
+
+msgid "The post thumbnail"
+msgstr "Das Beitragsbild"
+
+msgid "The post thumbnail caption"
+msgstr "Die Bildunterschrift des Beitragsbilds"
+
+msgid "The terms"
+msgstr "Die Begriffe"
+
+msgid "The author"
+msgstr "Der Autor"
+
+msgid "The archive title"
+msgstr "Der Archivtitel"
+
+msgid "The archive description"
+msgstr "Die Archivbeschreibung"
+
+msgid "a key of bloginfo(), for example name, language or rss2_url"
+msgstr "ein Schlüssel von bloginfo(), zum Beispiel name, language oder rss2_url"

@@ -1,6 +1,6 @@
 <?php
 /**
- * Dynamic data: tags such as {post_title} that a field fills in when the page is shown.
+ * Dynamic data: tags such as {the_title} that a field fills in when the page is shown.
  *
  * The names follow Bricks, so they are familiar: {post_title}, {author_name}, {site_title},
  * {cf_price} (a custom field), {wp_user_email} (the logged-in user). An argument comes after a
@@ -13,7 +13,11 @@
  * Built from WordPress core only. Plugin tags (ACF, WooCommerce and so on) are not here yet.
  * Bricks's "output a PHP function" and do_action tags are left out on purpose: they run code.
  *
- * Modes of render():
+ * WordPress is trusted (owner, 26 Dec 2026): what a WordPress function prints, its tag prints as it is. WordPress checks
+ * titles, content, excerpts, comments and descriptions when they are saved. Do not filter them here again. Checked here is
+ * only what WordPress hands out raw for the theme to check: meta values and the address of the page ({url_parameter}).
+ *
+ * html(): the text of a block with its tags filled in. Modes of render(), for everything that is not page text:
  *   plain  text with no HTML (attributes, query fields, the editor preview)
  *   html   HTML is kept where a tag produces it (post content, links), everything else escaped
  *   url    the result passed through esc_url_raw()
@@ -62,7 +66,7 @@ class SNN_Dynamic_Data {
 			'wp_list_comments'           => array( 'post_comments' ),
 			'get_edit_post_link'         => array( 'post_edit_url' ),
 			'get_post_format'            => array( 'post_format' ),
-			'the_category'               => array( 'post_terms', 'category', array( 'link' => '' ) ),
+			'the_category'               => array( 'post_terms', 'category', array( 'link' => '', 'category_list' => '' ) ),
 			'the_tags'                   => array( 'post_terms', 'post_tag', array( 'link' => '' ) ),
 			'the_terms'                  => array( 'post_terms', null, array( 'link' => '' ) ),
 			'get_the_term_list'          => array( 'post_terms', null, array( 'link' => '' ) ),
@@ -107,9 +111,6 @@ class SNN_Dynamic_Data {
 		);
 	}
 
-	/** bloginfo() shows: the keys {bloginfo:...} accepts. Not version or admin_email: they are not for visitors. */
-	const BLOGINFO = array( 'name', 'description', 'url', 'wpurl', 'language', 'charset', 'stylesheet_directory', 'template_directory' );
-
 	/** Older modifier names, kept working: old => core argument name. */
 	const MODIFIER_ALIASES = array(
 		'same_term' => 'in_same_term',
@@ -146,24 +147,24 @@ class SNN_Dynamic_Data {
 	public static function tags() {
 		return array(
 			// Post
-			'post_title'          => array( 'post', __( 'Post title', 'snn' ), __( 'add :link to make it a link', 'snn' ) ),
-			'post_id'             => array( 'post', __( 'Post ID', 'snn' ) ),
-			'post_url'            => array( 'post', __( 'Post link', 'snn' ) ),
+			'post_title'          => array( 'post', __( 'The title', 'snn' ), __( 'add :link to make it a link', 'snn' ) ),
+			'post_id'             => array( 'post', __( 'The ID', 'snn' ) ),
+			'post_url'            => array( 'post', __( 'The permalink', 'snn' ) ),
 			'post_slug'           => array( 'post', __( 'Post slug', 'snn' ) ),
 			'post_type'           => array( 'post', __( 'Post type', 'snn' ) ),
-			'post_date'           => array( 'post', __( 'Post date', 'snn' ), __( 'PHP date format, for example F j, Y', 'snn' ) ),
-			'post_modified'       => array( 'post', __( 'Post modified date', 'snn' ), __( 'PHP date format', 'snn' ) ),
-			'post_time'           => array( 'post', __( 'Post time', 'snn' ), __( 'PHP time format, for example H:i', 'snn' ) ),
+			'post_date'           => array( 'post', __( 'The date', 'snn' ), __( 'PHP date format, for example F j, Y', 'snn' ) ),
+			'post_modified'       => array( 'post', __( 'The modified date', 'snn' ), __( 'PHP date format', 'snn' ) ),
+			'post_time'           => array( 'post', __( 'The time', 'snn' ), __( 'PHP time format, for example H:i', 'snn' ) ),
 			'post_comments_count' => array( 'post', __( 'Post comments count', 'snn' ) ),
 			'post_comments'       => array( 'post', __( 'Post comments', 'snn' ) ),
-			'post_content'        => array( 'post', __( 'Post content', 'snn' ) ),
-			'post_excerpt'        => array( 'post', __( 'Post excerpt', 'snn' ), __( 'number of words', 'snn' ) ),
+			'post_content'        => array( 'post', __( 'The content', 'snn' ) ),
+			'post_excerpt'        => array( 'post', __( 'The excerpt', 'snn' ), __( 'number of words', 'snn' ) ),
 			'read_more'           => array( 'post', __( 'Read more link', 'snn' ) ),
-			'featured_image'      => array( 'post', __( 'Featured image URL', 'snn' ), __( 'image size, for example large', 'snn' ) ),
-			'featured_image_tag'  => array( 'post', __( 'Featured image', 'snn' ), __( 'image size, for example large', 'snn' ) ),
+			'featured_image'      => array( 'post', __( 'The post thumbnail URL', 'snn' ), __( 'image size, for example large', 'snn' ) ),
+			'featured_image_tag'  => array( 'post', __( 'The post thumbnail', 'snn' ), __( 'image size, for example large', 'snn' ) ),
 			'featured_image_alt'  => array( 'post', __( 'Featured image alt text', 'snn' ) ),
-			'featured_image_caption' => array( 'post', __( 'Featured image caption', 'snn' ) ),
-			'post_terms'          => array( 'post', __( 'Post terms', 'snn' ), __( 'taxonomy, for example category or post_tag; @sep and @link', 'snn' ) ),
+			'featured_image_caption' => array( 'post', __( 'The post thumbnail caption', 'snn' ) ),
+			'post_terms'          => array( 'post', __( 'The terms', 'snn' ), __( 'taxonomy, for example category or post_tag; @sep and @link', 'snn' ) ),
 			'previous_post'       => array( 'post', __( 'Previous post link', 'snn' ), __( 'add :title or :url for text only; @in_same_term, @taxonomy, @excluded_terms', 'snn' ) ),
 			'next_post'           => array( 'post', __( 'Next post link', 'snn' ), __( 'add :title or :url for text only; @in_same_term, @taxonomy, @excluded_terms', 'snn' ) ),
 			'post_parent_title'   => array( 'post', __( 'Parent page title', 'snn' ), __( 'add :link to make it a link', 'snn' ) ),
@@ -173,7 +174,7 @@ class SNN_Dynamic_Data {
 			'post_format'         => array( 'post', __( 'Post format', 'snn' ) ),
 			// Author
 			'author_id'           => array( 'author', __( 'Author ID', 'snn' ) ),
-			'author_name'         => array( 'author', __( 'Author name', 'snn' ) ),
+			'author_name'         => array( 'author', __( 'The author', 'snn' ) ),
 			'author_bio'          => array( 'author', __( 'Author bio', 'snn' ) ),
 			'author_email'        => array( 'author', __( 'Author email', 'snn' ) ),
 			'author_website'      => array( 'author', __( 'Author website', 'snn' ) ),
@@ -188,13 +189,13 @@ class SNN_Dynamic_Data {
 			'site_login'          => array( 'site', __( 'Login URL', 'snn' ) ),
 			'site_logout'         => array( 'site', __( 'Logout URL', 'snn' ) ),
 			'url_parameter'       => array( 'site', __( 'URL parameter', 'snn' ), __( 'add the parameter name after a colon', 'snn' ) ),
-			'bloginfo'            => array( 'site', __( 'Site info', 'snn' ), __( 'name, description, url, language or charset', 'snn' ) ),
+			'bloginfo'            => array( 'site', __( 'Site info', 'snn' ), __( 'a key of bloginfo(), for example name, language or rss2_url', 'snn' ) ),
 			'privacy_policy_url'  => array( 'site', __( 'Privacy policy URL', 'snn' ) ),
 			'theme_url'           => array( 'site', __( 'Theme folder URL', 'snn' ) ),
 			'site_option'         => array( 'site', __( 'Site setting', 'snn' ), __( 'option name, for example date_format', 'snn' ) ),
 			// Archive
-			'archive_title'       => array( 'archive', __( 'Archive title', 'snn' ) ),
-			'archive_description' => array( 'archive', __( 'Archive description', 'snn' ) ),
+			'archive_title'       => array( 'archive', __( 'The archive title', 'snn' ) ),
+			'archive_description' => array( 'archive', __( 'The archive description', 'snn' ) ),
 			'breadcrumbs'         => array( 'archive', __( 'Breadcrumbs', 'snn' ) ),
 			'pagination'          => array( 'archive', __( 'Pagination', 'snn' ), __( '@prev_text, @next_text, @mid_size, @end_size, @show_all', 'snn' ) ),
 			'current_page'        => array( 'archive', __( 'Current page number', 'snn' ) ),
@@ -297,6 +298,50 @@ class SNN_Dynamic_Data {
 	}
 
 	/**
+	 * A text of a block for the page. What was typed keeps the formats of wp_kses_post(). What a WordPress function gave
+	 * is put in afterwards, untouched. A tag inside an HTML attribute (href="{the_permalink}") is always plain text.
+	 */
+	public static function html( $input, array $ctx = array() ) {
+		$input = (string) $input;
+		if ( false === strpos( $input, '{' ) ) {
+			return wp_kses_post( $input );
+		}
+		static $salt = '';
+		$salt  = '' !== $salt ? $salt : 'snntag' . wp_generate_password( 16, false );
+		$ctx   = self::context( $ctx );
+		$input = preg_replace( '/\{(site_url|home_url)\}\/+/', '{$1}', $input );
+		$input = preg_replace_callback(
+			'/<[a-z][^<>]*\{[^<>]*>/i',
+			function ( $element ) use ( $ctx ) {
+				return preg_replace_callback( self::PATTERN, function ( $m ) use ( $ctx ) {
+					return esc_attr( self::replace( $m, $ctx, 'plain' ) );
+				}, $element[0] );
+			},
+			$input
+		);
+		$values = array();
+		$input  = preg_replace_callback(
+			self::PATTERN,
+			function ( $m ) use ( $ctx, $salt, &$values ) {
+				$values[] = self::replace( $m, $ctx, 'html' );
+				return $salt . 'x' . ( count( $values ) - 1 ) . 'x';
+			},
+			$input
+		);
+		$out   = wp_kses_post( $input );
+		$token = '/' . $salt . 'x(\d+)x/';
+		// Broken HTML around a tag must not turn its value into a part of an element.
+		$out = preg_replace_callback(
+			'/<[^<>]*' . $salt . '[^<>]*>/',
+			function ( $element ) use ( $token, $values ) {
+				return preg_replace_callback( $token, fn( $m ) => esc_attr( wp_strip_all_tags( $values[ (int) $m[1] ] ) ), $element[0] );
+			},
+			$out
+		);
+		return preg_replace_callback( $token, fn( $m ) => $values[ (int) $m[1] ], $out );
+	}
+
+	/**
 	 * Run a callback with a post as the global post, so the WordPress functions and filters
 	 * (the_content and so on) read that post. Restores the previous one afterwards.
 	 */
@@ -367,7 +412,7 @@ class SNN_Dynamic_Data {
 		}
 		list( $text, $is_html ) = $value;
 
-		if ( '' === trim( wp_strip_all_tags( $text ) ) && isset( $mods['fallback'] ) ) {
+		if ( isset( $mods['fallback'] ) && self::is_empty( $text ) ) {
 			$text    = $mods['fallback'];
 			$is_html = false;
 		}
@@ -378,16 +423,17 @@ class SNN_Dynamic_Data {
 
 		switch ( $mode ) {
 			case 'html':
-				$out = $is_html ? wp_kses_post( $text ) : esc_html( $text );
+				$out = $is_html ? $text : esc_html( $text );
 				break;
 			case 'url':
 				return esc_url_raw( wp_strip_all_tags( $text ) );
 			default:
 				$out = wp_strip_all_tags( $text );
+				$out = $is_html ? html_entity_decode( $out, ENT_QUOTES, 'UTF-8' ) : $out;
 		}
 
 		// @before and @after, like the_title( $before, $after ): added only when there is a value.
-		if ( '' !== trim( wp_strip_all_tags( $out ) ) ) {
+		if ( ! self::is_empty( $out ) ) {
 			$before = $mods['before'] ?? '';
 			$after  = $mods['after'] ?? '';
 			if ( 'html' === $mode ) {
@@ -397,6 +443,11 @@ class SNN_Dynamic_Data {
 			$out = $before . $out . $after;
 		}
 		return $out;
+	}
+
+	/** Nothing to read and nothing to see: a picture, a video or a form is not empty. */
+	private static function is_empty( $html ) {
+		return '' === trim( wp_strip_all_tags( $html ) ) && ! preg_match( '/<(img|picture|svg|iframe|video|audio|canvas|object|embed|form|input|script|style)\b/i', $html );
 	}
 
 	/** @fallback:'text' @from:Y-m-d and so on, as key => value. */
@@ -436,7 +487,7 @@ class SNN_Dynamic_Data {
 			if ( $own ) {
 				return $own;
 			}
-			return self::t( $post && self::meta_allowed( $key, 'post' ) ? self::scalar( get_post_meta( $post->ID, $key, true ) ) : '' );
+			return self::raw( $post && self::meta_allowed( $key, 'post' ) ? get_post_meta( $post->ID, $key, true ) : '' );
 		}
 
 		switch ( $tag ) {
@@ -446,10 +497,7 @@ class SNN_Dynamic_Data {
 					return self::t( '' );
 				}
 				$title = get_the_title( $post );
-				if ( 'link' === $arg ) {
-					return self::h( '<a href="' . esc_url( get_permalink( $post ) ) . '">' . esc_html( $title ) . '</a>' );
-				}
-				return self::t( $title );
+				return self::h( 'link' === $arg ? '<a href="' . esc_url( get_permalink( $post ) ) . '">' . $title . '</a>' : $title );
 			case 'post_id':
 				return self::t( $post ? (string) $post->ID : '' );
 			case 'post_url':
@@ -486,18 +534,18 @@ class SNN_Dynamic_Data {
 						'status'  => 'approve',
 					)
 				);
-				return self::h( wp_kses_post( (string) wp_list_comments( array( 'echo' => false ), $comments ) ) );
+				return self::h( (string) wp_list_comments( array( 'echo' => false ), $comments ) );
 			case 'post_content':
 				if ( ! $post ) {
 					return self::h( '' );
 				}
-				// A password-protected post shows a notice until the visitor has given the password. Not the password form:
-				// tag output goes through wp_kses_post, which removes form fields.
-				if ( post_password_required( $post ) ) {
-					return self::t( __( 'This content is password protected.', 'snn' ) );
-				}
-				return self::h( (string) self::with_post( $post, function () use ( $post ) {
-					return apply_filters( 'the_content', $post->post_content );
+				// As the_content() and the Content block do it: the password form, "more" and the pages of a post included.
+				return self::h( (string) self::with_post( $post, function () {
+					$content = get_the_content();
+					if ( has_block( 'core/nextpage' ) ) {
+						$content .= wp_link_pages( array( 'echo' => 0 ) );
+					}
+					return str_replace( ']]>', ']]&gt;', apply_filters( 'the_content', $content ) );
 				} ) );
 			case 'post_excerpt':
 				if ( ! $post ) {
@@ -515,7 +563,7 @@ class SNN_Dynamic_Data {
 					}
 					return self::t( wp_trim_words( wp_strip_all_tags( $source ), (int) $arg ) );
 				}
-				return self::t( get_the_excerpt( $post ) );
+				return self::h( get_the_excerpt( $post ) );
 			case 'read_more':
 				if ( ! $post ) {
 					return self::h( '' );
@@ -534,7 +582,7 @@ class SNN_Dynamic_Data {
 				return self::t( $thumb ? self::scalar( get_post_meta( $thumb, '_wp_attachment_image_alt', true ) ) : '' );
 			case 'featured_image_caption':
 				$thumb = $post ? get_post_thumbnail_id( $post ) : 0;
-				return self::t( $thumb ? (string) wp_get_attachment_caption( $thumb ) : '' );
+				return self::h( $thumb ? (string) wp_get_attachment_caption( $thumb ) : '' );
 			case 'post_terms':
 				if ( ! $post ) {
 					return self::t( '' );
@@ -546,12 +594,8 @@ class SNN_Dynamic_Data {
 				}
 				$sep = isset( $mods['sep'] ) ? $mods['sep'] : ', ';
 				if ( isset( $mods['link'] ) ) {
-					$links = array();
-					foreach ( $terms as $item ) {
-						$link    = get_term_link( $item );
-						$links[] = is_string( $link ) ? '<a href="' . esc_url( $link ) . '" rel="tag">' . esc_html( $item->name ) . '</a>' : esc_html( $item->name );
-					}
-					return self::h( implode( esc_html( $sep ), $links ) );
+					$list = isset( $mods['category_list'] ) ? get_the_category_list( esc_html( $sep ), '', $post->ID ) : get_the_term_list( $post->ID, $taxonomy, '', esc_html( $sep ) );
+					return self::h( is_string( $list ) ? $list : '' );
 				}
 				return self::t( implode( $sep, wp_list_pluck( $terms, 'name' ) ) );
 			case 'previous_post':
@@ -569,13 +613,13 @@ class SNN_Dynamic_Data {
 					return self::t( '' );
 				}
 				if ( 'title' === $arg ) {
-					return self::t( get_the_title( $adjacent ) );
+					return self::h( get_the_title( $adjacent ) );
 				}
 				if ( 'url' === $arg ) {
 					return self::t( get_permalink( $adjacent ) );
 				}
 				$rel = 'previous_post' === $tag ? 'prev' : 'next';
-				return self::h( '<a href="' . esc_url( get_permalink( $adjacent ) ) . '" rel="' . $rel . '">' . esc_html( get_the_title( $adjacent ) ) . '</a>' );
+				return self::h( '<a href="' . esc_url( get_permalink( $adjacent ) ) . '" rel="' . $rel . '">' . get_the_title( $adjacent ) . '</a>' );
 			case 'post_parent_title':
 			case 'post_parent_url':
 				$parent = $post && $post->post_parent ? get_post( $post->post_parent ) : null;
@@ -586,9 +630,9 @@ class SNN_Dynamic_Data {
 					return self::t( get_permalink( $parent ) );
 				}
 				if ( 'link' === $arg ) {
-					return self::h( '<a href="' . esc_url( get_permalink( $parent ) ) . '">' . esc_html( get_the_title( $parent ) ) . '</a>' );
+					return self::h( '<a href="' . esc_url( get_permalink( $parent ) ) . '">' . get_the_title( $parent ) . '</a>' );
 				}
-				return self::t( get_the_title( $parent ) );
+				return self::h( get_the_title( $parent ) );
 			case 'post_edit_url':
 				// Only for people who may edit the post; empty for visitors, like edit_post_link().
 				return self::t( $post && current_user_can( 'edit_post', $post->ID ) ? (string) get_edit_post_link( $post->ID, 'raw' ) : '' );
@@ -628,7 +672,7 @@ class SNN_Dynamic_Data {
 				if ( 'author_name' === $tag && 'link' === $arg && $author ) {
 					return self::h( '<a href="' . esc_url( get_author_posts_url( $author->ID, $author->user_nicename ) ) . '" rel="author">' . esc_html( $author->display_name ) . '</a>' );
 				}
-				return self::t( self::user_value( $author, $map[ $tag ], $arg ) );
+				return self::user_tag( $author, $map[ $tag ], $arg );
 			case 'author_posts_count':
 				$author = self::author_user( $post );
 				return self::t( $author ? (string) count_user_posts( $author->ID, $post ? $post->post_type : 'post', true ) : '' );
@@ -652,11 +696,11 @@ class SNN_Dynamic_Data {
 				return self::t( isset( $_GET[ $arg ] ) ? sanitize_text_field( wp_unslash( (string) $_GET[ $arg ] ) ) : '' );
 
 			case 'bloginfo':
-				return self::t( in_array( $arg, self::BLOGINFO, true ) ? get_bloginfo( $arg, 'display' ) : '' );
+				return self::t( '' !== $arg && 'admin_email' !== $arg ? get_bloginfo( $arg, 'display' ) : '' );
 			case 'post_meta':
 				// {get_post_meta:price}, the core spelling of {cf_price}.
 				$own = $post ? self::field( 'post', $arg, $post->ID, $post->post_type ) : null;
-				return $own ? $own : self::t( $post && '' !== $arg && self::meta_allowed( $arg, 'post' ) ? self::scalar( get_post_meta( $post->ID, $arg, true ) ) : '' );
+				return $own ? $own : self::raw( $post && '' !== $arg && self::meta_allowed( $arg, 'post' ) ? get_post_meta( $post->ID, $arg, true ) : '' );
 			case 'privacy_policy_url':
 				return self::t( get_privacy_policy_url() );
 			case 'theme_url':
@@ -701,9 +745,9 @@ class SNN_Dynamic_Data {
 
 			// Archive
 			case 'archive_title':
-				return self::t( wp_strip_all_tags( get_the_archive_title() ) );
+				return self::h( get_the_archive_title() );
 			case 'archive_description':
-				return self::h( wp_kses_post( get_the_archive_description() ) );
+				return self::h( get_the_archive_description() );
 
 			// Terms
 			case 'term_id':
@@ -742,10 +786,10 @@ class SNN_Dynamic_Data {
 				);
 				return self::t( is_array( $names ) ? implode( ', ', $names ) : '' );
 			case 'term_description':
-				return self::h( $term ? wp_kses_post( $term->description ) : '' );
+				return self::h( $term ? term_description( $term ) : '' );
 			case 'term_meta':
 				$own = $term ? self::field( 'term', $arg, $term->term_id, $term->taxonomy ) : null;
-				return $own ? $own : self::t( $term && '' !== $arg && self::meta_allowed( $arg, 'term' ) ? self::scalar( get_term_meta( $term->term_id, $arg, true ) ) : '' );
+				return $own ? $own : self::raw( $term && '' !== $arg && self::meta_allowed( $arg, 'term' ) ? get_term_meta( $term->term_id, $arg, true ) : '' );
 
 			// Date
 			case 'current_date':
@@ -796,7 +840,7 @@ class SNN_Dynamic_Data {
 					'wp_user_picture'         => 'avatar',
 					'wp_user_meta'            => 'meta',
 				);
-				return self::t( self::user_value( wp_get_current_user(), $map[ $tag ], $arg ) );
+				return self::user_tag( wp_get_current_user(), $map[ $tag ], $arg );
 
 			// Misc
 			case 'search_term':
@@ -822,6 +866,11 @@ class SNN_Dynamic_Data {
 
 	private static function t( $text ) {
 		return array( (string) $text, false );
+	}
+
+	/** A value WordPress saves and gives without a check (meta): HTML as in a post, no scripts. */
+	private static function raw( $value ) {
+		return self::h( wp_kses_post( self::scalar( $value ) ) );
 	}
 
 	private static function h( $html ) {
@@ -868,6 +917,12 @@ class SNN_Dynamic_Data {
 		return $object instanceof WP_User ? $object : false;
 	}
 
+	/** A user's field for a tag. WordPress checks the bio when it is saved; other meta it does not. */
+	private static function user_tag( $user, $field, $arg ) {
+		$value = self::user_value( $user, $field, $arg );
+		return 'description' === $field ? self::h( $value ) : ( 'meta' === $field ? self::raw( $value ) : self::t( $value ) );
+	}
+
 	/** One field of a user. Used by the author tags and the logged-in user tags. */
 	private static function user_value( $user, $field, $arg ) {
 		if ( ! $user instanceof WP_User || ! $user->exists() ) {
@@ -891,7 +946,7 @@ class SNN_Dynamic_Data {
 			case 'nickname':
 				return self::scalar( get_user_meta( $user->ID, 'nickname', true ) );
 			case 'description':
-				return self::scalar( get_user_meta( $user->ID, 'description', true ) );
+				return (string) get_the_author_meta( 'description', $user->ID );
 			case 'first_name':
 				return self::scalar( get_user_meta( $user->ID, 'first_name', true ) );
 			case 'last_name':
