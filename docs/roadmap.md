@@ -10,8 +10,8 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 - 26 Dec 2026: **blocks first, then patterns, then onboarding.** Without our blocks many sections and whole pages cannot exist. (1) the blocks of Phase 2 to 4, (2) the default set and the pattern library, (3) onboarding. The library is approved as a plan, not started. This keeps the decision of 20 Dec.
 - 26 Dec 2026: the theme is **100% premium**: no free version. WordPress.org is a very late idea, ignore it.
-- 26 Dec 2026: a new website starts with a **full neutral default set** (named colours, text sizes, spaces, corners, shadows, fonts), also when onboarding is skipped. Blocks still get no default padding or gap (17 Dec).
-- 26 Dec 2026: onboarding = **pick a ready design, then adjust** colours, fonts, sizes step by step, with a live preview beside the steps.
+- 26 Dec 2026 (changed the same day): people **choose from presets**, not one fixed default set. They select a colour palette, create their design with it, and can fine-tune everything. Every preset fills the same names (colours, text sizes, spaces, corners, shadows, fonts), so patterns fit all of them. Neutral is one of the presets, and the one used when onboarding is skipped (our reading, not confirmed). Blocks still get no default padding or gap (17 Dec).
+- 26 Dec 2026: onboarding = **select a colour palette preset, pick a ready design shown in it, then fine-tune** colours, fonts and sizes step by step, with a live preview beside the steps.
 - 26 Dec 2026: pictures in patterns and starter sites are **free photos with a checked licence**, source noted for each.
 
 - 26 Dec 2026: **trust WordPress in the dynamic tags.** What a WordPress function prints, its tag prints as it is; no second filter ([dynamic-tags.md](dynamic-tags.md), `dynamic-tags-report-2026-12-26/`). Tags and their labels are named after the function ("The content").
