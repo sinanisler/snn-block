@@ -215,6 +215,7 @@ Now that all blocks exist, build templates and starter sites cleanly once using 
 - [ ] **Template conditions**: server-side `{$type}_template_hierarchy` + `render_block_data` template-part swapping (approach proven 7 Dec) + template condition UI.
 - [ ] **Landmarks**: `header` and `footer` are done (26 Dec 2026); `nav` comes with the Menu block.
 - [ ] **Starter sites & pattern library**: `blog`, `editorial`, `shop` starter sites + reusable SNN patterns.
+  Researched 26 Dec 2026, proposed and not decided: [research/pattern-library-2026-12-26.md](research/pattern-library-2026-12-26.md), `pattern-library-report-2026-12-26/` (1,000 layouts, 16 design kits, 56 starter sites, first setup, MCP, public pages). Waits for the owner's five decisions.
 
 ## Phase 6 — Release, Ecosystem & Onboarding
 
