@@ -13,4 +13,6 @@ software-2.webp: https://stocksnap.io/photo/notebook-notepad-CBOLBKWDV5 (Jeffrey
 software-1.webp: https://wordpress.org/photos/photo/17467bbfa4/ (WordPress Photo Directory, author 22042892)
 business-1.webp: https://wordpress.org/photos/photo/916a1d4ce3/ (WordPress Photo Directory, author 21168942)
 business-2.webp: https://wordpress.org/photos/photo/8806a27c64/ (WordPress Photo Directory, author 21168942)
+software-1.webp: a brand name on the laptop was painted out.
+law-1.webp: the letter was made blank and brand names removed.
 person.webp: drawn for this theme.
