@@ -170,6 +170,15 @@ Research and order: `settings-next-report-2026-12-25/`. Plan and prototype of th
 - [ ] Left of the shared base: keys in one place; MCP with its own switch (it still belongs to "AI Agent and Chat").
 - [ ] Later points of Admin Design: favourites, a "More" group, an order for each role, pulling the menu wider with the mouse.
 
+## Phase 1.97 — Dynamic tags (researched 26 Dec 2026, waits for the owner's go)
+
+Bricks, Elementor, Etch, GenerateBlocks, Avada, Beaver Themer, JetEngine and others compared: `tags-research-report-2026-12-26/`.
+
+- [ ] Faults: a tag inside `@fallback` prints its braces, `@sep` with double quotes prints nothing, unknown options are ignored without a note, no filter to add tags by code.
+- [ ] Options for every tag: words, characters, case, replace, number, calculate, if/then/else, another post by ID, tel and mailto, link, limit and format of term lists, days until.
+- [ ] New tags: logo and site icon, current address, reading time, shortcode, older and newer posts, archive and term links, pictures by ID, lost password and registration.
+- Not planned: running any PHP function or hook, server, session and cookie values, data about the visitor.
+
 ## Phase 2 — Essential Base, Navigation & Interactive Blocks
 
 Unlocks real headers, footers, blog posts, landing pages, and drawers:
