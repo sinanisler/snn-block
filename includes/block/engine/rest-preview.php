@@ -13,6 +13,12 @@ class SNN_Block_Preview {
 	/** The most loop items the editor's preview draws. */
 	const PREVIEW_LIMIT = 50;
 
+	/** The post being edited. In the Site Editor it is the name of a template: "snn-block//single". */
+	const POST_ID = array(
+		'type'    => array( 'integer', 'string' ),
+		'default' => 0,
+	);
+
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
 	}
@@ -30,10 +36,7 @@ class SNN_Block_Preview {
 						'type'     => 'string',
 						'required' => true,
 					),
-					'post_id' => array(
-						'type'    => 'integer',
-						'default' => 0,
-					),
+					'post_id' => self::POST_ID,
 				),
 			)
 		);
@@ -50,30 +53,67 @@ class SNN_Block_Preview {
 		if ( ! is_array( $parsed ) || ! isset( SNN_Blocks::definitions()[ $parsed['blockName'] ?? '' ] ) ) {
 			return rest_ensure_response( array( 'items' => array(), 'styles' => '', 'found' => 0 ) );
 		}
-		$post_id = (int) $request['post_id'];
-		$post    = $post_id ? get_post( $post_id ) : null;
-		$run     = function () use ( $parsed ) {
+		return rest_ensure_response( self::as_shown( $request['post_id'], function () use ( $parsed ) {
 			return self::loop_preview( $parsed );
-		};
-		if ( ! $post ) {
-			return rest_ensure_response( $run() );
+		} ) );
+	}
+
+	/** The slug of the template or template part an editor's post ID stands for; '' for a post or nothing. */
+	public static function template_slug( $id ) {
+		if ( is_string( $id ) && false !== strpos( $id, '//' ) ) {
+			return sanitize_title( substr( strrchr( $id, '/' ), 1 ) );
 		}
-		// The page being edited is the current post and the queried page, as on the front end: the tags read the
-		// current post, and "Exclude current" reads the queried page. Both are put back afterwards.
+		$post = (int) $id ? get_post( (int) $id ) : null;
+		return $post && in_array( $post->post_type, array( 'wp_template', 'wp_template_part' ), true ) ? $post->post_name : '';
+	}
+
+	/**
+	 * Runs a callback as the front end would show the page being edited: that post is the current post and the queried
+	 * page (the tags read the first, "Exclude current" the second). A template has no post of its own, so it is shown
+	 * with an example from the website: the newest entry it is for, or the list it is for. All is put back afterwards.
+	 */
+	public static function as_shown( $id, callable $run ) {
 		global $wp_query;
-		$saved = $wp_query instanceof WP_Query ? array( $wp_query->queried_object, $wp_query->queried_object_id ) : null;
-		if ( $saved ) {
+		$slug = self::template_slug( $id );
+		$post = '' === $slug && (int) $id ? get_post( (int) $id ) : null;
+		if ( '' === $slug && ! $post ) {
+			return $run();
+		}
+		$saved = $wp_query;
+		if ( $post ) {
+			$wp_query                    = $saved instanceof WP_Query ? clone $saved : new WP_Query(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride -- put back below.
 			$wp_query->queried_object    = $post;
 			$wp_query->queried_object_id = $post->ID;
+		} else {
+			$wp_query = self::example( $slug ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride -- put back below.
+			$post     = $wp_query->posts[0] ?? null;
 		}
 		try {
-			$result = SNN_Dynamic_Data::with_post( $post, $run );
+			return $post ? SNN_Dynamic_Data::with_post( $post, $run ) : $run();
 		} finally {
-			if ( $saved ) {
-				list( $wp_query->queried_object, $wp_query->queried_object_id ) = $saved;
+			$wp_query = $saved; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+		}
+	}
+
+	/** The query of an example page for a template: only what every visitor can see. */
+	private static function example( $slug ) {
+		list( $kind, $type ) = array_pad( explode( '-', $slug, 2 ), 2, '' );
+		$args = array( 'post_status' => 'publish', 'has_password' => false, 'ignore_sticky_posts' => true );
+		if ( in_array( $kind, array( 'single', 'page' ), true ) ) {
+			$type = 'page' === $kind ? 'page' : ( SNN_Query_Loop::allowed_post_type( $type ) ? $type : 'post' );
+			$ids  = get_posts( $args + array( 'post_type' => $type, 'numberposts' => 1, 'fields' => 'ids' ) );
+			return new WP_Query( $args + ( 'page' === $type ? array( 'page_id' => $ids[0] ?? -1 ) : array( 'p' => $ids[0] ?? -1, 'post_type' => $type ) ) );
+		}
+		if ( 'archive' === $kind && SNN_Query_Loop::allowed_post_type( $type ) ) {
+			return new WP_Query( $args + array( 'post_type' => $type ) );
+		}
+		if ( in_array( $kind, array( 'archive', 'category' ), true ) ) {
+			$terms = get_terms( array( 'taxonomy' => 'category', 'orderby' => 'count', 'order' => 'DESC', 'number' => 1, 'fields' => 'ids' ) );
+			if ( is_array( $terms ) && $terms ) {
+				return new WP_Query( $args + array( 'cat' => (int) $terms[0] ) );
 			}
 		}
-		return rest_ensure_response( $result );
+		return new WP_Query( $args + array( 'post_type' => 'post' ) );
 	}
 
 	/**

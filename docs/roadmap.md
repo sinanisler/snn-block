@@ -1,6 +1,6 @@
 # SNN Block: roadmap and future notes
 
-The one list of what is open. Updated 25 Dec 2026. Details of finished work are in the research files and reports.
+The one list of what is open. Updated 26 Dec 2026. Details of finished work are in the research files and reports.
 Background for this list, with screenshots next to Bricks: https://prototype.sinan.im/snn-block/next-phase-report-2026-12-17/index.html
 Full codebase audit & dependency order report (20 Dec 2026): https://prototype.sinan.im/snn-block/development-order-report-2026-12-20/index.html
 
@@ -124,7 +124,7 @@ All 27 settings pages, 22 faults, order of work: `settings-audit-report-2026-12-
 - [x] Redirects as in the mockup and its 5 faults; post types and taxonomies renew the permalinks; the switch "Hide WP Version" without effect is gone: 24 Dec 2026, same report.
 - [x] Cookie banner, steps 2 to 4: scanner over all pages, 34 ready services, ten styles and five layouts, video covers, settings page with live preview: 24 Dec 2026, `cookie-banner-report-2026-12-24/`.
 - [x] Security page, Search Logs, Activity Logs ([login.md](login.md), [logs.md](logs.md)): 24 Dec 2026, `security-logs-report-2026-12-24/`.
-- [ ] Blog home and category addresses are empty: `index.html` has no list of posts (found 24 Dec 2026).
+- [x] Blog home and category addresses show their posts: 26 Dec 2026, `templates-report-2026-12-26/`.
 - [ ] Bricks child theme: the cookie and comments repair is part of the branch `fix/repairs-2026-12` and waits for the owner. The leaks repaired in step 1 (24 Dec 2026) are not in it yet.
 
 ## Phase 1.9 — MCP for our blocks (24 Dec 2026)
@@ -200,9 +200,10 @@ Test shop: WooCommerce 11.4.1 and 11 sample products on `snn-block` and `bricks-
 ## Phase 5 — Site Editor Templates, Conditions & Starter Sites (after Phases 1–4)
 
 Now that all blocks exist, build templates and starter sites cleanly once using `snn/*` blocks only:
-- [ ] **Site Editor templates**: `header`, `footer`, `page`, `single`, `archive`, `search`, `404`, `shop`, `product` (today `index`, `snn-canvas`, `404` and `search`; `single` has no title).
+- [x] **Site Editor templates**, brought forward by the owner on 26 Dec 2026 ([templates.md](templates.md), `templates-report-2026-12-26/`): `index` (blog), `archive`, `single`, `page`, `page-with-title`, header and footer; `search` and `404` have them too. Real pictures and posts in the Site Editor.
+- [ ] Left of the templates: the Menu block in the header; `shop` and `product` of our own (WooCommerce's are used, without side space); a comment form for posts; the skip link has no target on WooCommerce's templates; the owner decides whether the Content block is offered in the Site Editor.
 - [ ] **Template conditions**: server-side `{$type}_template_hierarchy` + `render_block_data` template-part swapping (approach proven 7 Dec) + template condition UI.
-- [ ] **Landmarks**: `header`, `nav`, `footer` landmarks in the new templates (complementing `main` + skip link in `landmarks.php`).
+- [ ] **Landmarks**: `header` and `footer` are done (26 Dec 2026); `nav` comes with the Menu block.
 - [ ] **Starter sites & pattern library**: `blog`, `editorial`, `shop` starter sites + reusable SNN patterns.
 
 ## Phase 6 — Release, Ecosystem & Onboarding

@@ -16218,3 +16218,25 @@ msgstr "Der Text auf dem Dashboard enthält Code, der bei jedem läuft, der es �
 
 msgid "The value of %s has the wrong form."
 msgstr "Der Wert von %s hat die falsche Form."
+
+msgid "More posts"
+msgstr "Weitere Beiträge"
+
+msgid "There are no posts here yet."
+msgstr "Hier gibt es noch keine Beiträge."
+
+msgctxt "Custom template name"
+msgid "Page with title"
+msgstr "Seite mit Titel"
+
+msgctxt "Custom template name"
+msgid "Only the content (no header or footer)"
+msgstr "Nur der Inhalt (ohne Kopf- und Fußzeile)"
+
+msgctxt "Template part name"
+msgid "Header"
+msgstr "Kopfzeile"
+
+msgctxt "Template part name"
+msgid "Footer"
+msgstr "Fußzeile"

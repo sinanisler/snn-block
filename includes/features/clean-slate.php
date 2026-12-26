@@ -101,7 +101,12 @@ function snn_clean_slate_empty_layer( $theme_json ) {
 	// Empty settings and styles (not missing): core reads both keys without a check. A plain empty 'styles' is dropped
 	// by the sanitizer, wp_get_global_styles() is then null, and WooCommerce stops with a fatal error on every page.
 	// The empty 'elements' list survives and prints no CSS.
-	return new WP_Theme_JSON_Data( array( 'version' => 3, 'settings' => array(), 'styles' => array( 'elements' => array() ) ), $origin );
+	$data = array( 'version' => 3, 'settings' => array(), 'styles' => array( 'elements' => array() ) );
+	// The theme's names for its templates, header and footer are no styles: the Site Editor needs them.
+	if ( 'theme' === $origin ) {
+		$data += array_intersect_key( $theme_json->get_data(), array( 'customTemplates' => 1, 'templateParts' => 1 ) );
+	}
+	return new WP_Theme_JSON_Data( $data, $origin );
 }
 
 // Front end: core's global stylesheet, block-support styles, SVG filters, Additional CSS,

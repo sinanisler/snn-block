@@ -963,16 +963,16 @@ class SNN_Dynamic_Data {
 						'type'     => 'string',
 						'required' => true,
 					),
-					'post_id' => array(
-						'type'    => 'integer',
-						'default' => 0,
-					),
+					'post_id' => SNN_Block_Preview::POST_ID,
 				),
 			)
 		);
 	}
 
 	public static function can_preview( WP_REST_Request $request ) {
+		if ( '' !== SNN_Block_Preview::template_slug( $request['post_id'] ) ) {
+			return current_user_can( 'edit_theme_options' );
+		}
 		$post_id = (int) $request['post_id'];
 		if ( $post_id ) {
 			return current_user_can( 'edit_post', $post_id );
@@ -981,7 +981,9 @@ class SNN_Dynamic_Data {
 	}
 
 	public static function rest_preview( WP_REST_Request $request ) {
-		$text = self::render( (string) $request['text'], array( 'post_id' => (int) $request['post_id'] ), 'plain' );
+		$text = SNN_Block_Preview::as_shown( $request['post_id'], function () use ( $request ) {
+			return self::render( (string) $request['text'], array( 'post_id' => (int) get_the_ID() ), 'plain' );
+		} );
 		return rest_ensure_response( array( 'text' => $text ) );
 	}
 }

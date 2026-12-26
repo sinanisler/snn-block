@@ -1,4 +1,12 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/theme.json",
-	"version": 3
+	"version": 3,
+	"customTemplates": [
+		{ "name": "page-with-title", "title": "Page with title", "postTypes": [ "page" ] },
+		{ "name": "snn-canvas", "title": "Only the content (no header or footer)", "postTypes": [ "page", "post" ] }
+	],
+	"templateParts": [
+		{ "name": "header", "title": "Header", "area": "header" },
+		{ "name": "footer", "title": "Footer", "area": "footer" }
+	]
 }
