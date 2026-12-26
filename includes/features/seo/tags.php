@@ -16,12 +16,14 @@ class SNN_SEO_Tags {
 	 */
 	public static function render( $template, array $ctx ) {
 		$out = preg_replace_callback(
-			'/\{([a-zA-Z][a-zA-Z0-9_\-]*)(:[^{}]*|\s[^{}]*)?\}/',
+			'/\{([a-zA-Z][a-zA-Z0-9_\-]*)(?::[^{}]*?|\s[^{}@]*?)?((?:\s+@[a-z_-]+(?::(?:\'[^\']*\'|"[^"]*"|[^\s{}]*))?)*)\s*\}/',
 			function ( $m ) use ( $ctx ) {
 				$value = self::value( strtolower( $m[1] ), $m[1], $ctx );
 				if ( null === $value ) {
 					$value = SNN_Dynamic_Data::render( $m[0], array( 'post_id' => isset( $ctx['post'] ) ? $ctx['post']->ID : 0, 'term' => $ctx['term'] ?? null ), 'plain' );
 					$value = $value === $m[0] ? '' : $value;
+				} elseif ( '' !== trim( $m[2] ?? '' ) ) {
+					$value = SNN_Dynamic_Data::with_options( SNN_SEO_Text::plain( $value ), $m[2], array( 'post_id' => isset( $ctx['post'] ) ? $ctx['post']->ID : 0, 'term' => $ctx['term'] ?? null ) );
 				}
 				return SNN_SEO_Text::plain( $value );
 			},

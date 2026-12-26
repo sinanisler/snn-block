@@ -12,6 +12,7 @@ require_once SNN_PATH . 'includes/features/feature-toggles.php';
 // Clean slate: core and theme defaults removed on the front end and in the block editor (always on)
 require_once SNN_PATH . 'includes/features/clean-slate.php';
 require_once SNN_PATH . 'includes/features/landmarks.php';
+require_once SNN_PATH . 'includes/features/site-logo.php';
 
 // Blocks: global styles, block defaults, fonts and (next) our own blocks and their controls (always on)
 require_once SNN_PATH . 'includes/block/blocks.php';

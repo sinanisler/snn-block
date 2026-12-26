@@ -69,7 +69,7 @@
 
 	/* For reading */
 
-	const TOKEN = /(\{\{\/?\w+\/?\}\}|\{[a-z][a-z0-9_]*(?::[^{}]*)?(?:\s+@[^{}]*)?\s*\}|%(?:\d+\$)?[-+0']*\d*(?:\.\d+)?[bcdeEfFgGosuxX](?![a-z]))/;
+	const TOKEN = /(\{\{\/?\w+\/?\}\}|\{[a-z][a-z0-9_]*(?::[^{}]*)?(?:\s+@(?:'[^']*'|"[^"]*"|[^{}'"])*)?\s*\}|%(?:\d+\$)?[-+0']*\d*(?:\.\d+)?[bcdeEfFgGosuxX](?![a-z]))/;
 	// Placeholders stand out: they must be in the translation as they are.
 	const isToken = ( part ) => part[ 0 ] === '{' || data.bundle || data.doc === 'strings';
 	const hasToken = ( text ) => text.split( TOKEN ).some( ( part, i ) => i % 2 && isToken( part ) );

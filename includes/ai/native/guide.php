@@ -206,7 +206,8 @@ function snn_native_topic( $topic, $search = '' ) {
 			);
 		case 'dynamic':
 			$tags = array();
-			foreach ( SNN_Dynamic_Data::tags() as $key => $tag ) {
+			$own = array_map( fn( $t ) => array( $t['group'], $t['label'], $t['hint'] ), SNN_Dynamic_Data::custom() );
+			foreach ( SNN_Dynamic_Data::tags() + $own as $key => $tag ) {
 				if ( '' === $search || false !== stripos( $key . ' ' . $tag[1], $search ) ) {
 					$tags[ $tag[0] ][ $key ] = $tag[1] . ( empty( $tag[2] ) ? '' : ' (after a colon: ' . $tag[2] . ')' );
 				}
@@ -214,6 +215,8 @@ function snn_native_topic( $topic, $search = '' ) {
 			return array(
 				'how'  => 'Write {tag} or {tag:value} in a text, a link, an image (imageDynamic) or a condition. cf_ is followed by the field name: {cf_price}.',
 				'tags' => $tags,
+				'options' => SNN_Tag_Options::guide(),
+				'example' => "{cf_stock @is:0 @then:'Sold out' @else:'{cf_stock} left'}",
 			);
 		case 'icons':
 			$found = array();

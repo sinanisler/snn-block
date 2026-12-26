@@ -286,12 +286,13 @@ replace_text: {op, find, replace, target?}', 'snn' ),
 	$add(
 		'snn/update-site-settings',
 		__( 'Update Site Settings', 'snn' ),
-		__( 'Site name, tagline, site icon, and which pages are the start page and the blog page. Send only what changes. The answer has the values before, so a change can be put back. Admins only.', 'snn' ),
+		__( 'Site name, tagline, logo, site icon, and which pages are the start page and the blog page. Send only what changes. The answer has the values before, so a change can be put back. Admins only.', 'snn' ),
 		array(
 			'title'      => array( 'type' => 'string', 'minLength' => 1, 'maxLength' => 200 ),
 			'tagline'    => array( 'type' => 'string', 'maxLength' => 300 ),
 			'front_page' => array( 'type' => 'integer', 'minimum' => 0, 'description' => 'The id of a published page. 0: the latest posts are the start page.' ),
 			'posts_page' => array( 'type' => 'integer', 'minimum' => 0, 'description' => 'The id of a published page that shows the list of posts (template home). Its own blocks are not shown. 0: none.' ),
+			'logo'       => array( 'type' => 'integer', 'minimum' => 0, 'description' => 'Media id of the logo, shown by the tag {get_custom_logo} and in the header of the theme. 0: none.' ),
 			'site_icon'  => array( 'type' => 'integer', 'minimum' => 0, 'description' => 'Media id of a square image, 512 px or more. 0: none.' ),
 		),
 		array(),
@@ -782,6 +783,7 @@ function snn_native_site_settings() {
 		'tagline'    => (string) get_option( 'blogdescription' ),
 		'front_page' => $static ? (int) get_option( 'page_on_front' ) : 0,
 		'posts_page' => $static ? (int) get_option( 'page_for_posts' ) : 0,
+		'logo'       => (int) get_option( 'site_logo' ),
 		'site_icon'  => (int) get_option( 'site_icon' ),
 	);
 }
@@ -812,8 +814,10 @@ function snn_native_update_site_settings( array $input ) {
 	if ( ! empty( $given['posts_page'] ) && ! $after['front_page'] ) {
 		$errors[] = 'posts_page: needs a front_page too. Without one the start page shows the posts';
 	}
-	if ( ! empty( $given['site_icon'] ) && ! wp_attachment_is_image( (int) $given['site_icon'] ) ) {
-		$errors[] = 'site_icon: ' . (int) $given['site_icon'] . ' is not an image in the media library';
+	foreach ( array( 'logo', 'site_icon' ) as $key ) {
+		if ( ! empty( $given[ $key ] ) && ! wp_attachment_is_image( (int) $given[ $key ] ) ) {
+			$errors[] = $key . ': ' . (int) $given[ $key ] . ' is not an image in the media library';
+		}
 	}
 	if ( $errors ) {
 		return SNN_Native_Check::fail( $errors );
@@ -828,6 +832,9 @@ function snn_native_update_site_settings( array $input ) {
 		update_option( 'page_on_front', (int) $after['front_page'] );
 		update_option( 'page_for_posts', $after['front_page'] ? (int) $after['posts_page'] : 0 );
 		update_option( 'show_on_front', $after['front_page'] ? 'page' : 'posts' );
+	}
+	if ( isset( $given['logo'] ) ) {
+		$given['logo'] ? update_option( 'site_logo', (int) $given['logo'] ) : delete_option( 'site_logo' );
 	}
 	if ( isset( $given['site_icon'] ) ) {
 		$given['site_icon'] ? update_option( 'site_icon', (int) $given['site_icon'] ) : delete_option( 'site_icon' );

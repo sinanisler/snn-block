@@ -58,6 +58,7 @@ class SNN_Block_Editor_Assets {
 			'snn-tooltips'       => 'includes/block/controls/tooltips.js',
 			'snn-var-order'      => 'includes/block/controls/var-order.js', // The V picker's order (also used by Global styles).
 			'snn-color-picker'   => 'includes/block/controls/color-picker.js', // The one color popover (also used by Global styles).
+			'snn-tag-options'    => 'includes/block/controls/tag-options.js', // The options of a tag, in the list of controls.js.
 			'snn-controls'       => 'includes/block/controls/controls.js',
 			'snn-layout-icons'   => 'includes/block/editor/layout-icons.js',
 			'snn-style-props'    => 'includes/block/editor/style-props.js',

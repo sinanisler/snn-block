@@ -970,7 +970,7 @@ class SNN_Block_Tools {
 		return is_scalar( $value ) ? (string) $value : '';
 	}
 
-	private static function compare( $left, $op, $right ) {
+	public static function compare( $left, $op, $right ) {
 		$left  = (string) $left;
 		$right = (string) $right;
 		switch ( $op ) {

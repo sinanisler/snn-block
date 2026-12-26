@@ -19536,3 +19536,155 @@ msgstr[1] ""
 #: includes/features/settings/start.js
 msgid "Settings in the file replace the ones here. Redirects, snippets, roles, cookie services and AI presets that are only here stay. Each change can be undone with History on its page."
 msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "Back to the list"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "If empty"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "Text or tag"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "Before, after"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "Shorten to"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "words"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "Case"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "UPPER"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "lower"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "Every Word"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "Replace with"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "with"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "Calculate"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "By"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "As a time"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "3 days ago"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "time until then"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "time since then"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "number of days"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "If it"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "is filled"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "contains"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "is more than"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "is less than"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "Compare with"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "then, else"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "Then"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "then"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "Else"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "else"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "to its page"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "to its page, new tab"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "phone number"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "mail address"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "From ID"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "this one"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "empty here"
+msgstr ""
+
+#: includes/block/controls/tag-options.js
+msgid "Insert"
+msgstr ""

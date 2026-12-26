@@ -39,6 +39,7 @@ $translate = function ( $doc, array $texts ) {
 	SNN_TR_Store::publish( (string) $doc, 'de' );
 };
 update_option( 'snn_translation', array( 'enabled' => 1, 'default' => 'en', 'languages' => array( 'de' ), 'switcher' => 1 ) );
+delete_option( 'snn_field_groups' ); // Left by fields-test.php: while it is there, the older option below is not read.
 update_option( 'snn_custom_fields', array(
 	array( 'group_name' => 'T', 'name' => 'tr_line', 'type' => 'text', 'post_type' => array( 'page' ) ),
 	array( 'group_name' => 'T', 'name' => 'tr_list', 'type' => 'text', 'repeater' => 1, 'post_type' => array( 'page' ) ),

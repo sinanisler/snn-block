@@ -32,7 +32,7 @@ class SNN_TR_Text {
 	const VOIDS  = array( 'br', 'img', 'wbr', 'hr', 'input' );
 	const MAX    = 20000;
 	/** The words inside a dynamic tag that people read: {post_title @fallback:'No title'}. */
-	const TAG_WORDS = "/@(fallback|before|after|prev[-_]text|next[-_]text|prev|next):(?:'([^']*)'|([^\\s{}]*))/";
+	const TAG_WORDS = "/@(fallback|before|after|then|else|with|prev[-_]text|next[-_]text|prev|next):(?:'([^']*)'|\"([^\"]*)\"|([^\\s{}]*))/";
 
 	/** Links and addresses stay right without a translation: they do not count as open. */
 	public static function is_address( $type ) {
@@ -45,7 +45,7 @@ class SNN_TR_Text {
 			SNN_Dynamic_Data::PATTERN,
 			function ( $m ) {
 				preg_match_all( self::TAG_WORDS, $m[0], $words );
-				return ' ' . implode( ' ', array_merge( $words[2], $words[3] ) ) . ' ';
+				return ' ' . implode( ' ', array_merge( $words[2], $words[3], $words[4] ) ) . ' ';
 			},
 			wp_strip_all_tags( (string) $value )
 		);

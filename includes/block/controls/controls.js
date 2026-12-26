@@ -385,12 +385,14 @@
 		}, [ open ] );
 	}
 
-	/** The resolved text of a value with tags, from the server. Empty when there are no tags. */
+	const NOTHING = { text: '', notes: [] };
+
+	/** What a value with tags gives, from the server: text, notes on tags and options there are not, and of: the value it belongs to (while the server works, an older one). */
 	function usePreview( text ) {
-		const [ out, setOut ] = useState( '' );
+		const [ out, setOut ] = useState( NOTHING );
 		useEffect( () => {
 			if ( ! text || text.indexOf( '{' ) === -1 ) {
-				setOut( '' );
+				setOut( NOTHING );
 				return undefined;
 			}
 			let live = true;
@@ -402,12 +404,12 @@
 				} )
 					.then( ( r ) => {
 						if ( live ) {
-							setOut( r && typeof r.text === 'string' ? r.text : '' );
+							setOut( { text: r && typeof r.text === 'string' ? r.text : '', notes: ( r && r.notes ) || [], of: text } );
 						}
 					} )
 					.catch( () => {
 						if ( live ) {
-							setOut( '' );
+							setOut( NOTHING );
 						}
 					} );
 			}, 350 );
@@ -422,14 +424,16 @@
 	/** The list of dynamic data tags. Click one to insert it at the cursor. */
 	function TagPicker( { onPick, onClose, popRef } ) {
 		const [ query, setQuery ] = useState( '' );
+		const [ chosen, setChosen ] = useState( null ); // The tag whose options are open.
 		const needle = query.trim().toLowerCase();
 		const tags = dynamic.tags.filter(
 			( t ) => ! needle || t.key.indexOf( needle ) !== -1 || ( t.name && t.name.indexOf( needle ) !== -1 ) || t.label.toLowerCase().indexOf( needle ) !== -1
 		);
 		return h(
 			'div',
-			{ className: 'snn-pop snn-panel snn-tag-pop', ref: popRef, role: 'dialog', 'aria-label': __( 'Dynamic data', 'snn' ) },
-			h( 'input', {
+			{ className: 'snn-pop snn-panel snn-tag-pop' + ( chosen ? ' has-options' : '' ), ref: popRef, role: 'dialog', 'aria-label': __( 'Dynamic data', 'snn' ) },
+			chosen ? h( window.snn.tagOptions.TagOptions, { tag: chosen, usePreview, onBack: () => setChosen( null ), onInsert: ( text ) => { onPick( text ); onClose(); } } ) : null,
+			chosen ? null : h( 'input', {
 				type: 'search',
 				className: 'snn-input snn-pop-search',
 				placeholder: __( 'Search dynamic data', 'snn' ),
@@ -440,7 +444,7 @@
 			} ),
 			h(
 				'div',
-				{ className: 'snn-pop-list' },
+				{ className: 'snn-pop-list', hidden: !! chosen },
 				Object.keys( dynamic.groups ).map( ( group ) => {
 					const items = tags.filter( ( t ) => t.group === group );
 					if ( ! items.length ) {
@@ -451,7 +455,7 @@
 						{ key: group },
 						h( 'div', { className: 'snn-pop-group' }, dynamic.groups[ group ] ),
 						items.map( ( t ) =>
-							h( Fragment, { key: t.key }, h(
+							h( 'div', { key: t.key, className: 'snn-pop-tag' }, h(
 								'button',
 								{
 										'data-snn-tip-name': t.label,
@@ -467,6 +471,7 @@
 								h( 'code', null, '{' + t.key + '}' ),
 								t.hint ? h( 'span', { className: 'snn-pop-hint' }, t.hint ) : null
 							),
+							h( 'button', { type: 'button', className: 'snn-pop-more', 'aria-label': __( 'Options', 'snn' ) + ': ' + t.label, title: __( 'Options', 'snn' ), onClick: () => setChosen( t ) }, h( 'svg', { viewBox: '0 0 16 16', width: 14, height: 14, 'aria-hidden': 'true', focusable: 'false', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5 }, h( 'path', { d: 'M1 5h8M13 5h2M1 11h2M7 11h8M11 3v4M5 9v4' } ) ) ),
 							// A date in ready formats, or another part of the value.
 							t.formats && t.formats.length ? h( 'div', { className: 'snn-pop-formats' }, t.formats.map( ( f ) => h( 'button', { key: f[ 0 ], type: 'button', title: '{' + f[ 0 ] + '}', onClick: () => { onPick( '{' + f[ 0 ] + '}' ); onClose(); } }, f[ 1 ] ) ) ) : null
 							)
@@ -756,7 +761,7 @@
 		const showUnit = !! unit && /^[\s+\-.\d]*$/.test( String( current || placeholder || '' ) );
 		// A number (or an empty field) can be dragged at its end.
 		const canScrub = SCRUB.indexOf( type ) !== -1 && /^\s*(-?(\d+\.?\d*|\.\d+)([a-z%]*))?\s*$/i.test( String( current ) );
-		const preview = usePreview( current );
+		const { text: preview, notes } = usePreview( current );
 		usePopoverClose( picker !== null, [ wrap, pop ], () => setPicker( null ), pop );
 		usePopPlacement( picker !== null, wrap, pop );
 
@@ -850,6 +855,7 @@
 			),
 			media ? h( ImagePreview, { value: current, resolved: preview, inherited: placeholder, onPick: () => pickMedia( onChange ) } ) : null,
 			preview && ! ( media && imageAddress( preview ) ) ? h( 'div', { className: 'snn-preview', ...tipAttr( 'preview' ) }, '→ ' + preview ) : null,
+			notes.length ? h( 'div', { className: 'snn-preview is-note', role: 'status' }, notes.join( ' ' ) ) : null,
 			picker === 'tags' ? inBody( h( TagPicker, { onPick: insert, onClose: () => setPicker( null ), popRef: pop } ) ) : null,
 			picker === 'vars'
 				? inBody(

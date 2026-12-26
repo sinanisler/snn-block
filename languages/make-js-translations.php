@@ -22,6 +22,7 @@ $lang = __DIR__ . '/';
 $scripts = array(
 	'snn-tooltips'             => 'includes/block/controls/tooltips.js',
 	'snn-color-picker'         => 'includes/block/controls/color-picker.js',
+	'snn-tag-options'          => 'includes/block/controls/tag-options.js',
 	'snn-controls'             => 'includes/block/controls/controls.js',
 	'snn-block-tools'          => 'includes/block/controls/block-tools.js',
 	'snn-animation-pane'       => 'includes/block/controls/animation-pane.js',

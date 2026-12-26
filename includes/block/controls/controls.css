@@ -2990,3 +2990,26 @@
 .snn-pop-formats { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 8px; }
 .snn-pop-formats button { border: 1px solid #dcdcde; background: #fff; color: inherit; font-size: 12px; line-height: 1.4; padding: 4px 7px; cursor: pointer; }
 .snn-pop-formats button:hover { border-color: var(--wp-admin-theme-color, #3858e9); color: var(--wp-admin-theme-color, #3858e9); }
+
+/* A tag in the list: the tag itself, and the button that opens its options (tag-options.js) */
+.snn-tag-pop { width: 320px; }
+.snn-tag-pop.has-options { max-height: 520px !important; }
+.snn-pop-list[hidden] { display: none; }
+.snn-pop-tag { display: grid; grid-template-columns: minmax(0, 1fr) 32px; }
+.snn-pop-tag .snn-pop-formats { grid-column: 1 / -1; }
+.snn-pop-more { display: grid; place-items: center; padding: 0; border: 0; background: none; color: #646970; cursor: pointer; }
+.snn-pop-more:hover, .snn-pop-more:focus-visible { background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.07); color: var(--wp-admin-theme-color, #3858e9); outline: none; }
+.snn-preview.is-note { color: #b32d2e; }
+.snn-opt { display: flex; flex-direction: column; min-height: 0; margin: 0; }
+.snn-opt-head { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #dcdcde; }
+.snn-opt-head button { width: 28px; height: 28px; padding: 0; border: 1px solid #dcdcde; background: #fff; color: inherit; font-size: 14px; cursor: pointer; }
+.snn-opt-head button:hover, .snn-opt-head button:focus-visible { border-color: var(--wp-admin-theme-color, #3858e9); outline: none; }
+.snn-opt-body { overflow-y: auto; padding: 6px 10px; }
+.snn-opt-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 8px; padding: 3px 0; font-size: 12px; }
+.snn-opt-row > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.snn-opt-row .snn-input, .snn-opt-row .snn-select { flex: 1 1 60px; min-width: 0; width: 60px; }
+.snn-opt-row small { flex-basis: 100%; color: #646970; }
+.snn-opt-foot { display: grid; gap: 6px; padding: 8px 10px; border-top: 1px solid #dcdcde; }
+.snn-opt-foot code { padding: 0; background: none; font-size: 11px; color: var(--wp-admin-theme-color, #3858e9); overflow-wrap: anywhere; }
+.snn-opt-foot .snn-preview { margin: 0; max-height: 54px; overflow: auto; }
+.snn-opt-foot .button { justify-self: start; }

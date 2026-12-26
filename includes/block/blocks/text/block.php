@@ -51,7 +51,7 @@ class SNN_Text_Block extends SNN_Block {
 	}
 
 	/** Tags that print whole paragraphs and blocks. A p cannot hold them (the browser closes it), so the element is a div. */
-	const BLOCK_TAGS = '/\{(the_content|post_content|wp_list_comments|post_comments|(the_)?archive_description|term_description|cookie_list)\b/';
+	const BLOCK_TAGS = '/\{(the_content|post_content|wp_list_comments|post_comments|(the_)?archive_description|term_description|cookie_list)\b|\{[^}]*\s@format:[uo]l|^\s*\{do_shortcode:[^{}]*\}\s*$/';
 
 	public static function element( array $a, array $dyn ) {
 		$text = '' !== ( $a['dynamicSource'] ?? '' ) ? $a['dynamicSource'] : $a['content'];

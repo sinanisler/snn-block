@@ -19,9 +19,9 @@
 
 	const mod = /Mac|iPhone|iPad/.test( window.navigator.platform ) ? '⌘' : 'Ctrl+';
 	const { Field, show, plain, unused, kindOf, colourOf, hasToken, escape, unescape } = window.snnTrRich;
-	const TAGS = /(\{[a-z][a-z0-9_]*(?::[^{}]*)?(?:\s+@[^{}]*)?\s*\})/; // Dynamic tags.
+	const TAGS = /(\{[a-z][a-z0-9_]*(?::[^{}]*)?(?:\s+@(?:'[^']*'|"[^"]*"|[^{}'"])*)?\s*\})/; // Dynamic tags.
 	// The words in a dynamic tag that may be translated ({post_title @fallback:'No title'}) do not count when tags are compared.
-	const bare = ( text ) => text.replace( /@(fallback|before|after|prev[-_]text|next[-_]text|prev|next):(?:'[^']*'|[^\s{}]*)/g, "@$1:''" );
+	const bare = ( text ) => text.replace( /@(fallback|before|after|then|else|with|prev[-_]text|next[-_]text|prev|next):(?:'[^']*'|"[^"]*"|[^\s{}]*)/g, "@$1:''" );
 	// A text of a component or pattern in the page has its document in front: 1243~pricing-btn|text.
 	const keyIn = ( key ) => key.replace( /^\d+~/, '' );
 	const docOf = ( key ) => ( /^(\d+)~/.exec( key ) || [ '', data.doc ] )[ 1 ];

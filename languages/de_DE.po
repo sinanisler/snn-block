@@ -16288,3 +16288,285 @@ msgstr "Die Archivbeschreibung"
 
 msgid "a key of bloginfo(), for example name, language or rss2_url"
 msgstr "ein Schlüssel von bloginfo(), zum Beispiel name, language oder rss2_url"
+
+msgid "Back to the list"
+msgstr "Zurück zur Liste"
+
+msgid "If empty"
+msgstr "Wenn leer"
+
+msgid "Text or tag"
+msgstr "Text oder Tag"
+
+msgid "Before, after"
+msgstr "Davor, danach"
+
+msgid "Shorten to"
+msgstr "Kürzen auf"
+
+msgid "words"
+msgstr "Wörter"
+
+msgid "Case"
+msgstr "Schreibweise"
+
+msgid "UPPER"
+msgstr "GROSS"
+
+msgid "lower"
+msgstr "klein"
+
+msgid "Every Word"
+msgstr "Jedes Wort"
+
+msgid "Replace with"
+msgstr "Ersetzen durch"
+
+msgid "with"
+msgstr "durch"
+
+msgid "Calculate"
+msgstr "Rechnen"
+
+msgid "By"
+msgstr "Mit"
+
+msgid "Decimals"
+msgstr "Nachkommastellen"
+
+msgid "As a time"
+msgstr "Als Zeit"
+
+msgid "3 days ago"
+msgstr "vor 3 Tagen"
+
+msgid "time until then"
+msgstr "Zeit bis dahin"
+
+msgid "time since then"
+msgstr "Zeit seitdem"
+
+msgid "number of days"
+msgstr "Anzahl der Tage"
+
+msgid "If it"
+msgstr "Wenn es"
+
+msgid "is filled"
+msgstr "ausgefüllt ist"
+
+msgid "contains"
+msgstr "enthält"
+
+msgid "is more than"
+msgstr "größer ist als"
+
+msgid "is less than"
+msgstr "kleiner ist als"
+
+msgid "Compare with"
+msgstr "Vergleichen mit"
+
+msgid "then, else"
+msgstr "dann, sonst"
+
+msgid "Then"
+msgstr "Dann"
+
+msgid "then"
+msgstr "dann"
+
+msgid "Else"
+msgstr "Sonst"
+
+msgid "else"
+msgstr "sonst"
+
+msgid "to its page"
+msgstr "zur eigenen Seite"
+
+msgid "to its page, new tab"
+msgstr "zur eigenen Seite, neuer Tab"
+
+msgid "phone number"
+msgstr "Telefonnummer"
+
+msgid "mail address"
+msgstr "E-Mail-Adresse"
+
+msgid "From ID"
+msgstr "Von ID"
+
+msgid "this one"
+msgstr "dieser"
+
+msgid "empty here"
+msgstr "hier leer"
+
+msgid "Insert"
+msgstr "Einfügen"
+
+msgid "in %s"
+msgstr "in %s"
+
+msgid "There is no tag %s."
+msgstr "Es gibt kein Tag %s."
+
+msgid "There is no option %s."
+msgstr "Es gibt keine Option %s."
+
+msgid "The value of %s is not closed: it needs the same quotation mark at both ends."
+msgstr "Der Wert von %s ist nicht abgeschlossen: Er braucht an beiden Enden das gleiche Anführungszeichen."
+
+msgid "Choose a logo"
+msgstr "Logo auswählen"
+
+msgid "The logo now"
+msgstr "Das jetzige Logo"
+
+msgid "Shown in the header of the theme and by the dynamic tag {get_custom_logo}."
+msgstr "Erscheint in der Kopfzeile des Themes und mit dem dynamischen Tag {get_custom_logo}."
+
+msgid "{reading_time} min to read"
+msgstr "{reading_time} Min. Lesezeit"
+
+msgid "the ID of another post, for example 42"
+msgstr "die ID eines anderen Beitrags, zum Beispiel 42"
+
+msgid "Post type, its short name"
+msgstr "Inhaltstyp, Kurzname"
+
+msgid "Reading time in minutes"
+msgstr "Lesezeit in Minuten"
+
+msgid "words in a minute, 200 if empty"
+msgstr "Wörter pro Minute, leer: 200"
+
+msgid "Who changed it last"
+msgstr "Wer zuletzt geändert hat"
+
+msgid "Author avatar"
+msgstr "Bild des Autors"
+
+msgid "Author name with a link to the website"
+msgstr "Name des Autors mit Link zur Website"
+
+msgid "The logo"
+msgstr "Das Logo"
+
+msgid "url for its address. Choose it under Settings, General"
+msgstr "url für die Adresse. Auswahl unter Einstellungen, Allgemein"
+
+msgid "full to keep everything after the ?"
+msgstr "full behält alles nach dem ?"
+
+msgid "Address of this page"
+msgstr "Adresse dieser Seite"
+
+msgid "Site icon URL"
+msgstr "URL des Website-Icons"
+
+msgid "Lost password URL"
+msgstr "URL für vergessenes Passwort"
+
+msgid "Registration URL"
+msgstr "URL zur Registrierung"
+
+msgid "Link to the privacy policy"
+msgstr "Link zur Datenschutzerklärung"
+
+msgid "Link to older posts"
+msgstr "Link zu älteren Beiträgen"
+
+msgid "the text of the link, or url for its address"
+msgstr "der Text des Links, oder url für die Adresse"
+
+msgid "Link to newer posts"
+msgstr "Link zu neueren Beiträgen"
+
+msgid "Older posts"
+msgstr "Ältere Beiträge"
+
+msgid "Newer posts"
+msgstr "Neuere Beiträge"
+
+msgid "Archive URL of a post type"
+msgstr "Archiv-URL eines Inhaltstyps"
+
+msgid "the short name of the post type; empty for the one shown"
+msgstr "der Kurzname des Inhaltstyps; leer: der angezeigte"
+
+msgid "the ID of another term, for example 12"
+msgstr "die ID eines anderen Begriffs, zum Beispiel 12"
+
+msgid "Term with the ones above it"
+msgstr "Begriff mit den übergeordneten"
+
+msgid "Own author page URL"
+msgstr "URL der eigenen Autorenseite"
+
+msgid "Picture from the media library"
+msgstr "Bild aus der Mediathek"
+
+msgid "its ID; @size for the size"
+msgstr "die ID; @size für die Größe"
+
+msgid "Address of a file in the media library"
+msgstr "Adresse einer Datei in der Mediathek"
+
+msgid "its ID"
+msgstr "die ID"
+
+msgid "Caption of a file in the media library"
+msgstr "Beschriftung einer Datei in der Mediathek"
+
+msgid "Size of a file in the media library"
+msgstr "Größe einer Datei in der Mediathek"
+
+msgid "Shortcode"
+msgstr "Shortcode"
+
+msgid "the shortcode with its brackets"
+msgstr "der Shortcode mit seinen Klammern"
+
+msgid "Query variable"
+msgstr "Abfrage-Variable"
+
+msgid "its name, for example paged"
+msgstr "der Name, zum Beispiel paged"
+
+msgid "Dynamic data"
+msgstr "Dynamische Daten"
+
+msgid "Search dynamic data"
+msgstr "Dynamische Daten suchen"
+
+msgid "Inserts this tag at the cursor."
+msgstr "Fügt dieses Tag am Cursor ein."
+
+msgid "No match."
+msgstr "Kein Treffer."
+
+msgid "link to make it a link"
+msgstr "link macht einen Link daraus"
+
+msgid "title or url for that alone; @in_same_term, @taxonomy, @excluded_terms"
+msgstr "title oder url für nur das; @in_same_term, @taxonomy, @excluded_terms"
+
+msgid "the meta key"
+msgstr "der Meta-Schlüssel"
+
+msgid "the name of the parameter"
+msgstr "der Name des Parameters"
+
+msgid "the field name"
+msgstr "der Feldname"
+
+msgid "the field name; for pictures url, alt or caption"
+msgstr "der Feldname; bei Bildern url, alt oder caption"
+
+msgid "the date; @from and @to set the formats"
+msgstr "das Datum; @from und @to bestimmen die Formate"
+
+msgid "link to make it a link, url for its address"
+msgstr "link macht einen Link daraus, url gibt die Adresse"
