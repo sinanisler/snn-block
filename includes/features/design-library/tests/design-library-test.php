@@ -92,6 +92,24 @@ add_filter( 'wp_insert_post_empty_content', $stop, 10, 2 ); $x = SNN_Setup::appl
 ok( 'a broken run says so and leaves nothing', is_wp_error( $x ) && $before === $state(), $x );
 ok( 'skip on an untouched website', array( 'fresh' => true ) === SNN_Setup::skip() && SNN_Design_Kit::ready() );
 
+// Taking back leaves alone what a person made after the setup
+$put( SNN_Global_Styles::OPTION, null ); $put( SNN_Global_Classes::OPTION, null ); delete_option( SNN_Setup::OPTION );
+$opts = array(); foreach ( array( 'blogname', 'show_on_front', 'page_on_front', 'page_for_posts' ) as $o ) { $opts[ $o ] = get_option( $o ); }
+$mine = array( 'trade' => 'law', 'name' => 'Later', 'details' => array( 'phone' => '1', 'email' => 'a@example.com', 'address' => 'x' ) );
+SNN_Setup::apply( $mine );
+$c = SNN_Global_Classes::get(); $c['classes'][] = array( 'id' => 'later1', 'name' => 'made-later', 'style' => array( 'base' => array( 'color' => '#111111' ) ) ); SNN_Global_Classes::save( $c ); SNN_Global_Classes::flush();
+$v = SNN_Global_Styles::get_values(); $v['colors'][] = array( 'slug' => 'later-color', 'color' => '#abcdef' ); $v['variables'][] = array( 'name' => 'later-var', 'value' => '3px', 'category' => '' ); SNN_Global_Styles::save( $v );
+$pg = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Mine' ) ); update_option( 'page_on_front', $pg ); update_option( 'blogname', 'New name' );
+SNN_Setup::undo(); $v = SNN_Global_Styles::get_values(); $names = array_column( SNN_Global_Classes::get()['classes'], 'name' );
+ok( 'a class made later stays, ours go', array( 'made-later' ) === array_values( $names ), $names );
+ok( 'a color and a variable made later stay', in_array( 'later-color', array_column( $v['colors'], 'slug' ), true ) && in_array( 'later-var', array_column( $v['variables'], 'name' ), true ) && ! in_array( 'on-dark', array_column( $v['colors'], 'slug' ), true ) );
+ok( 'start page and title chosen later stay', (int) get_option( 'page_on_front' ) === $pg && 'page' === get_option( 'show_on_front' ) && 'New name' === get_option( 'blogname' ) );
+foreach ( $opts as $o => $x ) { update_option( $o, $x ); } wp_delete_post( $pg, true ); $put( SNN_Global_Styles::OPTION, null ); $put( SNN_Global_Classes::OPTION, null );
+SNN_Setup::apply( array( 'goal' => 'sell', 'pages' => array( 'about' ) ) + $mine ); $h = get_post( (int) get_option( 'page_on_front' ) )->post_content; SNN_Setup::undo();
+ok( 'label of the button fits its address', false !== strpos( $h, 'mailto:a@example.com' ) && false === strpos( $h, SNN_Patterns_Content::common()['goals']['sell'] ) );
+SNN_Setup::apply( array( 'pages' => array( 'about' ) ) ); $h = get_post( (int) get_option( 'page_on_front' ) )->post_content; SNN_Setup::undo(); ok( 'no button that leads nowhere', false === strpos( $h, '"#"' ) );
+$low = array(); foreach ( SNN_Design_Kit::grounds() as $g => $x ) { for ( $i = 0; $i < 4096; $i += 7 ) { $hex = sprintf( '#%1$x%1$x%2$x%2$x%3$x%3$x', $i >> 8, $i >> 4 & 15, $i & 15 ); $c = SNN_Design_Kit::colors( array( 'ground' => $g, 'primary' => $hex ) ); if ( SNN_Design_Kit::contrast( $c['on-primary'], $c['primary'] ) < 4.5 ) { $low[] = $hex; } } } ok( 'button text can be read on every main color', ! $low, $low );
+
 // Rights
 $post = function ( $d ) { $q = new WP_REST_Request( 'POST', '/snn/v1/setup' ); foreach ( $d as $k => $v ) { $q->set_param( $k, $v ); } return rest_do_request( $q ); };
 ok( 'css for an administrator', false !== strpos( $post( array( 'do' => 'css', 'choices' => $in ) )->get_data()['css'], '--primary' ) );
@@ -115,6 +133,10 @@ if ( function_exists( 'wp_get_ability' ) && wp_get_ability( 'snn/list-patterns' 
 	$d2 = $do( 'snn/apply-design', array( 'shape' => 'round' ) ); ok( 'the rest stays', '#2c6e49' === $d2['design']['primary'] && 'strong' === $d2['design']['pair'], $d2 );
 	ok( 'unknown value is refused', is_wp_error( $do( 'snn/apply-design', array( 'pair' => 'comic' ) ) ) );
 	$u = $do( 'snn/restore-design', array( 'version' => $d['undo_version'], 'accept_warnings' => true ) ); ok( 'undo_version goes back', ! is_wp_error( $u ) && $was === SNN_Global_Styles::get_values()['colors'], is_wp_error( $u ) ? $u->get_error_message() : '' );
+	foreach ( SNN_Patterns::all() as $id => $p ) {
+		$ex = SNN_Patterns_Content::example( $p[3] ); $r = $do( 'snn/insert-pattern', array( 'post_id' => $pg, 'pattern' => $id, 'dry_run' => true, 'content' => $ex ) ); ok( "MCP takes the example of $id", ! is_wp_error( $r ), is_wp_error( $r ) ? $r->get_error_message() : '' );
+		if ( isset( $ex['items'] ) ) { $r = $do( 'snn/insert-pattern', array( 'post_id' => $pg, 'pattern' => $id, 'content' => array( 'items' => array( array( 'title' => 'x' ) ) ) ) ); ok( "MCP explains wrong items of $id", is_wp_error( $r ) ); }
+	}
 	wp_delete_post( $pg, true );
 }
 $put( SNN_Global_Styles::OPTION, $styles0 ); $put( SNN_Global_Classes::OPTION, $classes0 ); delete_option( SNN_Setup::OPTION );

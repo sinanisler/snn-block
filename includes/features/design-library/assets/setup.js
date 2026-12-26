@@ -10,7 +10,7 @@
 	let S = D.saved ? copy( D.saved ) : fresh( 'bakery' );
 	S.tones = asObject( S.tones );
 	if ( ! S.name && D.name ) S.name = D.name;
-	let step = 0, from = 0, page = 'home', width = 1280, done = null, busy = false, colors = null, touched = !! D.saved;
+	let step = 0, from = 0, page = 'home', width = 1280, done = null, busy = false, colors = null, touched = !! D.saved, brought = '';
 	if ( D.saved ) from = Math.max( 0, Math.floor( D.trades[ S.trade ].designs.indexOf( S.design ) / 3 ) * 3 );
 
 	const NAMES = {
@@ -22,6 +22,9 @@
 		shape: { sharp: __( 'Sharp', 'snn' ), soft: __( 'Soft', 'snn' ), round: __( 'Round', 'snn' ) },
 	};
 	const family = ( slug ) => ( 'system' === slug ? 'system-ui, sans-serif' : `'SNN ${ D.fonts[ slug ] }', sans-serif` );
+	/** The same test as the server's, or close to it: something@something.xx */
+	const mailOk = () => ! S.details.email || /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@.,;<>"]{2,}$/.test( S.details.email.trim() );
+	const mailNote = () => { const el = body.querySelector( '#ss-mail' ); if ( el ) el.textContent = mailOk() ? '' : __( 'This email address is not complete. It is left out until it is.', 'snn' ); };
 	const business = () => S.name || D.trades[ S.trade ].business;
 
 	/* The frame */
@@ -54,6 +57,7 @@
 			f.title = __( 'Preview of your website', 'snn' );
 			f.src = address( S, page );
 			f.dataset.page = page;
+			const kit = JSON.stringify( S.kit );
 			$( '.busy' ).hidden = false;
 			f.onload = () => {
 				if ( f !== next ) return;
@@ -67,6 +71,7 @@
 				frame = f;
 				next = null;
 				$( '.busy' ).hidden = true;
+				if ( kit !== JSON.stringify( S.kit ) ) restyle(); // Chosen while the page was still loading.
 				if ( old ) setTimeout( () => old.remove(), 200 );
 			};
 			stage.append( f );
@@ -124,9 +129,9 @@
 			+ Object.entries( D.sections ).map( ( [ k, l ] ) => { const off = S.off.includes( k ), n = NAMES.sections[ k ]; return `<div class="row"><div><b>${ esc( n ) }</b><label class="ck" style="min-height:0"><input type="checkbox" data-show="${ k }"${ off ? '' : ' checked' }>${ esc( __( 'Show', 'snn' ) ) }</label></div><div${ off ? ' hidden' : '' }>${ l.length > 1 ? `<button type="button" class="q" data-turn="${ k },-1" aria-label="${ esc( sprintf( /* translators: %s: section */ __( '%s: previous layout', 'snn' ), n ) ) }">←</button>` : '' }<span>${ esc( D.layouts[ S.layouts[ k ] ] ) }</span>${ l.length > 1 ? `<button type="button" class="q" data-turn="${ k },1" aria-label="${ esc( sprintf( /* translators: %s: section */ __( '%s: next layout', 'snn' ), n ) ) }">→</button>` : '' }<select data-tone="${ k }" aria-label="${ esc( sprintf( /* translators: %s: section */ __( '%s: tone', 'snn' ), n ) ) }">${ Object.entries( NAMES.tones ).map( ( [ t, label ] ) => `<option value="${ t }"${ ( S.tones[ k ] || 'light' ) === t ? ' selected' : '' }>${ esc( label ) }</option>` ).join( '' ) }</select></div></div>`; } ).join( '' )
 			+ `<h2>${ esc( __( 'More pages', 'snn' ) ) }</h2>${ D.pagelist.map( ( p ) => `<label class="ck"><input type="checkbox" data-page="${ p }"${ S.pages.includes( p ) ? ' checked' : '' }>${ esc( D.pages[ p ] ) }</label>` ).join( '' ) }<label class="ck"><input type="checkbox" data-legal${ S.legal ? ' checked' : '' }>${ esc( D.pages.imprint + ', ' + D.pages.privacy ) }</label><p class="hint">${ esc( __( 'Most websites in Germany need both.', 'snn' ) ) }</p>` ],
 		[ __( 'Your details', 'snn' ), () => head( __( 'How can people reach you?', 'snn' ), __( 'This goes into the footer, the contact page and the imprint. Empty fields are left out.', 'snn' ) )
-			+ [ [ 'phone', __( 'Phone', 'snn' ), 'text' ], [ 'email', __( 'Email', 'snn' ), 'email' ], [ 'address', __( 'Address', 'snn' ), 'text' ], [ 'hours', __( 'Opening hours', 'snn' ), 'text' ] ].map( ( [ k, n, t ] ) => `<label class="f" for="ss-${ k }">${ esc( n ) }</label><input type="${ t }" id="ss-${ k }" data-detail="${ k }" maxlength="160" value="${ esc( S.details[ k ] ) }" placeholder="${ esc( D.sample[ k ] ) }">` ).join( '' ) ],
+			+ [ [ 'phone', __( 'Phone', 'snn' ), 'text' ], [ 'email', __( 'Email', 'snn' ), 'email' ], [ 'address', __( 'Address', 'snn' ), 'text' ], [ 'hours', __( 'Opening hours', 'snn' ), 'text' ] ].map( ( [ k, n, t ] ) => `<label class="f" for="ss-${ k }">${ esc( n ) }</label><input type="${ t }" id="ss-${ k }" data-detail="${ k }" maxlength="160" value="${ esc( S.details[ k ] ) }" placeholder="${ esc( D.sample[ k ] ) }"${ 'email' === k ? ' aria-describedby="ss-mail"' : '' }>${ 'email' === k ? '<p class="hint" id="ss-mail" role="status" style="color:#b32d2e"></p>' : '' }` ).join( '' ) ],
 		[ __( 'Finish', 'snn' ), () => {
-			const d = S.details, open = ! ( S.name && d.address && d.email );
+			const d = { ...S.details, email: mailOk() ? S.details.email.trim() : '' }, open = ! ( S.name && d.address && d.email );
 			const item = ( a, b ) => `<li><span>${ esc( a ) }</span><small>${ esc( b ) }</small></li>`;
 			return head( __( 'Ready to make your website', 'snn' ), __( 'It will be public at once. Every text, picture and layout can be changed afterwards.', 'snn' ) )
 				+ `<ul class="list">${ item( __( 'Design', 'snn' ), D.designs[ S.design ].name + ', ' + D.pairs[ S.kit.pair ][ 0 ] ) }${ item( __( 'Pages', 'snn' ), String( 1 + S.pages.length + ( S.legal ? 2 : 0 ) ) ) }${ item( __( 'Name', 'snn' ), S.name || __( 'missing', 'snn' ) ) }${ item( __( 'Contact', 'snn' ), d.phone || d.email || d.address ? [ d.phone, d.email ].filter( Boolean ).join( ', ' ) || d.address : __( 'missing', 'snn' ) ) }</ul>
@@ -139,7 +144,7 @@
 		$( '#ss-no' ).textContent = __( 'Your website is ready', 'snn' );
 		$( '.prog i' ).style.width = '100%';
 		body.innerHTML = head( __( 'Your website is ready', 'snn' ), __( 'These are normal pages now. Open one and click into a text to change it.', 'snn' ) )
-			+ `<ul class="list">${ done.pages.map( ( p ) => `<li><span>${ esc( p.title ) }${ p.draft ? ` <small>(${ esc( __( 'Draft', 'snn' ) ) })</small>` : '' }</span><span style="white-space:nowrap">${ p.view ? `<a href="${ esc( p.view ) }" target="_blank" rel="noopener">${ esc( __( 'View', 'snn' ) ) }</a> &nbsp; ` : '' }<a href="${ esc( p.edit ) }">${ esc( __( 'Edit', 'snn' ) ) }</a></span></li>` ).join( '' ) }</ul>
+			+ `<ul class="list">${ done.pages.map( ( p ) => `<li><span>${ esc( p.title ) }${ p.draft ? ` <small>(${ esc( __( 'Draft', 'snn' ) ) })</small>` : '' }</span><span style="white-space:nowrap">${ p.view ? `<a href="${ esc( p.view ) }" target="_blank" rel="noopener">${ esc( __( 'View', 'snn' ) ) }</a> &nbsp; ` : '' }<a href="${ esc( p.edit ) }">${ esc( __( 'Edit', 'snn' ) ) }</a></span></li>` ).join( '' ) }</ul>${ done.pages.some( ( p ) => p.draft ) ? `<div class="note">${ esc( __( 'Drafts are not in the footer yet. Add their links there when you publish them.', 'snn' ) ) }</div>` : '' }
 			<div class="acts"><a class="button button-primary" href="${ esc( done.home ) }">${ esc( __( 'Look at my website', 'snn' ) ) }</a><a class="button" href="${ esc( done.parts ) }">${ esc( __( 'Edit header and footer', 'snn' ) ) }</a><button type="button" class="button" data-act="again">${ esc( __( 'Back to my choices', 'snn' ) ) }</button><button type="button" class="link" data-act="undo">${ esc( __( 'Take everything back', 'snn' ) ) }</button></div>`;
 		$( '#ss-next' ).hidden = $( '#ss-back' ).hidden = true;
 		$( '#ss-out' ).textContent = __( 'Close', 'snn' );
@@ -157,6 +162,7 @@
 		body.scrollTop = top ? 0 : y;
 		if ( top ) body.focus( { preventScroll: true } );
 		if ( 1 === step ) contrast();
+		mailNote();
 		pages();
 		fit();
 	}
@@ -205,14 +211,21 @@
 		if ( d.act ) return act( d.act, b );
 		change();
 		if ( d.trade ) {
-			const keep = { name: S.name, goal: S.goal, details: S.details, pages: S.pages, legal: S.legal };
+			const keep = { name: S.name, goal: S.goal, details: S.details, pages: S.pages, legal: S.legal }, was = D.trades[ S.trade ].start.kit, own = {};
+			// Colors the person chose stay. Only the suggestion of the trade changes.
+			if ( S.kit.primary !== was.primary || S.kit.accent !== was.accent ) { own.primary = S.kit.primary; own.accent = S.kit.accent; }
+			if ( S.kit.ground !== was.ground ) own.ground = S.kit.ground;
 			S = Object.assign( fresh( d.trade ), keep );
+			Object.assign( S.kit, own );
 			from = 0;
 			draw();
 		} else if ( d.goal ) {
 			S.goal = d.goal;
 			const p = D.goals[ d.goal ];
-			if ( ! S.pages.includes( p ) ) S.pages = D.pagelist.filter( ( x ) => x === p || S.pages.includes( x ) );
+			// The page of the goal before goes again when only that goal had brought it.
+			if ( brought && brought !== p ) S.pages = S.pages.filter( ( x ) => x !== brought );
+			if ( brought !== p ) brought = '';
+			if ( ! S.pages.includes( p ) ) { brought = p; S.pages = D.pagelist.filter( ( x ) => x === p || S.pages.includes( x ) ); }
 			draw();
 		} else if ( d.palette ) {
 			[ , S.kit.primary, S.kit.accent ] = D.palettes[ d.palette ];
@@ -238,14 +251,15 @@
 	body.addEventListener( 'input', ( e ) => {
 		const d = e.target.dataset;
 		if ( d.in ) { S.name = e.target.value; change(); draw( 500 ); }
-		if ( d.detail ) { S.details[ d.detail ] = e.target.value; change(); draw( 600 ); }
+		if ( d.detail ) { S.details[ d.detail ] = e.target.value; if ( 'email' !== d.detail || mailOk() ) mailNote(); change(); draw( 600 ); }
 		if ( d.color ) { S.kit[ d.color ] = e.target.value; change(); restyle( 60 ); }
 	} );
 	body.addEventListener( 'change', ( e ) => {
 		const t = e.target, d = t.dataset;
 		if ( d.color ) return again( t );
+		if ( 'email' === d.detail ) return mailNote();
 		if ( d.show ) { S.off = t.checked ? S.off.filter( ( x ) => x !== d.show ) : [ ...S.off, d.show ]; goTo = t.checked ? d.show : ''; page = 'home'; }
-		else if ( d.page ) S.pages = D.pagelist.filter( ( p ) => ( p === d.page ? t.checked : S.pages.includes( p ) ) );
+		else if ( d.page ) brought = '', S.pages = D.pagelist.filter( ( p ) => ( p === d.page ? t.checked : S.pages.includes( p ) ) );
 		else if ( undefined !== d.legal ) S.legal = t.checked;
 		else if ( d.tone ) { S.tones[ d.tone ] = t.value; goTo = d.tone; page = 'home'; }
 		else return;

@@ -20030,3 +20030,11 @@ msgstr[1] ""
 #: includes/features/design-library/assets/setup.js
 msgid "Keep my design and only add the patterns"
 msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "This email address is not complete. It is left out until it is."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Drafts are not in the footer yet. Add their links there when you publish them."
+msgstr ""

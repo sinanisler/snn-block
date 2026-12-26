@@ -17022,3 +17022,12 @@ msgstr "Neu beginnen"
 
 msgid "Keep my design and only add the patterns"
 msgstr "Mein Design behalten und nur die Vorlagen hinzufügen"
+
+msgid "This email address is not complete. It is left out until it is."
+msgstr "Diese E-Mail-Adresse ist nicht vollständig. Sie wird so lange weggelassen."
+
+msgid "Drafts are not in the footer yet. Add their links there when you publish them."
+msgstr "Entwürfe stehen noch nicht im Footer. Fügen Sie die Links dort ein, wenn Sie die Seiten veröffentlichen."
+
+msgid "The setup is still working. Please wait a moment and load this page again."
+msgstr "Die Einrichtung läuft noch. Bitte warten Sie einen Moment und laden Sie diese Seite neu."

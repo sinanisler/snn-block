@@ -24,7 +24,7 @@ Every preset fills the same names: colors `background surface text text-soft lin
 
 - Opens by itself once, for the first administrator after the theme is switched on, and only when nobody has made a design yet. "Skip" gives the neutral palette.
 - The preview is the website itself (`/?snn_setup_preview=<nonce>`, administrators only), drawn by the code that makes the pages. Colors, fonts and sizes only change its style sheet; layouts and texts load it again in a second frame.
-- Nothing is saved before the last step. `apply()` keeps what was there in the option `snn_setup`; `undo()` puts it back and moves the pages to the trash. An error in the middle takes everything back. A second run replaces the first.
+- Nothing is saved before the last step. `apply()` keeps what was there in the option `snn_setup`; `undo()` puts it back and moves the pages to the trash. An error in the middle takes everything back. A second run replaces the first. What a person adds or chooses after the run (colors, variables, fonts, classes, another start page, another site title) stays when it is taken back. One run at a time (option `snn_setup_lock`).
 - The imprint is public only with name, address and email. The privacy page stays a draft; one that is there already is kept.
 - Photos come into the media library once (meta `_snn_library_photo`).
 
@@ -46,4 +46,4 @@ Header: links in a `nav`, folded behind a button on small screens with interacti
 
 ## Tests, on a scratch site only
 
-`tests/design-library-test.php`; in browsers `.build/onboarding/run.sh <x-temp> real.js` (the whole way and back), `matrix.js` (contrast and widths of every combination), `others.sh` (first visit, German, skip, three browsers).
+`tests/design-library-test.php`; in browsers `.build/onboarding/run.sh <x-temp> real.js` (the whole way and back), `matrix.js` (contrast and widths of every combination), `others.sh` (first visit, German, skip, three browsers), `second.js` (fast clicks, two windows, wrong email, 320 to 1920 px), `longname.js` (very long words in every design), `hammer.js` (random clicks).

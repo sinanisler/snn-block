@@ -145,7 +145,7 @@ class SNN_Design_Kit {
 			'text-soft'    => self::readable( self::mix( $text, $bg, 0.36 ), array( $bg, $surface ), $end ),
 			'line'         => self::mix( $bg, $text, 0.14 ),
 			'primary'      => $main,
-			'on-primary'   => self::contrast( '#ffffff', $main ) >= 4.5 ? '#ffffff' : '#14161b',
+			'on-primary'   => self::contrast( '#ffffff', $main ) >= 4.5 ? '#ffffff' : ( self::contrast( '#14161b', $main ) >= 4.5 ? '#14161b' : '#000000' ),
 			'primary-text' => self::readable( $main, array( $bg, $surface ), $end ),
 			'accent'       => $c['accent'],
 			'dark'         => $dark ? '#05060a' : self::mix( $text, '#000000', 0.1 ),

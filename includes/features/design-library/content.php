@@ -241,7 +241,7 @@ class SNN_Patterns_Content {
 			case 'contact':
 				return array( 'title' => $k['pages']['contact'][0], 'items' => $contact, 'picture' => $pic( 1 ) );
 			case 'cta':
-				return array( 'title' => $k['cta'][0], 'text' => $k['cta'][1], 'buttons' => array( $go ) );
+				return array( 'title' => $k['cta'][0], 'text' => $k['cta'][1], 'buttons' => array_filter( array( $go ) ) );
 			case 'title':
 				return array( 'title' => $t['services'][0], 'text' => $k['intros']['services'] );
 			case 'plain':

@@ -58,6 +58,32 @@ function snn_native_insert_pattern( array $input ) {
 	if ( $bad ) {
 		return new WP_Error( 'snn_pattern', 'Wrong content: ' . implode( ', ', $bad ) . '. See snn/list-patterns. Nothing was saved.', array( 'status' => 400 ) );
 	}
+	// Every entry has to have the form of the example, or the layout would be filled with nothing.
+	$form = function ( $entry, $like ) use ( &$form ) {
+		if ( ! is_array( $like ) ) {
+			return is_scalar( $entry ) || null === $entry ? (string) $entry : null;
+		}
+		if ( ! is_array( $entry ) || ! array_is_list( $entry ) || ! $entry ) {
+			return null;
+		}
+		$out = array();
+		foreach ( $entry as $i => $value ) {
+			$out[ $i ] = $form( $value, $like[ $i ] ?? ( $like && is_array( $like[0] ) ? $like[0] : '' ) );
+			if ( null === $out[ $i ] ) {
+				return null;
+			}
+		}
+		return $out;
+	};
+	$example = SNN_Patterns_Content::example( SNN_Patterns::all()[ $id ][3] );
+	foreach ( array( 'buttons' => array( 'label', 'address' ), 'items' => $example['items'][0] ?? array( '', '', '' ), 'contact' => array( 'label', 'text', 'address' ) ) as $key => $like ) {
+		foreach ( $content[ $key ] ?? array() as $n => $entry ) {
+			$content[ $key ][ $n ] = $form( $entry, $like );
+			if ( null === $content[ $key ][ $n ] ) {
+				return new WP_Error( 'snn_pattern', sprintf( 'Entry %s of %s has another form than expected. Expected a list like %s. Nothing was saved.', (string) $n, $key, wp_json_encode( $like, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) ), array( 'status' => 400 ) );
+			}
+		}
+	}
 	if ( isset( $content['picture'] ) && ! is_scalar( $content['picture'] ) ) {
 		$content['picture'] = '';
 	}

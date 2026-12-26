@@ -110,6 +110,9 @@ class SNN_Patterns {
 		return array( 'block' => 'text', 'tag' => $tag, 'text' => $text, 'set' => $set + array( 'margin' => '0' ) );
 	}
 
+	/** For names, emails and addresses: one long word breaks instead of making the page wider than a phone. */
+	const ANYWHERE = array( 'css' => "%root% {\n\toverflow-wrap: anywhere;\n}" );
+
 	/** Small grey text. */
 	private static function soft( $text, array $set = array() ) {
 		return self::t( 'p', $text, $set + array( 'color' => 'var(--text-soft)' ) );
@@ -314,7 +317,7 @@ class SNN_Patterns {
 
 	/** One way to reach you: label, text, address of the link. */
 	private static function reach( $i ) {
-		return array( self::t( 'h3', $i[0] ?? '', array( 'fontSize' => 'var(--text-s)', 'color' => 'var(--text-soft)', 'letterSpacing' => '0' ) ), self::t( 'p', $i[1] ?? '', array( 'fontSize' => 'var(--text-l)' ) + ( empty( $i[2] ) ? array() : array( 'linkUrl' => $i[2] ) ) ) );
+		return array( self::t( 'h3', $i[0] ?? '', array( 'fontSize' => 'var(--text-s)', 'color' => 'var(--text-soft)', 'letterSpacing' => '0' ) ), self::ANYWHERE + self::t( 'p', $i[1] ?? '', array( 'fontSize' => 'var(--text-l)' ) + ( empty( $i[2] ) ? array() : array( 'linkUrl' => $i[2] ) ) ) );
 	}
 
 	private static function contact_cards( $c ) {
@@ -346,7 +349,7 @@ class SNN_Patterns {
 		$parts = array( '' === $c['title'] ? null : self::t( 'h1', $c['title'] ), '' === $c['text'] ? null : self::t( 'p', $c['text'] ) );
 		foreach ( $c['items'] as $i ) {
 			$parts[] = self::t( 'h2', $i[0], array( 'fontSize' => 'var(--text-xl)', 'marginTop' => 'var(--space-m)' ) );
-			$parts[] = self::t( 'p', $i[1] ?? '' );
+			$parts[] = self::ANYWHERE + self::t( 'p', $i[1] ?? '' );
 		}
 		return self::section( $parts, 's', array(), array( 'maxWidth' => 'var(--width-text)' ) );
 	}
@@ -363,7 +366,7 @@ class SNN_Patterns {
 	private static function brand( array $set = array() ) {
 		return array(
 			array( 'block' => 'image', 'text' => '{site_title}', 'set' => array( 'imageDynamic' => '{get_custom_logo:url}', 'captionType' => 'none', 'loading' => 'eager', 'linkTo' => 'url', 'linkUrl' => '{site_url}', 'width' => '150px', 'conditions' => snn_pattern_if( '{get_custom_logo:url}', 'empty_not' ) ) ),
-			self::t( 'span', '{site_title}', $set + array( 'linkUrl' => '{site_url}', 'color' => 'var(--text)', 'fontFamily' => 'var(--font-heading)', 'fontSize' => 'var(--text-l)', 'fontWeight' => '700', 'lineHeight' => '1.2', 'conditions' => snn_pattern_if( '{get_custom_logo:url}', 'empty' ) ) ),
+			self::ANYWHERE + self::t( 'span', '{site_title}', $set + array( 'linkUrl' => '{site_url}', 'color' => 'var(--text)', 'fontFamily' => 'var(--font-heading)', 'fontSize' => 'var(--text-l)', 'fontWeight' => '700', 'lineHeight' => '1.2', 'conditions' => snn_pattern_if( '{get_custom_logo:url}', 'empty' ) ) ),
 		);
 	}
 
@@ -395,14 +398,14 @@ class SNN_Patterns {
 	}
 
 	private static function copyright( array $set = array() ) {
-		return self::soft( '© {wp_date:Y} {site_title}', $set );
+		return self::ANYWHERE + self::soft( '© {wp_date:Y} {site_title}', $set );
 	}
 
 	private static function footer_columns( $c ) {
 		return self::footer_section( array(
 			self::grid( array(
 				self::stack( array_merge( self::brand(), array( '' === $c['text'] ? null : self::soft( $c['text'] ) ) ), 's' ),
-				$c['contact'] ?? array() ? self::stack( array_map( fn( $i ) => self::soft( $i[1], empty( $i[2] ) ? array() : array( 'linkUrl' => $i[2] ) ), $c['contact'] ), 'xs' ) : null,
+				$c['contact'] ?? array() ? self::stack( array_map( fn( $i ) => self::ANYWHERE + self::soft( $i[1], empty( $i[2] ) ? array() : array( 'linkUrl' => $i[2] ) ), $c['contact'] ), 'xs' ) : null,
 				self::stack( self::links( $c['items'], array() ), 'xs' ),
 			), '220px' ),
 			self::copyright(),
@@ -413,7 +416,7 @@ class SNN_Patterns {
 		$mid = array( 'textAlign' => 'center' );
 		return self::footer_section( array_merge( self::brand(), array(
 			self::div( array( 'display' => 'flex', 'flexWrap' => 'wrap', 'justifyContent' => 'center', 'gap' => 'var(--space-xs) var(--space-m)' ), self::links( $c['items'], array() ) ),
-			$c['contact'] ?? array() ? self::soft( implode( ' · ', array_column( $c['contact'], 1 ) ), $mid ) : null,
+			$c['contact'] ?? array() ? self::ANYWHERE + self::soft( implode( ' · ', array_column( $c['contact'], 1 ) ), $mid ) : null,
 			self::copyright( $mid ),
 		) ), 'm', array( 'alignItems' => 'center' ) );
 	}

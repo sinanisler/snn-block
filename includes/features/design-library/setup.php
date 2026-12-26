@@ -45,6 +45,10 @@ class SNN_Setup {
 		// Once, for the first administrator who opens the admin area.
 		add_action( 'admin_init', function () {
 			$s = get_option( self::OPTION );
+			if ( is_array( $s ) && 'new' === ( $s['state'] ?? '' ) && ! SNN_Design_Kit::untouched() ) {
+				update_option( self::OPTION, array( 'state' => 'offered' ) + $s, true ); // Somebody was faster, for example over MCP.
+				return;
+			}
 			if ( is_array( $s ) && 'new' === ( $s['state'] ?? '' ) && self::can() && ! wp_doing_ajax() && ! isset( $_GET['activate-multi'] ) && 'GET' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) { // phpcs:ignore WordPress.Security
 				update_option( self::OPTION, array( 'state' => 'offered' ), true );
 				wp_safe_redirect( self::url() );
@@ -158,9 +162,11 @@ class SNN_Setup {
 
 	/** What every section may use: the main button, ways to reach the business, the menu. $url: page => address. */
 	private static function context( array $s, array $url, $examples ) {
-		$k     = SNN_Patterns_Content::common();
-		$to    = self::GOALS[ $s['goal'] ];
-		$to    = isset( $url[ $to ] ) ? $to : 'contact';
+		$k    = SNN_Patterns_Content::common();
+		$goal = isset( $url[ self::GOALS[ $s['goal'] ] ] ) ? $s['goal'] : 'enquiries';
+		$tel  = preg_replace( '/[^0-9+]/', '', $s['details']['phone'] );
+		// Without the page of the goal: the contact page, then an email, then the phone. Never a button that leads nowhere.
+		$to   = $url[ self::GOALS[ $goal ] ] ?? ( $s['details']['email'] ? 'mailto:' . $s['details']['email'] : ( $tel ? 'tel:' . $tel : '' ) );
 		$title = fn( $p ) => array( $k['pages'][ $p ][0], $url[ $p ] );
 		$legal = array();
 		if ( $s['legal'] && isset( $url['imprint'] ) && ( $examples || self::imprint_ready( $s ) ) ) {
@@ -170,7 +176,7 @@ class SNN_Setup {
 			$legal[] = $title( 'privacy' );
 		}
 		return array(
-			'go'      => array( $k['goals'][ $s['goal'] ], $url[ $to ] ?? ( $s['details']['email'] ? 'mailto:' . $s['details']['email'] : '#' ) ),
+			'go'      => $to ? array( $k['goals'][ $goal ], $to ) : false,
 			'more'    => isset( $url['about'] ) ? array( $k['more'], $url['about'] ) : false,
 			'contact' => SNN_Patterns_Content::contact( $s['details'], $examples ),
 			'menu'    => array_map( $title, array_values( array_filter( $s['pages'], fn( $p ) => isset( $url[ $p ] ) ) ) ),
@@ -376,7 +382,7 @@ class SNN_Setup {
 		foreach ( array( 'blogname', 'show_on_front', 'page_on_front', 'page_for_posts', 'wp_page_for_privacy_policy' ) as $o ) {
 			$before['options'][ $o ] = get_option( $o );
 		}
-		$log  = array( 'state' => 'done', 'time' => time(), 'choices' => $s, 'before' => $before, 'pages' => array(), 'made' => array() );
+		$log  = array( 'state' => 'done', 'time' => time(), 'choices' => $s, 'before' => $before, 'pages' => array(), 'made' => array() ) + ( isset( $was['skipped'] ) ? array( 'skipped' => $was['skipped'] ) : array() );
 		$save = function () use ( &$log ) {
 			update_option( self::OPTION, $log, false );
 		};
@@ -438,7 +444,11 @@ class SNN_Setup {
 				return $fail( $markup );
 			}
 			if ( $parts[ $slug ] ) {
-				wp_update_post( wp_slash( array( 'ID' => $parts[ $slug ]->ID, 'post_content' => $markup ) ) );
+				$ok = wp_update_post( wp_slash( array( 'ID' => $parts[ $slug ]->ID, 'post_content' => $markup ) ), true );
+				if ( is_wp_error( $ok ) ) {
+					SNN_Patterns_Content::$import = null;
+					return $fail( $ok );
+				}
 				continue;
 			}
 			$id = wp_insert_post( wp_slash( array( 'post_type' => 'wp_template_part', 'post_status' => 'publish', 'post_name' => $slug, 'post_title' => 'header' === $slug ? __( 'Header', 'snn' ) : __( 'Footer', 'snn' ), 'post_content' => $markup ) ), true );
@@ -462,6 +472,11 @@ class SNN_Setup {
 		foreach ( $ids as $id ) {
 			$log['stamp'][ $id ] = get_post_field( 'post_modified_gmt', $id );
 		}
+		// What the setup set, so that taking it back leaves alone what the person changes from now on.
+		foreach ( array_keys( $before['options'] ) as $o ) {
+			$log['set'][ $o ] = get_option( $o );
+		}
+		$log['names'] = self::names();
 		$save();
 		return self::done();
 	}
@@ -491,16 +506,87 @@ class SNN_Setup {
 		return array( 'home' => home_url( '/' ), 'pages' => $pages, 'changed' => $changed, 'time' => wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $log['time'] ), 'parts' => admin_url( 'site-editor.php?p=' . rawurlencode( '/pattern' ) . '&postType=wp_template_part' ) );
 	}
 
-	/** Takes the last run back: its pages go to the trash, header, footer, start page and design are as before. */
+	/** The lists of a design a person can add to: list => key of a row. */
+	const LISTS = array( 'colors' => 'slug', 'variables' => 'name', 'fonts' => 'slug' );
+
+	/** The names of everything in the design now. */
+	private static function names() {
+		$v   = SNN_Global_Styles::get_values();
+		$out = array( 'classes' => array_column( SNN_Global_Classes::get()['classes'], 'id' ) );
+		foreach ( self::LISTS as $list => $key ) {
+			$out[ $list ] = array_column( $v[ $list ] ?? array(), $key );
+		}
+		return $out;
+	}
+
+	/** What came into the design after the setup, made by a person: rows by list. */
+	private static function later( array $names ) {
+		$v   = SNN_Global_Styles::get_values() + array( 'classes' => array() );
+		$out = array( 'classes' => array_filter( SNN_Global_Classes::get()['classes'], fn( $c ) => ! in_array( $c['id'], $names['classes'], true ) ) );
+		foreach ( self::LISTS as $list => $key ) {
+			$out[ $list ] = array_filter( $v[ $list ] ?? array(), fn( $r ) => ! in_array( $r[ $key ], $names[ $list ], true ) );
+		}
+		return array_filter( $out );
+	}
+
+	/** Puts those rows back after the design before the setup was restored. */
+	private static function keep( array $later, array $categories ) {
+		if ( ! empty( $later['classes'] ) ) {
+			$store = SNN_Global_Classes::get();
+			$have  = array_merge( array_column( $store['classes'], 'id' ), array_column( $store['classes'], 'name' ) );
+			$known = array_column( $store['categories'] ?? array(), 'id' );
+			foreach ( $later['classes'] as $c ) {
+				if ( ! array_intersect( array( $c['id'], $c['name'] ), $have ) ) {
+					$store['classes'][] = $c;
+				}
+				foreach ( $categories as $cat ) {
+					if ( ( $c['category'] ?? '' ) === $cat['id'] && ! in_array( $cat['id'], $known, true ) ) {
+						$store['categories'][] = $cat;
+						$known[]               = $cat['id'];
+					}
+				}
+			}
+			SNN_Global_Classes::save( $store );
+			SNN_Global_Classes::flush();
+		}
+		unset( $later['classes'] );
+		if ( $later ) {
+			$v = SNN_Global_Styles::get_values();
+			foreach ( $later as $list => $rows ) {
+				$have = array_column( $v[ $list ] ?? array(), self::LISTS[ $list ] );
+				foreach ( $rows as $row ) {
+					if ( ! in_array( $row[ self::LISTS[ $list ] ], $have, true ) ) {
+						$v[ $list ][] = $row;
+						if ( ! empty( $row['category'] ) && ! in_array( $row['category'], $v['categories'] ?? array(), true ) ) {
+							$v['categories'][] = $row['category'];
+						}
+					}
+				}
+			}
+			SNN_Global_Styles::save( $v );
+		}
+	}
+
+	/**
+	 * Takes the last run back: its pages go to the trash, header, footer, start page and design are as before. What the
+	 * person added or chose after the run (colors, classes, another start page, another site title) stays.
+	 */
 	public static function undo() {
 		$log = get_option( self::OPTION );
 		if ( ! is_array( $log ) || empty( $log['before'] ) ) {
 			return false;
 		}
-		$b = $log['before'];
+		$b     = $log['before'];
+		$set   = $log['set'] ?? array();
+		$own   = fn( $o ) => isset( $set[ $o ] ) && (string) get_option( $o ) !== (string) $set[ $o ];
+		$front = $own( 'page_on_front' ) || $own( 'show_on_front' );
 		foreach ( $b['options'] as $o => $value ) {
-			update_option( $o, $value );
+			if ( in_array( $o, array( 'page_on_front', 'show_on_front' ), true ) ? ! $front : ! $own( $o ) ) {
+				update_option( $o, $value );
+			}
 		}
+		$later      = isset( $log['names'] ) ? self::later( $log['names'] ) : array();
+		$categories = SNN_Global_Classes::get()['categories'] ?? array();
 		foreach ( $log['pages'] as $id ) {
 			if ( get_post( $id ) ) {
 				wp_trash_post( $id );
@@ -522,8 +608,9 @@ class SNN_Setup {
 			}
 		}
 		SNN_Global_Classes::flush();
+		self::keep( $later, $categories );
 		SNN_Design_History::record();
-		update_option( self::OPTION, array( 'state' => 'offered', 'choices' => $log['choices'] ), false );
+		update_option( self::OPTION, array( 'state' => 'offered', 'choices' => $log['choices'] ) + ( isset( $log['skipped'] ) ? array( 'skipped' => $log['skipped'] ) : array() ), false );
 		return true;
 	}
 
@@ -532,7 +619,39 @@ class SNN_Setup {
 		$fresh = SNN_Design_Kit::untouched();
 		$pal   = SNN_Design_Kit::palettes()['neutral'];
 		$ok    = SNN_Design_Kit::save( array( 'primary' => $pal[1], 'accent' => $pal[2] ) + SNN_Design_Kit::START, ! $fresh );
+		if ( ! is_wp_error( $ok ) && $fresh ) {
+			$log            = get_option( self::OPTION );
+			$log            = is_array( $log ) ? $log : array( 'state' => 'offered' );
+			$log['skipped'] = self::mark();
+			update_option( self::OPTION, $log, false );
+		}
 		return is_wp_error( $ok ) ? $ok : array( 'fresh' => $fresh );
+	}
+
+	private static function mark() {
+		return md5( wp_json_encode( array( get_option( SNN_Global_Styles::OPTION ), array_column( SNN_Global_Classes::get()['classes'], null, 'id' ) ) ) );
+	}
+
+	/** Whether nobody has made a design here: nothing saved, or only the neutral one of "Skip". */
+	private static function fresh() {
+		$log = get_option( self::OPTION );
+		return SNN_Design_Kit::untouched() || ( isset( $log['skipped'] ) && self::mark() === $log['skipped'] );
+	}
+
+	/** One run at a time: a second click or a second window waits for the first. */
+	private static function alone( callable $run ) {
+		$lock = 'snn_setup_lock';
+		if ( ! add_option( $lock, time(), '', false ) ) {
+			if ( time() - (int) get_option( $lock ) < 180 ) {
+				return new WP_Error( 'snn_setup_busy', __( 'The setup is still working. Please wait a moment and load this page again.', 'snn' ), array( 'status' => 409 ) );
+			}
+			update_option( $lock, time(), false ); // The run before broke off.
+		}
+		try {
+			return $run();
+		} finally {
+			delete_option( $lock );
+		}
 	}
 
 	public static function route( WP_REST_Request $r ) {
@@ -541,9 +660,9 @@ class SNN_Setup {
 				$s = self::clean( $r['choices'] );
 				return array( 'css' => SNN_Global_Styles::site_css( self::preview_values( $s['kit'] ) ), 'colors' => SNN_Design_Kit::colors( $s['kit'] ) );
 			case 'apply':
-				return self::apply( (array) $r['choices'] );
+				return self::alone( fn() => self::apply( (array) $r['choices'] ) );
 			case 'undo':
-				return array( 'undone' => self::undo() );
+				return self::alone( fn() => array( 'undone' => self::undo() ) );
 			case 'skip':
 				return self::skip();
 		}
@@ -594,7 +713,7 @@ class SNN_Setup {
 			'sample'   => $k['sample'],
 			'saved'    => is_array( $log ) && isset( $log['choices'] ) ? self::clean( $log['choices'] ) : null,
 			'done'     => self::done(),
-			'fresh'    => SNN_Design_Kit::untouched(),
+			'fresh'    => self::fresh(),
 			'ready'    => SNN_Design_Kit::ready(),
 			'name'     => in_array( $name, array( 'WordPress', '' ), true ) ? '' : $name,
 			'german'   => SNN_Patterns_Content::german(),
