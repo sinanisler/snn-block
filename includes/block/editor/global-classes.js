@@ -555,6 +555,28 @@
 			const timer = setInterval( place, 1000 );
 			return () => clearInterval( timer );
 		}, [ css ] );
+		// The small previews of patterns have a frame of their own each. They show the widest view.
+		const wide = wp.element.useMemo( () => canvasCss( store, 'Desktop' ), [ store ] );
+		useEffect( () => {
+			const place = () => document.querySelectorAll( '.block-editor-block-preview__container iframe' ).forEach( ( frame ) => {
+				const doc = frame.contentDocument;
+				// The frame is filled later: a class sheet put in an empty document would be thrown away.
+				if ( ! doc || ! doc.head || ! doc.body || ! doc.body.classList.contains( 'block-editor-iframe__body' ) ) {
+					return;
+				}
+				let el = doc.getElementById( 'snn-global-classes' );
+				if ( ! el ) {
+					el = doc.createElement( 'style' );
+					el.id = 'snn-global-classes';
+					doc.head.insertBefore( el, doc.head.firstChild );
+				}
+				if ( el.textContent !== wide ) {
+					el.textContent = wide;
+				}
+			} );
+			const timer = setInterval( place, 400 );
+			return () => clearInterval( timer );
+		}, [ wide ] );
 		return null;
 	}
 

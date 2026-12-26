@@ -32,6 +32,8 @@ Every preset fills the same names: colors `background surface text text-soft lin
 
 Made only when the editor asks for them (`rest_pre_dispatch`). At most about 100: with 1,000 the request is 12.5 MB, so the large library needs a server of its own. They appear when the names above are on the website. WordPress's content-only mode for inserted patterns is off (owner, 20 Dec 2026).
 
+The small previews in the inserter have a frame each; `global-classes.js` puts the global classes in them. After making a website, `setup.js` switches "Hide Title" on for its pages in this browser, because the website shows no title above the design.
+
 A new pattern: one line in `SNN_Patterns::all()`, one function, and the tests below.
 
 ## Fonts and photos

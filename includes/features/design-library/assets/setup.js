@@ -183,6 +183,8 @@
 			if ( 'undo' === what || 'skip' === what ) { window.onbeforeunload = null; location.href = 'skip' === what ? D.newPage : location.href; return; }
 			window.onbeforeunload = null;
 			done = r;
+			// The website shows no page title above the design, so the editor hides it too (its switch "Hide Title").
+			try { r.pages.forEach( ( p ) => window.localStorage.setItem( 'snn-hide-title-' + new URL( p.edit, location.href ).searchParams.get( 'post' ), '1' ) ); } catch ( e ) {}
 			screenDone();
 			body.scrollTop = 0;
 			body.focus();
