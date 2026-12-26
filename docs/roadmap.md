@@ -8,6 +8,12 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 ## Decisions (owner)
 
+- 26 Dec 2026: **blocks first, then patterns, then onboarding.** Without our blocks many sections and whole pages cannot exist. (1) the blocks of Phase 2 to 4, (2) the default set and the pattern library, (3) onboarding. The library is approved as a plan, not started. This keeps the decision of 20 Dec.
+- 26 Dec 2026: the theme is **100% premium**: no free version. WordPress.org is a very late idea, ignore it.
+- 26 Dec 2026: a new website starts with a **full neutral default set** (named colours, text sizes, spaces, corners, shadows, fonts), also when onboarding is skipped. Blocks still get no default padding or gap (17 Dec).
+- 26 Dec 2026: onboarding = **pick a ready design, then adjust** colours, fonts, sizes step by step, with a live preview beside the steps.
+- 26 Dec 2026: pictures in patterns and starter sites are **free photos with a checked licence**, source noted for each.
+
 - 26 Dec 2026: **trust WordPress in the dynamic tags.** What a WordPress function prints, its tag prints as it is; no second filter ([dynamic-tags.md](dynamic-tags.md), `dynamic-tags-report-2026-12-26/`). Tags and their labels are named after the function ("The content").
 - 25 Dec 2026: cookie banner: the legal check of the service texts and the test with real trackers are the job of the client or agency using the theme. Not our open topics; do not list them again.
 - 24 Dec 2026: **the MCP builds natively** with our blocks, classes and settings, close to the block code, with the freedom of any HTML page. There is no HTML conversion any more.
@@ -215,7 +221,7 @@ Now that all blocks exist, build templates and starter sites cleanly once using 
 - [ ] **Template conditions**: server-side `{$type}_template_hierarchy` + `render_block_data` template-part swapping (approach proven 7 Dec) + template condition UI.
 - [ ] **Landmarks**: `header` and `footer` are done (26 Dec 2026); `nav` comes with the Menu block.
 - [ ] **Starter sites & pattern library**: `blog`, `editorial`, `shop` starter sites + reusable SNN patterns.
-  Researched 26 Dec 2026, proposed and not decided: [research/pattern-library-2026-12-26.md](research/pattern-library-2026-12-26.md), `pattern-library-report-2026-12-26/` (1,000 layouts, 16 design kits, 56 starter sites, first setup, MCP, public pages). Waits for the owner's five decisions.
+  Researched 26 Dec 2026, plan approved, waits for the blocks: [research/pattern-library-2026-12-26.md](research/pattern-library-2026-12-26.md), `pattern-library-report-2026-12-26/` (1,000 layouts, 16 design kits, 56 starter sites, first setup, MCP, public pages). Open: domain of the public library; blocks Map, Countdown, Before and after, Count-up number. While blocks are built, try each new one with two or three layouts of the catalogue.
 
 ## Phase 6 — Release, Ecosystem & Onboarding
 
@@ -225,3 +231,4 @@ Now that all blocks exist, build templates and starter sites cleanly once using 
 - [ ] **Version, CI & updates**: align theme version (`0.1.0` vs GitHub `v0.7`), add update check, run PHP suites + JS parity + 390px + accessibility checks automatically on GitHub.
 - [ ] **User documentation**.
 - [ ] **First-run onboarding** (owner, 17 Dec 2026; one of the last things we build): a modal for the admin after first install that sets up the site step by step (advanced users can skip easily on step 1; beginners are guided through designs, patterns, and dynamic block toggles).
+  Decisions, draft of the default set and unfinished prototype: [research/onboarding-2026-12-26.md](research/onboarding-2026-12-26.md). Built after the pattern library.

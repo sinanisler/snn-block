@@ -1,0 +1,31 @@
+# Onboarding and default set: decisions and draft (26 Dec 2026)
+
+Third step: after the blocks and after the [pattern library](pattern-library-2026-12-26.md). No theme code is changed.
+
+## Decided by the owner
+
+- A full neutral default set under every new website. People who skip onboarding get it too.
+- Onboarding: pick one of three ready designs, then adjust step by step. The preview beside the steps shows what is being built.
+- "Skip" is on the first step (17 Dec 2026).
+
+## Today
+
+A new website has only black, white, the system font and seven fixed sizes (`SNN_Global_Styles::defaults()`). That is too little for patterns.
+
+## Draft of the default set
+
+`onboarding-plan-2026-12-26/kit.js` in the dev site's folder: 11 colours (background, surface, text, text-soft, line, primary, on-primary, primary-text, accent, dark, on-dark), fluid text sizes and headings, spaces, corners, shadows, widths, two font names. Onboarding changes the values, never the names, so patterns keep working. All other colours are worked out from the main colour and the background.
+
+Tested 26 Dec 2026, nothing saved: 215 colour sets stay above 4.5 to 1; the theme's own import read all 946 design files without losing a value. Scripts: `.build/onboarding/` (`test.js`, `test.php`, `proto.js`).
+
+Mind when building:
+
+- `defaults()` also applies to websites that never saved Global styles. Write the set when a new website is set up, so older ones do not change.
+- An import never installs fonts. Install the font files first.
+- Make pages only at the last step.
+
+## Prototype, unfinished
+
+https://prototype.sinan.im/snn-block/onboarding-plan-2026-12-26/prototype.html : 8 steps, 6 example trades, 9 designs, drawn pictures.
+
+Known faults: text on the opener "Card on picture" cannot be read in the tone "Main colour"; the design thumbnails are cut off on phones; the main goal does not change anything yet.
