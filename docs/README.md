@@ -29,3 +29,5 @@ One folder per design test. Each folder has three views: the design HTML, the fr
 Templates, header and footer: [templates.md](templates.md).
 
 Dynamic tags and what they filter: [dynamic-tags.md](dynamic-tags.md).
+
+Design presets, patterns and Website Setup (onboarding): [design-library.md](design-library.md).

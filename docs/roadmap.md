@@ -8,7 +8,7 @@ Full codebase audit & dependency order report (20 Dec 2026): https://prototype.s
 
 ## Decisions (owner)
 
-- 26 Dec 2026: **blocks first, then patterns, then onboarding.** Without our blocks many sections and whole pages cannot exist. (1) the blocks of Phase 2 to 4, (2) the default set and the pattern library, (3) onboarding. The library is approved as a plan, not started. This keeps the decision of 20 Dec.
+- 26 Dec 2026: **blocks first, then patterns, then onboarding.** Without our blocks many sections and whole pages cannot exist. (1) the blocks of Phase 2 to 4, (2) the default set and the pattern library, (3) onboarding. This keeps the decision of 20 Dec. **Changed the same evening:** a small first version is built now, before the blocks, so the owner can test the experience (30 patterns and the onboarding, [design-library.md](design-library.md)). The large library still waits for the blocks.
 - 26 Dec 2026: the theme is **100% premium**: no free version. WordPress.org is a very late idea, ignore it.
 - 26 Dec 2026 (changed the same day): people **choose from presets**, not one fixed default set. They select a colour palette, create their design with it, and can fine-tune everything. Every preset fills the same names (colours, text sizes, spaces, corners, shadows, fonts), so patterns fit all of them. Neutral is one of the presets, and the one used when onboarding is skipped (our reading, not confirmed). Blocks still get no default padding or gap (17 Dec).
 - 26 Dec 2026: onboarding = **select a colour palette preset, pick a ready design shown in it, then fine-tune** colours, fonts and sizes step by step, with a live preview beside the steps.
@@ -231,4 +231,5 @@ Now that all blocks exist, build templates and starter sites cleanly once using 
 - [ ] **Version, CI & updates**: align theme version (`0.1.0` vs GitHub `v0.7`), add update check, run PHP suites + JS parity + 390px + accessibility checks automatically on GitHub.
 - [ ] **User documentation**.
 - [ ] **First-run onboarding** (owner, 17 Dec 2026; one of the last things we build): a modal for the admin after first install that sets up the site step by step (advanced users can skip easily on step 1; beginners are guided through designs, patterns, and dynamic block toggles).
-  Decisions, draft of the default set and unfinished prototype: [research/onboarding-2026-12-26.md](research/onboarding-2026-12-26.md). Built after the pattern library.
+  - [x] First version built 26 Dec 2026 as SNN Settings > Website Setup ([design-library.md](design-library.md), `onboarding-report-2026-12-26/`). Waits for the owner's feedback after his tests.
+  Decisions, draft of the default set and first prototype: [research/onboarding-2026-12-26.md](research/onboarding-2026-12-26.md). Built after the pattern library.

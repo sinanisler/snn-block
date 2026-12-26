@@ -256,6 +256,7 @@ function snn_native_start_here() {
 			'2. Brand first: colors, variables and fonts (snn/update-global-styles with set_colors and set_variables, snn/install-font). Use them as var(--name) everywhere.',
 			'3. Classes for what repeats (button, card, section head): snn/save-classes. One-off values go in "set" on the block.',
 			'4. Build: snn/build-page with blocks. Usual shape: section > container > content. Section is full width and has the padding; container is centred.',
+			'Ready sections: snn/list-patterns and snn/insert-pattern are a quick, checked start; change them afterwards like any block. A whole look in one call: snn/apply-design.',
 			'5. Change: snn/edit-page with operations by block id. Never send a whole page again to change one thing.',
 			'Mind: headings and paragraphs keep the margins of the browser. In a box with gap set margin: "0" on them, best in their class. A picture fills its box with stretch: true.',
 			'6. Give every section a name, use one h1, real headings in order, and alt texts. Set tablet and mobile where a grid or a large size needs it.',

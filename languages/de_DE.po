@@ -16570,3 +16570,455 @@ msgstr "das Datum; @from und @to bestimmen die Formate"
 
 msgid "link to make it a link, url for its address"
 msgstr "link macht einen Link daraus, url gibt die Adresse"
+
+msgid "Blue"
+msgstr "Blau"
+
+msgid "Deep sea"
+msgstr "Tiefsee"
+
+msgid "Rust"
+msgstr "Rost"
+
+msgid "Berry"
+msgstr "Beere"
+
+msgid "Signal"
+msgstr "Signal"
+
+msgid "Violet"
+msgstr "Violett"
+
+msgid "Neutral"
+msgstr "Neutral"
+
+msgid "White"
+msgstr "Weiß"
+
+msgid "Cool grey"
+msgstr "Kühles Grau"
+
+msgid "Cream"
+msgstr "Creme"
+
+msgid "Warm"
+msgstr "Warm"
+
+msgid "Classic"
+msgstr "Klassisch"
+
+msgid "Technical"
+msgstr "Technisch"
+
+msgid "Text sizes"
+msgstr "Textgrößen"
+
+msgid "Spaces"
+msgstr "Abstände"
+
+msgid "Shadows"
+msgstr "Schatten"
+
+msgid "Widths"
+msgstr "Breiten"
+
+msgid "Fonts"
+msgstr "Schriften"
+
+msgid "Design presets"
+msgstr "Design-Vorlagen"
+
+msgid "The design could not be saved."
+msgstr "Das Design konnte nicht gespeichert werden."
+
+msgid "Split with picture"
+msgstr "Geteilt mit Bild"
+
+msgid "Centred with wide picture"
+msgstr "Zentriert mit breitem Bild"
+
+msgid "Oversized type"
+msgstr "Sehr große Schrift"
+
+msgid "Card on picture"
+msgstr "Karte auf Bild"
+
+msgid "Full-width photo with text"
+msgstr "Foto über die ganze Breite mit Text"
+
+msgid "Three cards"
+msgstr "Drei Karten"
+
+msgid "Bento"
+msgstr "Bento"
+
+msgid "List with lines"
+msgstr "Liste mit Linien"
+
+msgid "Text with picture right"
+msgstr "Text mit Bild rechts"
+
+msgid "Text with picture left"
+msgstr "Text mit Bild links"
+
+msgid "Steps with numbers"
+msgstr "Schritte mit Nummern"
+
+msgid "Numbers in a row"
+msgstr "Zahlen in einer Reihe"
+
+msgid "Numbers with lines"
+msgstr "Zahlen mit Linien"
+
+msgid "One large quote"
+msgstr "Ein großes Zitat"
+
+msgid "Quote in a card"
+msgstr "Zitat in einer Karte"
+
+msgid "Team cards"
+msgstr "Teamkarten"
+
+msgid "Price cards"
+msgstr "Preiskarten"
+
+msgid "Price list"
+msgstr "Preisliste"
+
+msgid "Questions in two columns"
+msgstr "Fragen in zwei Spalten"
+
+msgid "Picture grid"
+msgstr "Bilderraster"
+
+msgid "Contact cards"
+msgstr "Kontaktkarten"
+
+msgid "Address beside a picture"
+msgstr "Adresse neben einem Bild"
+
+msgid "Text left, button right"
+msgstr "Text links, Button rechts"
+
+msgid "Centred with button"
+msgstr "Zentriert mit Button"
+
+msgid "Title with introduction"
+msgstr "Titel mit Einleitung"
+
+msgid "Text with headings"
+msgstr "Text mit Überschriften"
+
+msgid "Name left, menu right"
+msgstr "Name links, Menü rechts"
+
+msgid "Name above the menu"
+msgstr "Name über dem Menü"
+
+msgid "Three columns"
+msgstr "Drei Spalten"
+
+msgid "One centred column"
+msgstr "Eine zentrierte Spalte"
+
+msgid "Openers"
+msgstr "Einstiege"
+
+msgid "Services and features"
+msgstr "Leistungen und Funktionen"
+
+msgid "About"
+msgstr "Über uns"
+
+msgid "How it works"
+msgstr "So läuft es ab"
+
+msgid "Numbers"
+msgstr "Zahlen"
+
+msgid "Customer quotes"
+msgstr "Kundenstimmen"
+
+msgid "Questions and answers"
+msgstr "Fragen und Antworten"
+
+msgid "Contact"
+msgstr "Kontakt"
+
+msgid "Call to action"
+msgstr "Aufruf"
+
+msgid "Titles and text"
+msgstr "Titel und Text"
+
+msgid "Menu button"
+msgstr "Menü-Button"
+
+msgid "Website Setup"
+msgstr "Website einrichten"
+
+msgid "Plain"
+msgstr "Schlicht"
+
+msgid "Bold"
+msgstr "Kräftig"
+
+msgid "Elegant"
+msgstr "Elegant"
+
+msgid "Modern"
+msgstr "Modern"
+
+msgid "Poster"
+msgstr "Plakat"
+
+msgid "Opener"
+msgstr "Einstieg"
+
+msgid "Customer quote"
+msgstr "Kundenstimme"
+
+msgid "Main color"
+msgstr "Hauptfarbe"
+
+msgid "Get enquiries"
+msgstr "Anfragen bekommen"
+
+msgid "Sell something"
+msgstr "Etwas verkaufen"
+
+msgid "Take bookings"
+msgstr "Termine annehmen"
+
+msgid "Publish articles"
+msgstr "Artikel veröffentlichen"
+
+msgid "Show my work"
+msgstr "Meine Arbeit zeigen"
+
+msgid "Small"
+msgstr "Klein"
+
+msgid "Large"
+msgstr "Groß"
+
+msgid "Tight"
+msgstr "Eng"
+
+msgid "Airy"
+msgstr "Luftig"
+
+msgid "Sharp"
+msgstr "Eckig"
+
+msgid "Round"
+msgstr "Rund"
+
+msgid "Setup"
+msgstr "Einrichtung"
+
+msgid "Preview of your website"
+msgstr "Vorschau Ihrer Website"
+
+msgid "Page in the preview"
+msgstr "Seite in der Vorschau"
+
+msgid "Tablet"
+msgstr "Tablet"
+
+msgid "Loading …"
+msgstr "Wird geladen …"
+
+msgid "Your main color can be read well on this background."
+msgstr "Ihre Hauptfarbe ist auf diesem Hintergrund gut lesbar."
+
+msgid "Your main color is too weak for small text on this background. Buttons keep it, links use a stronger tone:"
+msgstr "Ihre Hauptfarbe ist für kleinen Text auf diesem Hintergrund zu schwach. Buttons behalten sie, Links bekommen einen kräftigeren Ton:"
+
+msgid "What is your website for?"
+msgstr "Wofür ist Ihre Website?"
+
+msgid "Texts, pictures and pages follow from this. You can change everything later."
+msgstr "Daraus ergeben sich Texte, Bilder und Seiten. Sie können später alles ändern."
+
+msgid "You made a website with this setup on %s."
+msgstr "Sie haben am %s eine Website mit dieser Einrichtung erstellt."
+
+msgid "When you finish it again, the new one replaces it: its pages go to the trash."
+msgstr "Wenn Sie sie noch einmal abschließen, ersetzt die neue Website die alte: Deren Seiten kommen in den Papierkorb."
+
+msgid "%d of these pages was changed since."
+msgid_plural "%d of these pages were changed since."
+msgstr[0] "%d dieser Seiten wurde seitdem geändert."
+msgstr[1] "%d dieser Seiten wurden seitdem geändert."
+
+msgid "Take it back now"
+msgstr "Jetzt rückgängig machen"
+
+msgid "This website has a design already. Finishing the setup changes its colors, fonts, header, footer and start page. You can take that back."
+msgstr "Diese Website hat schon ein Design. Am Ende der Einrichtung ändern sich Farben, Schriften, Kopfzeile, Fußzeile und Startseite. Sie können das rückgängig machen."
+
+msgid "Name of your business or project"
+msgstr "Name Ihres Unternehmens oder Projekts"
+
+msgid "What fits best?"
+msgstr "Was passt am besten?"
+
+msgid "Your main goal"
+msgstr "Ihr wichtigstes Ziel"
+
+msgid "Your colors"
+msgstr "Ihre Farben"
+
+msgid "Choose a palette. All other colors are worked out from it, so everything stays readable."
+msgstr "Wählen Sie eine Palette. Alle anderen Farben werden daraus berechnet, damit alles lesbar bleibt."
+
+msgid "Your own colors"
+msgstr "Eigene Farben"
+
+msgid "Second color"
+msgstr "Zweite Farbe"
+
+msgid "Design"
+msgstr "Design"
+
+msgid "Which design feels right?"
+msgstr "Welches Design passt zu Ihnen?"
+
+msgid "Three that suit you, in your colors. Fonts, sizes and layouts can be changed in the next steps."
+msgstr "Drei passende Vorschläge in Ihren Farben. Schriften, Größen und Layouts können Sie in den nächsten Schritten ändern."
+
+msgid "Show three others"
+msgstr "Drei andere zeigen"
+
+msgid "Your fonts"
+msgstr "Ihre Schriften"
+
+msgid "Each pair fits together. The files are stored on your website, nothing is loaded from Google."
+msgstr "Jedes Paar passt zusammen. Die Dateien liegen auf Ihrer Website, nichts wird von Google geladen."
+
+msgid "This is how longer text looks on your pages."
+msgstr "So sieht längerer Text auf Ihren Seiten aus."
+
+msgid "font of the device"
+msgstr "Schrift des Geräts"
+
+msgid "Sizes and corners"
+msgstr "Größen und Ecken"
+
+msgid "One choice changes the whole scale, on every page and every screen."
+msgstr "Eine Auswahl ändert die ganze Skala, auf jeder Seite und jedem Bildschirm."
+
+msgid "Space"
+msgstr "Abstand"
+
+msgid "Pages"
+msgstr "Seiten"
+
+msgid "Build your pages"
+msgstr "Stellen Sie Ihre Seiten zusammen"
+
+msgid "Try other layouts for the start page. Your texts stay."
+msgstr "Probieren Sie andere Layouts für die Startseite. Ihre Texte bleiben."
+
+msgid "%s: previous layout"
+msgstr "%s: vorheriges Layout"
+
+msgid "%s: next layout"
+msgstr "%s: nächstes Layout"
+
+msgid "%s: tone"
+msgstr "%s: Farbton"
+
+msgid "More pages"
+msgstr "Weitere Seiten"
+
+msgid "Most websites in Germany need both."
+msgstr "Die meisten Websites in Deutschland brauchen beides."
+
+msgid "Your details"
+msgstr "Ihre Angaben"
+
+msgid "How can people reach you?"
+msgstr "Wie erreicht man Sie?"
+
+msgid "This goes into the footer, the contact page and the imprint. Empty fields are left out."
+msgstr "Das steht in der Fußzeile, auf der Kontaktseite und im Impressum. Leere Felder werden weggelassen."
+
+msgid "Opening hours"
+msgstr "Öffnungszeiten"
+
+msgid "Finish"
+msgstr "Fertigstellen"
+
+msgid "Ready to make your website"
+msgstr "Bereit, Ihre Website zu erstellen"
+
+msgid "It will be public at once. Every text, picture and layout can be changed afterwards."
+msgstr "Sie ist sofort öffentlich. Jeder Text, jedes Bild und jedes Layout lässt sich danach ändern."
+
+msgid "missing"
+msgstr "fehlt"
+
+msgid "The texts, prices, numbers and the customer quote are examples. Replace them before you show the website to anyone."
+msgstr "Texte, Preise, Zahlen und die Kundenstimme sind Beispiele. Ersetzen Sie sie, bevor Sie die Website jemandem zeigen."
+
+msgid "Imprint and privacy stay drafts: name, address and email are needed first."
+msgstr "Impressum und Datenschutz bleiben Entwürfe: Zuerst werden Name, Adresse und E-Mail gebraucht."
+
+msgid "Privacy stays a draft until you add your text."
+msgstr "Der Datenschutz bleibt ein Entwurf, bis Sie Ihren Text einfügen."
+
+msgid "Make my website"
+msgstr "Meine Website erstellen"
+
+msgid "Your website is ready"
+msgstr "Ihre Website ist fertig"
+
+msgid "These are normal pages now. Open one and click into a text to change it."
+msgstr "Das sind jetzt normale Seiten. Öffnen Sie eine und klicken Sie in einen Text, um ihn zu ändern."
+
+msgid "Look at my website"
+msgstr "Meine Website ansehen"
+
+msgid "Edit header and footer"
+msgstr "Kopf- und Fußzeile bearbeiten"
+
+msgid "Back to my choices"
+msgstr "Zurück zu meiner Auswahl"
+
+msgid "Take everything back"
+msgstr "Alles rückgängig machen"
+
+msgid "Step %1$d of %2$d: %3$s"
+msgstr "Schritt %1$d von %2$d: %3$s"
+
+msgid "Skip, I know WordPress"
+msgstr "Überspringen, ich kenne WordPress"
+
+msgid "Take the last setup back? Its pages go to the trash. Header, footer, start page and design are as they were before."
+msgstr "Die letzte Einrichtung rückgängig machen? Ihre Seiten kommen in den Papierkorb. Kopfzeile, Fußzeile, Startseite und Design sind wieder wie vorher."
+
+msgid "Making your website …"
+msgstr "Ihre Website wird erstellt …"
+
+msgid "One moment …"
+msgstr "Einen Moment …"
+
+msgid "Back to the steps"
+msgstr "Zurück zu den Schritten"
+
+msgid "Onboarding"
+msgstr "Onboarding"
+
+msgid "Color palette"
+msgstr "Farbpalette"
+
+msgid "Patterns"
+msgstr "Vorlagen"
+
+msgid "Start over"
+msgstr "Neu beginnen"
+
+msgid "Keep my design and only add the patterns"
+msgstr "Mein Design behalten und nur die Vorlagen hinzufügen"

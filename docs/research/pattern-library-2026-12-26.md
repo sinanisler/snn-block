@@ -1,6 +1,6 @@
 # Pattern library: research and proposed plan (26 Dec 2026)
 
-Report: https://prototype.sinan.im/snn-block/pattern-library-report-2026-12-26/ . Nothing is built. **Owner, 26 Dec 2026: plan approved, but blocks first, then this library, then onboarding.** The report still says "start now" and suggests a free part: both are out of date (100% premium).
+Report: https://prototype.sinan.im/snn-block/pattern-library-report-2026-12-26/ . A first 30 patterns are built ([../design-library.md](../design-library.md)). **Owner, 26 Dec 2026: plan approved, but blocks first, then this library, then onboarding.** The report still says "start now" and suggests a free part: both are out of date (100% premium).
 Catalogue: [pattern-library-catalogue-2026-12-26.txt](pattern-library-catalogue-2026-12-26.txt) (1,000 layouts, 66 categories, with the blocks each one needs).
 
 - Three layers stay separate: layout, design kit (a set of Global styles), content. Every layout has the same named content places, so a layout can be swapped and the content stays.

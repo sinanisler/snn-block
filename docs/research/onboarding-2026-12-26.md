@@ -1,6 +1,8 @@
 # Onboarding and default set: decisions and draft (26 Dec 2026)
 
-Third step: after the blocks and after the [pattern library](pattern-library-2026-12-26.md). No theme code is changed.
+**Built the same evening as a first version: [../design-library.md](../design-library.md).** The prototype below is only the draft of it.
+
+Next to the [pattern library](pattern-library-2026-12-26.md).
 
 ## Decided by the owner
 

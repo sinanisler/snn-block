@@ -19688,3 +19688,345 @@ msgstr ""
 #: includes/block/controls/tag-options.js
 msgid "Insert"
 msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Opener"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "About"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "How it works"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Numbers"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Customer quote"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Call to action"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Main color"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Get enquiries"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Sell something"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Take bookings"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Publish articles"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Show my work"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Small"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Large"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Tight"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Airy"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Sharp"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Round"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Setup"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Preview of your website"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Page in the preview"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Loading …"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Your main color can be read well on this background."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Your main color is too weak for small text on this background. Buttons keep it, links use a stronger tone:"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Your website"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "What is your website for?"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Texts, pictures and pages follow from this. You can change everything later."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "You made a website with this setup on %s."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "When you finish it again, the new one replaces it: its pages go to the trash."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Take it back now"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "This website has a design already. Finishing the setup changes its colors, fonts, header, footer and start page. You can take that back."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Name of your business or project"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "What fits best?"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Your main goal"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Your colors"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Choose a palette. All other colors are worked out from it, so everything stays readable."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Your own colors"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Second color"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Design"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Which design feels right?"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Three that suit you, in your colors. Fonts, sizes and layouts can be changed in the next steps."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Show three others"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Fonts"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Your fonts"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Each pair fits together. The files are stored on your website, nothing is loaded from Google."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "This is how longer text looks on your pages."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "font of the device"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Sizes and corners"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "One choice changes the whole scale, on every page and every screen."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Space"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Pages"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Build your pages"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Try other layouts for the start page. Your texts stay."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "%s: previous layout"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "%s: next layout"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "%s: tone"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "More pages"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Most websites in Germany need both."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Your details"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "How can people reach you?"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "This goes into the footer, the contact page and the imprint. Empty fields are left out."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Opening hours"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Finish"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Ready to make your website"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "It will be public at once. Every text, picture and layout can be changed afterwards."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "missing"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Contact"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "The texts, prices, numbers and the customer quote are examples. Replace them before you show the website to anyone."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Imprint and privacy stay drafts: name, address and email are needed first."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Privacy stays a draft until you add your text."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Make my website"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Your website is ready"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "These are normal pages now. Open one and click into a text to change it."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Look at my website"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Edit header and footer"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Back to my choices"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Take everything back"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Step %1$d of %2$d: %3$s"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Skip, I know WordPress"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Take the last setup back? Its pages go to the trash. Header, footer, start page and design are as they were before."
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Making your website …"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "One moment …"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Back to the steps"
+msgstr ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "%d of these pages was changed since."
+msgid_plural "%d of these pages were changed since."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/features/design-library/assets/setup.js
+msgid "Keep my design and only add the patterns"
+msgstr ""

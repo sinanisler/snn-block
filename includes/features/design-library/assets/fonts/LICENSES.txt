@@ -1,0 +1,2 @@
+Fonts in this folder: SIL Open Font License 1.1 (https://openfontlicense.org). Manrope, Archivo, Platypi, DM Sans, Besley, Jost, JetBrains Mono.
+The files are the ones the WordPress default themes and the theme Ipsum bring.

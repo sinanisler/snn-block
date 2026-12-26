@@ -22,6 +22,8 @@
  *   snn/save-post-type, snn/save-taxonomy  write  make, change or switch off one (admins)
  *   snn/settings-history, snn/restore-settings  read, write  earlier versions of post types, taxonomies and field groups
  *   snn/get-settings, snn/save-settings  read, write  every settings page (admins; group Settings)
+ *   snn/list-patterns, snn/insert-pattern  read, write  the pattern library
+ *   snn/apply-design     write   a palette, fonts, sizes and corners for the whole website
  *   snn/update-site-settings  write  site name, tagline, icon, start page and blog page
  *
  */
@@ -40,14 +42,15 @@ if ( class_exists( 'SNN_Fields' ) ) {
 
 require_once __DIR__ . '/content-model.php';
 require_once __DIR__ . '/settings.php';
+require_once __DIR__ . '/design-library.php';
 
 /** The abilities of this file, by group of the MCP settings. */
 function snn_native_ability_names() {
 	$fields = class_exists( 'SNN_Fields' );
 	$model  = snn_feature_enabled( 'snn-custom-post-types' );
 	return array(
-		'content' => array_merge( $fields ? array( 'snn/get-fields', 'snn/get-field-values', 'snn/set-field-values' ) : array(), $model ? array( 'snn/get-content-types' ) : array(), array( 'snn/start-here', 'snn/get-page', 'snn/build-page', 'snn/edit-page', 'snn/undo-page', 'snn/upload-media' ) ),
-		'design'  => array( 'snn/get-classes', 'snn/save-classes', 'snn/list-templates', 'snn/open-template', 'snn/design-history', 'snn/restore-design', 'snn/name-design' ),
+		'content' => array_merge( $fields ? array( 'snn/get-fields', 'snn/get-field-values', 'snn/set-field-values' ) : array(), $model ? array( 'snn/get-content-types' ) : array(), array( 'snn/start-here', 'snn/get-page', 'snn/build-page', 'snn/edit-page', 'snn/undo-page', 'snn/upload-media', 'snn/list-patterns', 'snn/insert-pattern' ) ),
+		'design'  => array( 'snn/get-classes', 'snn/save-classes', 'snn/list-templates', 'snn/open-template', 'snn/design-history', 'snn/restore-design', 'snn/name-design', 'snn/apply-design' ),
 		'site'    => array_merge( array( 'snn/update-site-settings' ), $fields ? array( 'snn/save-field-group' ) : array(), $model ? array( 'snn/save-post-type', 'snn/save-taxonomy' ) : array(), array( 'snn/settings-history', 'snn/restore-settings' ) ),
 		'settings' => array( 'snn/get-settings', 'snn/save-settings' ),
 	);
@@ -130,6 +133,10 @@ function snn_register_native_abilities() {
 		$edit,
 		true
 	);
+
+	$add( 'snn/list-patterns', __( 'List Patterns', 'snn' ), __( 'Ready sections made of the blocks of this website (openers, services, prices, team, contact, header, footer ...), with the content each one takes, and the design presets: palettes, backgrounds, font pairs. find searches by purpose.', 'snn' ), array( 'find' => array( 'type' => 'string' ) ), array(), 'snn_native_list_patterns', $edit, true );
+	$add( 'snn/insert-pattern', __( 'Insert Pattern', 'snn' ), __( 'Puts a pattern on a page with your content. It becomes normal blocks. Call snn/list-patterns first. Without before, after or into it goes to the end.', 'snn' ), array( 'post_id' => array( 'type' => 'integer' ), 'pattern' => array( 'type' => 'string' ), 'content' => array( 'type' => 'object', 'description' => '{"title": "", "text": "", "eyebrow": "", "buttons": [["Label", "{site_url}/contact/"]], "picture": 12, "items": [["Title", "Text"]]}' ), 'tone' => array( 'type' => 'string', 'enum' => SNN_Patterns::TONES, 'default' => 'light' ), 'before' => array( 'type' => 'string', 'description' => 'A block id.' ), 'after' => array( 'type' => 'string' ), 'into' => array( 'type' => 'string' ), 'position' => array( 'type' => array( 'string', 'integer' ), 'description' => 'start, end or a number.' ) ) + $guards, array( 'post_id', 'pattern', 'content' ), 'snn_native_insert_pattern', $edit, false );
+	$add( 'snn/apply-design', __( 'Apply Design', 'snn' ), __( 'Changes the look of the whole website: colors (a palette, or primary and accent), background, fonts, text size, space and corners. Only what you send changes. Everything built with the names of the presets follows. Answers with undo_version for snn/restore-design. Values: snn/list-patterns.', 'snn' ), array( 'palette' => array( 'type' => 'string' ), 'primary' => array( 'type' => 'string', 'description' => '#rrggbb' ), 'accent' => array( 'type' => 'string', 'description' => '#rrggbb' ), 'ground' => array( 'type' => 'string' ), 'pair' => array( 'type' => 'string' ), 'text' => array( 'type' => 'string' ), 'space' => array( 'type' => 'string' ), 'shape' => array( 'type' => 'string' ), 'dry_run' => $guards['dry_run'] ), array(), 'snn_native_apply_design', $design, false );
 
 	$add(
 		'snn/build-page',

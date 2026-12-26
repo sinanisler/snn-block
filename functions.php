@@ -113,6 +113,14 @@ if ( snn_feature_enabled('snn-media-settings') )        require_once SNN_PATH . 
 if ( snn_feature_enabled('snn-integrations') )          require_once SNN_PATH . 'includes/features/integrations.php';
 require_once SNN_PATH . 'includes/features/wp-admin-dashboard-widgets.php';
 
+// Design presets, patterns and the website setup.
+require_once SNN_PATH . 'includes/features/design-library/kit.php';
+require_once SNN_PATH . 'includes/features/design-library/content.php';
+require_once SNN_PATH . 'includes/features/design-library/patterns.php';
+require_once SNN_PATH . 'includes/features/design-library/setup.php';
+SNN_Patterns::init();
+SNN_Setup::init();
+
 // Every settings page in one form, for MCP, history, export and import. After all features: it reads what they brought.
 require_once SNN_PATH . 'includes/features/settings/settings.php';
 require_once SNN_PATH . 'includes/features/settings/areas.php';

@@ -44,7 +44,7 @@ class SNN_Settings_Start {
 
 	private static function groups() {
 		return array(
-			__( 'Look and editing', 'snn' )     => array( 'snn-admin-design', 'snn-other-settings', 'snn-block-editor-settings', 'snn-interactions', 'snn-accessibility-settings', 'snn-media-settings' ),
+			__( 'Look and editing', 'snn' )     => array( 'snn-setup', 'snn-admin-design', 'snn-other-settings', 'snn-block-editor-settings', 'snn-interactions', 'snn-accessibility-settings', 'snn-media-settings' ),
 			__( 'Content and search', 'snn' )   => array( 'snn-custom-post-types', 'snn-custom-fields', 'snn-translation', 'snn-seo-settings', 'snn-301-redirects', 'snn-search-logs' ),
 			__( 'Security and privacy', 'snn' ) => array( 'snn-security', 'snn-role-management', 'snn-cookie-settings', 'snn-activity-log' ),
 			__( 'Mail and services', 'snn' )    => array( 'snn-smtp-settings', 'snn-mail-logs', 'snn-integrations' ),
@@ -111,6 +111,7 @@ class SNN_Settings_Start {
 	/** What people look for on a page: found by the search and shown under its name. The texts are the ones of the pages. */
 	private static function finds( $page ) {
 		$all = array(
+			'snn-setup'                 => array( __( 'Onboarding', 'snn' ), __( 'Design presets', 'snn' ), __( 'Color palette', 'snn' ), __( 'Fonts', 'snn' ), __( 'Patterns', 'snn' ), __( 'Start over', 'snn' ) ),
 			'snn-admin-design'          => array( __( 'Logo', 'snn' ), __( 'Menu', 'snn' ), __( 'Top bar', 'snn' ), __( 'Login page', 'snn' ), __( 'Dashboard', 'snn' ), __( 'Footer', 'snn' ), 'White Label' ),
 			'snn-other-settings'        => array( __( 'Comments', 'snn' ), __( 'Versions', 'snn' ), __( 'Prepare changes in a copy', 'snn' ), __( 'No product reviews either', 'snn' ), __( 'Show pictures in the lists', 'snn' ) ),
 			'snn-block-editor-settings' => array( __( 'Disable Core Blocks', 'snn' ), __( 'Disable Fullscreen Mode', 'snn' ), __( 'Disable Welcome Guide Popup', 'snn' ), __( 'Enable Top Toolbar', 'snn' ) ),

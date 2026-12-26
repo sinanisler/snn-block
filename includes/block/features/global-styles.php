@@ -558,7 +558,7 @@ class SNN_Global_Styles {
 		return is_array( $stored ) && isset( $stored['fonts'] ) && is_array( $stored['fonts'] ) ? $stored['fonts'] : array();
 	}
 
-	/** Font files live in WordPress's font directory. Only files under it are accepted. */
+	/** Font files live in WordPress's font directory. Only files under it are accepted, and the theme's own (preview of the setup). */
 	private static function font_dirs() {
 		$dir = wp_get_font_dir();
 		return array(
@@ -588,7 +588,7 @@ class SNN_Global_Styles {
 				$weight = (string) ( $face['weight'] ?? '' );
 				$src    = (string) ( $face['src'] ?? '' );
 				$range  = (string) ( $face['unicode_range'] ?? '' );
-				if ( ! preg_match( self::WEIGHT_RE, $weight ) || 0 !== strpos( $src, $dirs['url'] ) || ! preg_match( '/^[A-Za-z0-9._\-\/:%]+$/', $src ) ) {
+				if ( ! preg_match( self::WEIGHT_RE, $weight ) || ( 0 !== strpos( $src, $dirs['url'] ) && 0 !== strpos( $src, SNN_Design_Kit::fonts_url() ) ) || ! preg_match( '/^[A-Za-z0-9._\-\/:%]+$/', $src ) ) {
 					continue;
 				}
 				$format = (string) ( $face['format'] ?? '' );
